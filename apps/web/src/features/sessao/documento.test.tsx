@@ -29,7 +29,7 @@ describe('documento no cadastro', () => {
     beforeEach(() => reiniciarParaTestes())
     afterEach(() => vi.unstubAllGlobals())
 
-    it('o campo é obrigatório e explica a regra com o canal da Nebrys', async () => {
+    it('o campo é obrigatório e explica a regra com o canal do fornecedor', async () => {
         servidor({ '/api/v1/auth/refresh': () => new Response(null, { status: 401 }) })
         await abrir('/cadastro')
         const campo = await screen.findByLabelText('CPF ou CNPJ')
@@ -70,7 +70,7 @@ describe('documento no cadastro', () => {
         })
     })
 
-    it('documento que já teve teste: a recusa da API aparece no campo, com o canal da Nebrys (F14-57)', async () => {
+    it('documento que já teve teste: a recusa da API aparece no campo, com o canal do fornecedor (F14-57)', async () => {
         servidor({
             '/api/v1/auth/refresh': () => new Response(null, { status: 401 }),
             '/api/v1/auth/registro': () =>

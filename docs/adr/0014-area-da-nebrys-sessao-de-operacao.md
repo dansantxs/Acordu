@@ -4,6 +4,7 @@
 - **Data:** 13/11/2026
 - **Contexto do projeto:** Acordu (marco F14, RF-NEB-01, RF-NEB-02)
 - **Complementa, sem mudar o texto:** ADR 0001 (identidade e multiusuário), ADR 0002 (isolamento), ADR 0008 (trilha de auditoria) e ADR 0012 (tabelas globais).
+- **Nomes atualizados pelo ADR 0017:** a área se chama **área de operação** no código, nas rotas (`/operacao`, `/api/v1/operacao`) e na configuração (`Operacao__Operadores`), e as ações da trilha usam o prefixo `operacao.`. O texto abaixo fica como foi aceito.
 
 ## Contexto
 

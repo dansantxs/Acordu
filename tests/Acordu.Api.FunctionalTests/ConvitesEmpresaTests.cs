@@ -15,13 +15,13 @@ namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
 /// Spec do F14, F14n (F14-45, F14-47 a F14-49, F14-51, F14-72 a F14-74, F14-105; design D11, D12 e D14): convite de
-/// empresa emitido, reenviado e revogado pela área da Nebrys, modo do cadastro e o registro com convite. A fixture sobe o
+/// empresa emitido, reenviado e revogado pela área de operação, modo do cadastro e o registro com convite. A fixture sobe o
 /// cadastro aberto; o modo convite sobe outra Api sobre o mesmo banco.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class ConvitesEmpresaTests(ApiFixture api)
 {
-    private const string Area = "/api/v1/nebrys";
+    private const string Area = "/api/v1/operacao";
     private const string Senha = "senha-bem-comprida";
     private const string CabecalhoIp = "X-Teste-Ip";
 
@@ -52,7 +52,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
         var lista = await ListaAsync(token);
         lista.GetProperty("itens").EnumerateArray().Should().Contain(i => i.GetProperty("id").GetGuid() == id);
         var trilha = await TrilhaAsync(id);
-        trilha.Should().ContainSingle(t => t.Acao == "nebrys.convite.emissao" && t.Usuario == operador);
+        trilha.Should().ContainSingle(t => t.Acao == "operacao.convite.emissao" && t.Usuario == operador);
         trilha.Should().AllSatisfy(t => t.Dados.Should().Contain(email).And.NotContain(TokenDoConvite(email)));
     }
 
@@ -88,9 +88,9 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
     {
         var equipe = await Equipe.CriarAsync(api);
 
-        using var comEquipe = await OperadorNebrys.EnviarAsync(
+        using var comEquipe = await OperadorDaOperacao.EnviarAsync(
             api.NovoHttp(), HttpMethod.Post, $"{Area}/convites", equipe.Dono, Json(new { email = NovoEmail() }));
-        using var anonimo = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites", null);
+        using var anonimo = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites", null);
 
         comEquipe.StatusCode.Should().Be(HttpStatusCode.NotFound);
         anonimo.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -119,7 +119,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
         recusado.Should().Be(HttpStatusCode.BadRequest);
         Erro(erro, "convite").Should().Contain("não vale mais");
         (await RegistrarAsync(app, email, novo)).Status.Should().Be(HttpStatusCode.Created);
-        (await TrilhaAsync(id)).Should().Contain(t => t.Acao == "nebrys.convite.reenvio" && t.Usuario == operador);
+        (await TrilhaAsync(id)).Should().Contain(t => t.Acao == "operacao.convite.reenvio" && t.Usuario == operador);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
         (await ContagensAsync()).Should().Be(antes);
         (await AgirAsync(token, id, "revogacao")).Status.Should().Be((HttpStatusCode)422, "já revogado");
         (await AgirAsync(token, id, "reenvio")).Status.Should().Be((HttpStatusCode)422, "revogado não volta");
-        (await TrilhaAsync(id)).Should().Contain(t => t.Acao == "nebrys.convite.revogacao" && t.Usuario == operador);
+        (await TrilhaAsync(id)).Should().Contain(t => t.Acao == "operacao.convite.revogacao" && t.Usuario == operador);
     }
 
     // ---------- D11: modo do cadastro ----------
@@ -434,7 +434,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
 
         foreach (var portador in new string?[] { equipe.Dono, null })
         {
-            using var resposta = await OperadorNebrys.EnviarAsync(
+            using var resposta = await OperadorDaOperacao.EnviarAsync(
                 api.NovoHttp(), verbo, rota, portador, metodo == "POST" && sufixo.Length == 0 ? Json(new { email = NovoEmail() }) : null);
             resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
@@ -449,7 +449,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
     {
         var (token, _) = await OperadorAsync();
 
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites/{Guid.NewGuid()}", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites/{Guid.NewGuid()}", token);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -493,7 +493,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
         await EmitidoAsync(token, NovoEmail());
         await EmitidoAsync(token, NovoEmail());
 
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites?pagina=1&tamanhoPagina=1", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites?pagina=1&tamanhoPagina=1", token);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         (await CorpoAsync(resposta)).GetProperty("itens").GetArrayLength().Should().Be(1);
@@ -624,13 +624,13 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
 
     private async Task<(string Token, Guid Operador)> OperadorAsync()
     {
-        var operador = await OperadorNebrys.ContaAsync(api.App, OperadorNebrys.Email);
-        return (await OperadorNebrys.TokenAsync(api), operador);
+        var operador = await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        return (await OperadorDaOperacao.TokenAsync(api), operador);
     }
 
     private async Task<(HttpStatusCode Status, JsonElement Corpo)> EmitirAsync(string token, string email)
     {
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/convites", token, Json(new { email }));
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/convites", token, Json(new { email }));
         return (resposta.StatusCode, await CorpoAsync(resposta));
     }
 
@@ -643,20 +643,20 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
 
     private async Task<(HttpStatusCode Status, JsonElement Corpo)> AgirAsync(string token, Guid id, string acao)
     {
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/convites/{id}/{acao}", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/convites/{id}/{acao}", token);
         return (resposta.StatusCode, await CorpoAsync(resposta));
     }
 
     private async Task<JsonElement> ConviteAsync(string token, Guid id)
     {
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites/{id}", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites/{id}", token);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         return await CorpoAsync(resposta);
     }
 
     private async Task<JsonElement> ListaAsync(string token)
     {
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites?tamanhoPagina=200", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites?tamanhoPagina=200", token);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         return await CorpoAsync(resposta);
     }
@@ -737,7 +737,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
         await using var db = api.DaEquipe(Guid.NewGuid());
         var linhas = await db.Database.SqlQuery<LinhaTrilha>($"""
             SELECT acao, usuario_id, dados::text AS dados FROM auditoria
-            WHERE tenant_id IS NULL AND alvo_id = {convite} AND alvo_tipo = 'convite' AND acao LIKE 'nebrys.convite.%'
+            WHERE tenant_id IS NULL AND alvo_id = {convite} AND alvo_tipo = 'convite' AND acao LIKE 'operacao.convite.%'
             ORDER BY ocorrido_em
             """).ToListAsync();
         return linhas.Select(l => (l.Acao, l.UsuarioId, l.Dados ?? "")).ToList();

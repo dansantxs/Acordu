@@ -1,5 +1,5 @@
 using Acordu.Application.Cadastro;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,7 +11,7 @@ internal sealed class DocumentoTesteConfiguration : IEntityTypeConfiguration<Doc
 {
     /// <summary>
     /// Pelo modelo do <c>AcorduDbContext</c>, sem que ele dependa do tipo (design do F14, D4: só esta feature e a área da
-    /// Nebrys usam a tabela; teste de arquitetura).
+    /// o fornecedor usam a tabela; teste de arquitetura).
     /// </summary>
     public static void Aplicar(ModelBuilder modelo) => modelo.ApplyConfiguration(new DocumentoTesteConfiguration());
 
@@ -35,7 +35,7 @@ internal sealed class DocumentoTesteConfiguration : IEntityTypeConfiguration<Doc
 
 /// <summary>
 /// Registro global de "um teste por documento" (RF-AUT-09, design do F14, D8), usado pelo cadastro e pela liberação da
-/// área da Nebrys (<see cref="IDocumentosTeste"/>, F14l): sem filtro de tenant (não é dado do prestador) e gravado na
+/// área de operação (<see cref="IDocumentosTeste"/>, F14l): sem filtro de tenant (não é dado do prestador) e gravado na
 /// mesma transação de quem chama (a empresa nova do cadastro; a trilha da liberação). Não guarda o documento: só o HMAC
 /// dele (<see cref="ProtecaoDocumento"/>).
 /// </summary>
@@ -77,7 +77,7 @@ public sealed class RegistroDocumentos : IDocumentosTeste
     }
 
     /// <summary>
-    /// O registro do documento (já normalizado), achado pelo HMAC e rastreado, para a liberação da Nebrys (F14-71, F14-108):
+    /// O registro do documento (já normalizado), achado pelo HMAC e rastreado, para a liberação do fornecedor (F14-71, F14-108):
     /// vale também para o documento de uma empresa já expurgada, da qual só ficou esta linha. Nulo se o documento nunca
     /// teve teste. O documento digitado não é guardado.
     /// </summary>

@@ -89,4 +89,18 @@ public static class ScriptsDeDados
             END LOOP;
         END $$;
         """;
+
+    /// <summary>
+    /// ADR 0017: as ações da área de operação já gravadas na trilha passam do prefixo <c>nebrys.</c> para
+    /// <c>operacao.</c>, o nome de <see cref="Application.Auditoria.AcoesAuditoria"/>, para a trilha antiga e a nova se
+    /// lerem pelo mesmo nome.
+    /// </summary>
+    public const string RenomearAcoesDaOperacao = """
+        UPDATE auditoria SET acao = 'operacao.' || substr(acao, 8) WHERE acao LIKE 'nebrys.%';
+        """;
+
+    /// <summary>O inverso de <see cref="RenomearAcoesDaOperacao"/>, no <c>Down</c>: o código anterior lê o prefixo antigo.</summary>
+    public const string DesfazerAcoesDaOperacao = """
+        UPDATE auditoria SET acao = 'nebrys.' || substr(acao, 10) WHERE acao LIKE 'operacao.%';
+        """;
 }

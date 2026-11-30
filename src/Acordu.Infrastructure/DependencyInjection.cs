@@ -142,21 +142,21 @@ public static class DependencyInjection
         services.AddIdentityCore<Usuario>(OpcoesIdentidade.Configurar)
             .AddEntityFrameworkStores<AcorduDbContext>();
         services.AddScoped<Persistence.Documentos.RegistroDocumentos>();
-        // A liberação da área da Nebrys (F14l) lê o mesmo registro, pelo HMAC.
-        services.AddScoped<Application.Nebrys.IDocumentosTeste>(sp => sp.GetRequiredService<Persistence.Documentos.RegistroDocumentos>());
+        // A liberação da área de operação (F14l) lê o mesmo registro, pelo HMAC.
+        services.AddScoped<Application.AreaOperacao.IDocumentosTeste>(sp => sp.GetRequiredService<Persistence.Documentos.RegistroDocumentos>());
         services.AddScoped<Persistence.Aceites.RegistroAceites>();
         // Convites de empresa (F14n, design D12): o cadastro usa o registro; as ações da área, a porta.
         services.AddScoped<Persistence.ConvitesEmpresa.RegistroConvitesEmpresa>();
-        services.AddScoped<Application.Nebrys.IConvitesEmpresa>(sp => sp.GetRequiredService<Persistence.ConvitesEmpresa.RegistroConvitesEmpresa>());
+        services.AddScoped<Application.AreaOperacao.IConvitesEmpresa>(sp => sp.GetRequiredService<Persistence.ConvitesEmpresa.RegistroConvitesEmpresa>());
         // Lista de espera (F14o, design D12): a página pública grava pela inscrição; as ações da área, pela porta.
         services.AddScoped<Persistence.ListaEspera.RegistroListaEspera>();
         services.AddScoped<Application.ListaEspera.IInscricoesListaEspera>(sp => sp.GetRequiredService<Persistence.ListaEspera.RegistroListaEspera>());
-        services.AddScoped<Application.Nebrys.IListaEspera>(sp => sp.GetRequiredService<Persistence.ListaEspera.RegistroListaEspera>());
+        services.AddScoped<Application.AreaOperacao.IListaEspera>(sp => sp.GetRequiredService<Persistence.ListaEspera.RegistroListaEspera>());
         // E-mail descartável (F14p, design D9): o cadastro e a lista de espera recusam; o arquivo versionado é lido uma vez.
         services.AddSingleton<Application.Cadastro.IDominiosDescartaveis>(_ => DominiosDescartaveis.DaListaVersionada());
         services.AddScoped<IServicoAutenticacao, ServicoAutenticacao>();
-        // Sessão de operação da Nebrys (ADR 0014): depende de OperadoresNebrys, que a Api lê da configuração.
-        services.AddScoped<Application.Nebrys.IServicoOperacao, ServicoOperacao>();
+        // Sessão de operação (ADR 0014): depende de OperadoresDaOperacao, que a Api lê da configuração.
+        services.AddScoped<Application.AreaOperacao.IServicoOperacao, ServicoOperacao>();
         return services;
     }
 }

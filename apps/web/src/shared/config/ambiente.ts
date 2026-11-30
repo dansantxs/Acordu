@@ -54,7 +54,7 @@ export const VERSAO = versaoDoBuild(import.meta.env.VITE_VERSAO)
  * `VITE_ARTIGO_FORNECEDOR` (`a`, o padrão, `o` ou `nenhum`) e o canal para ativar, cancelar e falar sobre a conta,
  * `VITE_CONTATO_FORNECEDOR` (decisão 14 do G2 e D15 do F14). Em produção, os valores normalizados das variáveis
  * `NOME_FORNECEDOR`, `ARTIGO_FORNECEDOR` e `CONTATO_FORNECEDOR` do GitHub, os mesmos que vão à API como `Fornecedor__*`.
- * Sem o canal (desenvolvimento, E2E, bot do manual), os textos dizem só "fale com a Nebrys", sem endereço. Os textos usam
+ * Sem o canal (desenvolvimento, E2E, bot do manual), os textos dizem só "fale com o fornecedor", sem endereço. Os textos usam
  * `textoDoFornecedor` (`shared/config/fornecedor.ts`), nunca o nome fixo.
  */
 export const contatoDoFornecedor = (valor: string | undefined): string | undefined => valor?.trim() || undefined

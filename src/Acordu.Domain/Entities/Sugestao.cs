@@ -1,7 +1,7 @@
 namespace Acordu.Domain.Entities;
 
 /// <summary>
-/// Sugestão de melhoria de alguém da equipe para a Nebrys (RF-SUG-01, spec do F13): global, fora dos tenants. A empresa e
+/// Sugestão de melhoria de alguém da equipe para o fornecedor (RF-SUG-01, spec do F13): global, fora dos tenants. A empresa e
 /// a pessoa ficam só como referência (sem chave estrangeira; o expurgo de um cadastro tira as duas). Nenhuma rota
 /// lista ou devolve sugestões; a operação lê em #sugestoes e no banco.
 /// </summary>

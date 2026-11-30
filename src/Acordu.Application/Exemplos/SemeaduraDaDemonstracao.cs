@@ -11,7 +11,7 @@ namespace Acordu.Application.Exemplos;
 /// manual: papéis padrão, calendário, a equipe (as contas fictícias com o papel e a capacidade do arquivo), as pessoas
 /// indicadas como Dono, categorias, o que é ligado a cliente (<see cref="CargaDosDadosFicticios"/>), recorrências, o
 /// cronômetro rodando e o contato com acesso ao portal. Só adiciona às unidades de trabalho, no tenant do contexto: quem
-/// chama (a área da Nebrys, num escopo próprio com o tenant fixado) cria as contas, grava e faz o commit.
+/// chama (a área de operação, num escopo próprio com o tenant fixado) cria as contas, grava e faz o commit.
 /// <para>
 /// Nenhum efeito fora da transação: os eventos de domínio são descartados, então nada vai à outbox (nenhum e-mail, aviso
 /// no sino, seguimento ou feed), como na carga dos exemplos.
@@ -64,7 +64,7 @@ public sealed class SemeaduraDaDemonstracao
     /// </summary>
     /// <param name="pessoas">A conta fictícia de cada pessoa do arquivo (chave → usuário).</param>
     /// <param name="contatoDoPortal">A conta fictícia do contato com acesso ao portal; nula se o arquivo não tem portal.</param>
-    /// <param name="indicadas">Contas reais que a Nebrys indicou: entram como Dono (F14-90).</param>
+    /// <param name="indicadas">Contas reais que o fornecedor indicou: entram como Dono (F14-90).</param>
     public async Task<int> SemearAsync(
         DadosFicticios dados,
         Tenant tenant,

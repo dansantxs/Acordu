@@ -11,7 +11,7 @@ public interface IServicoAutenticacao
     /// commit, envia a confirmação de e-mail (falha no envio não desfaz o registro: há o reenvio).
     /// Entrada inválida → <see cref="ArgumentException"/> com o campo. O <paramref name="documento"/> (CPF ou CNPJ) é
     /// obrigatório e vale um teste só (RF-AUT-09): já usado e sem liberação disponível → <see cref="ArgumentException"/> no
-    /// campo <c>documento</c>, com o canal da Nebrys (F14-57); com a liberação, ela fica usada na mesma transação (F14-59).
+    /// campo <c>documento</c>, com o canal do fornecedor (F14-57); com a liberação, ela fica usada na mesma transação (F14-59).
     /// Com os textos legais publicados, <paramref name="versaoTermos"/> e <paramref name="versaoPrivacidade"/> precisam ser as
     /// vigentes (F14-80) e o aceite é gravado na mesma transação (F14-81); sem eles publicados, são ignorados (F14-115,
     /// F14-116).

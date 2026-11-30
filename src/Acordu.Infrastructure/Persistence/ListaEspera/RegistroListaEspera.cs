@@ -1,5 +1,5 @@
 using Acordu.Application.ListaEspera;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Domain.Common;
 using Acordu.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +15,7 @@ internal sealed class EntradaListaEsperaConfiguration : IEntityTypeConfiguration
 
     /// <summary>
     /// Pelo modelo do <c>AcorduDbContext</c>, sem que ele dependa do tipo (design do F14, D4 e D12: só esta feature, a
-    /// inscrição pública, a área da Nebrys e as consultas dela usam a tabela; teste de arquitetura).
+    /// inscrição pública, a área de operação e as consultas dela usam a tabela; teste de arquitetura).
     /// </summary>
     public static void Aplicar(ModelBuilder modelo) => modelo.ApplyConfiguration(new EntradaListaEsperaConfiguration());
 
@@ -43,7 +43,7 @@ internal sealed class EntradaListaEsperaConfiguration : IEntityTypeConfiguration
 /// <summary>
 /// Lista de espera (RF-AUT-08, F14o; design do F14, D12), na tabela global <c>entradas_lista_espera</c>, sem filtro de
 /// tenant (a empresa ainda não existe). Serve à página pública (<see cref="IInscricoesListaEspera"/>, que grava na hora,
-/// sem trilha) e às ações da área da Nebrys (<see cref="IListaEspera"/>, que gravam no <c>SalvarAsync</c> delas, com a
+/// sem trilha) e às ações da área de operação (<see cref="IListaEspera"/>, que gravam no <c>SalvarAsync</c> delas, com a
 /// trilha).
 /// </summary>
 public sealed class RegistroListaEspera : IInscricoesListaEspera, IListaEspera

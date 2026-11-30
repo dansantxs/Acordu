@@ -116,7 +116,7 @@ public sealed class SituacaoEmpresaTests(ApiFixture api)
     public async Task Diario_EmpresaForaDoTeste_NuncaVence(string situacao) // F14-06
     {
         var equipe = await Equipe.CriarAsync(api);
-        // A ativação e o cancelamento pela área da Nebrys são do F14l; aqui o estado é gravado direto. A empresa de
+        // A ativação e o cancelamento pela área de operação são do F14l; aqui o estado é gravado direto. A empresa de
         // demonstração é ATIVA (design D1, a1).
         await DefinirSituacaoAsync(equipe.TenantId, situacao);
 

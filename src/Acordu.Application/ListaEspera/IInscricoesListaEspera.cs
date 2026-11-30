@@ -4,7 +4,7 @@ namespace Acordu.Application.ListaEspera;
 
 /// <summary>
 /// Gravação das entradas que chegam pela página pública (F14-52, F14-53; design do F14, D12). Tabela global, fora dos
-/// tenants (ADR 0014, item 7): só esta feature, a área da Nebrys e as consultas dela usam o tipo (teste de arquitetura).
+/// tenants (ADR 0014, item 7): só esta feature, a área de operação e as consultas dela usam o tipo (teste de arquitetura).
 /// </summary>
 public interface IInscricoesListaEspera
 {

@@ -1,6 +1,6 @@
 namespace Acordu.Application.Abstractions.Operacao;
 
-/// <summary>Canal da operação da Nebrys (ADR 0012): cada um com o seu webhook.</summary>
+/// <summary>Canal da operação (ADR 0012): cada um com o seu webhook.</summary>
 public enum CanalOperacao
 {
     /// <summary>Erros, jobs, queda, deploy e backup que falharam.</summary>
@@ -14,7 +14,7 @@ public enum CanalOperacao
 }
 
 /// <summary>
-/// Mensagem à operação da Nebrys (RNF-OPS-02, ADR 0012). Nunca leva dado de cliente; menções sempre desligadas. A
+/// Mensagem à operação (RNF-OPS-02, ADR 0012). Nunca leva dado de cliente; menções sempre desligadas. A
 /// falha não sobe: devolve <c>false</c>, e quem chama decide se tenta de novo.
 /// </summary>
 public interface IMensageiroOperacao

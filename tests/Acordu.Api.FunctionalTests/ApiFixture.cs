@@ -33,7 +33,7 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>Chave do HMAC dos documentos nos testes (F14g): os testes calculam o mesmo hash para gravar uma liberação.</summary>
     public const string ChaveDocumentos = "chave-hmac-dos-testes-funcionais-com-mais-de-32-bytes";
 
-    /// <summary>Canal da Nebrys nos testes (decisão 14 do G2 do F14).</summary>
+    /// <summary>Canal do fornecedor nos testes (decisão 14 do G2 do F14).</summary>
     public const string ContatoFornecedor = "contato@acordu.app.br";
 
     /// <summary>Domínio de entrada por e-mail nos testes (F15b, design do F15 D2), o de produção.</summary>
@@ -100,8 +100,8 @@ public sealed class ApiFixture : IAsyncLifetime
             ["Jwt:ChaveAssinatura"] = "chave-dos-testes-funcionais-com-mais-de-32-bytes",
             ["Documentos:ChaveHmac"] = ChaveDocumentos,
             ["Fornecedor:Contato"] = ContatoFornecedor,
-            // Operadores da área da Nebrys (F14k, ADR 0014): as contas nascem no Apoio.OperadorNebrys quando um teste precisa.
-            ["Nebrys:Operadores"] = $"{Apoio.OperadorNebrys.Email}, {Apoio.OperadorNebrys.EmailSemConfirmar}",
+            // Operadores da área de operação (F14k, ADR 0014): as contas nascem no Apoio.OperadorDaOperacao quando um teste precisa.
+            ["Operacao:Operadores"] = $"{Apoio.OperadorDaOperacao.Email}, {Apoio.OperadorDaOperacao.EmailSemConfirmar}",
             // Textos legais publicados (design do F14, §1.2 e D16): os testes do estado desligado desligam no próprio teste.
             ["TextosLegais:Publicados"] = "true",
             // Cadastro aberto (design do F14, D11): os testes do modo convite sobem outra Api com "convite" ou sem o modo.

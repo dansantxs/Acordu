@@ -16,7 +16,7 @@ using Acordu.Application.Autenticacao;
 using Acordu.Application.Cadastro;
 using Acordu.Application.Empresas;
 using Acordu.Application.EntradaEmail;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Infrastructure;
 using Acordu.Infrastructure.Armazenamento;
 using Acordu.Infrastructure.Email;
@@ -40,7 +40,7 @@ namespace Acordu.Api.Composicao;
 /// <c>Empresas__AvisoAntesDoExpurgo</c> (padrão 7; F14j),
 /// <c>Documentos__ChaveHmac</c> (obrigatória, ≥ 32 bytes; F14g), <c>Fornecedor__Nome</c>, <c>Fornecedor__Artigo</c> e
 /// <c>Fornecedor__Contato</c> (quem fornece o Acordu nos textos, padrão "a Nebrys", e o canal dele; F14g, ADR 0017),
-/// <c>Nebrys__Operadores</c> (e-mails dos operadores da área da Nebrys, separados por vírgula; sem ela, a área responde 404; F14k),
+/// <c>Operacao__Operadores</c> (e-mails dos operadores da área de operação, separados por vírgula; sem ela, a área responde 404; F14k),
 /// <c>TextosLegais__Publicados</c> (<c>true</c> ou <c>false</c>, padrão desligado; F14h, D16),
 /// <c>Cadastro__Modo</c> (<c>convite</c> ou <c>aberto</c>; sem ela, <c>convite</c>; F14n, D11) e <c>Cadastro__DiasConvite</c>
 /// (padrão 7; F14n, D12), <c>EmailEntrada__Dominio</c> (domínio dos endereços de entrada por e-mail; sem ela, sem endereço;
@@ -53,10 +53,10 @@ internal static class ComposicaoApi
 {
     public const string DocumentoInterno = "interno";
     public const string DocumentoPortal = "portal";
-    public const string DocumentoNebrys = "nebrys";
+    public const string DocumentoOperacao = "operacao";
     private const string PrefixoNegocio = "api/v1/";
     private const string PrefixoPortal = "api/v1/portal";
-    private const string PrefixoNebrys = "api/v1/nebrys";
+    private const string PrefixoOperacao = "api/v1/operacao";
     private const string EsquemaBearer = "Bearer";
     private const string UrlPublicaPadrao = "https://acordu.app.br/";
 
@@ -99,16 +99,16 @@ internal static class ComposicaoApi
         // Quem fornece o Acordu e o canal dele nas recusas e avisos (D15, ADR 0017); artigo inválido impede a subida.
         services.AddSingleton(new OpcoesFornecedor(
             configuracao["Fornecedor:Nome"], configuracao["Fornecedor:Artigo"], configuracao["Fornecedor:Contato"]));
-        // Operadores da área da Nebrys (ADR 0014, item 1): sem a variável, ninguém; e-mail inválido impede a subida.
-        services.AddSingleton(OperadoresNebrys.DaConfiguracao(configuracao["Nebrys:Operadores"]));
+        // Operadores da área de operação (ADR 0014, item 1): sem a variável, ninguém; e-mail inválido impede a subida.
+        services.AddSingleton(OperadoresDaOperacao.DaConfiguracao(configuracao["Operacao:Operadores"]));
         // Consultas da área (F14k): dependem do prazo do expurgo acima, que só a Api lê da configuração.
-        services.AddScoped<IConsultasNebrys, Infrastructure.Persistence.Nebrys.ConsultasNebrys>();
+        services.AddScoped<IConsultasOperacao, Infrastructure.Persistence.AreaOperacao.ConsultasOperacao>();
         // Ações da área (F14l): o operador da requisição (preenchido pela barreira), a trilha sem tenant e a mudança de
         // situação num escopo próprio com o tenant fixado (ADR 0014, itens 5 e 6).
         services.AddScoped<OperadorDaRequisicao>();
         services.AddScoped<IOperadorAtual>(sp => sp.GetRequiredService<OperadorDaRequisicao>());
         services.AddScoped<ITrilhaDaOperacao, Infrastructure.Persistence.Auditoria.TrilhaDaOperacao>();
-        services.AddScoped<ISituacaoDasEmpresas, Infrastructure.Persistence.Nebrys.SituacaoDasEmpresas>();
+        services.AddScoped<ISituacaoDasEmpresas, Infrastructure.Persistence.AreaOperacao.SituacaoDasEmpresas>();
         // Empresa de demonstração (F14s, design D13): no mesmo molde, num escopo próprio com o tenant da demonstração.
         services.AddScoped<IEmpresaDeDemonstracao, Infrastructure.Persistence.Demonstracao.EmpresaDeDemonstracao>();
         // Textos legais publicados (D16): padrão desligado; valor presente e inválido impede a subida (F14-121).
@@ -148,14 +148,14 @@ internal static class ComposicaoApi
         });
 
         // Três documentos: o front do portal só pode gerar tipos das rotas /portal (estrutura do repositório), e a área da
-        // Nebrys tem o seu (ADR 0014, item 4), fora do interno.
+        // A área de operação tem o seu (ADR 0014, item 4), fora do interno.
         services.AddOpenApi(DocumentoInterno, opcoes =>
         {
             opcoes.ShouldInclude = descricao =>
                 descricao.RelativePath is { } rota
                 && rota.StartsWith(PrefixoNegocio, StringComparison.Ordinal)
                 && !rota.StartsWith(PrefixoPortal, StringComparison.Ordinal)
-                && !rota.StartsWith(PrefixoNebrys, StringComparison.Ordinal);
+                && !rota.StartsWith(PrefixoOperacao, StringComparison.Ordinal);
             opcoes.AddDocumentTransformer(DeclararBearer);
             opcoes.AddDocumentTransformer(Identificar("Acordu — interno"));
             opcoes.AddSchemaTransformer(VersoesDosTextosLegais);
@@ -167,12 +167,12 @@ internal static class ComposicaoApi
             opcoes.AddDocumentTransformer(DeclararBearer);
             opcoes.AddDocumentTransformer(Identificar("Acordu — portal"));
         });
-        services.AddOpenApi(DocumentoNebrys, opcoes =>
+        services.AddOpenApi(DocumentoOperacao, opcoes =>
         {
             opcoes.ShouldInclude = descricao =>
-                descricao.RelativePath is { } rota && rota.StartsWith(PrefixoNebrys, StringComparison.Ordinal);
+                descricao.RelativePath is { } rota && rota.StartsWith(PrefixoOperacao, StringComparison.Ordinal);
             opcoes.AddDocumentTransformer(DeclararBearerDaOperacao);
-            opcoes.AddDocumentTransformer(Identificar("Acordu — Nebrys"));
+            opcoes.AddDocumentTransformer(Identificar("Acordu — Operação"));
         });
         return services;
     }
@@ -347,7 +347,7 @@ internal static class ComposicaoApi
             app.MapScalarApiReference(opcoes => opcoes
                 .AddDocument(DocumentoInterno, "Acordu — interno")
                 .AddDocument(DocumentoPortal, "Acordu — portal")
-                .AddDocument(DocumentoNebrys, "Acordu — Nebrys"));
+                .AddDocument(DocumentoOperacao, "Acordu — Operação"));
         }
 
         // Não toca o banco: é chamado pelo uptime externo e pelo healthcheck do deploy (ADR 0010 §6).
@@ -360,7 +360,7 @@ internal static class ComposicaoApi
         api.MapAgendaIcs();
         api.MapErrosWeb();
         api.MapListaEspera();
-        api.MapNebrys();
+        api.MapOperacao();
         var grupos = new GruposApi(
             api,
             api.MapGroup(string.Empty).RequireAuthorization(Politicas.Equipe),
@@ -443,10 +443,10 @@ internal static class ComposicaoApi
     private static Task DeclararBearer(OpenApiDocument documento, OpenApiDocumentTransformerContext contexto, CancellationToken cancellationToken) =>
         DeclararBearer(documento, "Access token de /api/v1/auth/login ou /auth/registro.");
 
-    /// <summary>Na área da Nebrys, o token é o da sessão de operação.</summary>
+    /// <summary>Na área de operação, o token é o da sessão de operação.</summary>
     private static Task DeclararBearerDaOperacao(
         OpenApiDocument documento, OpenApiDocumentTransformerContext contexto, CancellationToken cancellationToken) =>
-        DeclararBearer(documento, "Access token da sessão de operação (/api/v1/nebrys/sessao).");
+        DeclararBearer(documento, "Access token da sessão de operação (/api/v1/operacao/sessao).");
 
     private static Task DeclararBearer(OpenApiDocument documento, string descricao)
     {

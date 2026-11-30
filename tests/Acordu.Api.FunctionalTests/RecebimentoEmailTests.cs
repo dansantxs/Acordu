@@ -236,7 +236,7 @@ public sealed partial class RecebimentoEmailTests(ApiFixture api)
     [Fact]
     public async Task Demonstracao_LerELigar_SemEnderecoDesligadoE422TransicaoInvalida() // F15-96
     {
-        var operador = await OperadorNebrys.TokenAsync(api);
+        var operador = await OperadorDaOperacao.TokenAsync(api);
         var demonstracao = await Demonstracoes.GarantirAsync(api, operador);
         var pessoa = await Equipe.CriarAsync(api);
         await Demonstracoes.IndicarAsync(api, operador, pessoa.EmailDono);

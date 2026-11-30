@@ -5,7 +5,7 @@ using Acordu.Domain.Exceptions;
 namespace Acordu.Domain.Entities;
 
 /// <summary>
-/// Convite da Nebrys para uma empresa nova se cadastrar no Acordu (RF-AUT-08, F14n; decisões 4, 6 e 7 do G2 do F14; design
+/// Convite do fornecedor para uma empresa nova se cadastrar no Acordu (RF-AUT-08, F14n; decisões 4, 6 e 7 do G2 do F14; design
 /// D12): global, fora dos tenants (a empresa ainda não existe), sem referência a empresa (ADR 0014, item 7). Vale para um
 /// e-mail e um cadastro só, com o e-mail do cadastro igual ao do convite (F14-49). O token tem 32 bytes e só o SHA-256
 /// fica gravado (convenções §1); ele é gerado na emissão e no reenvio e vai só no e-mail, que sai na própria requisição,
@@ -49,7 +49,7 @@ public sealed class ConviteEmpresa
     /// <summary>Quando um cadastro usou o convite (F14-47); nulo enquanto não usado.</summary>
     public DateTimeOffset? UsadoEm { get; private set; }
 
-    /// <summary>Quando a Nebrys revogou (F14-74); nulo sem revogação.</summary>
+    /// <summary>Quando o fornecedor revogou (F14-74); nulo sem revogação.</summary>
     public DateTimeOffset? RevogadoEm { get; private set; }
 
     /// <summary>
@@ -62,7 +62,7 @@ public sealed class ConviteEmpresa
     public bool Pendente => UsadoEm is null && RevogadoEm is null;
 
     /// <summary>
-    /// A Nebrys emite o convite para o e-mail (F14-72), direto ou a partir de uma entrada da lista de espera
+    /// O fornecedor emite o convite para o e-mail (F14-72), direto ou a partir de uma entrada da lista de espera
     /// (<paramref name="entradaListaEsperaId"/>, F14-76): o token volta só aqui, em claro, para o e-mail; o convite guarda o
     /// hash. E-mail inválido → <see cref="ArgumentException"/> no parâmetro <c>email</c>.
     /// </summary>

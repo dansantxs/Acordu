@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Application.Cadastro;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Domain.Entities;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +12,7 @@ namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
 /// Spec do F14, F14-60 (F14p; RF-AUT-10; design D9): e-mail de domínio descartável, pela lista versionada, é recusado no
-/// cadastro e na lista de espera com <c>400</c> no campo do e-mail, e nada é gravado. Melhoria #224: a área da Nebrys também
+/// cadastro e na lista de espera com <c>400</c> no campo do e-mail, e nada é gravado. Melhoria #224: a área de operação também
 /// não emite convite para ele (<c>400</c> no e-mail na emissão; <c>422</c> no convite a partir da lista de espera).
 /// </summary>
 [Collection(ColecaoApi.Nome)]
@@ -122,11 +122,11 @@ public sealed class EmailDescartavelTests(ApiFixture api)
     public async Task EmitirConvite_EmailDescartavel_400NoEmailSemConviteEmailNemTrilha(string dominio)
     {
         var email = $"convite-{Guid.NewGuid():N}@{dominio}";
-        await OperadorNebrys.ContaAsync(api.App, OperadorNebrys.Email);
-        var operador = await OperadorNebrys.TokenAsync(api);
+        await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        var operador = await OperadorDaOperacao.TokenAsync(api);
 
-        using var resposta = await OperadorNebrys.EnviarAsync(
-            api.NovoHttp(), HttpMethod.Post, "/api/v1/nebrys/convites", operador, JsonContent.Create(new { email }));
+        using var resposta = await OperadorDaOperacao.EnviarAsync(
+            api.NovoHttp(), HttpMethod.Post, "/api/v1/operacao/convites", operador, JsonContent.Create(new { email }));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
@@ -142,12 +142,12 @@ public sealed class EmailDescartavelTests(ApiFixture api)
     [Fact] // #224: o domínio comum segue recebendo o convite da área
     public async Task EmitirConvite_EmailComum_201()
     {
-        await OperadorNebrys.ContaAsync(api.App, OperadorNebrys.Email);
-        var operador = await OperadorNebrys.TokenAsync(api);
+        await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        var operador = await OperadorDaOperacao.TokenAsync(api);
         var email = $"convite-{Guid.NewGuid():N}@gmail.com";
 
-        using var resposta = await OperadorNebrys.EnviarAsync(
-            api.NovoHttp(), HttpMethod.Post, "/api/v1/nebrys/convites", operador, JsonContent.Create(new { email }));
+        using var resposta = await OperadorDaOperacao.EnviarAsync(
+            api.NovoHttp(), HttpMethod.Post, "/api/v1/operacao/convites", operador, JsonContent.Create(new { email }));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         api.Emails.Para(email).Should().ContainSingle();
@@ -165,16 +165,16 @@ public sealed class EmailDescartavelTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
 
-        await OperadorNebrys.ContaAsync(api.App, OperadorNebrys.Email);
-        var operador = await OperadorNebrys.TokenAsync(api);
+        await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        var operador = await OperadorDaOperacao.TokenAsync(api);
 
-        using var resposta = await OperadorNebrys.EnviarAsync(
-            api.NovoHttp(), HttpMethod.Post, $"/api/v1/nebrys/lista-espera/{entrada.Id}/convite", operador);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(
+            api.NovoHttp(), HttpMethod.Post, $"/api/v1/operacao/lista-espera/{entrada.Id}/convite", operador);
 
         resposta.StatusCode.Should().Be((HttpStatusCode)422);
         var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         corpo.GetProperty("type").GetString().Should().EndWith("/transicao-invalida");
-        corpo.GetProperty("detail").GetString().Should().Be(ConvitesEmpresaNebrys.EntradaComEmailDescartavel);
+        corpo.GetProperty("detail").GetString().Should().Be(ConvitesEmpresaOperacao.EntradaComEmailDescartavel);
         (await ConvitesDoEmailAsync(email)).Should().Be(0, "nenhum convite gravado");
         (await TrilhaComOEmailAsync(email)).Should().Be(0, "sem trilha");
         api.Emails.Para(email).Should().BeEmpty("nenhum e-mail sai");

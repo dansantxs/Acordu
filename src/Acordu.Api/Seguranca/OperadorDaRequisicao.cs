@@ -1,16 +1,16 @@
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 
 namespace Acordu.Api.Seguranca;
 
 /// <summary>
-/// O operador da Nebrys da requisição (<see cref="IOperadorAtual"/>), definido pela barreira da área
-/// (<see cref="AreaNebrys.ConferirOperadorAsync"/>) depois de conferir a conta no banco. Por escopo, definido uma vez.
+/// O operador da área de operação da requisição (<see cref="IOperadorAtual"/>), definido pela barreira da área
+/// (<see cref="BarreiraDaOperacao.ConferirOperadorAsync"/>) depois de conferir a conta no banco. Por escopo, definido uma vez.
 /// </summary>
 internal sealed class OperadorDaRequisicao : IOperadorAtual
 {
     private Guid? _id;
 
-    public Guid Id => _id ?? throw new InvalidOperationException("Sem operador da Nebrys nesta requisição.");
+    public Guid Id => _id ?? throw new InvalidOperationException("Sem operador da área de operação nesta requisição.");
 
     public void Definir(Guid operador)
     {

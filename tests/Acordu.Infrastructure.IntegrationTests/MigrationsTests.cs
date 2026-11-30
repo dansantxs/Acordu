@@ -3,6 +3,7 @@ using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Acordu.Domain.ValueObjects;
 using Acordu.Infrastructure.Persistence;
+using Acordu.Infrastructure.Persistence.Auditoria;
 using Acordu.Infrastructure.Persistence.EntradaEmail;
 using Microsoft.EntityFrameworkCore;
 
@@ -291,5 +292,35 @@ public sealed class MigrationsTests(BancoFixture banco)
             .SqlQuery<string>($"SELECT situacao AS \"Value\" FROM tenants WHERE id = {tenant}")
             .SingleAsync();
         situacao.Should().Be("TESTE");
+    }
+
+    [Fact] // ADR 0017
+    public async Task AcoesDaOperacao_PrefixoAntigoVaiParaONovoEVolta_SemTocarNasOutras()
+    {
+        var operacao = Guid.NewGuid();
+        var outra = Guid.NewGuid();
+        await using (var sistema = banco.Contexto(Quem.Sistema()))
+        {
+            sistema.Add(RegistroAuditoria.Criar(null, null, "nebrys.empresa.ativacao", null, operacao, null, null, Dados.Agora.ToUniversalTime()));
+            sistema.Add(RegistroAuditoria.Criar(null, null, "login.falha", null, outra, null, null, Dados.Agora.ToUniversalTime()));
+            await sistema.SaveChangesAsync();
+        }
+
+        async Task<(string Operacao, string Outra)> AcoesAsync()
+        {
+            await using var leitura = banco.Contexto(Quem.Sistema());
+            var acoes = await leitura.Set<RegistroAuditoria>().AsNoTracking()
+                .Where(r => r.AlvoId == operacao || r.AlvoId == outra)
+                .ToDictionaryAsync(r => r.AlvoId!.Value, r => r.Acao);
+            return (acoes[operacao], acoes[outra]);
+        }
+
+        await using (var sistema = banco.Contexto(Quem.Sistema()))
+            await sistema.Database.ExecuteSqlRawAsync(ScriptsDeDados.RenomearAcoesDaOperacao);
+        (await AcoesAsync()).Should().Be(("operacao.empresa.ativacao", "login.falha"));
+
+        await using (var sistema = banco.Contexto(Quem.Sistema()))
+            await sistema.Database.ExecuteSqlRawAsync(ScriptsDeDados.DesfazerAcoesDaOperacao);
+        (await AcoesAsync()).Should().Be(("nebrys.empresa.ativacao", "login.falha"));
     }
 }

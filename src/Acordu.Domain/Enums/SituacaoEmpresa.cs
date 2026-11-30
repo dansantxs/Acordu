@@ -9,12 +9,12 @@ public enum SituacaoEmpresa
     /// <summary>Período de teste, até <c>Tenant.FimDoTeste</c>.</summary>
     Teste = 1,
 
-    /// <summary>Ativada pela Nebrys; sem fim de teste, nunca vence.</summary>
+    /// <summary>Ativada pelo fornecedor; sem fim de teste, nunca vence.</summary>
     Ativa = 2,
 
     /// <summary>O teste acabou (job diário); só leitura até a ativação, a prorrogação ou o expurgo.</summary>
     Vencida = 3,
 
-    /// <summary>Cancelada pela Nebrys; só leitura até a reativação ou o expurgo.</summary>
+    /// <summary>Cancelada pelo fornecedor; só leitura até a reativação ou o expurgo.</summary>
     Cancelada = 4,
 }

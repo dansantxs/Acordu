@@ -114,8 +114,9 @@ jobs:
           Turnstile__Segredo: ${{ secrets.API_TURNSTILE_SEGREDO }}
           # Chave do HMAC do registro "um teste por documento" (F14g, design D8): não gira; sem ela a API nem sobe.
           Documentos__ChaveHmac: ${{ secrets.API_DOCUMENTOS_CHAVE }}
-          # Operadores da área da Nebrys (F14k, ADR 0014): opcional; sem ele a área responde 404 para todos.
-          Nebrys__Operadores: ${{ secrets.API_NEBRYS_OPERADORES }}
+          # Operadores da área de operação (F14k, ADR 0014): opcional; sem ele a área responde 404 para todos.
+          # API_NEBRYS_OPERADORES é o nome antigo (ADR 0017), aceito até a troca no GitHub.
+          Operacao__Operadores: ${{ secrets.API_OPERACAO_OPERADORES || secrets.API_NEBRYS_OPERADORES }}
           # Token da rota de entrada por e-mail (F15d, design do F15 D5): o mesmo do Worker acordu-email-entrada; opcional,
           # sem ele a rota responde 404 e nenhum e-mail entra (o deploy avisa).
           EmailEntrada__Token: ${{ secrets.API_EMAIL_ENTRADA_TOKEN }}
@@ -206,10 +207,10 @@ jobs:
           dominio_entrada = os.environ.get("EMAIL_ENTRADA_DOMINIO", "").strip().lower()
           if not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", dominio_entrada) or len(dominio_entrada) > 253:
               faltam.append("EMAIL_ENTRADA_DOMINIO (variável obrigatória: o domínio de entrada, ex.: entrada.acordu.app.br)")
-          # Operadores da Nebrys (F14k): a API não sobe com um item que não é e-mail (OperadoresNebrys); sem o e-mail no log.
-          operadores = [e.strip() for e in os.environ.get("Nebrys__Operadores", "").replace(";", ",").split(",") if e.strip()]
+          # Operadores da área de operação (F14k): a API não sobe com um item que não é e-mail (OperadoresDaOperacao); sem o e-mail no log.
+          operadores = [e.strip() for e in os.environ.get("Operacao__Operadores", "").replace(";", ",").split(",") if e.strip()]
           if any("@" not in e or any(c.isspace() for c in e) for e in operadores):
-              faltam.append("Nebrys__Operadores (lista de e-mails separados por vírgula; secret API_NEBRYS_OPERADORES)")
+              faltam.append("Operacao__Operadores (lista de e-mails separados por vírgula; secret API_OPERACAO_OPERADORES)")
           if faltam:
               sys.exit("Faltam: " + ", ".join(faltam))
 
@@ -224,7 +225,7 @@ jobs:
           variaveis["Cadastro__Modo"] = modo_cadastro
           variaveis["EmailEntrada__Dominio"] = dominio_entrada
           if operadores:
-              variaveis["Nebrys__Operadores"] = ",".join(operadores)
+              variaveis["Operacao__Operadores"] = ",".join(operadores)
           with open(os.environ["GITHUB_OUTPUT"], "a") as saida:
               saida.write("textos_legais_publicados=" + textos + "\n")
               saida.write("nome_fornecedor=" + nome_fornecedor + "\n")
@@ -241,7 +242,7 @@ jobs:
           if sem:
               print("::warning::Sem " + ", ".join(sem) + ": esses canais do Discord não recebem avisos da API.")
           if not operadores:
-              print("::warning::Sem API_NEBRYS_OPERADORES: a área da Nebrys responde 404 para todos.")
+              print("::warning::Sem API_OPERACAO_OPERADORES: a área de operação responde 404 para todos.")
           if "EmailEntrada__Token" not in variaveis:
               print("::warning::Sem API_EMAIL_ENTRADA_TOKEN: a rota de entrada por e-mail responde 404 e nenhum e-mail entra.")
           PY

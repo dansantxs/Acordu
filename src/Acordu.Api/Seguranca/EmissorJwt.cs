@@ -53,7 +53,7 @@ internal static class EmissorJwt
     }
 
     /// <summary>
-    /// Sessão de operação da Nebrys (ADR 0014, item 2): só o operador (<c>sub</c>) e <c>tipo = OPERACAO</c>, <b>sem</b>
+    /// Sessão de operação (ADR 0014, item 2): só o operador (<c>sub</c>) e <c>tipo = OPERACAO</c>, <b>sem</b>
     /// <c>tenant_id</c>, papel nem permissões; 30 min, sem refresh.
     /// </summary>
     public static TokenDeAcesso EmitirOperacao(Guid operadorId, ConfiguracaoJwt configuracao, DateTimeOffset agora)

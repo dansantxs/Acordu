@@ -1,4 +1,4 @@
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Domain.Common;
 using Acordu.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +10,7 @@ internal sealed class ConviteEmpresaConfiguration : IEntityTypeConfiguration<Con
 {
     /// <summary>
     /// Pelo modelo do <c>AcorduDbContext</c>, sem que ele dependa do tipo (design do F14, D4 e D12: só esta feature, a área
-    /// da Nebrys e as consultas dela usam a tabela; teste de arquitetura). Conhece a entrada da lista de espera só pela chave
+    /// do fornecedor e as consultas dela usam a tabela; teste de arquitetura). Conhece a entrada da lista de espera só pela chave
     /// estrangeira da origem.
     /// </summary>
     public static void Aplicar(ModelBuilder modelo) => modelo.ApplyConfiguration(new ConviteEmpresaConfiguration());
@@ -47,7 +47,7 @@ internal sealed class ConviteEmpresaConfiguration : IEntityTypeConfiguration<Con
 
 /// <summary>
 /// Convites de empresa (RF-AUT-08, F14n; design do F14, D12), na tabela global <c>convites_empresa</c>, sem filtro de
-/// tenant (a empresa ainda não existe). Serve à área da Nebrys (<see cref="IConvitesEmpresa"/>: emitir, reenviar,
+/// tenant (a empresa ainda não existe). Serve à área de operação (<see cref="IConvitesEmpresa"/>: emitir, reenviar,
 /// revogar) e ao cadastro (<see cref="ConferirAsync"/> e <see cref="UsarAsync"/>), que usa esta classe e não o tipo
 /// (convenções §1, tabela global nova). Grava no contexto de quem chama: a trilha da área, a empresa nova do cadastro.
 /// </summary>

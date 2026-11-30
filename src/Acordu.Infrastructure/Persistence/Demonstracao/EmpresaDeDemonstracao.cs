@@ -3,7 +3,7 @@ using Acordu.Application.Abstractions;
 using Acordu.Application.Auditoria;
 using Acordu.Application.Common;
 using Acordu.Application.Exemplos;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Exceptions;
 using Acordu.Infrastructure.MultiTenancy;
@@ -17,7 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Acordu.Infrastructure.Persistence.Demonstracao;
 
 /// <summary>
-/// A empresa de demonstração (RF-NEB-02; F14-87 a F14-90, F14-110; design do F14, D13), pela área da Nebrys. A sessão de
+/// A empresa de demonstração (RF-NEB-02; F14-87 a F14-90, F14-110; design do F14, D13), pela área de operação. A sessão de
 /// operação não tem tenant e o escopo da requisição continua vazio (ADR 0014, item 3): cada ação que grava roda num escopo
 /// próprio com o tenant da demonstração fixado, como o <c>SituacaoDasEmpresas</c>, com as guardas e os filtros valendo, e
 /// grava a linha da trilha sem tenant, com o operador, na mesma transação.
@@ -68,7 +68,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
         _relogio = relogio;
     }
 
-    public async Task<DemonstracaoNebrysDto> ObterAsync(CancellationToken cancellationToken = default)
+    public async Task<DemonstracaoOperacaoDto> ObterAsync(CancellationToken cancellationToken = default)
     {
         var demonstracao = await _db.Tenants.IgnoreQueryFilters(Filtros).AsNoTracking()
             .Where(t => t.Demonstracao)
@@ -76,9 +76,9 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
             .Select(t => new { t.Id, t.Nome, t.CriadoEm })
             .FirstOrDefaultAsync(cancellationToken);
         if (demonstracao is null)
-            return new DemonstracaoNebrysDto(null, null, null, []);
+            return new DemonstracaoOperacaoDto(null, null, null, []);
 
-        return new DemonstracaoNebrysDto(
+        return new DemonstracaoOperacaoDto(
             demonstracao.Id, demonstracao.Nome, demonstracao.CriadoEm, await IndicadasAsync(_db, demonstracao.Id, cancellationToken));
     }
 
@@ -108,7 +108,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
         // A empresa não existia: o antes é nulo (toda ação da área leva o antes e o depois, F14-70).
         db.Add(Trilha(
             operador,
-            AcoesAuditoria.NebrysDemonstracaoCriacao,
+            AcoesAuditoria.OperacaoDemonstracaoCriacao,
             id,
             new { antes = (object?)null, depois = new { tenant.Nome, tenant.Situacao, clientes } },
             agora));
@@ -142,7 +142,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
 
         var agora = _relogio.GetUtcNow();
         db.Add(Trilha(
-            operador, AcoesAuditoria.NebrysDemonstracaoRestauracao, id, new { antes, depois = new { tenant.Nome, clientes } }, agora));
+            operador, AcoesAuditoria.OperacaoDemonstracaoRestauracao, id, new { antes, depois = new { tenant.Nome, clientes } }, agora));
         await db.SaveChangesAsync(cancellationToken);
         await transacao.CommitAsync(cancellationToken);
         await _apagador.RemoverArquivosAsync(servicos, id, arquivos, cancellationToken);
@@ -169,7 +169,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
         db.Add(Vinculo.Criar(Guid.CreateVersion7(), conta.Id, dono));
         db.Add(Trilha(
             operador,
-            AcoesAuditoria.NebrysDemonstracaoIndicacao,
+            AcoesAuditoria.OperacaoDemonstracaoIndicacao,
             id,
             new { email, antes = (object?)null, depois = new { papel = dono.Nome } },
             _relogio.GetUtcNow()));
@@ -198,7 +198,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
             sessao.Revogar(agora);
         db.Add(Trilha(
             operador,
-            AcoesAuditoria.NebrysDemonstracaoRetirada,
+            AcoesAuditoria.OperacaoDemonstracaoRetirada,
             id,
             new { pessoa.Email, antes = new { papel }, depois = (object?)null },
             agora));
@@ -228,7 +228,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
     /// As pessoas indicadas: vínculos de equipe da demonstração cuja conta não é uma das fictícias. Sem contexto de empresa
     /// (a área) ou no escopo da demonstração, o filtro é o mesmo: o <c>TenantId</c> dela.
     /// </summary>
-    private static async Task<IReadOnlyList<PessoaIndicadaNebrysDto>> IndicadasAsync(
+    private static async Task<IReadOnlyList<PessoaIndicadaOperacaoDto>> IndicadasAsync(
         AcorduDbContext db, Guid tenantId, CancellationToken cancellationToken)
     {
         var ficticias = EmailsFicticios(DadosFicticios.Arquivo);
@@ -238,7 +238,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
             .Where(c => c.NormalizedEmail == null || !ficticias.Contains(c.NormalizedEmail))
             .OrderBy(c => c.Nome)
             .ThenBy(c => c.Id)
-            .Select(c => new PessoaIndicadaNebrysDto(c.Id, c.Nome, c.Email ?? string.Empty))
+            .Select(c => new PessoaIndicadaOperacaoDto(c.Id, c.Nome, c.Email ?? string.Empty))
             .ToListAsync(cancellationToken);
     }
 

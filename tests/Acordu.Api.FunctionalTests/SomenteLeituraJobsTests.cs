@@ -38,7 +38,7 @@ public sealed class SomenteLeituraJobsTests(ApiFixture api)
         };
     }
 
-    /// <summary>Situação gravada direto no banco: o vencimento e as ações da área da Nebrys são do F14a e do F14l.</summary>
+    /// <summary>Situação gravada direto no banco: o vencimento e as ações da área de operação são do F14a e do F14l.</summary>
     private async Task SituacaoAsync(Guid tenantId, string situacao, DateTimeOffset? gravavelDesde = null)
     {
         var agora = api.Relogio.Agora.ToUniversalTime();

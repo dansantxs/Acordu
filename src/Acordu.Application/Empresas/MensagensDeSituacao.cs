@@ -8,7 +8,7 @@ namespace Acordu.Application.Empresas;
 
 /// <summary>
 /// Textos dos e-mails de situação aos Donos (RF-EMP-04, F14-39, F14-41, F14-42; design do F14, D7). Remetente: o Acordu.
-/// As datas saem no fuso da empresa (convenções §2: apresentação), e o "como ativar" cita o canal da Nebrys (D15). Os dias
+/// As datas saem no fuso da empresa (convenções §2: apresentação), e o "como ativar" cita o canal do fornecedor (D15). Os dias
 /// que faltam são os de fato (F14-102), contados como a faixa da SPA: dias civis até o último dia do teste.
 /// </summary>
 public static class MensagensDeSituacao

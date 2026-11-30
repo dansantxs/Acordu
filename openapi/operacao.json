@@ -1,0 +1,1275 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Acordu — Operação",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/operacao/sessao": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessaoOperacaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenDeOperacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/empresas": {
+      "get": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "situacao",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanhoPagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPaginadoOfEmpresaResumoOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/empresas/{id}": {
+      "get": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/empresas/{id}/ativacao": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/empresas/{id}/prorrogacao": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProrrogacaoTesteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/empresas/{id}/cancelamento": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/empresas/{id}/reativacao": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/documentos/liberacao": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiberacaoDocumentoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/convites": {
+      "get": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanhoPagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPaginadoOfConviteEmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConviteEmpresaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvioConviteEmpresaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/convites/{id}": {
+      "get": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteEmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/convites/{id}/reenvio": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvioConviteEmpresaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/convites/{id}/revogacao": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteEmpresaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/lista-espera": {
+      "get": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanhoPagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPaginadoOfEntradaListaEsperaOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/lista-espera/{id}/convite": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvioConviteEmpresaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/lista-espera/{id}": {
+      "delete": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/demonstracao": {
+      "get": {
+        "tags": [
+          "Área de operação"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemonstracaoOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemonstracaoOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/demonstracao/restauracao": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemonstracaoOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/demonstracao/indicacoes": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndicacaoDemonstracaoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemonstracaoOperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/demonstracao/indicacoes/{usuarioId}": {
+      "delete": {
+        "tags": [
+          "Área de operação"
+        ],
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ConviteEmpresaOperacaoDto": {
+        "required": [
+          "id",
+          "email",
+          "situacao",
+          "criadoEm",
+          "enviadoEm",
+          "expiraEm",
+          "usadoEm",
+          "revogadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoConviteEmpresa"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enviadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usadoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "revogadoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ConviteEmpresaRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CriadorEmpresaDto": {
+        "required": [
+          "nome",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DemonstracaoOperacaoDto": {
+        "required": [
+          "empresaId",
+          "nome",
+          "criadaEm",
+          "indicadas"
+        ],
+        "type": "object",
+        "properties": {
+          "empresaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "criadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "indicadas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PessoaIndicadaOperacaoDto"
+            }
+          }
+        }
+      },
+      "EmpresaOperacaoDto": {
+        "required": [
+          "id",
+          "nome",
+          "documento",
+          "situacao",
+          "demonstracao",
+          "criadaEm",
+          "fimDoTeste",
+          "somenteLeituraDesde",
+          "canceladaEm",
+          "expurgoPrevistoEm",
+          "criador",
+          "pessoasNaEquipe",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "documento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoEmpresa"
+          },
+          "demonstracao": {
+            "type": "boolean"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fimDoTeste": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "somenteLeituraDesde": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canceladaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expurgoPrevistoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "criador": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CriadorEmpresaDto"
+              }
+            ]
+          },
+          "pessoasNaEquipe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "versao": {
+            "type": "string"
+          }
+        }
+      },
+      "EmpresaResumoOperacaoDto": {
+        "required": [
+          "id",
+          "nome",
+          "documento",
+          "situacao",
+          "demonstracao",
+          "criadaEm",
+          "fimDoTeste",
+          "somenteLeituraDesde",
+          "canceladaEm",
+          "expurgoPrevistoEm",
+          "criador",
+          "pessoasNaEquipe"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "documento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoEmpresa"
+          },
+          "demonstracao": {
+            "type": "boolean"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fimDoTeste": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "somenteLeituraDesde": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canceladaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expurgoPrevistoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "criador": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CriadorEmpresaDto"
+              }
+            ]
+          },
+          "pessoasNaEquipe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EntradaListaEsperaOperacaoDto": {
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "nomeEmpresa",
+          "mensagem",
+          "situacao",
+          "criadaEm",
+          "convidadaEm",
+          "conviteId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "nomeEmpresa": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoEntradaListaEspera"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "convidadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "conviteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "EnvioConviteEmpresaDto": {
+        "required": [
+          "convite",
+          "emailEnviado"
+        ],
+        "type": "object",
+        "properties": {
+          "convite": {
+            "$ref": "#/components/schemas/ConviteEmpresaOperacaoDto"
+          },
+          "emailEnviado": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IndicacaoDemonstracaoRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LiberacaoDocumentoRequest": {
+        "required": [
+          "documento"
+        ],
+        "type": "object",
+        "properties": {
+          "documento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PessoaIndicadaOperacaoDto": {
+        "required": [
+          "usuarioId",
+          "nome",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "ProrrogacaoTesteRequest": {
+        "required": [
+          "ate"
+        ],
+        "type": "object",
+        "properties": {
+          "ate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "ResultadoPaginadoOfConviteEmpresaOperacaoDto": {
+        "required": [
+          "itens",
+          "pagina",
+          "tamanhoPagina",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConviteEmpresaOperacaoDto"
+            }
+          },
+          "pagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tamanhoPagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ResultadoPaginadoOfEmpresaResumoOperacaoDto": {
+        "required": [
+          "itens",
+          "pagina",
+          "tamanhoPagina",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmpresaResumoOperacaoDto"
+            }
+          },
+          "pagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tamanhoPagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ResultadoPaginadoOfEntradaListaEsperaOperacaoDto": {
+        "required": [
+          "itens",
+          "pagina",
+          "tamanhoPagina",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntradaListaEsperaOperacaoDto"
+            }
+          },
+          "pagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tamanhoPagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SessaoOperacaoRequest": {
+        "required": [
+          "email",
+          "senha"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoConviteEmpresa": {
+        "enum": [
+          "PENDENTE",
+          "VENCIDO",
+          "USADO",
+          "REVOGADO"
+        ]
+      },
+      "SituacaoEmpresa": {
+        "enum": [
+          "TESTE",
+          "ATIVA",
+          "VENCIDA",
+          "CANCELADA"
+        ]
+      },
+      "SituacaoEntradaListaEspera": {
+        "enum": [
+          "AGUARDANDO",
+          "CONVIDADA"
+        ]
+      },
+      "TokenDeOperacao": {
+        "required": [
+          "accessToken",
+          "expiraEm",
+          "tipo"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tipo": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Access token da sessão de operação (/api/v1/operacao/sessao).",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "Bearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Área de operação"
+    }
+  ]
+}

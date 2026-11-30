@@ -7,7 +7,7 @@ namespace Acordu.Domain.Entities;
 /// <summary>
 /// Entrada da lista de espera do Acordu (RF-AUT-08, F14o; decisão 5 do G2 do F14; design D12): quem pediu para entrar
 /// enquanto o cadastro é só por convite. Global, fora dos tenants (a empresa ainda não existe), sem referência a empresa
-/// (ADR 0014, item 7). Um e-mail fica na lista uma vez só (índice único, F14-53). A conversão é manual: a Nebrys convida
+/// (ADR 0014, item 7). Um e-mail fica na lista uma vez só (índice único, F14-53). A conversão é manual: o fornecedor convida
 /// a partir da entrada (F14-76), e o convite guarda a entrada de origem; ou descarta, e a entrada é apagada (F14-77).
 /// </summary>
 public sealed class EntradaListaEspera
@@ -46,10 +46,10 @@ public sealed class EntradaListaEspera
     /// <summary>Chegada na lista: a ordem da lista na área (F14-75).</summary>
     public DateTimeOffset CriadaEm { get; private set; }
 
-    /// <summary>Quando a Nebrys convidou a partir da entrada (F14-76); nulo enquanto aguarda.</summary>
+    /// <summary>Quando o fornecedor convidou a partir da entrada (F14-76); nulo enquanto aguarda.</summary>
     public DateTimeOffset? ConvidadaEm { get; private set; }
 
-    /// <summary>Aguardando até a Nebrys convidar; convidada depois.</summary>
+    /// <summary>Aguardando até o fornecedor convidar; convidada depois.</summary>
     public SituacaoEntradaListaEspera Situacao =>
         ConvidadaEm is null ? SituacaoEntradaListaEspera.Aguardando : SituacaoEntradaListaEspera.Convidada;
 
@@ -72,7 +72,7 @@ public sealed class EntradaListaEspera
     }
 
     /// <summary>
-    /// A Nebrys convida a partir da entrada (F14-76): fica convidada. Já convidada → <see cref="TransicaoInvalidaException"/>
+    /// O fornecedor convida a partir da entrada (F14-76): fica convidada. Já convidada → <see cref="TransicaoInvalidaException"/>
     /// (o convite que saiu dela se reenvia ou revoga pela lista de convites).
     /// </summary>
     public void Convidar(DateTimeOffset agora)

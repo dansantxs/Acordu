@@ -16,7 +16,7 @@ namespace Acordu.Api.FunctionalTests.Apoio;
 /// </summary>
 internal static class Demonstracoes
 {
-    public const string Rota = "/api/v1/nebrys/demonstracao";
+    public const string Rota = "/api/v1/operacao/demonstracao";
 
     /// <summary>Apaga a demonstração que houver, com os dados e as contas que só tinham presença nela.</summary>
     public static async Task ApagarAsync(ApiFixture api)
@@ -81,5 +81,5 @@ internal static class Demonstracoes
 
     public static Task<HttpResponseMessage> EnviarAsync(
         ApiFixture api, HttpMethod metodo, string rota, string token, object? corpo = null) =>
-        OperadorNebrys.EnviarAsync(api.NovoHttp(), metodo, rota, token, corpo is null ? null : JsonContent.Create(corpo));
+        OperadorDaOperacao.EnviarAsync(api.NovoHttp(), metodo, rota, token, corpo is null ? null : JsonContent.Create(corpo));
 }

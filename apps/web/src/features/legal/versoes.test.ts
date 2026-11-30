@@ -81,7 +81,7 @@ describe('textos legais: leitura', () => {
         expect(() => lerTextoLegal("---\nversao: '1'\nvigencia: 02/01/2027\n---\ntexto")).toThrow()
     })
 
-    it.each(TIPOS)('TextoLegal_Publicado_TemTituloECanalDaNebrys (%s)', (tipo) => {
+    it.each(TIPOS)('TextoLegal_Publicado_TemTituloECanalDaOperacao (%s)', (tipo) => {
         expect(TEXTOS[tipo].blocos[0]).toMatchObject({ tipo: 'titulo', nivel: 1 })
         expect(TEXTOS[tipo].corpo).toContain('contato@acordu.app.br')
     })

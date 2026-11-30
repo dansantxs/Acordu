@@ -17,29 +17,29 @@ public sealed class SessaoOperacaoTempoTests(ApiFixture api)
     [Fact]
     public async Task AbrirSessao_TodaRecusa_ConfereUmHashDeSenha()
     {
-        var bloqueado = $"operacao-{Guid.NewGuid():N}@nebrys.test";
+        var bloqueado = $"operacao-{Guid.NewGuid():N}@fornecedor.test";
         var contador = new HasherQueConta();
         await using var app = await api.NovaApiAsync(
-            new Dictionary<string, string?> { ["Nebrys:Operadores"] = $"{OperadorNebrys.Email},{bloqueado}" },
+            new Dictionary<string, string?> { ["Operacao:Operadores"] = $"{OperadorDaOperacao.Email},{bloqueado}" },
             servicos: s => s.AddSingleton<IPasswordHasher<Usuario>>(contador));
-        await OperadorNebrys.ContaAsync(app, OperadorNebrys.Email);
-        await OperadorNebrys.ContaAsync(app, bloqueado);
+        await OperadorDaOperacao.ContaAsync(app, OperadorDaOperacao.Email);
+        await OperadorDaOperacao.ContaAsync(app, bloqueado);
         for (var i = 0; i < 5; i++)
         {
-            using var errada = await OperadorNebrys.SessaoAsync(app.GetTestClient(), bloqueado, "senha-errada-123");
+            using var errada = await OperadorDaOperacao.SessaoAsync(app.GetTestClient(), bloqueado, "senha-errada-123");
         }
 
         foreach (var (nome, email, senha) in new[]
                  {
-                     ("e-mail sem conta", $"ninguem-{Guid.NewGuid():N}@nebrys.test", OperadorNebrys.Senha),
-                     ("senha vazia", OperadorNebrys.Email, string.Empty),
-                     ("conta bloqueada", bloqueado, OperadorNebrys.Senha),
-                     ("senha errada", OperadorNebrys.Email, "senha-errada-456"),
+                     ("e-mail sem conta", $"ninguem-{Guid.NewGuid():N}@fornecedor.test", OperadorDaOperacao.Senha),
+                     ("senha vazia", OperadorDaOperacao.Email, string.Empty),
+                     ("conta bloqueada", bloqueado, OperadorDaOperacao.Senha),
+                     ("senha errada", OperadorDaOperacao.Email, "senha-errada-456"),
                  })
         {
             var antes = contador.Conferencias;
 
-            using var resposta = await OperadorNebrys.SessaoAsync(app.GetTestClient(), email, senha);
+            using var resposta = await OperadorDaOperacao.SessaoAsync(app.GetTestClient(), email, senha);
 
             resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, nome);
             (contador.Conferencias - antes).Should().Be(1, "a recusa por {0} custa um hash, como a senha errada", nome);

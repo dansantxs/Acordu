@@ -90,7 +90,7 @@ public sealed class Tenant
     /// </summary>
     public DateTimeOffset? SomenteLeituraDesde { get; private set; }
 
-    /// <summary>Quando a empresa foi cancelada (pela Nebrys, ou pela migration do F14 nas anteriores a ele).</summary>
+    /// <summary>Quando a empresa foi cancelada (pelo fornecedor, ou pela migration do F14 nas anteriores a ele).</summary>
     public DateTimeOffset? CanceladaEm { get; private set; }
 
     /// <summary>
@@ -102,7 +102,7 @@ public sealed class Tenant
 
     /// <summary>
     /// Empresa de demonstração (RF-NEB-02; design do F14, D1 a1): ATIVA e fora do ciclo de situação, então nenhuma transição
-    /// vale para ela (F14-69). Quem a cria e a marca é a área da Nebrys (F14s).
+    /// vale para ela (F14-69). Quem a cria e a marca é a área de operação (F14s).
     /// </summary>
     public bool Demonstracao { get; private set; }
 
@@ -173,7 +173,7 @@ public sealed class Tenant
     }
 
     /// <summary>
-    /// A empresa de demonstração (RF-NEB-02, F14-87; design do F14, D1 a1 e D13), criada pela área da Nebrys: ATIVA e fora
+    /// A empresa de demonstração (RF-NEB-02, F14-87; design do F14, D1 a1 e D13), criada pela área de operação: ATIVA e fora
     /// do ciclo de situação (nenhuma transição vale, F14-69), sem fim de teste nem documento. O envio nasce liberado só para
     /// a tela não pedir a confirmação do e-mail de quem a criou (uma conta fictícia): nada sai dela, porque o bloqueio do
     /// envio olha a marca <see cref="Demonstracao"/> antes da liberação (F14-89).
@@ -230,7 +230,7 @@ public sealed class Tenant
     }
 
     /// <summary>
-    /// TESTE ou VENCIDA → ATIVA (área da Nebrys, F14-65): sem fim de teste e fora do só leitura. Vinda da VENCIDA, grava
+    /// TESTE ou VENCIDA → ATIVA (área de operação, F14-65): sem fim de teste e fora do só leitura. Vinda da VENCIDA, grava
     /// <see cref="GravavelDesde"/> com <paramref name="agora"/> (as recorrências não geram as datas do só leitura, F14-24).
     /// </summary>
     public void Ativar(DateTimeOffset agora)
