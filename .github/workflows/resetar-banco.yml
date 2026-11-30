@@ -1,0 +1,146 @@
+name: Resetar banco
+
+# Zera o banco de produção para recomeçar os testes (ADR 0017; setup-infra, "Zerar o banco"). Manual, só na main e com a
+# confirmação digitada: Actions → Resetar banco → Run workflow. Ordem: backup no R2 → schema public recriado com as
+# permissões do acordu_app → migrations (o mesmo bundle do deploy) → anexos do R2 (opcional) → convite aos operadores
+# sem conta → Discord. Na fila do deploy: os dois nunca rodam juntos.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmacao:
+        description: "Digite APAGAR acordu-prod para zerar o banco de produção"
+        required: true
+        type: string
+      apagar_arquivos:
+        description: "Apagar também os anexos e logotipos do R2 (bucket acordu-anexos)"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  resetar:
+    name: Resetar o banco de produção
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Confirmação
+        env:
+          CONFIRMACAO: ${{ inputs.confirmacao }}
+        run: |
+          if [[ "$CONFIRMACAO" != "APAGAR acordu-prod" ]]; then
+            echo "::error::Confirmação diferente de \"APAGAR acordu-prod\": nada foi feito."
+            exit 1
+          fi
+
+      - name: Conexão
+        id: conexao
+        uses: ./.github/actions/conexao-neon
+        with:
+          connection: ${{ secrets.NEON_MIGRATOR }}
+
+      # O banco como estava, para voltar atrás (pg_restore): fora da rotação diária, em db/reset/, mesmo lifecycle.
+      - name: Backup antes de zerar
+        id: dump
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_CHAVE_ACESSO }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_CHAVE_SECRETA }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          PGENV: ${{ steps.conexao.outputs.arquivo }}
+        run: |
+          if [[ -z "$ENDPOINT" || -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" ]]; then
+            echo "::error::Faltam R2_ENDPOINT, R2_BACKUP_CHAVE_ACESSO ou R2_BACKUP_CHAVE_SECRETA: sem backup, nada é apagado."
+            exit 1
+          fi
+          nome="$(TZ=America/Sao_Paulo date +%F-%H%M%S).dump"
+          docker run --rm --user "$(id -u):$(id -g)" --env-file "$PGENV" -v "$RUNNER_TEMP:/saida" postgres:17 \
+            pg_dump -Fc --no-owner --file "/saida/$nome"
+          docker run --rm --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP:/saida" postgres:17 pg_restore --list "/saida/$nome" > /dev/null
+          aws s3 cp "$RUNNER_TEMP/$nome" "s3://acordu-backups/db/reset/$nome" --endpoint-url "$ENDPOINT" --only-show-errors
+          echo "Backup: acordu-backups/db/reset/$nome"
+          echo "nome=$nome" >> "$GITHUB_OUTPUT"
+
+      # Como no 25/11 (estado.md): o schema public de novo, com as permissões da Parte B do setup-infra (o acordu_app lê e
+      # grava, sem DDL). Numa transação só: se falhar, o banco fica como estava.
+      - name: Zerar o schema
+        env:
+          PGENV: ${{ steps.conexao.outputs.arquivo }}
+        run: |
+          docker run --rm -i --env-file "$PGENV" postgres:17 psql -v ON_ERROR_STOP=1 --single-transaction -q <<'SQL'
+          SET lock_timeout = '30s';
+          DROP SCHEMA public CASCADE;
+          CREATE SCHEMA public;
+          GRANT USAGE ON SCHEMA public TO acordu_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE acordu_migrator IN SCHEMA public
+            GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO acordu_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE acordu_migrator IN SCHEMA public
+            GRANT USAGE, SELECT ON SEQUENCES TO acordu_app;
+          SQL
+          rm -f "$PGENV"
+          echo "Schema public recriado."
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # O mesmo passo do deploy: as migrations deste commit (a main) num banco vazio.
+      - name: Migrations
+        env:
+          ACORDU_CONNECTION: ${{ secrets.NEON_MIGRATOR }}
+        run: |
+          bash scripts/bundle-migrations.sh "$RUNNER_TEMP/efbundle"
+          "$RUNNER_TEMP/efbundle"
+
+      # Sem as empresas, os arquivos delas ficariam órfãos no bucket (chaves {tenantId}/...).
+      - name: Anexos e logotipos
+        if: inputs.apagar_arquivos
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.API_R2_CHAVE_ACESSO }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.API_R2_CHAVE_SECRETA }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          if [[ -z "$ENDPOINT" || -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" ]]; then
+            echo "::warning::Faltam R2_ENDPOINT, API_R2_CHAVE_ACESSO ou API_R2_CHAVE_SECRETA: os arquivos ficaram no bucket."
+            exit 0
+          fi
+          aws s3 rm "s3://acordu-anexos" --recursive --endpoint-url "$ENDPOINT" --only-show-errors
+          echo "Bucket acordu-anexos vazio."
+
+      # No modo convite, ninguém se cadastra sem convite, e quem convida é a área de operação: a API manda o convite de
+      # empresa a cada e-mail de API_OPERACAO_OPERADORES sem conta (ADR 0017). Responde só contagens.
+      - name: Convite aos operadores
+        env:
+          TOKEN: ${{ secrets.API_JOBS_TOKEN }}
+        run: |
+          resposta=$(curl -sS --fail-with-body -X POST -H "X-Job-Token: $TOKEN" \
+            https://api.acordu.app.br/internal/jobs/convite-operadores) || {
+            echo "::warning::O convite aos operadores falhou ($resposta). O banco já está zerado. Se a API em produção ainda não tem a rota, faça o deploy da main e chame POST /internal/jobs/convite-operadores com o X-Job-Token (setup-infra, \"Zerar o banco\")."
+            exit 0
+          }
+          echo "Convite aos operadores: $resposta"
+
+      - name: Discord
+        if: always()
+        uses: ./.github/actions/avisar-discord
+        with:
+          status: ${{ job.status }}
+          ok: "**Banco zerado** · backup em db/reset/${{ steps.dump.outputs.nome }} · convite aos operadores enviado"
+          falha: "**Reset do banco falhou** (${{ job.status }}): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          deploy: ${{ secrets.DISCORD_DEPLOY }}
+          alertas: ${{ secrets.DISCORD_ALERTAS }}

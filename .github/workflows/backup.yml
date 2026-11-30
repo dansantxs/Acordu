@@ -32,57 +32,10 @@ jobs:
 
       # O secret está no formato do Npgsql (o mesmo das migrations); o pg_dump lê as variáveis PG* da libpq.
       - name: Conexão
-        env:
-          NEON_MIGRATOR: ${{ secrets.NEON_MIGRATOR }}
-        run: |
-          python3 - "$RUNNER_TEMP/pg.env" <<'PY'
-          import os, sys
-
-          texto = os.environ.get("NEON_MIGRATOR", "")
-          if not texto:
-              sys.exit("Falta o secret NEON_MIGRATOR.")
-          chaves = {"host": "PGHOST", "server": "PGHOST", "port": "PGPORT", "database": "PGDATABASE",
-                    "username": "PGUSER", "user id": "PGUSER", "user": "PGUSER", "password": "PGPASSWORD",
-                    "ssl mode": "PGSSLMODE", "sslmode": "PGSSLMODE"}
-          # chave=valor separados por ';'; valor entre aspas pode ter ';' e '=' (aspas dobradas escapam).
-          pg, i = {}, 0
-          while i < len(texto):
-              fim = texto.find("=", i)
-              if fim < 0:
-                  break
-              nome, i = texto[i:fim].strip().strip(";").strip().lower(), fim + 1
-              while i < len(texto) and texto[i] == " ":
-                  i += 1
-              if i < len(texto) and texto[i] in "\"'":
-                  aspa, valor, i = texto[i], "", i + 1
-                  while i < len(texto):
-                      if texto[i] == aspa and texto[i + 1:i + 2] == aspa:
-                          valor, i = valor + aspa, i + 2
-                      elif texto[i] == aspa:
-                          i += 1
-                          break
-                      else:
-                          valor, i = valor + texto[i], i + 1
-                  i = texto.find(";", i) + 1 or len(texto)
-              else:
-                  fim = texto.find(";", i)
-                  fim = len(texto) if fim < 0 else fim
-                  valor, i = texto[i:fim].strip(), fim + 1
-              if nome in chaves:
-                  pg[chaves[nome]] = valor
-          # Nomes do Npgsql → libpq (VerifyFull → verify-full); sem SSL Mode, require.
-          modos = {"disable": "disable", "allow": "allow", "prefer": "prefer", "require": "require",
-                   "verifyca": "verify-ca", "verifyfull": "verify-full"}
-          modo = pg.get("PGSSLMODE", "require").lower().replace("-", "").replace(" ", "")
-          if modo not in modos:
-              sys.exit("SSL Mode desconhecido no NEON_MIGRATOR.")
-          pg["PGSSLMODE"] = modos[modo]
-          faltam = [v for v in ("PGHOST", "PGDATABASE", "PGUSER", "PGPASSWORD") if not pg.get(v)]
-          if faltam:
-              sys.exit("NEON_MIGRATOR sem: " + ", ".join(faltam))
-          with open(os.open(sys.argv[1], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-              f.writelines(f"{k}={v}\n" for k, v in pg.items())
-          PY
+        id: conexao
+        uses: ./.github/actions/conexao-neon
+        with:
+          connection: ${{ secrets.NEON_MIGRATOR }}
 
       - name: pg_dump
         id: dump
