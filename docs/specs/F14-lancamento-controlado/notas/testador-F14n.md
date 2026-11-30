@@ -1,6 +1,6 @@
 # Notas do testador (F14n, etapa 5)
 
-Sem SDK .NET nesta sessão: nada de C# foi compilado nem rodado; os testes novos só rodam na CI (e dependem da migration `ConvitesDeEmpresa` do bot). Escritos por leitura de `ApiFixture`, `OperadorNebrys`, `Equipe`, `CaixaDeEmails` e do código de produção.
+Sem SDK .NET nesta sessão: nada de C# foi compilado nem rodado; os testes novos só rodam na CI (e dependem da migration `ConvitesDeEmpresa` do bot). Escritos por leitura de `ApiFixture`, `OperadorDaOperacao`, `Equipe`, `CaixaDeEmails` e do código de produção.
 
 ## Cobertura que já existia (desenvolvedor)
 Todos os cenários F14-45, 47, 48, 49, 51, 72, 73, 74 e 105 tinham teste que verifica o "então" (convite usado/PENDENTE, nada criado por contagem, e-mail enviado, trilha sem token, link anterior que para de valer, 429 por IP, Turnstile antes do convite). Modo `convite`, `aberto` e ausente = `convite` cobertos (`Cadastro_ModoDaConfiguracao_DevolveOModo`, `Registro_ModoConviteSemConvite...`).
@@ -14,7 +14,7 @@ Todos os cenários F14-45, 47, 48, 49, 51, 72, 73, 74 e 105 tinham teste que ver
 - Cadastro com convite e dados inválidos (senha curta) → 400 e o convite não é gasto.
 
 ## Observações (para a descrição do PR)
-- Isolamento entre tenants não se aplica: `convites_empresa` não tem tenant (área da Nebrys, D14); o isolamento é a sessão de operação (404 para quem não a tem), testado.
+- Isolamento entre tenants não se aplica: `convites_empresa` não tem tenant (área de operação, D14); o isolamento é a sessão de operação (404 para quem não a tem), testado.
 - Ordem da lista (emitidos por último primeiro) não foi testada na API: o relógio fixo da fixture empata `criado_em` e o desempate por `Id` (v7) não é monotônico no mesmo milissegundo. Fica coberta só pela leitura do código; se o Daniel quiser, um teste com o relógio avançado (estado compartilhado da fixture) resolve.
 - Premissas do desenvolvedor a confirmar pelo Daniel (conta por convite nasce confirmada; um convite em aberto por e-mail; retenção dos e-mails dos convites) continuam abertas.
 - Se algum teste novo falhar na CI, é defeito a investigar, não ajuste de teste.

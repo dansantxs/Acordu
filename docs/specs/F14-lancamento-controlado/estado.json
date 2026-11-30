@@ -100,7 +100,7 @@
       "PR #189 mesclado (F14c)",
       "PR #190 mesclado (F14d)",
       "PR #192 mesclado (F14e; DiasFaixaTeste na API e #191 por decisão de 16/11)",
-      "PR #193 mesclado (F14f; marcadores dos textos para depois do registro da Nebrys, issue #194)",
+      "PR #193 mesclado (F14f; marcadores dos textos para depois do registro do fornecedor, issue #194)",
       "PR #195 mesclado (F14g)",
       "PR #199 mesclado (F14i; F14-104 \"Só apagar a linha\", 18/11)",
       "PR #200 mesclado (F14j)",
@@ -119,7 +119,7 @@
   "ressalvas": [
     "Testador: expurgo-cadastros e avisos-situacao pulam a demonstração por filtro, sem teste funcional próprio (só leitura do código)",
     "Revisor: redefinição de senha para conta fictícia ainda chama o provedor (quica); pular quando a conta não tem senha seria mais limpo",
-    "Revisor: TrilhaNebrysTests deixa a demonstração no banco compartilhado ao fim"
+    "Revisor: TrilhaOperacaoTests deixa a demonstração no banco compartilhado ao fim"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-11-24",

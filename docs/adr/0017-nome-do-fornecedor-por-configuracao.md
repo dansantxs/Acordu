@@ -1,6 +1,7 @@
 # ADR 0017 — Nome do fornecedor por configuração e nomes internos neutros
 
 - **Status:** Aceito (pedido do Daniel em 27/11/2026, fora de marco)
+- **Atualização (30/11/2026, pedido do Daniel):** o padrão sem configuração passa a ser "o Acordu" (nome `Acordu`, artigo `o`), e `NOME_FORNECEDOR` e `ARTIGO_FORNECEDOR` passam a ser obrigatórias no `deploy.yml`. Onde o texto abaixo diz padrão "Nebrys" ou artigo `a`, vale isto.
 - **Data:** 27/11/2026
 - **Contexto do projeto:** Acordu (textos da API e do SPA, textos legais, área de operação do ADR 0014)
 - **Complementa, sem mudar o texto:** ADR 0010 (configuração só por variável de ambiente) e ADR 0014 (área de operação).

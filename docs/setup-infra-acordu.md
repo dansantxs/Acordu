@@ -17,7 +17,7 @@
 
 | Recurso | Nome |
 |---|---|
-| Conta de faturamento Google | `nebrys-billing` |
+| Conta de faturamento Google | `acordu-billing` |
 | Projeto Google | `acordu-prod` |
 | Serviço Cloud Run | `acordu-api` (`us-east4`) |
 | Repositório do Artifact Registry | `acordu` (`us-east4`, Docker) |
@@ -35,16 +35,16 @@
 ## Parte 0 — Contas
 
 1. **MFA** em Google, Neon, Cloudflare, GitHub e Resend, com códigos de recuperação guardados **fora** do provedor e um segundo fator cadastrado (ADR 0010 §10).
-2. Conta de faturamento **`nebrys-billing`** com cartão. O free tier do Google exige faturamento ativo; o alerta de orçamento (A1) é a proteção.
+2. Conta de faturamento **`acordu-billing`** com cartão. O free tier do Google exige faturamento ativo; o alerta de orçamento (A1) é a proteção.
 
 ---
 
 ## Parte A — Google Cloud
 
 ### 1. Projeto e faturamento
-1. Criar o projeto **`acordu-prod`** e vinculá-lo à `nebrys-billing`.
+1. Criar o projeto **`acordu-prod`** e vinculá-lo à `acordu-billing`.
 2. Ativar APIs: Cloud Run, Artifact Registry, Cloud Scheduler, IAM Credentials, Security Token Service, Cloud Monitoring.
-3. **Alerta de orçamento** na `nebrys-billing`, valor baixo (ex.: R$ 10), alertas em 50/90/100%. Não bloqueia gasto.
+3. **Alerta de orçamento** na `acordu-billing`, valor baixo (ex.: R$ 10), alertas em 50/90/100%. Não bloqueia gasto.
 
 ### 2. Artifact Registry
 - Repositório Docker **`acordu`** em `us-east4`.
@@ -194,9 +194,9 @@ Repositório → Settings → Secrets and variables → Actions. Só os nomes fi
 | Variável | `GCP_PROJECT_ID` | `acordu-prod` |
 | Variável | `BORDA_ATIVA` | `true` depois de C4; o health do deploy passa a ir pela borda |
 | Variável | `TURNSTILE_CHAVE_SITE` | Chave do site do widget `acordu-cadastro` (C5); vai para o build do SPA |
-| Variável | `CONTATO_FORNECEDOR` | `contato@acordu.app.br` (decisão 14 do G2 do F14): o canal do fornecedor nas faixas, recusas e avisos. Vai para o build do SPA (`VITE_CONTATO_FORNECEDOR`) e para a API (`Fornecedor__Contato`); obrigatória no `deploy.yml`. **A criar** com o valor da antiga `CONTATO_NEBRYS` (ADR 0017); até lá o `deploy.yml` usa a antiga, e depois ela pode ser apagada. O endereço recebe pelo Cloudflare Email Routing (Parte D, passo 4) |
-| Variável | `NOME_FORNECEDOR` | Opcional (ADR 0017): quem fornece o Acordu nos textos da API e do SPA. Sem ela, `Nebrys` |
-| Variável | `ARTIGO_FORNECEDOR` | Opcional (ADR 0017): `a` (padrão), `o` ou `nenhum`, o artigo do nome nos textos ("a Nebrys", "o Grupo Exemplo"). Outro valor para o deploy |
+| Variável | `CONTATO_FORNECEDOR` | `contato@acordu.app.br` (decisão 14 do G2 do F14): o canal do fornecedor nas faixas, recusas e avisos. Vai para o build do SPA (`VITE_CONTATO_FORNECEDOR`) e para a API (`Fornecedor__Contato`); obrigatória no `deploy.yml`. O endereço recebe pelo Cloudflare Email Routing (Parte D, passo 4) |
+| Variável | `NOME_FORNECEDOR` | Obrigatória (ADR 0017): quem fornece o Acordu nos textos da API e do SPA (hoje, o nome da empresa). Sem ela o deploy para; o padrão "o Acordu" é só de desenvolvimento |
+| Variável | `ARTIGO_FORNECEDOR` | Obrigatória (ADR 0017): `a`, `o` ou `nenhum`, o artigo do nome nos textos ("a Exemplo", "o Grupo Exemplo", "Exemplo Ltda"). Ausente ou outro valor para o deploy |
 | Variável | `TEXTOS_LEGAIS_PUBLICADOS` | Opcional (F14f, F14h). Só aceita `true` ou `false` (outro valor para o deploy). `true` publica no SPA as páginas `/termos` e `/privacidade`, os links delas nas telas de acesso e do portal e a caixa de aceite no cadastro e no convite da equipe (`VITE_TEXTOS_LEGAIS_PUBLICADOS`) e, na mesma variável, liga o aceite na API (`TextosLegais__Publicados`: exigido e gravado, "ciente" de versão nova); sem ela, tudo escondido e nada de aceite. **Criar só depois da issue #194** (registro da empresa e marcadores do texto resolvidos), num deploy fora do horário de uso (deploy-ci §7) |
 | Variável | `CADASTRO_MODO` | **Obrigatória** (F14n, design do F14, D11): `convite` (o lançamento, decisão 6 do G2) ou `aberto`. Vai à API como `Cadastro__Modo`. Sem ela, ou com outro valor, o deploy para antes de publicar. **Criar antes do primeiro deploy com o F14n** (`convite` fecha o cadastro já, antes da tela do convite no F14q; `aberto` o mantém como hoje até lá). Trocar o modo: mudar a variável e fazer um deploy |
 | Variável | `EMAIL_ENTRADA_DOMINIO` | **Obrigatória** (F15b, design do F15, D2): `entrada.acordu.app.br`, o domínio dos endereços de entrada por e-mail das empresas. Vai à API como `EmailEntrada__Dominio`. Sem ela, ou com um valor que não é nome de domínio, o deploy para antes de publicar. **Criar antes do merge do F15b.** Só o nome: o subdomínio no Email Routing e a regra para o Worker vêm no F15d (Parte D, passo 5) |
@@ -209,7 +209,7 @@ Repositório → Settings → Secrets and variables → Actions. Só os nomes fi
 | Secret | `API_RESEND_CHAVE` | Chave do Resend (D3) |
 | Secret | `API_TURNSTILE_SEGREDO` | Chave secreta do widget do Turnstile (C5) |
 | Secret | `API_DOCUMENTOS_CHAVE` | Texto aleatório de pelo menos 32 bytes (`openssl rand -base64 32`, 44 caracteres; criado assim em 16/11; `Documentos__ChaveHmac`, F14g): chave do HMAC do registro "um teste por documento". Obrigatória no `deploy.yml` (≥ 32 bytes). **Nunca trocar:** trocar ou perder a chave faz o Acordu esquecer quais documentos já tiveram teste nas empresas expurgadas (segurança §4). Guarde uma cópia fora do GitHub |
-| Secret | `API_OPERACAO_OPERADORES` | Opcional (F14k, ADR 0014): **a criar** com o valor do antigo `API_NEBRYS_OPERADORES` (ADR 0017; até lá o `deploy.yml` usa o antigo, que depois pode ser apagado). e-mails das contas que abrem a área de operação, separados por vírgula (`Operacao__Operadores`). A conta precisa existir no Acordu, com o e-mail confirmado. Sem ele, a área inteira responde `404` e o deploy só avisa no log; um item que não é e-mail para o deploy. Trocar o operador: mudar o secret e fazer um deploy. É secret (e não variável) para a lista de quem opera não ficar visível nos logs do Actions |
+| Secret | `API_OPERACAO_OPERADORES` | Opcional (F14k, ADR 0014): e-mails das contas que abrem a área de operação, separados por vírgula (`Operacao__Operadores`). A conta precisa existir no Acordu, com o e-mail confirmado. Sem ele, a área inteira responde `404` e o deploy só avisa no log; um item que não é e-mail para o deploy. Trocar o operador: mudar o secret e fazer um deploy. É secret (e não variável) para a lista de quem opera não ficar visível nos logs do Actions |
 | Secret | `API_EMAIL_ENTRADA_TOKEN` | Opcional (F15d, design do F15, D5): `openssl rand -base64 48`. O mesmo valor vai à API (`EmailEntrada__Token`) e ao Worker `acordu-email-entrada` (`TOKEN_ENTRADA`), pelo `deploy.yml`. Sem ele, a rota de entrada responde `404`, o Worker não repassa nada (os servidores de origem recebem falha temporária) e o deploy avisa no log. **Criar antes do merge do F15d** (Parte D, passo 5). Trocar: mudar o secret e fazer um deploy (API e Worker mudam juntos) |
 | Secret | `R2_ENDPOINT` | Endpoint S3 do R2 (C2) |
 | Secret | `API_R2_CHAVE_ACESSO`, `API_R2_CHAVE_SECRETA` | Token `acordu-api-anexos` (C2) |
@@ -244,7 +244,7 @@ O `deploy.yml` recusa publicar se faltar algum obrigatório; sem `R2_ENDPOINT`, 
 ## Ordem resumida
 
 ```
-0.  MFA nas contas + nebrys-billing
+0.  MFA nas contas + acordu-billing
 A1. acordu-prod + APIs + alerta de orçamento
 A2. Artifact Registry (acordu, us-east4) + limpeza
 A3. Service accounts
@@ -271,7 +271,7 @@ E.  Discord (três webhooks; a vigia sobe com o deploy)
 ## Checklist de "pronto"
 
 - [ ] MFA com recuperação em todas as contas.
-- [ ] `acordu-prod` na `nebrys-billing`; alerta de orçamento ativo.
+- [ ] `acordu-prod` na `acordu-billing`; alerta de orçamento ativo.
 - [ ] Artifact Registry com política de limpeza.
 - [ ] Service accounts com papéis mínimos; nenhuma chave JSON; WIF restrito a `dansantxs/acordu` / `main`.
 - [ ] Neon: Postgres 17, `aws-us-east-1`, autoscaling até 1 CU; `acordu_app` sem DDL; strings direta e pooled separadas.
@@ -295,8 +295,8 @@ _(preencher conforme executar)_
 
 | Recurso | Valor |
 |---|---|
-| Conta de faturamento | `nebrys-billing` — criada (04/11) |
-| Projeto Google | `acordu-prod` — criado, na `nebrys-billing`, alerta de orçamento de R$ 10 (04/11) |
+| Conta de faturamento | `acordu-billing` — criada (04/11) |
+| Projeto Google | `acordu-prod` — criado, na `acordu-billing`, alerta de orçamento de R$ 10 (04/11) |
 | Artifact Registry | `us-east4/acordu` — criado em 04/11, com a política de limpeza |
 | WIF | pool `github` / provider `acordu-repo` — criado (04/11); variáveis `GCP_WIF_PROVIDER` e `GCP_PROJECT_ID` no GitHub |
 | Neon | projeto `acordu` (PG 17, `aws-us-east-1`) — criado (04/11), roles e secrets `NEON_MIGRATOR`/`API_CONNECTION_STRING`; conferir o autoscaling até 1 CU |

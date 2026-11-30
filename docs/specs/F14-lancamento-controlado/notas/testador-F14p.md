@@ -1,6 +1,6 @@
 # Notas do testador (F14p, etapa 5)
 
-Sem SDK .NET na sessão: nada foi compilado nem rodado aqui; os testes só rodam na CI. Conferido por leitura (usings, nomes da `ApiFixture`, `OperadorNebrys`, `ConviteEmpresa.Email/UsadoEm/Pendente`). `node scripts/conferir-specs.mjs`: Specs ok.
+Sem SDK .NET na sessão: nada foi compilado nem rodado aqui; os testes só rodam na CI. Conferido por leitura (usings, nomes da `ApiFixture`, `OperadorDaOperacao`, `ConviteEmpresa.Email/UsadoEm/Pendente`). `node scripts/conferir-specs.mjs`: Specs ok.
 
 ## Cobertura por cenário
 
@@ -9,7 +9,7 @@ Sem SDK .NET na sessão: nada foi compilado nem rodado aqui; os testes só rodam
 - Lacuna achada e coberta: "antes do convite ser consumido" só era testado com token inexistente. Novos testes em `EmailDescartavelTests`:
   - `Registro_ConviteValidoComEmailDescartavel_400NoEmailEOConviteContinuaPendente` (modo convite e modo aberto): convite real emitido para e-mail descartável, 400 no `email`, sem erro em `convite`, contagens iguais e convite com `UsadoEm` nulo e `Pendente`.
   - `Registro_ModoConviteSemConviteComEmailDescartavel_400NoEmail`: sem convite no modo convite, o 400 é do e-mail, não do convite.
-- F14-70: as 10 ações (4 de empresa, liberação de documento, 3 de convite, 2 de lista) estão no `Acoes` do `TrilhaNebrysTests`; os dois testes de cobertura (constantes `nebrys.*` menos as da sessão; rotas não GET do `openapi/nebrys.json` menos a sessão) quebram com ação ou rota nova sem caso. Sem lacuna.
+- F14-70: as 10 ações (4 de empresa, liberação de documento, 3 de convite, 2 de lista) estão no `Acoes` do `TrilhaOperacaoTests`; os dois testes de cobertura (constantes `operacao.*` menos as da sessão; rotas não GET do `openapi/operacao.json` menos a sessão) quebram com ação ou rota nova sem caso. Sem lacuna.
 
 ## Observações para a descrição do PR
 

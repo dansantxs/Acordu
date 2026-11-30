@@ -4,7 +4,7 @@
 |---|---|
 | **Versão** | 0.2 (documento vivo — revisar conforme validar) |
 | **Data** | 04/11/2026 |
-| **Empresa** | Nebrys |
+| **Empresa** | a definir: o nome vem de `NOME_FORNECEDOR` (ADR 0017) |
 | **Natureza** | Visão e estratégia. Hipóteses a validar com usuários, não decisões cravadas. |
 
 > **Nome:** **Acordu** — de *acordo* (PT), *acuerdo* (ES) e *accord* (EN): o acordo com o cliente (contrato, SLA, entregas) que o produto torna visível. O "u" final torna o nome inventado (defensável como marca). Domínios `acordu.app.br` e `acordu.com.br` livres em 30/09/2026. Busca exata no INPI (30/09/2026): nenhum resultado para "Acordu" nem "Acordo". **Pendente:** busca por radical e registrar os domínios.
@@ -216,7 +216,7 @@ Implicação arquitetural (ADR 0002):
 - **Stack:** .NET 10, EF Core + Npgsql, PostgreSQL 17, React + Vite (TS), GitHub Actions; Cloud Run + Neon + Cloudflare (Pages, Worker, R2) nos planos gratuitos.
 - **Convenções:** estrutura de repositório, DDD pragmático em 4 camadas, `convencoes-codigo`, Conventional Commits, ADRs, ERS.
 - **ADRs:** 0001 (decisões de engenharia base), 0002 (portal/escopo por cliente), 0003 (SLA em horas úteis), 0004 (tempo em minutos e consumo como read model), 0005 (hospedagem serverless — histórico), 0006 (VM Oracle compartilhada — revogado), 0007 (transporte da sessão), 0008 (trilha de auditoria), 0009 (tempo real por SSE), 0010 (hospedagem serverless com o Acordu como único produto e plano de escala).
-- **Infra:** própria do Acordu, sem nada compartilhado: projeto `acordu-prod` no Google, projeto Neon `acordu`, conta Cloudflare da Nebrys (ADR 0010). Ao abrir CNPJ, decidir entre continuar no gerenciado pago ou ir para uma VM. Repositório **próprio**.
+- **Infra:** própria do Acordu, sem nada compartilhado: projeto `acordu-prod` no Google, projeto Neon `acordu`, conta Cloudflare do fornecedor (ADR 0010). Ao abrir CNPJ, decidir entre continuar no gerenciado pago ou ir para uma VM. Repositório **próprio**.
 - **Assinatura técnica:** o motor de projeção determinística e explicável.
 
 ---
@@ -267,9 +267,9 @@ Implicação arquitetural (ADR 0002):
 | 02/10/2026 | Estratégia e cronograma ficam **no repositório** (`docs/`), privado; revisar antes de qualquer abertura pública | Decidido |
 | 05/10/2026 | Conta Oracle Cloud inacessível: hospedagem serverless gratuita (Cloud Run + Neon + Cloudflare Pages), projeto e banco próprios por produto, plano de escala até VM no Brasil (ADR 0005) | Revogado em 06/10 |
 | 06/10/2026 | Conta Oracle recuperada: volta à VM Ampere compartilhada com outros produtos; níveis 1 (Magalu Cloud SP) e 2; serverless como plano B (ADR 0006) | Revogado em 26/10 |
-| 10/10/2026 | Empresa: **Nebrys** (`nebrys.com.br` livre em 10/10/2026; INPI a verificar) | Decidido |
+| 10/10/2026 | Nome da empresa: a definir; o sistema não depende dele (ADR 0017, 27/11/2026) | Revisto |
 | 15/10/2026 | Colaboração de autônomos/estudantes ("modo equipe", projeto sem cliente, convidado por projeto) e integrações com GitHub, Notion, Slack/Discord/Teams e agendas: **v2**, fora do v1 para não diluir o foco em prestadores | Hipótese |
 | 16/10/2026 | Verticais: **v1** atende agência, contabilidade, consultoria, manutenção, TI terceirizada e freelancer com equipe; **arquitetura, engenharia e estúdios** precisam de ajustes (contrato por projeto com etapas, limite de revisões, entregas versionadas) e ficam para a **v2**, após validação | Hipótese |
-| 26/10/2026 | Conta Oracle desativada de vez (nova só com CNPJ) e **o Acordu passa a ser o único produto da Nebrys**: serverless gratuito (Cloud Run + Neon + Cloudflare Pages, Worker e R2), API em `api.acordu.app.br`, polling no lugar do SSE no nível 0, tick a cada 15 min no expediente (ADR 0010) | Decidido |
+| 26/10/2026 | Conta Oracle desativada de vez (nova só com CNPJ) e **o Acordu passa a ser o único produto do fornecedor**: serverless gratuito (Cloud Run + Neon + Cloudflare Pages, Worker e R2), API em `api.acordu.app.br`, polling no lugar do SSE no nível 0, tick a cada 15 min no expediente (ADR 0010) | Decidido |
 | 04/11/2026 | **Faturamento e NFS-e** (§8.1): v2 rascunho da nota; v3 emissão por gateway atrás de `IEmissorNfse`; API nacional direta só com volume e CNPJ próprio; regras fiscais revisadas por contador antes da spec | Hipótese |
 | 25/11/2026 | **Entrada por e-mail** sai da v2 e entra no v1 (marco F15, issue #183): endereço por empresa, resposta na conversa, triagem dos não identificados e avisos pelo canal de origem; o mecanismo de canal serve ao WhatsApp (#184) | Decidido (G1) |
