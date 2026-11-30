@@ -18,6 +18,9 @@ public interface IServicoOperacao
     /// da área: tirar alguém da lista vale na revisão seguinte, sem esperar o token expirar.
     /// </summary>
     Task<bool> EhOperadorAsync(Guid usuarioId, CancellationToken cancellationToken = default);
+
+    /// <summary>Os e-mails de <c>Operacao__Operadores</c> que ainda não têm conta no Acordu (ADR 0017).</summary>
+    Task<IReadOnlyList<string>> OperadoresSemContaAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>Corpo do <c>POST /operacao/sessao</c>.</summary>

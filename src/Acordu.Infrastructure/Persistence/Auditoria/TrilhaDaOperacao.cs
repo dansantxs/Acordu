@@ -28,10 +28,10 @@ public sealed class TrilhaDaOperacao : ITrilhaDaOperacao
     }
 
     public void Registrar(string acao, string alvoTipo, Guid? alvoId, object? dados = null) =>
-        _db.Add(Registro(_operador.Id, acao, alvoTipo, alvoId, dados, _origem.Ip, _relogio.GetUtcNow()));
+        _db.Add(Registro(_operador.Sistema ? null : _operador.Id, acao, alvoTipo, alvoId, dados, _origem.Ip, _relogio.GetUtcNow()));
 
-    /// <summary>A linha da trilha de uma ação da área: sem tenant, com o operador.</summary>
+    /// <summary>A linha da trilha de uma ação da área: sem tenant, com o operador (nulo: o sistema).</summary>
     internal static RegistroAuditoria Registro(
-        Guid operador, string acao, string alvoTipo, Guid? alvoId, object? dados, string? ip, DateTimeOffset agora) =>
+        Guid? operador, string acao, string alvoTipo, Guid? alvoId, object? dados, string? ip, DateTimeOffset agora) =>
         RegistroAuditoria.Criar(null, operador, acao, alvoTipo, alvoId, TrilhaDeAuditoria.Serializar(dados), ip, agora);
 }
