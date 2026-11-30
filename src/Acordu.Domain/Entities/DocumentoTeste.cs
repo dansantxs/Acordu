@@ -6,7 +6,7 @@ namespace Acordu.Domain.Entities;
 /// Registro de que um CPF ou CNPJ já teve teste (RF-AUT-09, decisão 8 do G2 do F14, design D8): global, fora dos tenants,
 /// sem referência à empresa nem à pessoa. Guarda só o HMAC-SHA256 do documento normalizado (a chave fica fora do banco),
 /// para a regra "um teste por documento" valer mesmo depois do expurgo da empresa sem guardar o documento em claro. A
-/// liberação para novo teste (F14-71, dada pela área da Nebrys) vale para um cadastro só (F14-59).
+/// liberação para novo teste (F14-71, dada pela área de operação) vale para um cadastro só (F14-59).
 /// </summary>
 public sealed class DocumentoTeste
 {
@@ -31,7 +31,7 @@ public sealed class DocumentoTeste
     /// <summary>Quando o documento teve o primeiro teste (o cadastro que criou o registro).</summary>
     public DateTimeOffset PrimeiroTesteEm { get; private set; }
 
-    /// <summary>Quando a Nebrys liberou um novo teste (F14-71, F14-108); nulo sem liberação.</summary>
+    /// <summary>Quando o fornecedor liberou um novo teste (F14-71, F14-108); nulo sem liberação.</summary>
     public DateTimeOffset? LiberadoEm { get; private set; }
 
     /// <summary>Quando um cadastro usou a liberação; nulo enquanto ela está disponível ou não existe.</summary>
@@ -50,7 +50,7 @@ public sealed class DocumentoTeste
     }
 
     /// <summary>
-    /// A Nebrys libera um novo teste para o documento (F14-71, F14-108): o próximo cadastro com ele passa (F14-59). Uma
+    /// O fornecedor libera um novo teste para o documento (F14-71, F14-108): o próximo cadastro com ele passa (F14-59). Uma
     /// liberação já usada não volta sozinha (decisão do Daniel de 18/11, F14-104); só uma liberação nova a substitui. Com
     /// uma liberação ainda não usada, não há o que liberar → <see cref="TransicaoInvalidaException"/>.
     /// </summary>

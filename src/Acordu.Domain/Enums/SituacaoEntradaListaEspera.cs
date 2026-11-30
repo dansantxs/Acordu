@@ -9,6 +9,6 @@ public enum SituacaoEntradaListaEspera
     /// <summary>Chegou pela página pública e ainda não virou convite (F14-52, F14-75).</summary>
     Aguardando = 1,
 
-    /// <summary>A Nebrys emitiu um convite de empresa a partir dela (F14-76).</summary>
+    /// <summary>O fornecedor emitiu um convite de empresa a partir dela (F14-76).</summary>
     Convidada = 2,
 }

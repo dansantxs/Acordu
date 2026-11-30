@@ -560,7 +560,7 @@ public sealed class TenantTests
         tenant.AvisoDeSituacaoDevido(FimDoTeste - TimeSpan.FromDays(1), SaoPaulo, Prazos).Should().BeNull();
     }
 
-    // ---------- Transições da área da Nebrys (F14l; modelo §4.11.3, design §1.2) ----------
+    // ---------- Transições da área de operação (F14l; modelo §4.11.3, design §1.2) ----------
 
     private static readonly DateTimeOffset Acao = Agora + TimeSpan.FromDays(40);
 

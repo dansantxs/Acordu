@@ -15,7 +15,7 @@ internal static class Politicas
     public const string Usuario = "usuario";
 
     /// <summary>
-    /// Sessão de operação da Nebrys (ADR 0014): segunda camada da área, atrás do <see cref="AreaNebrys"/>, que já respondeu
+    /// Sessão de operação (ADR 0014): segunda camada da área, atrás do <see cref="BarreiraDaOperacao"/>, que já respondeu
     /// 404 a qualquer outra sessão. As políticas da equipe e de quem tem conta exigem tenant, e a de operação não tem.
     /// </summary>
     public const string Operacao = "operacao";

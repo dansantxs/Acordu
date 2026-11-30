@@ -16,7 +16,7 @@ using Acordu.Application.Empresas;
 using Acordu.Application.Equipe;
 using Acordu.Application.Exemplos;
 using Acordu.Application.ListaEspera;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Application.Notificacoes;
 using Acordu.Application.Notificacoes.Canais;
 using Acordu.Application.Papeis;
@@ -79,16 +79,16 @@ internal static class CasosDeUso
         services.AddScoped<ComandosPapel>();
         services.AddScoped<FechamentoAutomatico>();
         services.AddScoped<VencimentoTestes>();
-        // Área da Nebrys (F14l): ações sobre a situação das empresas e liberação de documento.
-        services.AddScoped<AcoesEmpresasNebrys>();
+        // Área de operação (F14l): ações sobre a situação das empresas e liberação de documento.
+        services.AddScoped<AcoesEmpresasOperacao>();
         services.AddScoped<LiberacaoDocumentos>();
         // Convites de empresa (F14n): emitir, reenviar e revogar pela área.
-        services.AddScoped<ConvitesEmpresaNebrys>();
+        services.AddScoped<ConvitesEmpresaOperacao>();
         // Lista de espera (F14o): a inscrição pública e as ações da área (convidar a partir da entrada, descartar).
         services.AddScoped<InscricaoListaEspera>();
-        services.AddScoped<ListaEsperaNebrys>();
+        services.AddScoped<ListaEsperaOperacao>();
         // Empresa de demonstração (F14s): criar, restaurar e indicar pela área; os dados fictícios inteiros.
-        services.AddScoped<DemonstracaoNebrys>();
+        services.AddScoped<DemonstracaoOperacao>();
         services.AddScoped<SemeaduraDaDemonstracao>();
         // O núcleo da abertura pelo contato (design do F15, §1.2): o portal e a entrada por e-mail (F15f).
         services.AddScoped<AberturaPeloContato>();

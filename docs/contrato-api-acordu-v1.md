@@ -5,7 +5,7 @@
 | **Versão** | 0.1 |
 | **Data** | 30/09/2026 |
 | **Estilo** | REST sobre HTTP, JSON. API-first (SPA interna + portal do cliente; app mobile no futuro). |
-| **Base** | `/api/v1` (interna), `/api/v1/portal` (portal do cliente) e `/api/v1/nebrys` (área da Nebrys, §17); `/internal/email/entrada` (Worker da entrada por e-mail, §18) |
+| **Base** | `/api/v1` (interna), `/api/v1/portal` (portal do cliente) e `/api/v1/operacao` (área de operação, §17); `/internal/email/entrada` (Worker da entrada por e-mail, §18) |
 | **Base de requisitos** | `ERS-acordu-v1.md`, `modelo-de-dominio-acordu.md`, ADRs 0002–0004 |
 
 ---
@@ -14,12 +14,12 @@
 
 Convenções gerais, com as adaptações marcadas como (Acordu):
 
-- **Autenticação:** `Authorization: Bearer <token>` em tudo, exceto `/auth/*`, a troca de link do portal, o feed ICS da agenda (`/agenda/{token}.ics`, §11d), o relato de erro do app (`POST /erros-web`, §16) e a abertura da sessão de operação da Nebrys (`POST /nebrys/sessao`, §17).
+- **Autenticação:** `Authorization: Bearer <token>` em tudo, exceto `/auth/*`, a troca de link do portal, o feed ICS da agenda (`/agenda/{token}.ics`, §11d), o relato de erro do app (`POST /erros-web`, §16) e a abertura da sessão de operação (`POST /operacao/sessao`, §17).
 - **Tenant:** sempre derivado do token (tenant ativo). Nunca na URL nem no corpo.
 - **Duas superfícies (ADR 0002):**
   - `/api/v1/*` — equipe do prestador. Token com papel **Cliente** → **403** em qualquer rota interna.
   - `/api/v1/portal/*` — contatos do cliente. Exige papel Cliente ou sessão de link. DTOs próprios, **sem campos internos**.
-  - `/api/v1/nebrys/*` — operação da Nebrys (F14, ADR 0014, §17). Só a sessão de operação, sem tenant; qualquer outra sessão ou ninguém → **404**, igual a rota inexistente. DTOs próprios, só com a relação da empresa com a Nebrys.
+  - `/api/v1/operacao/*` — operação (F14, ADR 0014, §17). Só a sessão de operação, sem tenant; qualquer outra sessão ou ninguém → **404**, igual a rota inexistente. DTOs próprios, só com a relação da empresa com o fornecedor.
 - **Isolamento:** recurso de outro tenant **ou de outro cliente** → **404** (para o chamador, não existe).
 - **Instantes:** ISO-8601 em UTC (`2026-09-30T17:05:00Z`). **Datas civis** (prazo de tarefa, data de apontamento, período): `2026-09-30`. **Período mensal:** `2026-09`.
 - **Tempo (ADR 0004):** sempre **inteiro em minutos**, em campos com sufixo `Minutos` (`duracaoMinutos: 90`). Nunca horas decimais no contrato; formatação é do front.
@@ -41,13 +41,13 @@ Rotas: `POST /auth/registro`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/
 Sessão (Acordu, formalizado no ADR 0007):
 - As rotas que abrem sessão (`registro`, `login`, `refresh`, `tenant-ativo`) respondem `{ "accessToken": "eyJ...", "expiraEm": "..." }` (JWT de 60 min) e entregam o **refresh token só em cookie** `acordu_refresh` — HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth`, 30 dias. Nunca no corpo: fica fora do alcance de JavaScript. SPA e API estão no mesmo site, então o cookie é first-party.
 - `POST /auth/registro` → `201`: `{ nome, email, senha, nomeEmpresa, documento, versaoTermos?, versaoPrivacidade?, convite? }`; cria usuário, tenant (Dono) em TESTE, com o fim do teste no instante do cadastro mais `Empresas__DiasDeTeste` (padrão 30 dias; F14-01), já abre a sessão e envia a confirmação de e-mail (o login **não** exige e-mail confirmado; `/auth/eu` traz `emailConfirmado` para a SPA avisar). Campo inválido, e-mail em uso ou senha curta (< 10) → `400 validacao` com o campo em `errors`.
-- **Documento no cadastro (RF-AUT-09, F14g):** `documento` é o CPF ou CNPJ de quem contrata, obrigatório, com a mesma regra do cliente (§6: pontuação opcional, CNPJ alfanumérico em qualquer caixa, dígitos verificadores conferidos), guardado normalizado na empresa. **Um teste por documento:** a comparação é pelo documento normalizado, contra um registro global que guarda só o HMAC dele e sobrevive ao expurgo da empresa (segurança §4). Ordem das recusas, todas `400 validacao` com o campo em `errors` e nada criado: primeiro o que não consulta o banco (campos obrigatórios e formatos, inclusive `errors.documento` "Informe o CPF ou CNPJ." ou "CPF ou CNPJ inválido."), depois o e-mail em uso e a senha, depois o documento que já teve teste: `errors.documento` com "Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com a Nebrys: {canal}." (nome e canal de `Fornecedor__*`, decisão 14 do G2 do F14 e ADR 0017; sem o canal, só "fale com a Nebrys"). Documento com liberação para novo teste ainda não usada (dada pela área da Nebrys) passa (`201`), e a liberação fica usada na mesma transação: vale para um cadastro só. Dois cadastros simultâneos com o mesmo documento: um passa, o outro recebe a recusa.
+- **Documento no cadastro (RF-AUT-09, F14g):** `documento` é o CPF ou CNPJ de quem contrata, obrigatório, com a mesma regra do cliente (§6: pontuação opcional, CNPJ alfanumérico em qualquer caixa, dígitos verificadores conferidos), guardado normalizado na empresa. **Um teste por documento:** a comparação é pelo documento normalizado, contra um registro global que guarda só o HMAC dele e sobrevive ao expurgo da empresa (segurança §4). Ordem das recusas, todas `400 validacao` com o campo em `errors` e nada criado: primeiro o que não consulta o banco (campos obrigatórios e formatos, inclusive `errors.documento` "Informe o CPF ou CNPJ." ou "CPF ou CNPJ inválido."), depois o e-mail em uso e a senha, depois o documento que já teve teste: `errors.documento` com "Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com a Nebrys: {canal}." (nome e canal de `Fornecedor__*`, decisão 14 do G2 do F14 e ADR 0017; sem o canal, só "fale com a Nebrys"). Documento com liberação para novo teste ainda não usada (dada pela área de operação) passa (`201`), e a liberação fica usada na mesma transação: vale para um cadastro só. Dois cadastros simultâneos com o mesmo documento: um passa, o outro recebe a recusa.
 - **E-mail descartável (RF-AUT-10, F14p; design do F14, D9):** e-mail de domínio descartável, ou de subdomínio de um deles, → `400 validacao` em `errors.email` ("Use um e-mail que você vai continuar usando: endereços de e-mail temporário (descartável) não são aceitos."), conferido junto do que não consulta o banco (logo depois do formato do e-mail, antes do convite), com ou sem convite e em qualquer modo, e nada é criado. A lista é um arquivo versionado na API (origem pública de licença livre, citada no cabeçalho do arquivo), sem consulta a terceiro; o domínio com acento é comparado na forma ASCII. A lista de espera (§16) recusa do mesmo jeito.
 - **Aceite dos textos legais (RF-AUT-11, F14h; design do F14, D10 e D16):** `versaoTermos` e `versaoPrivacidade` são as versões dos termos de uso e da política de privacidade que a pessoa aceitou; no OpenAPI são opcionais, com o `enum` da versão vigente (a constante `TextosLegais` da API, a mesma do arquivo do texto no SPA). Tudo depende de `TextosLegais__Publicados` (padrão desligado; deploy-ci §7). **Publicados:** os dois são obrigatórios e precisam ser a versão vigente; faltando um ou com outra versão → `400 validacao` em `errors.versaoTermos` ou `errors.versaoPrivacidade` (nessa ordem), conferido junto do que não consulta o banco (depois do formato do documento, antes do e-mail em uso), e nada é criado. Aceito, a conta guarda, para cada texto, a versão e a data, na mesma transação do cadastro. **Não publicados:** os dois campos são ignorados (até uma versão que não é a vigente), nada de aceite é gravado e o cadastro segue as demais regras. O aceite de convite da equipe (`POST /auth/convite`, §3) segue a mesma regra; o do portal não tem esses campos e nunca grava aceite.
 - **Textos pendentes e "ciente" (F14-83, F14-119):** `/auth/eu` traz `textosPendentes`: `[{ texto, versao }]`, com `texto` `TERMOS` ou `PRIVACIDADE` e a versão vigente, para cada texto que a conta ainda não aceitou nessa versão (quem não tem aceite nenhum, como a conta criada com os textos não publicados, recebe os dois). Lista vazia com os textos não publicados e para o contato do portal (`/portal/eu` não tem o campo). A SPA mostra o aviso com os links até o `POST /auth/textos/ciente` (sem corpo, sessão da equipe) → `204`, que grava a versão vigente de cada texto pendente, com a data; nada pendente, `204` sem gravar. O uso não é bloqueado, e o "ciente" é da pessoa: segue numa empresa só leitura. Textos não publicados → `404 nao-encontrado`, sem gravar (a rota continua no OpenAPI). Contato do portal ou sessão de link → `403`; sem sessão, `401`.
 - **Proteção do cadastro (RNF-SEG-10, F9c):** com o Turnstile ligado no servidor (`Turnstile__Segredo`), o corpo leva `tokenTurnstile`, conferido antes de tudo no `siteverify` do Cloudflare (sucesso, ação `registro` e o hostname de `App__UrlPublica`). Ausente ou recusado → `400` em `errors.tokenTurnstile`; Cloudflare sem resposta em 5 s ou com erro → o mesmo `400`, pedindo nova tentativa (fail-closed). Sem o segredo (dev, testes), o campo é ignorado. Limite próprio por IP (IPv6 por /64): 3 cadastros por hora (`RateLimit__Registro__PorHora`), separado do limite das demais rotas de `/auth`; tentativas recusadas também contam; passou → `429 limite-requisicoes`. Segredo do servidor recusado pelo Cloudflare conta como indisponível (e vai para o log).
 - **Modo do cadastro e convite de empresa (RF-AUT-08, F14n; design do F14, D11 e D12):** `Cadastro__Modo` é `convite` ou `aberto` (deploy-ci §7); **sem a variável, vale `convite`** (o cadastro nunca abre por esquecimento). `GET /auth/cadastro` (público, sem consultar o banco) → `200 { "modo": "CONVITE" | "ABERTO" }`, para a tela (no modo convite, ela oferece a lista de espera, `POST /lista-espera`, §16).
-  - `convite` é o token do link do convite de empresa que a Nebrys emitiu (§17), `{App__UrlPublica}/cadastro/convite/{token}`; a SPA o tira da URL na primeira carga, consulta o convite e mostra o e-mail dele sem deixar trocá-lo (F14-46, F14q). **Modo convite:** sem ele (ausente ou em branco) → `400` em `errors.convite` ("No momento, o cadastro no Acordu é só por convite. Para pedir um, fale com a Nebrys: {canal}."), conferido junto do que não consulta o banco, e nada é criado (F14-45). **Presente, em qualquer modo:** inexistente, vencido, já usado ou revogado → `400` em `errors.convite` ("Este convite não vale mais: venceu, já foi usado ou foi revogado. Para pedir outro, fale com a Nebrys: {canal}."), sem distinguir o motivo (F14-45, F14-48); de outro e-mail → `400` em `errors.email` ("Use o e-mail que recebeu o convite…", sem dizer qual é), e o convite continua valendo (F14-49). O convite é conferido antes do e-mail em uso, da senha e do documento (quem não tem um convite que vale não descobre se o e-mail tem conta); um convite válido para um e-mail que já tem conta cai no `400` do e-mail em uso, e o convite continua valendo (F14-105, decisão 18 do G2).
+  - `convite` é o token do link do convite de empresa que o fornecedor emitiu (§17), `{App__UrlPublica}/cadastro/convite/{token}`; a SPA o tira da URL na primeira carga, consulta o convite e mostra o e-mail dele sem deixar trocá-lo (F14-46, F14q). **Modo convite:** sem ele (ausente ou em branco) → `400` em `errors.convite` ("No momento, o cadastro no Acordu é só por convite. Para pedir um, fale com a Nebrys: {canal}."), conferido junto do que não consulta o banco, e nada é criado (F14-45). **Presente, em qualquer modo:** inexistente, vencido, já usado ou revogado → `400` em `errors.convite` ("Este convite não vale mais: venceu, já foi usado ou foi revogado. Para pedir outro, fale com a Nebrys: {canal}."), sem distinguir o motivo (F14-45, F14-48); de outro e-mail → `400` em `errors.email` ("Use o e-mail que recebeu o convite…", sem dizer qual é), e o convite continua valendo (F14-49). O convite é conferido antes do e-mail em uso, da senha e do documento (quem não tem um convite que vale não descobre se o e-mail tem conta); um convite válido para um e-mail que já tem conta cai no `400` do e-mail em uso, e o convite continua valendo (F14-105, decisão 18 do G2).
   - Passou: `201`, a empresa nasce em TESTE e o convite fica usado na mesma transação (F14-47); outro cadastro com ele é recusado (F14-48), inclusive ao mesmo tempo (um passa). Pelo convite, a conta nasce com o **e-mail confirmado** e a empresa **liberada para enviar** (o token chegou por esse e-mail, como nos convites da equipe e do portal), e a confirmação de e-mail não é enviada. **Modo aberto** sem convite: como antes (F14-50), com todas as regras do F14 acima: documento, e-mail descartável e aceite dos textos.
   - O Turnstile e o limite de cadastros por IP valem nos dois modos, com ou sem convite, e vêm antes do convite (F14-51): a recusa deles não gasta o convite.
   - `POST /auth/registro/convite/consulta` `{ token }` (público, limite das rotas de `/auth`) → `200 { email, temConta }`: o e-mail do convite, que a tela mostra sem deixar trocar (F14-46), e se ele já tem conta (o cadastro vai recusar, F14-105). Token que não vale (inexistente, vencido, usado ou revogado) → `401`, sem distinguir, como os outros convites.
@@ -656,7 +656,7 @@ Decidido no marco 15 (14/10):
   "pagina": 1, "tamanhoPagina": 50, "total": 1 }
 ```
 - `de`/`ate`: datas no fuso do tenant, inclusivas. `usuario` nulo: o sistema (job) ou uma sessão de link do portal.
-- Ações (`acao`, alvo, `dados`). Login com falha não aparece (fica sem tenant), nem as ações da área da Nebrys (`nebrys.*`, sem tenant, só para a operação; §17): `nebrys.sessao` (o operador em `usuario`), `nebrys.sessao.falha` (`dados`: `email` digitado e `motivo`), as ações sobre a situação da empresa (`nebrys.empresa.ativacao`, `.prorrogacao`, `.cancelamento`, `.reativacao`) a liberação de documento (`nebrys.documento.liberacao`) os convites de empresa (`nebrys.convite.emissao`, `.reenvio`, `.revogacao`, com o e-mail convidado) a lista de espera (`nebrys.lista.convite`, `nebrys.lista.descarte`, com o e-mail da entrada) e a empresa de demonstração (`nebrys.demonstracao.criacao`, `.restauracao`, `.indicacao`, `.retirada`, as duas últimas com o e-mail da pessoa), com o operador em `usuario` e o antes e o depois em `dados`.
+- Ações (`acao`, alvo, `dados`). Login com falha não aparece (fica sem tenant), nem as ações da área de operação (`operacao.*`, sem tenant, só para a operação; §17): `operacao.sessao` (o operador em `usuario`), `operacao.sessao.falha` (`dados`: `email` digitado e `motivo`), as ações sobre a situação da empresa (`operacao.empresa.ativacao`, `.prorrogacao`, `.cancelamento`, `.reativacao`) a liberação de documento (`operacao.documento.liberacao`) os convites de empresa (`operacao.convite.emissao`, `.reenvio`, `.revogacao`, com o e-mail convidado) a lista de espera (`operacao.lista.convite`, `operacao.lista.descarte`, com o e-mail da entrada) e a empresa de demonstração (`operacao.demonstracao.criacao`, `.restauracao`, `.indicacao`, `.retirada`, as duas últimas com o e-mail da pessoa), com o operador em `usuario` e o antes e o depois em `dados`.
 
 | Área | Ações | Alvo | `dados` |
 |---|---|---|---|
@@ -894,7 +894,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 | `400` | JSON malformado, parâmetro inválido. |
 | `401` | Sem token, token inválido, link inválido/expirado. |
 | `403` | Sem permissão; papel Cliente em rota interna; sessão de link fora do seu escopo. |
-| `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área da Nebrys sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
+| `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área de operação sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
 | `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13). |
 | `413` | Anexo acima do limite; relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
 | `422` | Regra de negócio violada. |
@@ -932,7 +932,7 @@ Pública (sem login, sem cookie): pega erros também na tela de entrar, no cadas
 
 ### `POST /api/v1/lista-espera` — lista de espera (RF-AUT-08, F14o; design do F14, D12)
 
-Pública (sem login): quem quer usar o Acordu enquanto o cadastro é só por convite (§2, `Cadastro__Modo`) deixa os dados, e a Nebrys escolhe a quem convidar na área (§17). Um `Bearer` enviado junto é ignorado.
+Pública (sem login): quem quer usar o Acordu enquanto o cadastro é só por convite (§2, `Cadastro__Modo`) deixa os dados, e o fornecedor escolhe a quem convidar na área (§17). Um `Bearer` enviado junto é ignorado.
 
 ```json
 // requisição
@@ -964,50 +964,50 @@ Qualquer pessoa da equipe com conta, sem permissão específica (decisão 5 da s
 
 ---
 
-## 17. Área da Nebrys (`/api/v1/nebrys`, F14, ADR 0014)
+## 17. Área de operação (`/api/v1/operacao`, F14, ADR 0014)
 
-Operação da Nebrys sobre as empresas (RF-NEB-01): só os dados da relação com a Nebrys, nunca dado de negócio do prestador (RNF-PRIV-01). Documento OpenAPI próprio, `openapi/nebrys.json`, fora do `interno.json`.
+Operação sobre as empresas (RF-NEB-01): só os dados da relação com o fornecedor, nunca dado de negócio do prestador (RNF-PRIV-01). Documento OpenAPI próprio, `openapi/operacao.json`, fora do `interno.json`.
 
-**Sessão de operação (F14k).** Quem é operador vem só de `Nebrys__Operadores` (e-mails de contas existentes, com o e-mail confirmado; deploy-ci §7); sem a configuração, a área inteira responde `404`.
+**Sessão de operação (F14k).** Quem é operador vem só de `Operacao__Operadores` (e-mails de contas existentes, com o e-mail confirmado; deploy-ci §7); sem a configuração, a área inteira responde `404`.
 
 ```json
-// POST /nebrys/sessao (público, sem cookie)
-{ "email": "operacao@nebrys.com.br", "senha": "…" }
+// POST /operacao/sessao (público, sem cookie)
+{ "email": "operacao@fornecedor.com.br", "senha": "…" }
 // 200
 { "accessToken": "eyJ...", "expiraEm": "2026-11-18T14:30:00Z", "tipo": "OPERACAO" }
 ```
 
 - O token vale 30 min, **sem refresh e sem cookie**; claims só `sub` e `tipo = OPERACAO`, sem `tenant_id`, papel nem permissões (segurança §5.5). O SPA guarda só em memória.
 - Qualquer recusa responde `404 nao-encontrado`, o mesmo de uma rota inexistente, sem distinguir: senha errada, conta bloqueada (5 falhas, 15 min, como o login), e-mail sem conta, conta fora da lista, e-mail não confirmado, corpo vazio ou malformado. O limite das rotas de `/auth` (10 por minuto por IP) vale, e o estouro também responde `404`.
-- Sucesso e recusa vão para a trilha **sem tenant** (`nebrys.sessao`, `nebrys.sessao.falha` com o e-mail digitado e o motivo; §11a), visível só para a operação.
+- Sucesso e recusa vão para a trilha **sem tenant** (`operacao.sessao`, `operacao.sessao.falha` com o e-mail digitado e o motivo; §11a), visível só para a operação.
 
-**Barreira (F14-63).** Toda rota de `/api/v1/nebrys/*` (inclusive caminho inexistente, método errado ou outra caixa de letras), chamada por equipe (inclusive Dono), contato do portal, sessão de link, token expirado ou ninguém, responde o mesmo `404 nao-encontrado` de uma rota inexistente, antes de qualquer outra resposta (`401`, `403`, `405`, `400`). A única exceção é o `POST /nebrys/sessao`, que responde `404` à recusa. A conta do token é conferida a cada requisição: quem sai da lista recebe `404` na revisão seguinte, sem esperar o token expirar. No sentido inverso, a sessão de operação recebe `404` em toda rota da API fora da área que não é pública (clientes, solicitações, `/auth/eu`, portal, sugestões…).
+**Barreira (F14-63).** Toda rota de `/api/v1/operacao/*` (inclusive caminho inexistente, método errado ou outra caixa de letras), chamada por equipe (inclusive Dono), contato do portal, sessão de link, token expirado ou ninguém, responde o mesmo `404 nao-encontrado` de uma rota inexistente, antes de qualquer outra resposta (`401`, `403`, `405`, `400`). A única exceção é o `POST /operacao/sessao`, que responde `404` à recusa. A conta do token é conferida a cada requisição: quem sai da lista recebe `404` na revisão seguinte, sem esperar o token expirar. No sentido inverso, a sessão de operação recebe `404` em toda rota da API fora da área que não é pública (clientes, solicitações, `/auth/eu`, portal, sugestões…).
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/nebrys/empresas` | Empresas, criadas por último primeiro (`?situacao=TESTE\|ATIVA\|VENCIDA\|CANCELADA&pagina=&tamanhoPagina=`; situação inválida → `400`). F14-61. |
-| GET | `/nebrys/empresas/{id}` | Uma empresa, com a `versao`. Inexistente → `404`. F14-62. |
-| POST | `/nebrys/empresas/{id}/ativacao` | TESTE ou VENCIDA → ATIVA, sem fim de teste. F14-65. |
-| POST | `/nebrys/empresas/{id}/prorrogacao` | TESTE ou VENCIDA → TESTE até o fim do dia `ate`. F14-66. |
-| POST | `/nebrys/empresas/{id}/cancelamento` | TESTE, ATIVA ou VENCIDA → CANCELADA (só leitura). F14-67. |
-| POST | `/nebrys/empresas/{id}/reativacao` | CANCELADA → ATIVA. F14-68. |
-| POST | `/nebrys/documentos/liberacao` | Libera um CPF ou CNPJ que já teve teste para um novo cadastro. F14-71, F14-108. |
-| GET | `/nebrys/convites` | Convites de empresa, os emitidos por último primeiro (`?pagina=&tamanhoPagina=`). F14n. |
-| GET | `/nebrys/convites/{id}` | Um convite de empresa. Inexistente → `404`. |
-| POST | `/nebrys/convites` | Emite um convite de empresa para um e-mail e envia o link. F14-72. |
-| POST | `/nebrys/convites/{id}/reenvio` | Link novo, validade reiniciada; o anterior para de valer. F14-73. |
-| POST | `/nebrys/convites/{id}/revogacao` | O link para de valer. F14-74. |
-| GET | `/nebrys/lista-espera` | Lista de espera por ordem de chegada (`?pagina=&tamanhoPagina=`). F14-75. |
-| POST | `/nebrys/lista-espera/{id}/convite` | Emite um convite de empresa para o e-mail da entrada, que fica convidada. F14-76. |
-| DELETE | `/nebrys/lista-espera/{id}` | Descarta a entrada: ela é apagada. F14-77. |
-| GET | `/nebrys/demonstracao` | A empresa de demonstração (campos nulos se ainda não existe) e quem foi indicado. F14s. |
-| POST | `/nebrys/demonstracao` | Cria a demonstração com os dados fictícios. F14-87. |
-| POST | `/nebrys/demonstracao/restauracao` | Volta a demonstração aos dados iniciais, sem tocar outra empresa. F14-88. |
-| POST | `/nebrys/demonstracao/indicacoes` | Indica uma conta que já existe: ela entra como Dono. F14-90, F14-110. |
-| DELETE | `/nebrys/demonstracao/indicacoes/{usuarioId}` | Tira a pessoa indicada da demonstração. |
+| GET | `/operacao/empresas` | Empresas, criadas por último primeiro (`?situacao=TESTE\|ATIVA\|VENCIDA\|CANCELADA&pagina=&tamanhoPagina=`; situação inválida → `400`). F14-61. |
+| GET | `/operacao/empresas/{id}` | Uma empresa, com a `versao`. Inexistente → `404`. F14-62. |
+| POST | `/operacao/empresas/{id}/ativacao` | TESTE ou VENCIDA → ATIVA, sem fim de teste. F14-65. |
+| POST | `/operacao/empresas/{id}/prorrogacao` | TESTE ou VENCIDA → TESTE até o fim do dia `ate`. F14-66. |
+| POST | `/operacao/empresas/{id}/cancelamento` | TESTE, ATIVA ou VENCIDA → CANCELADA (só leitura). F14-67. |
+| POST | `/operacao/empresas/{id}/reativacao` | CANCELADA → ATIVA. F14-68. |
+| POST | `/operacao/documentos/liberacao` | Libera um CPF ou CNPJ que já teve teste para um novo cadastro. F14-71, F14-108. |
+| GET | `/operacao/convites` | Convites de empresa, os emitidos por último primeiro (`?pagina=&tamanhoPagina=`). F14n. |
+| GET | `/operacao/convites/{id}` | Um convite de empresa. Inexistente → `404`. |
+| POST | `/operacao/convites` | Emite um convite de empresa para um e-mail e envia o link. F14-72. |
+| POST | `/operacao/convites/{id}/reenvio` | Link novo, validade reiniciada; o anterior para de valer. F14-73. |
+| POST | `/operacao/convites/{id}/revogacao` | O link para de valer. F14-74. |
+| GET | `/operacao/lista-espera` | Lista de espera por ordem de chegada (`?pagina=&tamanhoPagina=`). F14-75. |
+| POST | `/operacao/lista-espera/{id}/convite` | Emite um convite de empresa para o e-mail da entrada, que fica convidada. F14-76. |
+| DELETE | `/operacao/lista-espera/{id}` | Descarta a entrada: ela é apagada. F14-77. |
+| GET | `/operacao/demonstracao` | A empresa de demonstração (campos nulos se ainda não existe) e quem foi indicado. F14s. |
+| POST | `/operacao/demonstracao` | Cria a demonstração com os dados fictícios. F14-87. |
+| POST | `/operacao/demonstracao/restauracao` | Volta a demonstração aos dados iniciais, sem tocar outra empresa. F14-88. |
+| POST | `/operacao/demonstracao/indicacoes` | Indica uma conta que já existe: ela entra como Dono. F14-90, F14-110. |
+| DELETE | `/operacao/demonstracao/indicacoes/{usuarioId}` | Tira a pessoa indicada da demonstração. |
 
 ```json
-// GET /nebrys/empresas/{id} → 200 (a linha da lista é igual, sem "versao")
+// GET /operacao/empresas/{id} → 200 (a linha da lista é igual, sem "versao")
 { "id": "01a1...", "nome": "Estúdio Traço", "documento": "52998224725", "situacao": "VENCIDA", "demonstracao": false,
   "criadaEm": "2026-10-06T13:00:00Z", "fimDoTeste": "2026-11-05T13:00:00Z",
   "somenteLeituraDesde": "2026-11-06T06:40:00Z", "canceladaEm": null, "expurgoPrevistoEm": "2026-12-06T06:40:00Z",
@@ -1016,14 +1016,14 @@ Operação da Nebrys sobre as empresas (RF-NEB-01): só os dados da relação co
 
 - `documento`: CPF ou CNPJ normalizado (nulo nas empresas anteriores ao F14g). Datas como no `/auth/eu` (§2): `somenteLeituraDesde` é a data do vencimento na VENCIDA (e fica na CANCELADA que veio dela), `canceladaEm` a do cancelamento, `expurgoPrevistoEm` = `somenteLeituraDesde` + `Empresas__DiasAteExpurgo` (calculada; nula fora do só leitura).
 - `criador`: nome e e-mail da conta que criou a empresa; nulo se a conta não existe mais. `pessoasNaEquipe`: vínculos da equipe, sem os contatos do portal.
-- `demonstracao` (booleano, #225): a empresa de demonstração (RF-NEB-02, F14s), sempre `ATIVA` e fora do ciclo de situação; nenhuma ação de situação vale para ela (`422`). A SPA mostra a etiqueta "Demonstração" na lista e no detalhe e, no detalhe, troca as ações pelo link para `/nebrys/demonstracao`. É da relação com a Nebrys, não dado de negócio (ADR 0014).
+- `demonstracao` (booleano, #225): a empresa de demonstração (RF-NEB-02, F14s), sempre `ATIVA` e fora do ciclo de situação; nenhuma ação de situação vale para ela (`422`). A SPA mostra a etiqueta "Demonstração" na lista e no detalhe e, no detalhe, troca as ações pelo link para `/operacao/demonstracao`. É da relação com o fornecedor, não dado de negócio (ADR 0014).
 - `versao`: a do `Tenant` (`xmin`), para o `If-Match` das ações sobre a empresa (F14l, design D5).
-- **Sem dado de negócio:** nem campo nem rota para clientes, contatos, solicitações, tarefas, horas, contratos ou anexos (F14-62). As consultas leem só o `Tenant`, a conta de quem o criou e a contagem da equipe (read side, "Área da Nebrys").
+- **Sem dado de negócio:** nem campo nem rota para clientes, contatos, solicitações, tarefas, horas, contratos ou anexos (F14-62). As consultas leem só o `Tenant`, a conta de quem o criou e a contagem da equipe (read side, "Área de operação").
 
 **Ações sobre a situação (F14l; modelo de domínio §4.11.3; design do F14, D5).** Transições de estado como sub-recursos de ação (§1), sem corpo, menos a prorrogação:
 
 ```json
-// POST /nebrys/empresas/{id}/prorrogacao   (If-Match: "1043")
+// POST /operacao/empresas/{id}/prorrogacao   (If-Match: "1043")
 { "ate": "2026-12-15" }
 // 200: o detalhe da empresa, com a versão nova
 { "id": "01a1...", "situacao": "TESTE", "fimDoTeste": "2026-12-16T03:00:00Z", "somenteLeituraDesde": null, ..., "versao": "1051" }
@@ -1045,7 +1045,7 @@ Operação da Nebrys sobre as empresas (RF-NEB-01): só os dados da relação co
 **Liberação de documento (F14-71, F14-108).**
 
 ```json
-// POST /nebrys/documentos/liberacao
+// POST /operacao/documentos/liberacao
 { "documento": "529.982.247-25" }
 // 204
 ```
@@ -1054,12 +1054,12 @@ Operação da Nebrys sobre as empresas (RF-NEB-01): só os dados da relação co
 - O próximo cadastro com o documento passa e usa a liberação (§2, F14-59); ela vale para um cadastro só. Uma liberação já usada é substituída por uma nova; a usada não volta sozinha (nem pelo expurgo do cadastro abandonado).
 - Documento que nunca teve teste (o cadastro já passa) ou com uma liberação ainda não usada → `422 transicao-invalida`, sem gravar nada.
 
-**Convites de empresa (RF-AUT-08, F14-72 a F14-74; design do F14, D12; decisões 4 e 7 do G2).** Só a Nebrys convida. O convite vale para um e-mail e um cadastro só (§2), por `Cadastro__DiasConvite` dias (padrão 7) a partir do último envio.
+**Convites de empresa (RF-AUT-08, F14-72 a F14-74; design do F14, D12; decisões 4 e 7 do G2).** Só o fornecedor convida. O convite vale para um e-mail e um cadastro só (§2), por `Cadastro__DiasConvite` dias (padrão 7) a partir do último envio.
 
 ```json
-// POST /nebrys/convites
+// POST /operacao/convites
 { "email": "ana@estudiotraco.com.br" }
-// 201 (Location: /api/v1/nebrys/convites/{id})
+// 201 (Location: /api/v1/operacao/convites/{id})
 { "convite": { "id": "01b2...", "email": "ana@estudiotraco.com.br", "situacao": "PENDENTE",
                "criadoEm": "2026-11-23T15:00:00Z", "enviadoEm": "2026-11-23T15:00:00Z", "expiraEm": "2026-11-30T15:00:00Z",
                "usadoEm": null, "revogadoEm": null },
@@ -1067,14 +1067,14 @@ Operação da Nebrys sobre as empresas (RF-NEB-01): só os dados da relação co
 ```
 
 - `situacao` é calculada na leitura: `PENDENTE` (nem usado nem revogado, na validade), `VENCIDO` (passou a validade), `USADO` (um cadastro o usou) ou `REVOGADO`. A resposta nunca traz o token: ele vai só no e-mail, com o link `{App__UrlPublica}/cadastro/convite/{token}`; o banco guarda só o SHA-256 (segurança §4).
-- O e-mail sai na própria requisição, depois do commit (não há tenant para a outbox); a falha no envio não desfaz a ação e volta como `emailEnviado: false` (a Nebrys reenvia). Remetente: o Acordu.
-- `POST /nebrys/convites`: e-mail vazio ou inválido → `400` em `errors.email` (normalizado como os outros convites); e-mail de domínio descartável (lista versionada do F14-60) → `400` em `errors.email` com o mesmo texto do cadastro, sem convite, e-mail nem trilha (#224: o cadastro com ele seria recusado); e-mail que já tem um convite em aberto (nem usado nem revogado, vencido ou não) → `422 transicao-invalida` (reenviar ou revogar o que existe). O e-mail que já tem conta não é recusado aqui: o cadastro recusa (F14-105).
+- O e-mail sai na própria requisição, depois do commit (não há tenant para a outbox); a falha no envio não desfaz a ação e volta como `emailEnviado: false` (o fornecedor reenvia). Remetente: o Acordu.
+- `POST /operacao/convites`: e-mail vazio ou inválido → `400` em `errors.email` (normalizado como os outros convites); e-mail de domínio descartável (lista versionada do F14-60) → `400` em `errors.email` com o mesmo texto do cadastro, sem convite, e-mail nem trilha (#224: o cadastro com ele seria recusado); e-mail que já tem um convite em aberto (nem usado nem revogado, vencido ou não) → `422 transicao-invalida` (reenviar ou revogar o que existe). O e-mail que já tem conta não é recusado aqui: o cadastro recusa (F14-105).
 - `reenvio` → `200` com o mesmo corpo da emissão: token novo e validade reiniciada; o link anterior para de valer (F14-73). Vale para o convite pendente ou vencido. `revogacao` → `200` com o convite: o link para de valer, e o cadastro com ele recebe o `400` do convite (F14-74). Nas duas, convite usado ou revogado → `422 transicao-invalida`; inexistente → `404`. Sem `If-Match`: a ação sobre um convite que já mudou cai na regra (`422`).
 
 **Lista de espera (RF-AUT-08, F14-75 a F14-77; design do F14, D12; decisão 5 do G2).** As entradas chegam pela rota pública (§16); a conversão em convite é manual.
 
 ```json
-// GET /nebrys/lista-espera → 200
+// GET /operacao/lista-espera → 200
 { "itens": [ { "id": "01c3...", "nome": "Ana Souza", "email": "ana@estudiotraco.com.br", "nomeEmpresa": "Estúdio Traço",
                "mensagem": "Organizar o atendimento dos clientes.", "situacao": "AGUARDANDO",
                "criadaEm": "2026-11-23T15:00:00Z", "convidadaEm": null, "conviteId": null } ],
@@ -1082,28 +1082,28 @@ Operação da Nebrys sobre as empresas (RF-NEB-01): só os dados da relação co
 ```
 
 - A lista é por ordem de chegada (`criadaEm`, a mais antiga primeiro). `situacao` é calculada: `AGUARDANDO` ou `CONVIDADA` (com `convidadaEm`). `conviteId` é o convite que saiu da entrada, nulo se ela aguarda ou se o convite não existe mais.
-- `POST …/{id}/convite` (sem corpo) → `201` com o mesmo corpo e `Location` da emissão (`{ convite, emailEnviado }`): o convite de empresa sai para o e-mail da entrada pelo mesmo caminho do `POST /nebrys/convites` (validade, link, e-mail na requisição, `emailEnviado: false` na falha) e guarda a entrada de origem; a entrada fica `CONVIDADA` na mesma gravação. Entrada já convidada, e-mail de domínio descartável (a inscrição já recusa, mas a lista de domínios pode ter ganhado o dele depois; #224) ou e-mail que já tem um convite em aberto → `422 transicao-invalida` com a explicação em `detail`, sem convite, e-mail nem trilha, e a entrada não muda; inexistente → `404`. O cadastro com esse convite segue o §2 (F14-47).
+- `POST …/{id}/convite` (sem corpo) → `201` com o mesmo corpo e `Location` da emissão (`{ convite, emailEnviado }`): o convite de empresa sai para o e-mail da entrada pelo mesmo caminho do `POST /operacao/convites` (validade, link, e-mail na requisição, `emailEnviado: false` na falha) e guarda a entrada de origem; a entrada fica `CONVIDADA` na mesma gravação. Entrada já convidada, e-mail de domínio descartável (a inscrição já recusa, mas a lista de domínios pode ter ganhado o dele depois; #224) ou e-mail que já tem um convite em aberto → `422 transicao-invalida` com a explicação em `detail`, sem convite, e-mail nem trilha, e a entrada não muda; inexistente → `404`. O cadastro com esse convite segue o §2 (F14-47).
 - `DELETE …/{id}` → `204`: a entrada é apagada, aguardando ou convidada (não fica guardada sem motivo). O convite que saiu dela continua valendo, sem a origem. Depois disso, o mesmo e-mail pode entrar de novo pela rota pública. Inexistente → `404`.
 - Convidar e descartar a mesma entrada ao mesmo tempo: a segunda ação falha na versão → `409 conflito-versao`.
 
 **Empresa de demonstração (RF-NEB-02, F14-87 a F14-90, F14-110; design do F14, D1 a1 e D13; decisões 11 e 17 do G2).** Há uma só. Os dados vêm do mesmo arquivo do manual e dos exemplos (`src/Acordu.Application/Exemplos/demonstracao.json`, convenções §4).
 
 ```json
-// GET /nebrys/demonstracao → 200 (sem demonstração: "empresaId", "nome" e "criadaEm" nulos e "indicadas" vazia)
+// GET /operacao/demonstracao → 200 (sem demonstração: "empresaId", "nome" e "criadaEm" nulos e "indicadas" vazia)
 { "empresaId": "01d4...", "nome": "Estúdio Aurora", "criadaEm": "2026-11-24T13:00:00Z",
-  "indicadas": [ { "usuarioId": "01a9...", "nome": "Daniel", "email": "daniel@nebrys.com.br" } ] }
-// POST /nebrys/demonstracao/indicacoes
-{ "email": "daniel@nebrys.com.br" }
+  "indicadas": [ { "usuarioId": "01a9...", "nome": "Daniel", "email": "daniel@fornecedor.com.br" } ] }
+// POST /operacao/demonstracao/indicacoes
+{ "email": "daniel@fornecedor.com.br" }
 // 200: o mesmo corpo do GET
 ```
 
 - O `GET` responde `200` também sem demonstração: o `404` da área continua sendo só a barreira.
-- `POST /nebrys/demonstracao` (sem corpo) → `201` com o corpo do `GET` (`Location: /api/v1/nebrys/demonstracao`). A empresa nasce `ATIVA`, com a marca de demonstração, sem `fimDoTeste` nem documento, fora do ciclo de situação: nenhuma ação de situação vale (`422`, F14-69), o diário nunca a vence nem a expurga, e nenhum aviso de situação sai. Nasce com os dados fictícios inteiros: a equipe (contas fictícias em `.invalid`, **sem senha**: ninguém entra com elas), papéis e calendário padrão, categorias, clientes com contato e contrato, projeto, solicitações, tarefas, horas, recorrências, o cronômetro rodando e um contato com acesso ao portal. Nada vai à outbox e nenhum e-mail sai. Já existe uma → `422 transicao-invalida` (restaure-a); um dos e-mails fictícios é de uma conta com senha → `422`, sem criar nada. Aparece na lista de empresas (§17, acima) como `ATIVA`, com `demonstracao: true`.
+- `POST /operacao/demonstracao` (sem corpo) → `201` com o corpo do `GET` (`Location: /api/v1/operacao/demonstracao`). A empresa nasce `ATIVA`, com a marca de demonstração, sem `fimDoTeste` nem documento, fora do ciclo de situação: nenhuma ação de situação vale (`422`, F14-69), o diário nunca a vence nem a expurga, e nenhum aviso de situação sai. Nasce com os dados fictícios inteiros: a equipe (contas fictícias em `.invalid`, **sem senha**: ninguém entra com elas), papéis e calendário padrão, categorias, clientes com contato e contrato, projeto, solicitações, tarefas, horas, recorrências, o cronômetro rodando e um contato com acesso ao portal. Nada vai à outbox e nenhum e-mail sai. Já existe uma → `422 transicao-invalida` (restaure-a); um dos e-mails fictícios é de uma conta com senha → `422`, sem criar nada. Aparece na lista de empresas (§17, acima) como `ATIVA`, com `demonstracao: true`.
 - `POST …/restauracao` (sem corpo) → `200` com o corpo do `GET`: apaga tudo o que tem o tenant da demonstração (dados, papéis, vínculos, convites, notificações, trilha dela, anexos no storage depois do commit) e semeia de novo, com o protocolo recomeçando em 1. Ficam a empresa (com o nome e a configuração iniciais), as contas e as sessões abertas nela; as pessoas indicadas voltam como Dono. Nenhuma outra empresa é tocada (F14-88). Sem demonstração → `404`.
 - `POST …/indicacoes` (F14-90): a conta do e-mail entra na demonstração como Dono e passa a vê-la na troca de empresa (`/auth/eu`, `tenants`); quem não foi indicado não a vê nem troca para ela (`403`). E-mail vazio ou inválido → `400` em `errors.email`. **Sem conta no Acordu** (ou de uma conta fictícia) → `400` em `errors.email` com a explicação ("Este e-mail não tem conta no Acordu. A demonstração não manda convite…"), sem criar conta, vínculo nem e-mail (F14-110). Já está na demonstração → `422 transicao-invalida`. Sem demonstração → `404`.
 - `DELETE …/indicacoes/{usuarioId}` → `204`: o vínculo sai e as sessões dela na demonstração são revogadas (param na renovação). Conta que não é indicada (as fictícias) ou sem demonstração → `404`.
 
-**Trilha (ADR 0014, item 6; design D14).** Toda ação vai para a trilha **sem tenant**, com o operador em `usuario` (§11a): `nebrys.empresa.ativacao`, `nebrys.empresa.prorrogacao`, `nebrys.empresa.cancelamento` e `nebrys.empresa.reativacao` (alvo `empresa`, `dados` com `antes` e `depois`: `situacao`, `fimDoTeste`, `somenteLeituraDesde`, `canceladaEm`); `nebrys.documento.liberacao` (alvo `documento` sem id, `dados` com `antes` e `depois`: `liberadoEm`, `liberacaoUsadaEm`; nunca o documento nem o HMAC); `nebrys.convite.emissao`, `nebrys.convite.reenvio` e `nebrys.convite.revogacao` (alvo `convite`, `dados` com o `email` convidado e, de cada lado, `situacao` e `expiraEm`; na emissão o `antes` é `null`, e a que sai da lista de espera tem também a `entradaListaEspera`; nunca o token); `nebrys.lista.convite` (alvo `lista-espera`, `dados` com o `email` da entrada, `antes.situacao` e `depois` com `situacao`, `convidadaEm` e `conviteId`) e `nebrys.lista.descarte` (alvo `lista-espera`, `dados` só com o `email`, o `antes` (`situacao`, `criadaEm`, `convidadaEm`) e o `depois` `null`, porque a entrada é apagada; o nome, a empresa e a mensagem não ficam na trilha); `nebrys.demonstracao.criacao` (alvo `empresa`, `antes` `null`, `depois` com `nome`, `situacao` e `clientes`), `nebrys.demonstracao.restauracao` (`antes` com `nome` e `clientes`, `depois` com `nome` e `clientes`), `nebrys.demonstracao.indicacao` e `nebrys.demonstracao.retirada` (alvo `empresa`, `dados` com o `email` da pessoa; na indicação `antes` `null` e `depois.papel`, na retirada `antes.papel` e `depois` `null`). **Formato comum (F14-70, conferido no F14p):** toda ação da área tem a linha com o operador em `usuario`, o instante, a empresa no alvo ou o e-mail em `dados` (a liberação de documento, nenhum dos dois, de propósito) e as chaves `antes` e `depois` em `dados`, `null` do lado em que o alvo não existe; ação recusada não deixa linha. A empresa não vê essas linhas no `GET /auditoria`.
+**Trilha (ADR 0014, item 6; design D14).** Toda ação vai para a trilha **sem tenant**, com o operador em `usuario` (§11a): `operacao.empresa.ativacao`, `operacao.empresa.prorrogacao`, `operacao.empresa.cancelamento` e `operacao.empresa.reativacao` (alvo `empresa`, `dados` com `antes` e `depois`: `situacao`, `fimDoTeste`, `somenteLeituraDesde`, `canceladaEm`); `operacao.documento.liberacao` (alvo `documento` sem id, `dados` com `antes` e `depois`: `liberadoEm`, `liberacaoUsadaEm`; nunca o documento nem o HMAC); `operacao.convite.emissao`, `operacao.convite.reenvio` e `operacao.convite.revogacao` (alvo `convite`, `dados` com o `email` convidado e, de cada lado, `situacao` e `expiraEm`; na emissão o `antes` é `null`, e a que sai da lista de espera tem também a `entradaListaEspera`; nunca o token); `operacao.lista.convite` (alvo `lista-espera`, `dados` com o `email` da entrada, `antes.situacao` e `depois` com `situacao`, `convidadaEm` e `conviteId`) e `operacao.lista.descarte` (alvo `lista-espera`, `dados` só com o `email`, o `antes` (`situacao`, `criadaEm`, `convidadaEm`) e o `depois` `null`, porque a entrada é apagada; o nome, a empresa e a mensagem não ficam na trilha); `operacao.demonstracao.criacao` (alvo `empresa`, `antes` `null`, `depois` com `nome`, `situacao` e `clientes`), `operacao.demonstracao.restauracao` (`antes` com `nome` e `clientes`, `depois` com `nome` e `clientes`), `operacao.demonstracao.indicacao` e `operacao.demonstracao.retirada` (alvo `empresa`, `dados` com o `email` da pessoa; na indicação `antes` `null` e `depois.papel`, na retirada `antes.papel` e `depois` `null`). **Formato comum (F14-70, conferido no F14p):** toda ação da área tem a linha com o operador em `usuario`, o instante, a empresa no alvo ou o e-mail em `dados` (a liberação de documento, nenhum dos dois, de propósito) e as chaves `antes` e `depois` em `dados`, `null` do lado em que o alvo não existe; ação recusada não deixa linha. A empresa não vê essas linhas no `GET /auditoria`.
 
 ---
 

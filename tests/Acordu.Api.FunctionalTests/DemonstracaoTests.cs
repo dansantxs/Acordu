@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
-/// Spec do F14, F14s (F14-87 a F14-90, F14-110; RF-NEB-02; design D13; ADR 0014, item 5): a Nebrys cria a empresa de
+/// Spec do F14, F14s (F14-87 a F14-90, F14-110; RF-NEB-02; design D13; ADR 0014, item 5): o fornecedor cria a empresa de
 /// demonstração com os dados fictícios do manual e fora do ciclo de situação, restaura sem tocar outra empresa e indica
 /// quem entra como Dono (só conta que já existe); nada sai da demonstração por e-mail. Há uma demonstração por banco: cada
 /// teste começa e termina sem nenhuma.
@@ -37,7 +37,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Obter_SemDemonstracao_200ComAEmpresaNula()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
 
         var (status, corpo) = await AreaAsync(HttpMethod.Get, Rota, token);
 
@@ -51,13 +51,13 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task ListarEDetalhar_Demonstracao_SoElaComAMarca()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var comum = await Equipe.CriarAsync(api);
 
         var lista = await EmpresasDaAreaAsync(token);
-        var (_, detalhe) = await AreaAsync(HttpMethod.Get, $"/api/v1/nebrys/empresas/{id}", token);
-        var (_, detalheComum) = await AreaAsync(HttpMethod.Get, $"/api/v1/nebrys/empresas/{comum.TenantId}", token);
+        var (_, detalhe) = await AreaAsync(HttpMethod.Get, $"/api/v1/operacao/empresas/{id}", token);
+        var (_, detalheComum) = await AreaAsync(HttpMethod.Get, $"/api/v1/operacao/empresas/{comum.TenantId}", token);
 
         lista.Single(e => Cenarios.Id(e) == id).GetProperty("demonstracao").GetBoolean().Should().BeTrue();
         lista.Single(e => Cenarios.Id(e) == comum.TenantId).GetProperty("demonstracao").GetBoolean().Should().BeFalse();
@@ -73,7 +73,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Criar_Operador_NasceComOsDadosFicticiosForaDoCicloESemEmail() // F14-87
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
 
         var (status, corpo) = await AreaAsync(HttpMethod.Post, Rota, token);
 
@@ -102,7 +102,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
         (await db.Set<MensagemOutbox>().IgnoreQueryFilters().CountAsync(m => m.TenantId == id)).Should().Be(0, "nada vai à outbox");
         EmailsFicticios().SelectMany(e => api.Emails.Para(e)).Should().BeEmpty("nenhum e-mail sai (F14-89)");
 
-        var detalhe = (await AreaAsync(HttpMethod.Get, $"/api/v1/nebrys/empresas/{id}", token)).Corpo;
+        var detalhe = (await AreaAsync(HttpMethod.Get, $"/api/v1/operacao/empresas/{id}", token)).Corpo;
         detalhe.GetProperty("situacao").GetString().Should().Be("ATIVA");
         detalhe.GetProperty("fimDoTeste").ValueKind.Should().Be(JsonValueKind.Null);
     }
@@ -110,7 +110,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Criar_ContasFicticias_SemSenhaNinguemEntra() // F14-87, D13: contas fictícias em .invalid
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         await Demonstracoes.CriarAsync(api, token);
 
         await using var escopo = api.App.Services.CreateAsyncScope();
@@ -135,7 +135,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task EsqueciSenha_ContaFicticia_RespostaNeutraESemEmail() // RF-NEB-02, #226: nada sai da demonstração
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         await Demonstracoes.CriarAsync(api, token);
         var comum = await Equipe.CriarAsync(api);
         var desconhecido = $"ninguem-{Guid.NewGuid():N}@exemplo.com";
@@ -171,7 +171,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Criar_JaExiste_422SemOutra() // há uma demonstração só
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         await Demonstracoes.CriarAsync(api, token);
 
         var (status, corpo) = await AreaAsync(HttpMethod.Post, Rota, token);
@@ -185,7 +185,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Diario_DemonstracaoDeQualquerIdade_NuncaVenceNemEExpurgada() // RF-NEB-02
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var antigo = api.Relogio.Agora.AddDays(-400).ToUniversalTime();
         await using (var db = api.DaEquipe(id))
@@ -205,7 +205,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [InlineData("CANCELADA")]
     public async Task Diario_DemonstracaoMarcadaComSituacaoDeExpurgo_NaoEApagada(string situacao) // RF-NEB-02: a marca vale além da situação
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var agora = api.Relogio.Agora.ToUniversalTime();
         await using (var db = api.DaEquipe(id))
@@ -226,7 +226,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Diario_DemonstracaoEmTesteComOFimPassado_NaoVence() // RF-NEB-02: a marca vale além da situação
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var agora = api.Relogio.Agora.ToUniversalTime();
         await using (var db = api.DaEquipe(id))
@@ -246,7 +246,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Criar_ContaComSenhaNoEmailFicticio_422SemCriarNada()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = Dados.Pessoas[0].Email;
         await using (var escopo = api.App.Services.CreateAsyncScope())
         {
@@ -278,7 +278,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Restaurar_DemonstracaoUsada_DadosVoltamAoInicioENenhumaOutraEmpresaETocada() // F14-88
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var indicada = await Equipe.CriarAsync(api);
         var clienteDela = await Cenarios.ClienteAsync(indicada, "Cliente da empresa da pessoa indicada");
@@ -324,7 +324,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Restaurar_SemDemonstracao_404()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
 
         var (status, _) = await AreaAsync(HttpMethod.Post, $"{Rota}/restauracao", token);
 
@@ -433,7 +433,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Entrar_PessoaIndicada_VeADemonstracaoComoDona() // F14-90
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var pessoa = await Equipe.CriarAsync(api);
 
@@ -457,7 +457,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Entrar_PessoaNaoIndicada_NaoVeADemonstracao() // F14-90
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var indicada = await Equipe.CriarAsync(api);
         await Demonstracoes.IndicarAsync(api, token, indicada.EmailDono);
@@ -476,7 +476,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Retirar_PessoaIndicada_DeixaDeVerASessaoParaNaRenovacao()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var pessoa = await Equipe.CriarAsync(api);
         await Demonstracoes.IndicarAsync(api, token, pessoa.EmailDono);
@@ -497,7 +497,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Retirar_ContaFicticia_404()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         Guid ficticia;
         await using (var db = api.DaEquipe(id))
@@ -515,7 +515,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Indicar_EmailSemConta_400ComAExplicacaoSemCriarNadaNemEnviar() // F14-110
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var email = $"sem-conta-{Guid.NewGuid():N}@exemplo.com";
 
@@ -533,7 +533,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Indicar_EmailDeContaFicticia_400ComoSemConta() // F14-110: a conta fictícia não entra
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         await Demonstracoes.CriarAsync(api, token);
 
         var (status, corpo) = await AreaAsync(HttpMethod.Post, $"{Rota}/indicacoes", token, new { email = Dados.Pessoas[1].Email });
@@ -545,7 +545,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Indicar_JaIndicada_422()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         await Demonstracoes.CriarAsync(api, token);
         var pessoa = await Equipe.CriarAsync(api);
         await Demonstracoes.IndicarAsync(api, token, pessoa.EmailDono);
@@ -561,7 +561,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [InlineData("sem-arroba")]
     public async Task Indicar_EmailInvalido_400NoCampo(string email)
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         await Demonstracoes.CriarAsync(api, token);
 
         var (status, corpo) = await AreaAsync(HttpMethod.Post, $"{Rota}/indicacoes", token, new { email });
@@ -573,7 +573,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Indicar_SemDemonstracao_404()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var pessoa = await Equipe.CriarAsync(api);
 
         var (status, _) = await AreaAsync(HttpMethod.Post, $"{Rota}/indicacoes", token, new { email = pessoa.EmailDono });
@@ -602,7 +602,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
     /// <summary>Demonstração criada, uma pessoa indicada e a sessão dela lá.</summary>
     private async Task<(Guid Demonstracao, Equipe Pessoa, string Sessao)> NaDemonstracaoAsync()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
         var pessoa = await Equipe.CriarAsync(api);
         await Demonstracoes.IndicarAsync(api, token, pessoa.EmailDono);
@@ -687,7 +687,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
         using var login = await http.PostAsJsonAsync(new Uri("/api/v1/auth/login", UriKind.Relative), new { email, senha = Equipe.Senha });
         login.StatusCode.Should().Be(HttpStatusCode.OK);
         var token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!;
-        using var eu = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, "/api/v1/auth/eu", token);
+        using var eu = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, "/api/v1/auth/eu", token);
         eu.StatusCode.Should().Be(HttpStatusCode.OK);
         return await eu.Content.ReadFromJsonAsync<JsonElement>();
     }
@@ -698,7 +698,7 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
         var itens = new List<JsonElement>();
         for (var pagina = 1; ; pagina++)
         {
-            var (status, corpo) = await AreaAsync(HttpMethod.Get, $"/api/v1/nebrys/empresas?pagina={pagina}&tamanhoPagina=200", token);
+            var (status, corpo) = await AreaAsync(HttpMethod.Get, $"/api/v1/operacao/empresas?pagina={pagina}&tamanhoPagina=200", token);
             status.Should().Be(HttpStatusCode.OK);
             var desta = corpo.GetProperty("itens").EnumerateArray().ToList();
             itens.AddRange(desta);

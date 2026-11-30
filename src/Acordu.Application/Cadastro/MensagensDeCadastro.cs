@@ -38,7 +38,7 @@ public static class MensagensDeCadastro
     /// <summary>O convite é de outro e-mail (F14-49, decisão 7 do G2): o link não passa adiante. Não diz qual é o e-mail.</summary>
     public const string EmailDiferenteDoConvite = "Use o e-mail que recebeu o convite: o cadastro por convite vale só para ele.";
 
-    /// <summary>Modo convite sem convite (F14-45): o cadastro está fechado; a orientação é pedir um à Nebrys.</summary>
+    /// <summary>Modo convite sem convite (F14-45): o cadastro está fechado; a orientação é pedir um ao fornecedor.</summary>
     public static string SoPorConvite(OpcoesFornecedor fornecedor)
     {
         ArgumentNullException.ThrowIfNull(fornecedor);
@@ -56,7 +56,7 @@ public static class MensagensDeCadastro
     }
 
     /// <summary>
-    /// O documento já teve teste (F14-57, F14-58), sem liberação disponível: a orientação é falar com a Nebrys pelo canal da
+    /// O documento já teve teste (F14-57, F14-58), sem liberação disponível: a orientação é falar com o fornecedor pelo canal da
     /// decisão 14 do G2. Não diz quando nem em que empresa (o registro não sabe).
     /// </summary>
     public static string DocumentoJaTeveTeste(OpcoesFornecedor fornecedor)

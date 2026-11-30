@@ -240,7 +240,7 @@ public sealed class ExpurgoCadastrosTests(ApiFixture api)
         var restantes = await db.Database
             .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM sugestoes WHERE id = {id} AND empresa_id IS NULL AND pessoa_id IS NULL")
             .SingleAsync();
-        restantes.Should().Be(1, "a sugestão é da Nebrys: fica, sem a empresa nem a pessoa");
+        restantes.Should().Be(1, "a sugestão é do fornecedor: fica, sem a empresa nem a pessoa");
     }
 
     [Fact]

@@ -8,7 +8,7 @@ import {
     sessaoOperacao,
 } from './sessaoOperacao'
 
-// Sessão de operação da área da Nebrys (ADR 0014, item 2): só memória, sem renovação.
+// Sessão de operação (ADR 0014, item 2): só memória, sem renovação.
 describe('sessaoOperacao', () => {
     beforeEach(() => {
         vi.useFakeTimers()

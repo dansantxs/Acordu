@@ -14,14 +14,14 @@ namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
 /// Spec do F14, F14o (F14-52 a F14-55, F14-75 a F14-77; design D12 e D14): a lista de espera pública, com o Turnstile
-/// (ação <c>lista-espera</c>) e o limite por IP, e a lista na área da Nebrys, com o convite a partir da entrada e o
+/// (ação <c>lista-espera</c>) e o limite por IP, e a lista na área de operação, com o convite a partir da entrada e o
 /// descarte. A fixture sobe o Turnstile desligado; os cenários dele sobem outra Api com o siteverify falso.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class ListaEsperaTests(ApiFixture api)
 {
     private const string Rota = "/api/v1/lista-espera";
-    private const string Area = "/api/v1/nebrys";
+    private const string Area = "/api/v1/operacao";
     private const string CabecalhoIp = "X-Teste-Ip";
 
     // ---------- F14-52: entrada gravada fora dos tenants ----------
@@ -278,7 +278,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact]
     public async Task Lista_Operador_PorOrdemDeChegadaComASituacao() // F14-75
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var depois = NovoEmail();
         var antes = NovoEmail();
         var original = api.Relogio.Agora;
@@ -323,11 +323,11 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact] // F14-75: paginada como as outras listas da área
     public async Task Lista_ComPaginacao_RespeitaOTamanhoDaPagina()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         await InscreverAsync(api.App, Corpo(NovoEmail()));
         await InscreverAsync(api.App, Corpo(NovoEmail()));
 
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/lista-espera?tamanhoPagina=1&pagina=2", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/lista-espera?tamanhoPagina=1&pagina=2", token);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         var corpo = await CorpoAsync(resposta);
@@ -342,8 +342,8 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact]
     public async Task Convidar_EntradaAguardando_ConviteParaOEmailDelaEEntradaConvidadaNaTrilha() // F14-76
     {
-        var operador = await OperadorNebrys.ContaAsync(api.App, OperadorNebrys.Email);
-        var token = await OperadorNebrys.TokenAsync(api);
+        var operador = await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         var entrada = (await EntradasAsync(email)).Single();
@@ -364,16 +364,16 @@ public sealed class ListaEsperaTests(ApiFixture api)
         depois.ConvidadaEm.Should().Be(api.Relogio.Agora);
         (await OrigemDoConviteAsync(conviteId)).Should().Be(entrada.Id);
         var trilha = await TrilhaAsync(entrada.Id, conviteId);
-        trilha.Should().ContainSingle(t => t.Acao == "nebrys.lista.convite" && t.Usuario == operador && t.AlvoTipo == "lista-espera");
-        trilha.Should().ContainSingle(t => t.Acao == "nebrys.convite.emissao" && t.Usuario == operador);
+        trilha.Should().ContainSingle(t => t.Acao == "operacao.lista.convite" && t.Usuario == operador && t.AlvoTipo == "lista-espera");
+        trilha.Should().ContainSingle(t => t.Acao == "operacao.convite.emissao" && t.Usuario == operador);
         trilha.Should().AllSatisfy(t => t.Dados.Should().Contain(email).And.NotContain(api.Emails.TokenDe(email, "convite-empresa")));
-        trilha.Single(t => t.Acao == "nebrys.lista.convite").Dados.Should().Contain("AGUARDANDO").And.Contain("CONVIDADA");
+        trilha.Single(t => t.Acao == "operacao.lista.convite").Dados.Should().Contain("AGUARDANDO").And.Contain("CONVIDADA");
     }
 
     [Fact] // F14-76: o convite que saiu da entrada vale no cadastro, como o emitido direto
     public async Task Convidar_LinkDoConvite_CadastroComOEmailDaEntradaPassa()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         var entrada = (await EntradasAsync(email)).Single();
@@ -394,7 +394,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact] // F14-76: só a entrada aguardando
     public async Task Convidar_EntradaJaConvidada_422SemOutroConviteNemEmail()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         var id = (await EntradasAsync(email)).Single().Id;
@@ -411,11 +411,11 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact] // F14-76 com a regra do F14n: um convite em aberto por e-mail
     public async Task Convidar_EmailJaComConviteEmAberto_422EEntradaContinuaAguardando()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         var id = (await EntradasAsync(email)).Single().Id;
-        using (var emitir = await OperadorNebrys.EnviarAsync(
+        using (var emitir = await OperadorDaOperacao.EnviarAsync(
             api.NovoHttp(), HttpMethod.Post, $"{Area}/convites", token, JsonContent.Create(new { email })))
         {
             emitir.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -431,7 +431,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact]
     public async Task ConvidarEDescartar_EntradaInexistente_404()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
 
         (await ConvidarAsync(token, Guid.NewGuid())).Status.Should().Be(HttpStatusCode.NotFound);
         (await DescartarAsync(token, Guid.NewGuid())).Should().Be(HttpStatusCode.NotFound);
@@ -442,8 +442,8 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact]
     public async Task Descartar_EntradaAguardando_ApagadaComTrilhaSoComOEmail() // F14-77
     {
-        var operador = await OperadorNebrys.ContaAsync(api.App, OperadorNebrys.Email);
-        var token = await OperadorNebrys.TokenAsync(api);
+        var operador = await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         var id = (await EntradasAsync(email)).Single().Id;
@@ -453,7 +453,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
         (await EntradasAsync(email)).Should().BeEmpty("a entrada é apagada");
         (await ListaAsync(token)).GetProperty("itens").EnumerateArray().Should().NotContain(i => i.GetProperty("id").GetGuid() == id);
         var registro = (await TrilhaAsync(id, Guid.Empty)).Should().ContainSingle().Subject;
-        registro.Acao.Should().Be("nebrys.lista.descarte");
+        registro.Acao.Should().Be("operacao.lista.descarte");
         registro.Usuario.Should().Be(operador);
         registro.Dados.Should().Contain(email).And.NotContain("Estúdio Traço").And.NotContain("Organizar o atendimento");
         (await DescartarAsync(token, id)).Should().Be(HttpStatusCode.NotFound, "já foi apagada");
@@ -462,7 +462,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact] // F14-77: a entrada convidada também sai; o convite fica, sem a origem, e continua valendo
     public async Task Descartar_EntradaConvidada_ApagaEOConviteFicaSemAOrigem()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         var id = (await EntradasAsync(email)).Single().Id;
@@ -473,7 +473,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
 
         (await EntradasAsync(email)).Should().BeEmpty();
         (await OrigemDoConviteAsync(conviteId)).Should().BeNull();
-        using var convite = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites/{conviteId}", token);
+        using var convite = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/convites/{conviteId}", token);
         convite.StatusCode.Should().Be(HttpStatusCode.OK);
         (await CorpoAsync(convite)).GetProperty("situacao").GetString().Should().Be("PENDENTE");
     }
@@ -481,7 +481,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact] // F14-77: descartada, a pessoa pode entrar de novo na lista
     public async Task Inscrever_DepoisDoDescarte_GravaDeNovo()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         (await DescartarAsync(token, (await EntradasAsync(email)).Single().Id)).Should().Be(HttpStatusCode.NoContent);
@@ -494,7 +494,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
     [Fact] // F14-76/F14-77 e D14: a trilha do convite e do descarte da convidada não guardam nome, empresa nem mensagem
     public async Task Trilha_ConvidarEDescartarConvidada_SemNomeEmpresaNemMensagem()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var email = NovoEmail();
         await InscreverAsync(api.App, Corpo(email));
         var id = (await EntradasAsync(email)).Single().Id;
@@ -504,10 +504,10 @@ public sealed class ListaEsperaTests(ApiFixture api)
         (await DescartarAsync(token, id)).Should().Be(HttpStatusCode.NoContent);
 
         var trilha = await TrilhaAsync(id, conviteId);
-        trilha.Should().Contain(t => t.Acao == "nebrys.lista.convite").And.Contain(t => t.Acao == "nebrys.lista.descarte");
+        trilha.Should().Contain(t => t.Acao == "operacao.lista.convite").And.Contain(t => t.Acao == "operacao.lista.descarte");
         trilha.Should().AllSatisfy(t => t.Dados.Should().NotContain("Ana Souza").And.NotContain("Estúdio Traço")
             .And.NotContain("Organizar o atendimento"));
-        trilha.Single(t => t.Acao == "nebrys.lista.descarte").Dados.Should().Contain("CONVIDADA");
+        trilha.Single(t => t.Acao == "operacao.lista.descarte").Dados.Should().Contain("CONVIDADA");
     }
 
     // ---------- F14-63: a área da lista só para a operação ----------
@@ -522,11 +522,11 @@ public sealed class ListaEsperaTests(ApiFixture api)
 
         foreach (var sessao in new[] { equipe.Dono, null })
         {
-            using (var lista = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/lista-espera", sessao))
+            using (var lista = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/lista-espera", sessao))
                 lista.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            using (var convidar = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/lista-espera/{id}/convite", sessao))
+            using (var convidar = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/lista-espera/{id}/convite", sessao))
                 convidar.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            using (var descartar = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Delete, $"{Area}/lista-espera/{id}", sessao))
+            using (var descartar = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Delete, $"{Area}/lista-espera/{id}", sessao))
                 descartar.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
@@ -573,19 +573,19 @@ public sealed class ListaEsperaTests(ApiFixture api)
 
     private async Task<(HttpStatusCode Status, JsonElement Corpo)> ConvidarAsync(string token, Guid id)
     {
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/lista-espera/{id}/convite", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Post, $"{Area}/lista-espera/{id}/convite", token);
         return (resposta.StatusCode, await CorpoAsync(resposta));
     }
 
     private async Task<HttpStatusCode> DescartarAsync(string token, Guid id)
     {
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Delete, $"{Area}/lista-espera/{id}", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Delete, $"{Area}/lista-espera/{id}", token);
         return resposta.StatusCode;
     }
 
     private async Task<JsonElement> ListaAsync(string token)
     {
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/lista-espera?tamanhoPagina=200", token);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Get, $"{Area}/lista-espera?tamanhoPagina=200", token);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         return await CorpoAsync(resposta);
     }
@@ -630,7 +630,7 @@ public sealed class ListaEsperaTests(ApiFixture api)
         await using var db = api.DaEquipe(Guid.NewGuid());
         var linhas = await db.Database.SqlQuery<LinhaTrilha>($"""
             SELECT acao, alvo_tipo, usuario_id, dados::text AS dados FROM auditoria
-            WHERE tenant_id IS NULL AND (alvo_id = {entrada} OR alvo_id = {convite}) AND acao LIKE 'nebrys.%'
+            WHERE tenant_id IS NULL AND (alvo_id = {entrada} OR alvo_id = {convite}) AND acao LIKE 'operacao.%'
             ORDER BY ocorrido_em
             """).ToListAsync();
         return linhas.Select(l => (l.Acao, l.AlvoTipo, l.UsuarioId, l.Dados ?? "")).ToList();

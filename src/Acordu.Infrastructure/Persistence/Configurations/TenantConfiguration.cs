@@ -31,7 +31,7 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(t => t.FimDoTeste);
         builder.Property(t => t.SomenteLeituraDesde);
         builder.Property(t => t.CanceladaEm);
-        // Última saída do só leitura (F14d lê nas recorrências; F14l grava nas ações da área da Nebrys).
+        // Última saída do só leitura (F14d lê nas recorrências; F14l grava nas ações da área de operação).
         builder.Property(t => t.GravavelDesde);
         // Marca da empresa de demonstração (D1 a1): fora das transições (F14l); criada pela área no F14s.
         builder.Property(t => t.Demonstracao);

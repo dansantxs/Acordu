@@ -11,57 +11,57 @@ public static class AcoesAuditoria
     public const string LinkPortalTroca = "portal.link.troca";
 
     /// <summary>
-    /// Sessão de operação da Nebrys aberta (ADR 0014, itens 2 e 6; F14k): sem tenant, com o operador em <c>usuario</c>.
+    /// Sessão de operação aberta (ADR 0014, itens 2 e 6; F14k): sem tenant, com o operador em <c>usuario</c>.
     /// Fica só para a operação, como o login com falha.
     /// </summary>
-    public const string NebrysSessao = "nebrys.sessao";
+    public const string OperacaoSessao = "operacao.sessao";
 
     /// <summary>Sessão de operação recusada: sem tenant, com o e-mail digitado e o motivo (a resposta não distingue).</summary>
-    public const string NebrysSessaoFalha = "nebrys.sessao.falha";
+    public const string OperacaoSessaoFalha = "operacao.sessao.falha";
 
     /// <summary>
-    /// Ações da Nebrys sobre a situação de uma empresa (F14l): sem tenant, o operador em <c>usuario</c>, a empresa no alvo e
+    /// Ações do fornecedor sobre a situação de uma empresa (F14l): sem tenant, o operador em <c>usuario</c>, a empresa no alvo e
     /// a situação antes e depois em <c>dados</c> (ADR 0014, item 6; design D14).
     /// </summary>
-    public const string NebrysEmpresaAtivacao = "nebrys.empresa.ativacao";
+    public const string OperacaoEmpresaAtivacao = "operacao.empresa.ativacao";
 
-    public const string NebrysEmpresaProrrogacao = "nebrys.empresa.prorrogacao";
-    public const string NebrysEmpresaCancelamento = "nebrys.empresa.cancelamento";
-    public const string NebrysEmpresaReativacao = "nebrys.empresa.reativacao";
+    public const string OperacaoEmpresaProrrogacao = "operacao.empresa.prorrogacao";
+    public const string OperacaoEmpresaCancelamento = "operacao.empresa.cancelamento";
+    public const string OperacaoEmpresaReativacao = "operacao.empresa.reativacao";
 
     /// <summary>
     /// Liberação de um documento para novo teste (F14-71, F14-108): sem tenant, sem alvo e sem o documento (nem o HMAC);
     /// <c>dados</c> só com as datas da liberação, antes e depois.
     /// </summary>
-    public const string NebrysDocumentoLiberacao = "nebrys.documento.liberacao";
+    public const string OperacaoDocumentoLiberacao = "operacao.documento.liberacao";
 
     /// <summary>
-    /// Convites de empresa da Nebrys (F14-72 a F14-74): sem tenant, o operador em <c>usuario</c>, o convite no alvo e, em
+    /// Convites de empresa do fornecedor (F14-72 a F14-74): sem tenant, o operador em <c>usuario</c>, o convite no alvo e, em
     /// <c>dados</c>, o e-mail convidado e a situação e a validade antes e depois (nunca o token).
     /// </summary>
-    public const string NebrysConviteEmissao = "nebrys.convite.emissao";
+    public const string OperacaoConviteEmissao = "operacao.convite.emissao";
 
-    public const string NebrysConviteReenvio = "nebrys.convite.reenvio";
-    public const string NebrysConviteRevogacao = "nebrys.convite.revogacao";
+    public const string OperacaoConviteReenvio = "operacao.convite.reenvio";
+    public const string OperacaoConviteRevogacao = "operacao.convite.revogacao";
 
     /// <summary>
-    /// Lista de espera na área da Nebrys (F14-76, F14-77): sem tenant, o operador em <c>usuario</c>, a entrada no alvo e, em
+    /// Lista de espera na área de operação (F14-76, F14-77): sem tenant, o operador em <c>usuario</c>, a entrada no alvo e, em
     /// <c>dados</c>, o e-mail dela e a situação antes e depois (no convite, o convite emitido; no descarte, só o antes).
     /// </summary>
-    public const string NebrysListaConvite = "nebrys.lista.convite";
+    public const string OperacaoListaConvite = "operacao.lista.convite";
 
-    public const string NebrysListaDescarte = "nebrys.lista.descarte";
+    public const string OperacaoListaDescarte = "operacao.lista.descarte";
 
     /// <summary>
-    /// Empresa de demonstração na área da Nebrys (F14-87 a F14-90; RF-NEB-02): sem tenant, o operador em <c>usuario</c>, a
+    /// Empresa de demonstração na área de operação (F14-87 a F14-90; RF-NEB-02): sem tenant, o operador em <c>usuario</c>, a
     /// demonstração no alvo (<c>empresa</c>) e o antes e o depois em <c>dados</c>; na indicação e na retirada, também o
     /// e-mail da pessoa.
     /// </summary>
-    public const string NebrysDemonstracaoCriacao = "nebrys.demonstracao.criacao";
+    public const string OperacaoDemonstracaoCriacao = "operacao.demonstracao.criacao";
 
-    public const string NebrysDemonstracaoRestauracao = "nebrys.demonstracao.restauracao";
-    public const string NebrysDemonstracaoIndicacao = "nebrys.demonstracao.indicacao";
-    public const string NebrysDemonstracaoRetirada = "nebrys.demonstracao.retirada";
+    public const string OperacaoDemonstracaoRestauracao = "operacao.demonstracao.restauracao";
+    public const string OperacaoDemonstracaoIndicacao = "operacao.demonstracao.indicacao";
+    public const string OperacaoDemonstracaoRetirada = "operacao.demonstracao.retirada";
 
     public const string EquipeConvite = "equipe.convite";
     public const string EquipeConviteRevogacao = "equipe.convite.revogacao";

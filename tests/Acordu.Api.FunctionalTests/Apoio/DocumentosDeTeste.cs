@@ -5,7 +5,7 @@ namespace Acordu.Api.FunctionalTests.Apoio;
 
 /// <summary>
 /// CPF e CNPJ válidos e novos para o cadastro (F14g: um teste por documento; o banco é o mesmo entre os testes), e o
-/// registro global do documento lido ou gravado direto no banco (a liberação só nasce na área da Nebrys, no F14l).
+/// registro global do documento lido ou gravado direto no banco (a liberação só nasce na área de operação, no F14l).
 /// </summary>
 internal static class DocumentosDeTeste
 {

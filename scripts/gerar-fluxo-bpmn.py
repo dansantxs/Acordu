@@ -19,7 +19,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 DOCS = Path(__file__).resolve().parent.parent / 'docs'
 RAIAS = [  # nome, altura
-    ("Operação Nebrys", 250),
+    ("Operação", 250),
     ("Prestador (Dono da empresa)", 170),
     ("Equipe (atendente/executor)", 170),
     ("Contato do cliente (portal ou e-mail)", 170),

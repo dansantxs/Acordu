@@ -1,11 +1,11 @@
 using Acordu.Application.Abstractions;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 
 namespace Acordu.Infrastructure.Persistence.Auditoria;
 
 /// <summary>
 /// <see cref="ITrilhaDaOperacao"/> sobre o DbContext da requisição: o registro <b>sem tenant</b>, com o operador da
-/// Nebrys em <c>usuario</c>, entra no próximo SaveChanges (mesma transação), como o login com falha e a sessão de operação
+/// o fornecedor em <c>usuario</c>, entra no próximo SaveChanges (mesma transação), como o login com falha e a sessão de operação
 /// (ADR 0008, item 4; ADR 0014, item 6). Invisível pelos filtros: nenhuma empresa o vê.
 /// </summary>
 public sealed class TrilhaDaOperacao : ITrilhaDaOperacao

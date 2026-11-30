@@ -26,7 +26,7 @@ public sealed class SomenteLeituraTests(ApiFixture api)
 
     /// <summary>
     /// Põe a empresa na situação, direto no banco: o vencimento pelo diário é do F14a e o cancelamento pela área da
-    /// Nebrys, do F14l.
+    /// o fornecedor, do F14l.
     /// </summary>
     private async Task SituacaoAsync(Guid tenantId, string situacao)
     {
@@ -307,7 +307,7 @@ public sealed class SomenteLeituraTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SugerirMelhoria_EmpresaVencida_AceitaEAvisaANebrys() // F14-19
+    public async Task SugerirMelhoria_EmpresaVencida_AceitaEAvisaAOperacao() // F14-19
     {
         var equipe = await Equipe.CriarAsync(api);
         await SituacaoAsync(equipe.TenantId, "VENCIDA");

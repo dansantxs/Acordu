@@ -5,7 +5,7 @@ using Acordu.Domain.Exceptions;
 
 namespace Acordu.Domain.UnitTests.Entities;
 
-/// <summary>Spec do F14, F14-45, F14-47 a F14-49 e F14-72 a F14-74 (F14n): o convite de empresa da Nebrys (design D12).</summary>
+/// <summary>Spec do F14, F14-45, F14-47 a F14-49 e F14-72 a F14-74 (F14n): o convite de empresa do fornecedor (design D12).</summary>
 public sealed class ConviteEmpresaTests
 {
     private static readonly DateTimeOffset Agora = new(2026, 11, 23, 12, 0, 0, TimeSpan.Zero);

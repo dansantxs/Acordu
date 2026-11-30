@@ -3,7 +3,7 @@ using Acordu.Application.Empresas;
 
 namespace Acordu.Application.UnitTests.Cadastro;
 
-/// <summary>Spec do F14, F14-57 (decisão 14 do G2, design D15): a recusa do documento orienta a falar com a Nebrys.</summary>
+/// <summary>Spec do F14, F14-57 (decisão 14 do G2, design D15): a recusa do documento orienta a falar com o fornecedor.</summary>
 public sealed class MensagensDeCadastroTests
 {
     [Fact]
@@ -24,7 +24,7 @@ public sealed class MensagensDeCadastroTests
     }
 
     [Fact] // F14-45
-    public void SoPorConvite_ComOCanal_OrientaAPedirUmANebrys()
+    public void SoPorConvite_ComOCanal_OrientaAPedirUmAOperacao()
     {
         MensagensDeCadastro.SoPorConvite(new OpcoesFornecedor(contato: "contato@acordu.app.br"))
             .Should().Be("No momento, o cadastro no Acordu é só por convite. Para pedir um, fale com a Nebrys: contato@acordu.app.br.");

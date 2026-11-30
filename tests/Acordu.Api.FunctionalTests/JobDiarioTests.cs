@@ -27,7 +27,7 @@ public sealed class JobDiarioTests(ApiFixture api)
         await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{solicitacao}/resolucao",
             new { solucao = new { texto = "Feito" } });
         // Em 91 dias a empresa em TESTE venceria no próprio diário e ficaria só leitura, fora do fechamento (F14): ativa,
-        // gravada direto (as ações da área da Nebrys são do F14l).
+        // gravada direto (as ações da área de operação são do F14l).
         await using (var db = api.DaEquipe(equipe.TenantId))
             await db.Database.ExecuteSqlAsync($"UPDATE tenants SET situacao = 'ATIVA', fim_do_teste = NULL WHERE id = {equipe.TenantId}");
 
@@ -62,10 +62,10 @@ public sealed class JobDiarioTests(ApiFixture api)
     [Fact] // #213
     public async Task Diario_ConviteDeEmpresaRevogadoHa93Dias_ApagaEContaNoResumoEOVencidoHaMenosFica()
     {
-        var token = await OperadorNebrys.TokenAsync(api);
+        var token = await OperadorDaOperacao.TokenAsync(api);
         var revogado = await EmitidoAsync(token);
-        using (var resposta = await OperadorNebrys.EnviarAsync(
-            api.NovoHttp(), HttpMethod.Post, $"/api/v1/nebrys/convites/{revogado}/revogacao", token))
+        using (var resposta = await OperadorDaOperacao.EnviarAsync(
+            api.NovoHttp(), HttpMethod.Post, $"/api/v1/operacao/convites/{revogado}/revogacao", token))
             resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         // Pendente com a validade padrão (7 dias): em 93 dias está vencido há 86, menos que a retenção.
         var vencido = await EmitidoAsync(token);
@@ -114,7 +114,7 @@ public sealed class JobDiarioTests(ApiFixture api)
     private async Task<Guid> EmitidoAsync(string token)
     {
         using var corpo = JsonContent.Create(new { email = $"convite-diario-{Guid.NewGuid():N}@exemplo.com" });
-        using var resposta = await OperadorNebrys.EnviarAsync(api.NovoHttp(), HttpMethod.Post, "/api/v1/nebrys/convites", token, corpo);
+        using var resposta = await OperadorDaOperacao.EnviarAsync(api.NovoHttp(), HttpMethod.Post, "/api/v1/operacao/convites", token, corpo);
         var texto = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, "corpo: {0}", texto);
         using var documento = JsonDocument.Parse(texto);

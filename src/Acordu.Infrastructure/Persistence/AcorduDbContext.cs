@@ -64,7 +64,7 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
     public DbSet<Tenant> Tenants => Set<Tenant>();
 
     /// <summary>
-    /// Marca o escopo para a mudança de situação da empresa (ADR 0015, item 2; ações da área da Nebrys, F14l): a guarda de
+    /// Marca o escopo para a mudança de situação da empresa (ADR 0015, item 2; ações da área de operação, F14l): a guarda de
     /// só leitura deixa passar o <see cref="Tenant"/> alterado só nos campos da situação, para uma empresa VENCIDA ou
     /// CANCELADA poder voltar a gravar. Todo o resto continua com as duas guardas, inclusive o próprio <see cref="Tenant"/>
     /// com qualquer outro campo mudado. Só quem muda a situação, num escopo próprio com o tenant fixado, chama.

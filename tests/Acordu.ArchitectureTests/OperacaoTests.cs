@@ -66,19 +66,19 @@ public sealed class OperacaoTests
     }
 
     [Fact] // Design do F14, D4 e D8 (F14g)
-    public void DocumentoTeste_SoOCadastroEAAreaDaNebrysUsam()
+    public void DocumentoTeste_SoOCadastroEAAreaDaOperacaoUsam()
     {
         const string documento = "Acordu.Domain.Entities.DocumentoTeste";
         Camadas.Domain.GetType(documento).Should().NotBeNull("o teste perde o sentido se o tipo mudar de nome");
         var fora = Types.InAssemblies([Camadas.Api, Camadas.Application, Camadas.Infrastructure])
             .That().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Documentos")
-            .And().DoNotResideInNamespace("Acordu.Application.Nebrys")
+            .And().DoNotResideInNamespace("Acordu.Application.AreaOperacao")
             .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Migrations")
             .ShouldNot().HaveDependencyOn(documento)
             .GetResult();
 
         fora.IsSuccessful.Should().BeTrue(
-            "a tabela global do documento é do registro do cadastro e da área da Nebrys (ADR 0014, item 7); violações: {0}",
+            "a tabela global do documento é do registro do cadastro e da área de operação (ADR 0014, item 7); violações: {0}",
             string.Join(", ", fora.FailingTypeNames ?? []));
     }
 
@@ -107,21 +107,21 @@ public sealed class OperacaoTests
     }
 
     [Fact] // Design do F14, D4 e D12 (F14n); o expurgo do diário (#213) fica no namespace do registro
-    public void ConviteEmpresa_SoOCadastroEAAreaDaNebrysUsam()
+    public void ConviteEmpresa_SoOCadastroEAAreaDaOperacaoUsam()
     {
         const string convite = "Acordu.Domain.Entities.ConviteEmpresa";
         Camadas.Domain.GetType(convite).Should().NotBeNull("o teste perde o sentido se o tipo mudar de nome");
         var fora = Types.InAssemblies([Camadas.Api, Camadas.Application, Camadas.Infrastructure])
             .That().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.ConvitesEmpresa")
-            .And().DoNotResideInNamespace("Acordu.Application.Nebrys")
-            .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Nebrys")
+            .And().DoNotResideInNamespace("Acordu.Application.AreaOperacao")
+            .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.AreaOperacao")
             .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Migrations")
             .ShouldNot().HaveDependencyOn(convite)
             .GetResult();
 
         fora.IsSuccessful.Should().BeTrue(
             "a tabela global dos convites de empresa é do registro dos convites, do expurgo deles no diário (#213) e da área "
-            + "da Nebrys; o cadastro usa o registro (ADR 0014, item 7); violações: {0}",
+            + "de operação; o cadastro usa o registro (ADR 0014, item 7); violações: {0}",
             string.Join(", ", fora.FailingTypeNames ?? []));
     }
 
@@ -135,15 +135,15 @@ public sealed class OperacaoTests
     }
 
     [Fact] // Design do F14, D4 e D12 (F14o)
-    public void EntradaListaEspera_SoAListaDeEsperaEAAreaDaNebrysUsam()
+    public void EntradaListaEspera_SoAListaDeEsperaEAAreaDaOperacaoUsam()
     {
         const string entrada = "Acordu.Domain.Entities.EntradaListaEspera";
         Camadas.Domain.GetType(entrada).Should().NotBeNull("o teste perde o sentido se o tipo mudar de nome");
         var fora = Types.InAssemblies([Camadas.Api, Camadas.Application, Camadas.Infrastructure])
             .That().DoNotResideInNamespace("Acordu.Application.ListaEspera")
             .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.ListaEspera")
-            .And().DoNotResideInNamespace("Acordu.Application.Nebrys")
-            .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Nebrys")
+            .And().DoNotResideInNamespace("Acordu.Application.AreaOperacao")
+            .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.AreaOperacao")
             // Só a chave estrangeira da entrada de origem no mapeamento do convite (F14-76).
             .And().DoNotHaveNameMatching("^ConviteEmpresaConfiguration$")
             .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Migrations")
@@ -151,7 +151,7 @@ public sealed class OperacaoTests
             .GetResult();
 
         fora.IsSuccessful.Should().BeTrue(
-            "a tabela global da lista de espera é da inscrição pública e da área da Nebrys (ADR 0014, item 7); violações: {0}",
+            "a tabela global da lista de espera é da inscrição pública e da área de operação (ADR 0014, item 7); violações: {0}",
             string.Join(", ", fora.FailingTypeNames ?? []));
     }
 

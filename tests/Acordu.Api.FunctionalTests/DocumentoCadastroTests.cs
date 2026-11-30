@@ -94,7 +94,7 @@ public sealed class DocumentoCadastroTests(ApiFixture api)
     }
 
     [Fact] // F14-57
-    public async Task Registro_DocumentoDeOutraEmpresaExistente_400ComOCanalDaNebrysENadaCriado()
+    public async Task Registro_DocumentoDeOutraEmpresaExistente_400ComOCanalDaOperacaoENadaCriado()
     {
         var cnpj = DocumentosDeTeste.Novo();
         (await RegistrarAsync(NovoEmail(), cnpj)).Status.Should().Be(HttpStatusCode.Created);
@@ -297,7 +297,7 @@ public sealed class DocumentoCadastroTests(ApiFixture api)
             await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM refresh_tokens").SingleAsync());
     }
 
-    /// <summary>A liberação é gravada direto no banco: a ação da área da Nebrys chega no F14l.</summary>
+    /// <summary>A liberação é gravada direto no banco: a ação da área de operação chega no F14l.</summary>
     private async Task<DateTimeOffset> LiberarAsync(string documentoNormalizado)
     {
         var agora = new DateTimeOffset(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);

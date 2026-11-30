@@ -14,7 +14,7 @@ public sealed record FalhaDePasso(string Passo, int Falhas);
 /// </summary>
 public sealed class AvisosDosJobs
 {
-    /// <summary>Fuso da operação da Nebrys (o padrão do produto, conferido na partida): decide o "dia" das marcas.</summary>
+    /// <summary>Fuso da operação (o padrão do produto, conferido na partida): decide o "dia" das marcas.</summary>
     private static readonly TimeZoneInfo Fuso = TimeZoneInfo.FindSystemTimeZoneById(CalendarioUtil.FusoPadrao);
 
     private readonly IMensageiroOperacao _mensageiro;

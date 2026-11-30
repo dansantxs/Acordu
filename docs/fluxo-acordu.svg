@@ -5,7 +5,7 @@
 <rect class="fundo" x="0" y="0" width="3435" height="930"/>
 <rect class="raia" x="30" y="0" width="3405" height="250"/>
 <rect class="borda" x="30" y="0" width="30" height="250"/>
-<g transform="rotate(-90 45 125)"><text class="r" text-anchor="middle" dominant-baseline="central"><tspan x="45" y="125">Operação Nebrys</tspan></text></g>
+<g transform="rotate(-90 45 125)"><text class="r" text-anchor="middle" dominant-baseline="central"><tspan x="45" y="125">Operação</tspan></text></g>
 <rect class="raia" x="30" y="250" width="3405" height="170"/>
 <rect class="borda" x="30" y="250" width="30" height="170"/>
 <g transform="rotate(-90 45 335)"><text class="r" text-anchor="middle" dominant-baseline="central"><tspan x="45" y="326.875">Prestador (Dono da</tspan><tspan x="45" y="343.125">empresa)</tspan></text></g>

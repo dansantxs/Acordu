@@ -133,7 +133,7 @@ public sealed class AvisosSituacaoTests(ApiFixture api)
     {
         var equipe = await Equipe.CriarAsync(api);
         var desde = api.Relogio.Agora;
-        // O cancelamento pela área da Nebrys é do F14l; aqui o estado é gravado direto. Expurgo às 13:00 UTC de 30 dias
+        // O cancelamento pela área de operação é do F14l; aqui o estado é gravado direto. Expurgo às 13:00 UTC de 30 dias
         // depois: o aviso sai no diário (06:40 UTC) do dia de 7 dias antes, a mais de 7 × 24 h do expurgo.
         await GravarAsync(equipe.TenantId, "CANCELADA", fimDoTeste: null, somenteLeituraDesde: desde);
 
@@ -197,7 +197,7 @@ public sealed class AvisosSituacaoTests(ApiFixture api)
         var cadastro = api.Relogio.Agora;
         var equipe = await Equipe.CriarAsync(api);
         await DiarioAsync(AteODiario(23));
-        // A prorrogação pela área da Nebrys é do F14l: o novo fim é gravado direto, 10 dias depois do primeiro.
+        // A prorrogação pela área de operação é do F14l: o novo fim é gravado direto, 10 dias depois do primeiro.
         var novoFim = cadastro + Teste + TimeSpan.FromDays(10);
         await GravarAsync(equipe.TenantId, "TESTE", fimDoTeste: novoFim, somenteLeituraDesde: null);
 

@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Acordu.Application.Cadastro;
 
 /// <summary>
-/// Como o cadastro de empresa abre (RF-AUT-08; decisão 6 do G2 do F14; design D11): só por convite da Nebrys ou aberto a
+/// Como o cadastro de empresa abre (RF-AUT-08; decisão 6 do G2 do F14; design D11): só por convite do fornecedor ou aberto a
 /// qualquer pessoa (com as demais travas: Turnstile, limite por IP, documento, e-mail e aceite).
 /// </summary>
 public enum ModoCadastro

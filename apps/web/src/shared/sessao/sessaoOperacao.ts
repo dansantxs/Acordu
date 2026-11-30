@@ -1,5 +1,5 @@
 /**
- * Sessão de operação da área da Nebrys (ADR 0014, item 2; design do F14, "Área no SPA"): o token de 30 min fica **só
+ * Sessão de operação (ADR 0014, item 2; design do F14, "Área no SPA"): o token de 30 min fica **só
  * nesta memória**, separado da sessão da equipe (`sessao.ts`) e da sessão por link (`sessaoLink.ts`). Sem refresh, sem
  * cookie e sem `BroadcastChannel`: recarregar a página ou abrir outra aba pede a senha de novo. Quando o prazo acaba, a
  * sessão se encerra sozinha (motivo `expirada`).

@@ -49,7 +49,7 @@ public sealed partial class ApagadorDeEmpresa
 
         foreach (var tipo in TiposComTenant(db))
             await (Task<int>)Apagar.MakeGenericMethod(tipo).Invoke(null, [db, tenantId, cancellationToken])!;
-        // Sugestões são da Nebrys, não do tenant: ficam, mas sem a empresa nem a pessoa (RNF-PRIV-01, F13e, F14-38).
+        // Sugestões são do fornecedor, não do tenant: ficam, mas sem a empresa nem a pessoa (RNF-PRIV-01, F13e, F14-38).
         await db.Set<Sugestao>().Where(sugestao => sugestao.EmpresaId == tenantId)
             .ExecuteUpdateAsync(
                 campos => campos.SetProperty(x => x.EmpresaId, (Guid?)null).SetProperty(x => x.PessoaId, (Guid?)null),
@@ -78,7 +78,7 @@ public sealed partial class ApagadorDeEmpresa
     /// inclusive vínculos, papéis e calendário, que quem chama semeia de novo, mas fica a linha do <see cref="Tenant"/>,
     /// ficam as contas (as fictícias e as das pessoas indicadas, que têm a própria empresa) e ficam as sessões abertas nela
     /// (os refresh tokens: quem estava na demonstração continua, com o vínculo novo). As sugestões ficam como estão: são da
-    /// Nebrys. Devolve as chaves do storage (anexos e logotipo), para <see cref="RemoverArquivosAsync"/> depois do commit.
+    /// o fornecedor. Devolve as chaves do storage (anexos e logotipo), para <see cref="RemoverArquivosAsync"/> depois do commit.
     /// </summary>
     public static async Task<IReadOnlyList<string>> ApagarParaRestaurarAsync(
         AcorduDbContext db, Tenant tenant, CancellationToken cancellationToken)

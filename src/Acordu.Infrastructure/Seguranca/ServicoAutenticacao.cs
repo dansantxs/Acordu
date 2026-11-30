@@ -226,7 +226,7 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
             }
             catch (DbUpdateException excecao) when (RegistroConvitesEmpresa.Disputa(excecao))
             {
-                // Outro cadastro usou o mesmo convite, ou a Nebrys o reenviou ou revogou, no meio: nada criado (F14-48).
+                // Outro cadastro usou o mesmo convite, ou o fornecedor o reenviou ou revogou, no meio: nada criado (F14-48).
                 throw ConviteInvalido();
             }
         }

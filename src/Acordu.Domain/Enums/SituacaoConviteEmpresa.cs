@@ -9,12 +9,12 @@ public enum SituacaoConviteEmpresa
     /// <summary>Emitido, ainda não usado nem revogado, dentro da validade: o link abre o cadastro.</summary>
     Pendente = 1,
 
-    /// <summary>Não usado nem revogado, mas a validade passou: o link não vale; a Nebrys pode reenviar.</summary>
+    /// <summary>Não usado nem revogado, mas a validade passou: o link não vale; o fornecedor pode reenviar.</summary>
     Vencido = 2,
 
     /// <summary>Um cadastro usou o convite (F14-47): não vale para outro (F14-48).</summary>
     Usado = 3,
 
-    /// <summary>A Nebrys revogou (F14-74): o link não vale.</summary>
+    /// <summary>O fornecedor revogou (F14-74): o link não vale.</summary>
     Revogado = 4,
 }

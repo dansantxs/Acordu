@@ -1,6 +1,6 @@
 using Acordu.Application.Abstractions;
 using Acordu.Application.Auditoria;
-using Acordu.Application.Nebrys;
+using Acordu.Application.AreaOperacao;
 using Acordu.Domain.Common;
 using Acordu.Infrastructure.Persistence;
 using Acordu.Infrastructure.Persistence.Auditoria;
@@ -10,21 +10,21 @@ using Microsoft.EntityFrameworkCore;
 namespace Acordu.Infrastructure.Seguranca;
 
 /// <summary>
-/// Sessão de operação da Nebrys sobre o Identity (ADR 0014, itens 1, 2 e 6). Acontece sem tenant no contexto e não o
+/// Sessão de operação sobre o Identity (ADR 0014, itens 1, 2 e 6). Acontece sem tenant no contexto e não o
 /// define: só lê a conta e grava a trilha sem tenant, como o login com falha (ADR 0008, item 4).
 /// </summary>
 public sealed class ServicoOperacao : IServicoOperacao
 {
     private readonly AcorduDbContext _db;
     private readonly UserManager<Usuario> _usuarios;
-    private readonly OperadoresNebrys _operadores;
+    private readonly OperadoresDaOperacao _operadores;
     private readonly IOrigemRequisicao _origem;
     private readonly TimeProvider _relogio;
 
     public ServicoOperacao(
         AcorduDbContext db,
         UserManager<Usuario> usuarios,
-        OperadoresNebrys operadores,
+        OperadoresDaOperacao operadores,
         IOrigemRequisicao origem,
         TimeProvider relogio)
     {
@@ -80,7 +80,7 @@ public sealed class ServicoOperacao : IServicoOperacao
 
         await _usuarios.ResetAccessFailedCountAsync(usuario);
         _db.Add(RegistroAuditoria.Criar(
-            null, usuario.Id, AcoesAuditoria.NebrysSessao, null, null, null, _origem.Ip, _relogio.GetUtcNow()));
+            null, usuario.Id, AcoesAuditoria.OperacaoSessao, null, null, null, _origem.Ip, _relogio.GetUtcNow()));
         await _db.SaveChangesAsync(cancellationToken);
         return usuario.Id;
     }
@@ -121,7 +121,7 @@ public sealed class ServicoOperacao : IServicoOperacao
         _db.Add(RegistroAuditoria.Criar(
             null,
             usuario?.Id,
-            AcoesAuditoria.NebrysSessaoFalha,
+            AcoesAuditoria.OperacaoSessaoFalha,
             null,
             null,
             TrilhaDeAuditoria.Serializar(new { email = digitado, motivo }),

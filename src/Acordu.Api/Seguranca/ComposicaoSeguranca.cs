@@ -103,11 +103,11 @@ internal static class ComposicaoSeguranca
         services.AddRateLimiter(opcoes =>
         {
             opcoes.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            // Na área da Nebrys (abertura da sessão), o limite estourado responde como a credencial recusada: 404, para o
+            // Na área de operação (abertura da sessão), o limite estourado responde como a credencial recusada: 404, para o
             // 429 não revelar a rota (ADR 0014, itens 2 e 4).
             opcoes.OnRejected = (rejeicao, _) =>
             {
-                if (AreaNebrys.NaArea(rejeicao.HttpContext.Request.Path))
+                if (BarreiraDaOperacao.NaArea(rejeicao.HttpContext.Request.Path))
                     rejeicao.HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
                 return ValueTask.CompletedTask;
             };
@@ -174,7 +174,7 @@ internal static class ComposicaoSeguranca
     }
 
     /// <summary>
-    /// Token de origem, cabeçalhos do proxy, CORS, autenticação, barreira da área da Nebrys, contexto de tenant, rate limit e
+    /// Token de origem, cabeçalhos do proxy, CORS, autenticação, barreira da área de operação, contexto de tenant, rate limit e
     /// autorização, nessa ordem.
     /// </summary>
     public static void UseSegurancaApi(this WebApplication app)
@@ -183,7 +183,7 @@ internal static class ComposicaoSeguranca
         app.UseForwardedHeaders();
         app.UseCors();
         app.UseAuthentication();
-        app.Use(AreaNebrys.ConferirAsync);
+        app.Use(BarreiraDaOperacao.ConferirAsync);
         app.Use(ContextoDaRequisicao.DefinirAsync);
         app.UseRateLimiter();
         app.UseAuthorization();

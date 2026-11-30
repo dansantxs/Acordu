@@ -19,7 +19,7 @@ namespace Acordu.Api.FunctionalTests;
 /// Spec do F14, F14i (F14-29 a F14-38, F14-104, F14-112; design D6): o passo <c>expurgo-empresas</c> do diário apaga a
 /// empresa VENCIDA ou CANCELADA há o prazo (30 dias) ou mais, com tudo dela e as contas que só tinham presença nela; o
 /// registro do documento fica. O expurgo do cadastro abandonado (RF-AUT-07) passa a apagar o registro do documento.
-/// As situações são gravadas direto no banco (as ações da área da Nebrys são do F14l), como nos testes do F14a.
+/// As situações são gravadas direto no banco (as ações da área de operação são do F14l), como nos testes do F14a.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class ExpurgoEmpresasTests(ApiFixture api)
@@ -347,7 +347,7 @@ public sealed class ExpurgoEmpresasTests(ApiFixture api)
         var restantes = await db.Database
             .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM sugestoes WHERE id = {id} AND empresa_id IS NULL AND pessoa_id IS NULL")
             .SingleAsync();
-        restantes.Should().Be(1, "a sugestão é da Nebrys: fica, sem a empresa nem a pessoa");
+        restantes.Should().Be(1, "a sugestão é do fornecedor: fica, sem a empresa nem a pessoa");
     }
 
     [Fact] // F14-112

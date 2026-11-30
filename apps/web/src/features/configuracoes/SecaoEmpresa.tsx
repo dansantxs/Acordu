@@ -39,7 +39,7 @@ export function SecaoEmpresa({ tenant }: { tenant: Tenant }) {
 }
 
 /**
- * Situação da conta, só para ler (F14-12): quem a muda é a Nebrys (ativar, prorrogar, cancelar; F14-65 a F14-68), pelo
+ * Situação da conta, só para ler (F14-12): quem a muda é o fornecedor (ativar, prorrogar, cancelar; F14-65 a F14-68), pelo
  * canal da decisão 14 do G2. Vem do perfil (`/auth/eu`), sem consulta a mais.
  */
 function SituacaoDaEmpresa({ tenant }: { tenant: Tenant }) {
