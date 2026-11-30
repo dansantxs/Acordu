@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
+using Acordu.Api.Seguranca;
+using Acordu.Application.AreaOperacao;
 using Acordu.Application.Empresas;
 using Acordu.Application.Notificacoes;
 using Acordu.Application.Operacao;
@@ -117,6 +119,7 @@ internal static partial class JobsEndpoints
 
         MapExpurgoAuditoria(jobs);
         MapExpurgoNotificacoes(jobs);
+        MapConviteOperadores(jobs);
         MapDiario(jobs);
     }
 
@@ -240,6 +243,25 @@ internal static partial class JobsEndpoints
                 ocorrenciasErroRemovidas = resultado.Contagens[10],
                 marcasOperacaoRemovidas = resultado.Contagens[11],
                 falhas = resultado.Falhas + falhasVencimento + falhasSituacao + falhasFechamento + falhasCadastros + falhasEmpresas,
+            });
+        });
+
+    /// <summary>
+    /// Convite de empresa aos operadores sem conta (ADR 0017): o workflow "Resetar banco" chama depois de zerar o banco, para
+    /// quem opera voltar a se cadastrar no modo convite. Sem operador configurado, nada. A trilha é do sistema (sem
+    /// operador); a resposta traz só as contagens, nunca os e-mails.
+    /// </summary>
+    private static void MapConviteOperadores(RouteGroupBuilder jobs) =>
+        jobs.MapPost("/convite-operadores", async (
+            OperadorDaRequisicao operador, ConviteAosOperadores convites, CancellationToken cancellationToken) =>
+        {
+            operador.DefinirSistema();
+            var resultado = await convites.ConvidarAsync(cancellationToken);
+            return Results.Ok(new
+            {
+                convidados = resultado.Convidados,
+                comConviteEmAberto = resultado.ComConviteEmAberto,
+                emailNaoEnviado = resultado.EmailNaoEnviado,
             });
         });
 

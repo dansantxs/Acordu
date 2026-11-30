@@ -84,6 +84,8 @@ internal static class CasosDeUso
         services.AddScoped<LiberacaoDocumentos>();
         // Convites de empresa (F14n): emitir, reenviar e revogar pela área.
         services.AddScoped<ConvitesEmpresaOperacao>();
+        // Convite aos operadores sem conta, pela rota interna (ADR 0017): o workflow "Resetar banco" chama no fim.
+        services.AddScoped<ConviteAosOperadores>();
         // Lista de espera (F14o): a inscrição pública e as ações da área (convidar a partir da entrada, descartar).
         services.AddScoped<InscricaoListaEspera>();
         services.AddScoped<ListaEsperaOperacao>();

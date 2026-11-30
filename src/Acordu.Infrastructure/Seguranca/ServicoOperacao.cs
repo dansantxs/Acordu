@@ -40,6 +40,19 @@ public sealed class ServicoOperacao : IServicoOperacao
         _relogio = relogio;
     }
 
+    public async Task<IReadOnlyList<string>> OperadoresSemContaAsync(CancellationToken cancellationToken = default)
+    {
+        var sem = new List<string>();
+        foreach (var email in _operadores.Emails.Order(StringComparer.Ordinal))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (await _usuarios.FindByEmailAsync(email) is null)
+                sem.Add(email);
+        }
+
+        return sem;
+    }
+
     public async Task<Guid?> AbrirSessaoAsync(string? email, string? senha, CancellationToken cancellationToken = default)
     {
         // Sem operador configurado, a área não existe: nada é lido nem gravado (nem a trilha, que viraria ruído).
