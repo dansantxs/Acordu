@@ -44,7 +44,10 @@ describe('área de operação: empresa de demonstração', () => {
         operando({ [ROTA]: () => json(semDemonstracao) })
         await abrir('/operacao/demonstracao')
         const menu = await screen.findByRole('navigation', { name: 'Área de operação' })
-        expect(within(menu).getByRole('link', { name: 'Demonstração' })).toHaveAttribute('href', '/operacao/demonstracao')
+        expect(within(menu).getByRole('link', { name: 'Demonstração' })).toHaveAttribute(
+            'href',
+            '/operacao/demonstracao',
+        )
     })
 
     it('Demonstracao_SemSessaoDeOperacao_VaiParaAEntradaSemChamarAArea', async () => {

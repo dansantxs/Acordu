@@ -24,7 +24,8 @@ const SUMIU = 'Esta entrada não existe mais: pode ter sido descartada.'
 
 async function agir(entrada: EntradaListaEspera, acao: AcaoEntrada): Promise<EnvioConvite | null> {
     const params = { path: { id: entrada.id } }
-    if (acao === 'convite') return (await apiOperacao.POST('/api/v1/operacao/lista-espera/{id}/convite', { params })).data!
+    if (acao === 'convite')
+        return (await apiOperacao.POST('/api/v1/operacao/lista-espera/{id}/convite', { params })).data!
     await apiOperacao.DELETE('/api/v1/operacao/lista-espera/{id}', { params })
     return null
 }
