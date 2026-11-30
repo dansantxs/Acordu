@@ -1,8 +1,8 @@
 name: Deploy
 
 # Produção do nível 0 (ADR 0010; deploy-ci-acordu-v1.md §4). Disparo manual, só na main, até haver cliente pagante
-# (spec do F8, decisão 1): Actions → Deploy → Run workflow. Ordem: CI verde no commit → imagem → migrations → nova
-# revisão → health pela borda (falhou: tráfego volta à anterior) → Worker → entrada por e-mail → SPA → vigia → Discord.
+# (spec do F8, decisão 1): Actions → Deploy → Run workflow. Ordem: CI verde no commit → imagem → variáveis conferidas → migrations →
+# nova revisão → health pela borda (falhou: tráfego volta à anterior) → Worker → entrada por e-mail → SPA → vigia → Discord.
 # Nomes de variáveis e segredos do repositório: setup-infra-acordu.md, "Segredos do GitHub".
 
 on:
@@ -73,34 +73,7 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Bundle do EF Core no endpoint direto do Neon, com acordu_migrator (a fábrica de design lê ACORDU_CONNECTION).
-      # Falhou: para aqui, e a produção segue na revisão anterior (F8-27).
-      - name: Migrations
-        env:
-          ACORDU_CONNECTION: ${{ secrets.NEON_MIGRATOR }}
-        run: |
-          if [[ -z "$ACORDU_CONNECTION" ]]; then echo "::error::Falta o secret NEON_MIGRATOR."; exit 1; fi
-          bash scripts/bundle-migrations.sh "$RUNNER_TEMP/efbundle"
-          "$RUNNER_TEMP/efbundle"
-
-      - name: Revisão em produção antes do deploy
-        id: anterior
-        # Só "serviço não existe" conta como primeiro deploy; qualquer outro erro do describe para o deploy (senão um
-        # erro de permissão desligaria o rollback).
-        run: |
-          if anterior=$(gcloud run services describe "$SERVICO" --region "$REGIAO" \
-              --format='value(status.traffic[0].revisionName)' 2> "$RUNNER_TEMP/describe.err"); then
-            echo "Revisão anterior: $anterior"
-          elif grep -qiE 'NOT_FOUND|could not be found|cannot find' "$RUNNER_TEMP/describe.err"; then
-            anterior=""
-            echo "Serviço ainda não existe: primeiro deploy."
-          else
-            cat "$RUNNER_TEMP/describe.err"
-            echo "::error::Não deu para ler o serviço no Cloud Run."
-            exit 1
-          fi
-          echo "revisao=$anterior" >> "$GITHUB_OUTPUT"
-
+      # Antes das migrations: variável faltando ou inválida para o deploy sem tocar no banco.
       # Variáveis em arquivo (as connection strings têm ';' e '=' e quebrariam o --set-env-vars). O arquivo substitui
       # todas as variáveis da revisão: a configuração é a deste workflow, não a do painel.
       - name: Variáveis da API
@@ -248,6 +221,34 @@ jobs:
           if "EmailEntrada__Token" not in variaveis:
               print("::warning::Sem API_EMAIL_ENTRADA_TOKEN: a rota de entrada por e-mail responde 404 e nenhum e-mail entra.")
           PY
+
+      # Bundle do EF Core no endpoint direto do Neon, com acordu_migrator (a fábrica de design lê ACORDU_CONNECTION).
+      # Falhou: para aqui, e a produção segue na revisão anterior (F8-27).
+      - name: Migrations
+        env:
+          ACORDU_CONNECTION: ${{ secrets.NEON_MIGRATOR }}
+        run: |
+          if [[ -z "$ACORDU_CONNECTION" ]]; then echo "::error::Falta o secret NEON_MIGRATOR."; exit 1; fi
+          bash scripts/bundle-migrations.sh "$RUNNER_TEMP/efbundle"
+          "$RUNNER_TEMP/efbundle"
+
+      - name: Revisão em produção antes do deploy
+        id: anterior
+        # Só "serviço não existe" conta como primeiro deploy; qualquer outro erro do describe para o deploy (senão um
+        # erro de permissão desligaria o rollback).
+        run: |
+          if anterior=$(gcloud run services describe "$SERVICO" --region "$REGIAO" \
+              --format='value(status.traffic[0].revisionName)' 2> "$RUNNER_TEMP/describe.err"); then
+            echo "Revisão anterior: $anterior"
+          elif grep -qiE 'NOT_FOUND|could not be found|cannot find' "$RUNNER_TEMP/describe.err"; then
+            anterior=""
+            echo "Serviço ainda não existe: primeiro deploy."
+          else
+            cat "$RUNNER_TEMP/describe.err"
+            echo "::error::Não deu para ler o serviço no Cloud Run."
+            exit 1
+          fi
+          echo "revisao=$anterior" >> "$GITHUB_OUTPUT"
 
       # Parâmetros do deploy-ci §2.2. O --to-latest desfaz um rollback anterior, que fixa o tráfego numa revisão.
       - name: Nova revisão
