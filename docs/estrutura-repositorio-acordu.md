@@ -101,7 +101,7 @@ acordu/
 │  │  │                                # destino → empresa, admissão, chave de idempotência e registro de entrada (F15d); descartes automático, laço e filtro (F15e)
 │  │  ├─ Exemplos/                     # dados de exemplo (F14r), a semeadura da demonstração (F14s) e o demonstracao.json embutido: os dados fictícios
 │  │  │                                # únicos, lidos também pelo bot do manual (apps/web/ajuda) (D13 do F14)
-│  │  ├─ o fornecedor/                       # área de operação: sessão de operação, consultas e DTOs próprios, sem tipo de negócio (ADR 0014)
+│  │  ├─ AreaOperacao/                 # área de operação: sessão de operação, consultas e DTOs próprios, sem tipo de negócio (ADR 0014)
 │  │  ├─ Portal/                       # casos de uso e DTOs EXCLUSIVOS do portal (ADR 0002)
 │  │  │  ├─ Solicitacoes/
 │  │  │  └─ Extrato/
@@ -112,7 +112,7 @@ acordu/
 │  │  │  ├─ Configurations/            # IEntityTypeConfiguration por entidade
 │  │  │  ├─ Repositories/
 │  │  │  ├─ Consultas/                 # SQL do read side (helper com TenantId/ClienteId obrigatórios)
-│  │  │  ├─ o fornecedor/                    # consultas da área de operação (ponto revisado de IgnoreQueryFilters, ADR 0014)
+│  │  │  ├─ AreaOperacao/              # consultas da área de operação (ponto revisado de IgnoreQueryFilters, ADR 0014)
 │  │  │  ├─ Exemplos/                  # o que é exemplo e a remoção, no tenant do contexto (F14r)
 │  │  │  ├─ Demonstracao/              # a empresa de demonstração da área: criar, restaurar, indicar (F14s)
 │  │  │  ├─ EntradaEmail/              # entrada por e-mail (F15): unicidade do código de entrada (F15b), conversa da solicitação (F15c),
@@ -222,8 +222,8 @@ Testes obrigatórios nos níveis de integração **e** API: cross-tenant (RNF-SE
 ## 6. Frontend
 
 - `apps/web`: uma SPA com **duas áreas**: app interno (`features/`) e portal (`portal/`, rota `/portal`, layout mobile-first).
-- **(F14m)** `src/nebrys`: área de operação (rota `/operacao`, rotas em `src/routes/operacao`, ADR 0014), carregada sob demanda, com cliente próprio (`nebrys/api.ts`) e a sessão de operação em `shared/sessao/sessaoOperacao.ts`. Não importa `features/` nem é importada por elas (convenções §4). Telas: empresas e liberação de documento (F14m), convites (`/operacao/convites` e `/operacao/convites/{id}`) e lista de espera (`/operacao/lista-espera`) (F14q), empresa de demonstração (`/operacao/demonstracao`, F14s).
-- Tipos gerados do OpenAPI em `shared/api/interno.d.ts` e `shared/api/portal.d.ts`, a partir de `openapi/*.json` na raiz (contrato versionado, convenções §4); o portal consome só os tipos das rotas `/portal`. A área de operação tem o seu `openapi/operacao.json` (F14k), com os tipos em `shared/api/operacao.d.ts` (F14m), usados só por `src/nebrys`.
+- **(F14m)** `src/areaOperacao`: área de operação (rota `/operacao`, rotas em `src/routes/operacao`, ADR 0014), carregada sob demanda, com cliente próprio (`areaOperacao/api.ts`) e a sessão de operação em `shared/sessao/sessaoOperacao.ts`. Não importa `features/` nem é importada por elas (convenções §4). Telas: empresas e liberação de documento (F14m), convites (`/operacao/convites` e `/operacao/convites/{id}`) e lista de espera (`/operacao/lista-espera`) (F14q), empresa de demonstração (`/operacao/demonstracao`, F14s).
+- Tipos gerados do OpenAPI em `shared/api/interno.d.ts` e `shared/api/portal.d.ts`, a partir de `openapi/*.json` na raiz (contrato versionado, convenções §4); o portal consome só os tipos das rotas `/portal`. A área de operação tem o seu `openapi/operacao.json` (F14k), com os tipos em `shared/api/operacao.d.ts` (F14m), usados só por `src/areaOperacao`.
 - **(F1)** pnpm, `pnpm dev` (proxy de `/api` para a API em `http://localhost:5080`), `pnpm test`, `pnpm build`. Rotas por arquivo em `src/routes`.
 - **(F14q)** Cadastro controlado nas telas de acesso (`features/sessao`, rotas em `src/routes/_acesso/cadastro/`): `/cadastro` (`TelaCadastro`, cadastro ou lista de espera pelo modo da API) e `/cadastro/convite/{token}` (o token sai da URL para `/cadastro/convite`, `CadastroPorConvite`).
 - **(F14f)** `features/legal`: os textos legais em Markdown (`textos/termos.md`, `textos/privacidade.md`) com a versão na constante `versoes.ts` (convenções §4), e as páginas públicas `/termos` e `/privacidade` (rotas `src/routes/termos.tsx` e `privacidade.tsx`, fora das guardas de sessão).
