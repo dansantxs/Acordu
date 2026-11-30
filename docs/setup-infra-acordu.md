@@ -241,6 +241,18 @@ O `deploy.yml` recusa publicar se faltar algum obrigatório; sem `R2_ENDPOINT`, 
 
 ---
 
+## Zerar o banco (ADR 0017)
+
+Antes do primeiro cliente, para recomeçar os testes: Actions → **Resetar banco** → Run workflow, na `main`, digitando `APAGAR acordu-prod`. Deixe marcada a opção dos anexos para não sobrar arquivo órfão no R2. O workflow faz o backup antes (`db/reset/` no `acordu-backups`), recria o schema com as permissões da Parte B, aplica as migrations e manda o convite de empresa a cada e-mail de `API_OPERACAO_OPERADORES` sem conta (deploy-ci §8a). Depois:
+
+1. Abrir o e-mail "Seu convite para o Acordu" e se cadastrar pelo link (confirma o e-mail na hora).
+2. Entrar em `/operacao` com a mesma conta e ativar a empresa (senão ela vence com o teste e é expurgada com a conta).
+3. Recriar o que for preciso: a demonstração (`/operacao/demonstracao`) e os convites de quem estava testando.
+
+Voltar atrás: o restore acima, com o dump de `db/reset/`. Requer as variáveis e os secrets do deploy, mais `R2_BACKUP_CHAVE_*`, `API_R2_CHAVE_*`, `R2_ENDPOINT` e `API_JOBS_TOKEN`.
+
+---
+
 ## Ordem resumida
 
 ```
