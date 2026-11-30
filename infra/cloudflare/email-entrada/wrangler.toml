@@ -15,6 +15,11 @@ compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = false
 keep_vars = true
 
+# Workers Logs (persistidos, consultáveis no painel por 3 dias; plano gratuito): o log do Worker é só o desfecho de cada
+# e-mail, sem endereço nem conteúdo (ADR 0012). Ligado aqui e não no painel, para o deploy não desligar.
+[observability]
+enabled = true
+
 [vars]
 DESTINO = "https://api.acordu.app.br/internal/email/entrada"
 TAMANHO_MAXIMO = "26214400"
