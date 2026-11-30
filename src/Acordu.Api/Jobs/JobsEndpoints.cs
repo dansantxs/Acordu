@@ -262,6 +262,7 @@ internal static partial class JobsEndpoints
                 convidados = resultado.Convidados,
                 comConviteEmAberto = resultado.ComConviteEmAberto,
                 emailNaoEnviado = resultado.EmailNaoEnviado,
+                recusados = resultado.Recusados,
             });
         });
 

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Api.Jobs;
+using Acordu.Api.Seguranca;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,39 @@ public sealed class ConviteOperadoresTests(ApiFixture api)
             WHERE a.tenant_id IS NULL AND a.acao = 'operacao.convite.emissao' AND c.email = {semConta}
             """).ToListAsync();
         usuarios.Should().ContainSingle().Which.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Convidar_UmOperadorRecusado_ContaESegueComOsOutros()
+    {
+        var descartavel = $"operador-{Guid.NewGuid():N}@mailinator.com";
+        var valido = $"operador-{Guid.NewGuid():N}@fornecedor.test";
+        await using var app = await ApiComOperadoresAsync($"{descartavel}, {valido}");
+
+        var corpo = await ConvidarAsync(app);
+
+        corpo.GetProperty("convidados").GetInt32().Should().Be(1);
+        corpo.GetProperty("recusados").GetInt32().Should().Be(1);
+        api.Emails.Para(valido).Should().ContainSingle();
+        api.Emails.Para(descartavel).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void OperadorDaRequisicao_SistemaEOperador_NaoConvivem()
+    {
+        var sistema = new OperadorDaRequisicao();
+        sistema.DefinirSistema();
+        ((Action)(() => sistema.Definir(Guid.NewGuid()))).Should().Throw<InvalidOperationException>();
+        ((Func<Guid>)(() => sistema.Id)).Should().Throw<InvalidOperationException>("a ação do sistema não tem operador");
+
+        var operador = new OperadorDaRequisicao();
+        operador.Definir(Guid.NewGuid());
+        ((Action)operador.DefinirSistema).Should().Throw<InvalidOperationException>();
+        operador.Sistema.Should().BeFalse();
+
+        var vazio = new OperadorDaRequisicao();
+        vazio.Sistema.Should().BeFalse("sem marcar, a trilha exige o operador");
+        ((Func<Guid>)(() => vazio.Id)).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]

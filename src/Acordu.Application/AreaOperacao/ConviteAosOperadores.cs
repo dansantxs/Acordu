@@ -1,3 +1,5 @@
+using Acordu.Domain.Exceptions;
+
 namespace Acordu.Application.AreaOperacao;
 
 /// <summary>
@@ -25,7 +27,7 @@ public sealed class ConviteAosOperadores
 
     public async Task<ResultadoConviteOperadores> ConvidarAsync(CancellationToken cancellationToken = default)
     {
-        int convidados = 0, emAberto = 0, semEmail = 0;
+        int convidados = 0, emAberto = 0, semEmail = 0, recusados = 0;
         foreach (var email in await _servico.OperadoresSemContaAsync(cancellationToken))
         {
             if (await _convites.HaEmAbertoAsync(email, cancellationToken))
@@ -34,18 +36,28 @@ public sealed class ConviteAosOperadores
                 continue;
             }
 
-            var enviado = await _emissao.EmitirAsync(new ConviteEmpresaRequest(email), cancellationToken);
-            convidados++;
-            if (!enviado.EmailEnviado)
-                semEmail++;
+            try
+            {
+                var enviado = await _emissao.EmitirAsync(new ConviteEmpresaRequest(email), cancellationToken);
+                convidados++;
+                if (!enviado.EmailEnviado)
+                    semEmail++;
+            }
+            catch (Exception ex) when (ex is ArgumentException or DominioException)
+            {
+                // A recusa da emissão (e-mail descartável, convite em aberto que surgiu no meio) vem antes de gravar: conta e
+                // segue com os outros operadores, sem o e-mail na resposta.
+                recusados++;
+            }
         }
 
-        return new ResultadoConviteOperadores(convidados, emAberto, semEmail);
+        return new ResultadoConviteOperadores(convidados, emAberto, semEmail, recusados);
     }
 }
 
 /// <summary>
-/// Quantos convites saíram, quantos operadores sem conta já tinham convite em aberto (nada feito) e quantos convites
-/// ficaram sem o e-mail (o envio falhou: o convite existe e é reenviado pela área, como os outros). Sem os e-mails.
+/// Quantos convites saíram, quantos operadores sem conta já tinham convite em aberto (nada feito), quantos convites
+/// ficaram sem o e-mail (o envio falhou: o convite existe e é reenviado pela área, como os outros) e quantos a emissão
+/// recusou (e-mail descartável, por exemplo). Sem os e-mails.
 /// </summary>
-public sealed record ResultadoConviteOperadores(int Convidados, int ComConviteEmAberto, int EmailNaoEnviado);
+public sealed record ResultadoConviteOperadores(int Convidados, int ComConviteEmAberto, int EmailNaoEnviado, int Recusados);

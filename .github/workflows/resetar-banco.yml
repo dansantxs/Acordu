@@ -3,7 +3,7 @@ name: Resetar banco
 # Zera o banco de produção para recomeçar os testes (ADR 0017; setup-infra, "Zerar o banco"). Manual, só na main e com a
 # confirmação digitada: Actions → Resetar banco → Run workflow. Ordem: backup no R2 → schema public recriado com as
 # permissões do acordu_app → migrations (o mesmo bundle do deploy) → anexos do R2 (opcional) → convite aos operadores
-# sem conta → Discord. Na fila do deploy: os dois nunca rodam juntos.
+# sem conta → Discord. Não roda com um deploy em andamento ou na fila (o passo "Sem deploy em andamento" para antes).
 
 on:
   workflow_dispatch:
@@ -20,9 +20,11 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
+# Fila própria: no grupo do deploy, um reset pendente cancelaria um deploy pendente (o GitHub guarda um só por grupo).
 concurrency:
-  group: deploy
+  group: resetar-banco
   cancel-in-progress: false
 
 jobs:
@@ -40,6 +42,18 @@ jobs:
         run: |
           if [[ "$CONFIRMACAO" != "APAGAR acordu-prod" ]]; then
             echo "::error::Confirmação diferente de \"APAGAR acordu-prod\": nada foi feito."
+            exit 1
+          fi
+
+      # Migrations do deploy e o DROP do reset ao mesmo tempo quebrariam um dos dois.
+      - name: Sem deploy em andamento
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ativos=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [[ "$ativos" != "0" ]]; then
+            echo "::error::Há $ativos deploy(s) em andamento ou na fila: espere terminar e rode o reset de novo."
             exit 1
           fi
 
@@ -125,22 +139,31 @@ jobs:
       # No modo convite, ninguém se cadastra sem convite, e quem convida é a área de operação: a API manda o convite de
       # empresa a cada e-mail de API_OPERACAO_OPERADORES sem conta (ADR 0017). Responde só contagens.
       - name: Convite aos operadores
+        id: convite
         env:
           TOKEN: ${{ secrets.API_JOBS_TOKEN }}
         run: |
-          resposta=$(curl -sS --fail-with-body -X POST -H "X-Job-Token: $TOKEN" \
+          echo "situacao=falhou (veja o log)" >> "$GITHUB_OUTPUT"
+          # A API pode estar fria depois do reset: tempo e novas tentativas curtas.
+          resposta=$(curl -sS --fail-with-body --max-time 60 --retry 3 --retry-all-errors -X POST -H "X-Job-Token: $TOKEN" \
             https://api.acordu.app.br/internal/jobs/convite-operadores) || {
             echo "::warning::O convite aos operadores falhou ($resposta). O banco já está zerado. Se a API em produção ainda não tem a rota, faça o deploy da main e chame POST /internal/jobs/convite-operadores com o X-Job-Token (setup-infra, \"Zerar o banco\")."
             exit 0
           }
           echo "Convite aos operadores: $resposta"
+          echo "situacao=$resposta" >> "$GITHUB_OUTPUT"
+
+      # O arquivo da conexão sai mesmo quando um passo falhou antes de apagá-lo.
+      - name: Limpeza
+        if: always()
+        run: rm -f "$RUNNER_TEMP/pg.env" "$RUNNER_TEMP"/*.dump
 
       - name: Discord
         if: always()
         uses: ./.github/actions/avisar-discord
         with:
           status: ${{ job.status }}
-          ok: "**Banco zerado** · backup em db/reset/${{ steps.dump.outputs.nome }} · convite aos operadores enviado"
+          ok: "**Banco zerado** · backup em db/reset/${{ steps.dump.outputs.nome }} · convite aos operadores: ${{ steps.convite.outputs.situacao }}"
           falha: "**Reset do banco falhou** (${{ job.status }}): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           deploy: ${{ secrets.DISCORD_DEPLOY }}
           alertas: ${{ secrets.DISCORD_ALERTAS }}
