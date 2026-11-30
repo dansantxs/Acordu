@@ -104,7 +104,7 @@ public sealed class DocumentoCadastroTests(ApiFixture api)
 
         status.Should().Be(HttpStatusCode.BadRequest);
         Erro(corpo).Should().Be(
-            "Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com a Nebrys: contato@acordu.app.br.");
+            "Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com o Acordu: contato@acordu.app.br.");
         await NadaCriadoAsync(email);
         await using var db = Banco();
         (await db.Set<DocumentoTeste>().CountAsync(d => d.Hash == DocumentosDeTeste.Hash(cnpj))).Should().Be(1);
@@ -126,7 +126,7 @@ public sealed class DocumentoCadastroTests(ApiFixture api)
         var (status, corpo) = await RegistrarAsync(email, cnpj);
 
         status.Should().Be(HttpStatusCode.BadRequest);
-        Erro(corpo).Should().Contain("fale com a Nebrys: contato@acordu.app.br");
+        Erro(corpo).Should().Contain("fale com o Acordu: contato@acordu.app.br");
         await NadaCriadoAsync(email);
     }
 
@@ -225,7 +225,7 @@ public sealed class DocumentoCadastroTests(ApiFixture api)
         var (status, corpo) = await RegistrarAsync(email, cpf);
 
         status.Should().Be(HttpStatusCode.BadRequest, "a liberação vale para um cadastro só");
-        Erro(corpo).Should().Contain("fale com a Nebrys");
+        Erro(corpo).Should().Contain("fale com o Acordu");
         await NadaCriadoAsync(email);
     }
 

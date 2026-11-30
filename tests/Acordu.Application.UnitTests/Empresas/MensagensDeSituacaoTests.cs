@@ -22,7 +22,7 @@ public sealed class MensagensDeSituacaoTests
         mensagem.Categoria.Should().Be(MensagensDeSituacao.CategoriaFimDoTeste);
         mensagem.Assunto.Should().Contain("05/11/2026");
         mensagem.Texto.Should().Contain("Olá, Ana!").And.Contain("vai até 05/11/2026 (faltam 7 dias)")
-            .And.Contain("fale com a Nebrys: contato@acordu.app.br");
+            .And.Contain("fale com o Acordu: contato@acordu.app.br");
         mensagem.NomeRemetente.Should().BeNull("o remetente é o Acordu, não o prestador");
     }
 
@@ -68,7 +68,7 @@ public sealed class MensagensDeSituacaoTests
 
         mensagem.Categoria.Should().Be(MensagensDeSituacao.CategoriaVencimento);
         mensagem.Texto.Should().Contain("só leitura").And.Contain("05/12/2026")
-            .And.Contain("Para ativar a conta e manter os dados, fale com a Nebrys: contato@acordu.app.br");
+            .And.Contain("Para ativar a conta e manter os dados, fale com o Acordu: contato@acordu.app.br");
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class MensagensDeSituacaoTests
 
         mensagem.Categoria.Should().Be(MensagensDeSituacao.CategoriaExpurgo);
         mensagem.Assunto.Should().Contain("05/12/2026");
-        mensagem.Texto.Should().Contain("A partir de 05/12/2026").And.Contain("fale com a Nebrys: contato@acordu.app.br");
+        mensagem.Texto.Should().Contain("A partir de 05/12/2026").And.Contain("fale com o Acordu: contato@acordu.app.br");
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class MensagensDeSituacaoTests
 
         var mensagem = MensagensDeSituacao.Montar(aviso, "dono@exemplo.com", "Ana", "Estúdio", SaoPaulo, Fim, new OpcoesFornecedor());
 
-        mensagem.Texto.Should().Contain("fale com a Nebrys.");
+        mensagem.Texto.Should().Contain("fale com o Acordu.");
     }
 
     [Fact] // ADR 0017: o e-mail cita o fornecedor configurado, com o artigo dele
@@ -101,6 +101,6 @@ public sealed class MensagensDeSituacaoTests
 
         var mensagem = MensagensDeSituacao.Montar(aviso, "dono@exemplo.com", "Ana", "Estúdio", SaoPaulo, Fim, fornecedor);
 
-        mensagem.Texto.Should().Contain("fale com o Grupo Exemplo: contato@exemplo.com").And.NotContain("Nebrys");
+        mensagem.Texto.Should().Contain("fale com o Grupo Exemplo: contato@exemplo.com").And.NotContain("fale com o Acordu");
     }
 }

@@ -10,7 +10,7 @@ public sealed class MensagensDeCadastroTests
     public void DocumentoJaTeveTeste_ComOCanal_CitaOEndereco()
     {
         MensagensDeCadastro.DocumentoJaTeveTeste(new OpcoesFornecedor(contato: "  contato@acordu.app.br "))
-            .Should().Be("Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com a Nebrys: contato@acordu.app.br.");
+            .Should().Be("Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com o Acordu: contato@acordu.app.br.");
     }
 
     [Theory]
@@ -20,21 +20,21 @@ public sealed class MensagensDeCadastroTests
     public void DocumentoJaTeveTeste_SemOCanal_SoFaleComOFornecedor(string? contato)
     {
         MensagensDeCadastro.DocumentoJaTeveTeste(new OpcoesFornecedor(contato: contato))
-            .Should().Be("Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com a Nebrys.");
+            .Should().Be("Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com o Acordu.");
     }
 
     [Fact] // F14-45
     public void SoPorConvite_ComOCanal_OrientaAPedirUmAOperacao()
     {
         MensagensDeCadastro.SoPorConvite(new OpcoesFornecedor(contato: "contato@acordu.app.br"))
-            .Should().Be("No momento, o cadastro no Acordu é só por convite. Para pedir um, fale com a Nebrys: contato@acordu.app.br.");
+            .Should().Be("No momento, o cadastro no Acordu é só por convite. Para pedir um, fale com o Acordu: contato@acordu.app.br.");
     }
 
     [Fact] // F14-45, F14-48: o motivo não é distinguido
     public void ConviteInvalido_SemOCanal_SoFaleComOFornecedor()
     {
         MensagensDeCadastro.ConviteInvalido(new OpcoesFornecedor())
-            .Should().Be("Este convite não vale mais: venceu, já foi usado ou foi revogado. Para pedir outro, fale com a Nebrys.");
+            .Should().Be("Este convite não vale mais: venceu, já foi usado ou foi revogado. Para pedir outro, fale com o Acordu.");
     }
 
     [Fact] // ADR 0017: sem artigo, só a preposição

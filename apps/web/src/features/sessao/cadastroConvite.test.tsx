@@ -185,7 +185,7 @@ describe('cadastro no modo convite', () => {
             expect(roteador.state.location.href).not.toContain('tok-convite-empresa')
             expect(email).toHaveValue('ana@estudiotraco.com.br')
             expect(email).toHaveAttribute('readonly')
-            expect(screen.getByText(/A Nebrys convidou/)).toHaveTextContent('ana@estudiotraco.com.br')
+            expect(screen.getByText(/O Acordu convidou/)).toHaveTextContent('ana@estudiotraco.com.br')
             expect(chamadas.find((c) => c.caminho === '/api/v1/auth/registro/convite/consulta')?.corpo).toEqual({
                 token: 'tok-convite-empresa',
             })

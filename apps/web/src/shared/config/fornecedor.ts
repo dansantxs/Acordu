@@ -1,13 +1,13 @@
 import { ARTIGO_FORNECEDOR, CONTATO_FORNECEDOR, NOME_FORNECEDOR } from './ambiente'
 
 /** O padrão sem `VITE_NOME_FORNECEDOR`, o mesmo da API (`OpcoesFornecedor.NomePadrao`). */
-export const NOME_PADRAO_FORNECEDOR = 'Nebrys'
+export const NOME_PADRAO_FORNECEDOR = 'Acordu'
 
 /**
  * O fornecedor nos textos (ADR 0017), como `OpcoesFornecedor` na API: os textos usam marcadores escritos no feminino,
  * trocados pelo artigo configurado. `{{fornecedor}}` é só o nome; `{{a fornecedor}}`, `{{A fornecedor}}`,
  * `{{da fornecedor}}`, `{{à fornecedor}}`, `{{na fornecedor}}` e `{{pela fornecedor}}` (e as formas com maiúscula) levam o
- * artigo ou a preposição: "a Nebrys", "o Grupo Exemplo", "Exemplo Ltda".
+ * artigo ou a preposição: "a Exemplo", "o Acordu", "Exemplo Ltda".
  */
 export type ArtigoFornecedor = 'a' | 'o' | 'nenhum'
 
@@ -30,7 +30,7 @@ export function fornecedorDe(nome?: string, artigo?: string, contato?: string): 
     const normalizado = artigo?.trim().toLowerCase()
     return {
         nome: nome?.trim() || NOME_PADRAO_FORNECEDOR,
-        artigo: normalizado === 'o' || normalizado === 'nenhum' ? normalizado : 'a',
+        artigo: normalizado === 'a' || normalizado === 'nenhum' ? normalizado : 'o',
         contato: contato?.trim() || undefined,
     }
 }
@@ -49,7 +49,7 @@ export function textoDoFornecedor(modelo: string, fornecedor: Fornecedor = FORNE
     })
 }
 
-/** "fale com a Nebrys: {canal}", ou só "fale com a Nebrys" sem o canal no build. */
+/** "fale com o Acordu: {canal}", ou só "fale com o Acordu" sem o canal no build. */
 export function faleComOFornecedor(fornecedor: Fornecedor = FORNECEDOR): string {
     const fale = textoDoFornecedor('fale com {{a fornecedor}}', fornecedor)
     return fornecedor.contato ? `${fale}: ${fornecedor.contato}` : fale

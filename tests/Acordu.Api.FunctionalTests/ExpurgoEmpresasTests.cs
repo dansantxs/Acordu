@@ -330,7 +330,7 @@ public sealed class ExpurgoEmpresasTests(ApiFixture api)
 
         var (status, corpo) = await RegistrarCorpoAsync(documento);
         status.Should().Be(HttpStatusCode.BadRequest, "o documento já teve teste, mesmo com a empresa expurgada");
-        corpo.GetProperty("errors").GetProperty("documento")[0].GetString().Should().Contain("fale com a Nebrys");
+        corpo.GetProperty("errors").GetProperty("documento")[0].GetString().Should().Contain("fale com o Acordu");
     }
 
     [Fact] // F14-38

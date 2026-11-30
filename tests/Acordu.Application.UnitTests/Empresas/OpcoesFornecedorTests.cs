@@ -11,10 +11,17 @@ public class OpcoesFornecedorTests
         + "{{na fornecedor}}, {{pela fornecedor}}; {{fornecedor}}.";
 
     [Fact]
-    public void Texto_SemConfiguracao_NebrysNoFeminino()
+    public void Texto_SemConfiguracao_AcorduNoMasculino()
     {
         new OpcoesFornecedor().Texto(Modelo).Should().Be(
-            "A Nebrys convidou; fale com a Nebrys, peça à Nebrys, área da Nebrys, na Nebrys, pela Nebrys; Nebrys.");
+            "O Acordu convidou; fale com o Acordu, peça ao Acordu, área do Acordu, no Acordu, pelo Acordu; Acordu.");
+    }
+
+    [Fact]
+    public void Texto_ArtigoFeminino_FormasDoModelo()
+    {
+        new OpcoesFornecedor("Exemplo", "a").Texto(Modelo).Should().Be(
+            "A Exemplo convidou; fale com a Exemplo, peça à Exemplo, área da Exemplo, na Exemplo, pela Exemplo; Exemplo.");
     }
 
     [Fact]

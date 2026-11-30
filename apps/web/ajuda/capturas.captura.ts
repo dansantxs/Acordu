@@ -60,7 +60,7 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
     'portal-contratos': { rota: () => '/portal/contratos', pronto: texto('Banco de horas'), portal: true },
     'cadastro-convite': {
         rota: () => '/cadastro/convite/token-da-foto',
-        pronto: texto('A Nebrys convidou'),
+        pronto: texto('O Acordu convidou'),
         anonimo: true,
         simular: (p) =>
             p.route('**/api/v1/auth/registro/convite/consulta', (r) =>

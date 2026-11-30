@@ -7,9 +7,15 @@ const MODELO =
 
 // ADR 0017: o nome do fornecedor nos textos vem do build, com o artigo configurado, como na API (OpcoesFornecedor).
 describe('fornecedor nos textos', () => {
-    it('Texto_SemConfiguracao_NebrysNoFeminino', () => {
+    it('Texto_SemConfiguracao_AcorduNoMasculino', () => {
         expect(textoDoFornecedor(MODELO, fornecedorDe())).toBe(
-            'A Nebrys convidou; fale com a Nebrys, peça à Nebrys, área da Nebrys, na Nebrys, pela Nebrys; Nebrys.',
+            'O Acordu convidou; fale com o Acordu, peça ao Acordu, área do Acordu, no Acordu, pelo Acordu; Acordu.',
+        )
+    })
+
+    it('Texto_ArtigoFeminino_FormasDoModelo', () => {
+        expect(textoDoFornecedor(MODELO, fornecedorDe('Exemplo', 'a'))).toBe(
+            'A Exemplo convidou; fale com a Exemplo, peça à Exemplo, área da Exemplo, na Exemplo, pela Exemplo; Exemplo.',
         )
     })
 
@@ -28,7 +34,7 @@ describe('fornecedor nos textos', () => {
     })
 
     it('Texto_ArtigoInvalido_ONoPadrao', () => {
-        expect(fornecedorDe('Exemplo', 'os').artigo).toBe('a')
+        expect(fornecedorDe('Exemplo', 'os').artigo).toBe('o')
     })
 
     it('Texto_MarcadorDesconhecido_Falha', () => {
