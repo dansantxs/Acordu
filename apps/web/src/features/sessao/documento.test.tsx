@@ -11,7 +11,7 @@ vi.mock('@/shared/config/ambiente', async (original) => ({
 }))
 
 const RECUSA =
-    'Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com a Nebrys: contato@acordu.app.br.'
+    'Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com o Acordu: contato@acordu.app.br.'
 
 async function preencher(documento: string) {
     const usuario = userEvent.setup()
@@ -35,7 +35,7 @@ describe('documento no cadastro', () => {
         const campo = await screen.findByLabelText('CPF ou CNPJ')
         expect(campo).toBeRequired()
         expect(campo).toHaveAccessibleDescription(
-            'Cada CPF ou CNPJ tem um período de teste. Para um novo teste, fale com a Nebrys: contato@acordu.app.br.',
+            'Cada CPF ou CNPJ tem um período de teste. Para um novo teste, fale com o Acordu: contato@acordu.app.br.',
         )
     })
 

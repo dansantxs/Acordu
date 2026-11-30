@@ -1,6 +1,6 @@
 # Acordu
 
-> Um produto **Nebrys**.
+> Produto proprietário; o nome da empresa que o fornece vem da configuração (ADR 0017).
 
 Gestão de **atendimento, tarefas e contratos** para prestadores de serviço, com **portal transparente para o cliente**. Todo pedido do cliente vira trabalho rastreado — e o cliente vê o status, o prazo e quanto do contrato foi consumido.
 
@@ -61,7 +61,7 @@ Da entrada da empresa ao fechamento da solicitação, com quem faz cada passo (c
 
 [![Fluxo de negócio do Acordu em BPMN](docs/fluxo-acordu.svg)](docs/fluxo-acordu.svg)
 
-1. **Entrada:** o prestador entra na lista de espera e a Nebrys o convida; o Dono se cadastra e a empresa nasce em teste. No fim do teste ela fica só leitura até a Nebrys ativar, prorrogar ou cancelar.
+1. **Entrada:** o prestador entra na lista de espera e o fornecedor o convida; o Dono se cadastra e a empresa nasce em teste. No fim do teste ela fica só leitura até o fornecedor ativar, prorrogar ou cancelar.
 2. **Configuração:** horário útil (base do SLA), equipe, clientes, contratos e o convite do contato para o portal.
 3. **Atendimento:** a solicitação entra pelo portal ou pela equipe, ganha protocolo e prazos de SLA, vira tarefas e horas apontadas no contrato.
 4. **Entrega:** o contato aprova (fecha) ou reprova (reabre); sem resposta, fecha sozinha depois de N dias.
@@ -252,8 +252,7 @@ Imagem **amd64** no GitHub Actions → **Artifact Registry** → nova revisão n
 
 ## Licença
 
-Todos os direitos reservados — projeto proprietário da **Nebrys** enquanto privado. Uma licença poderá ser definida caso o projeto seja aberto no futuro.
+Todos os direitos reservados — projeto proprietário enquanto privado. Uma licença poderá ser definida caso o projeto seja aberto no futuro.
 
 ---
 
-*Acordu é um produto da Nebrys.*

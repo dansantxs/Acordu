@@ -57,7 +57,7 @@ describe('links abertos sem sessão (#222)', () => {
         const { inicio } = abrirComoNaProducao('/cadastro/convite/tok-convite-empresa')
         await api.responder(inicio, caminho)
 
-        expect(await screen.findByText(/A Nebrys convidou/)).toHaveTextContent('ana@estudiotraco.com.br')
+        expect(await screen.findByText(/O Acordu convidou/)).toHaveTextContent('ana@estudiotraco.com.br')
         expect(screen.getByLabelText('E-mail')).toHaveValue('ana@estudiotraco.com.br')
         expect(screen.getByLabelText('Seu nome')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Criar conta' })).toBeInTheDocument()

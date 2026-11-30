@@ -9,7 +9,7 @@ interface ImportMetaEnv {
     readonly VITE_TURNSTILE_CHAVE?: string
     /** Commit do build (produção). Sem ela (dev, testes), os erros do app não são relatados à API. */
     readonly VITE_VERSAO?: string
-    /** Quem fornece o Acordu nos textos (ADR 0017). Sem ela, "Nebrys". */
+    /** Quem fornece o Acordu nos textos (ADR 0017). Sem ela, "Acordu". */
     readonly VITE_NOME_FORNECEDOR?: string
     /** Artigo do nome do fornecedor: `a` (padrão), `o` ou `nenhum` (ADR 0017). */
     readonly VITE_ARTIGO_FORNECEDOR?: string

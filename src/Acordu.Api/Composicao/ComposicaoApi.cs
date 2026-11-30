@@ -39,7 +39,7 @@ namespace Acordu.Api.Composicao;
 /// <c>Empresas__DiasFaixaTeste</c> (padrão 7; F14e), <c>Empresas__AvisosAntesDoFim</c> (padrão <c>7,1</c>) e
 /// <c>Empresas__AvisoAntesDoExpurgo</c> (padrão 7; F14j),
 /// <c>Documentos__ChaveHmac</c> (obrigatória, ≥ 32 bytes; F14g), <c>Fornecedor__Nome</c>, <c>Fornecedor__Artigo</c> e
-/// <c>Fornecedor__Contato</c> (quem fornece o Acordu nos textos, padrão "a Nebrys", e o canal dele; F14g, ADR 0017),
+/// <c>Fornecedor__Contato</c> (quem fornece o Acordu nos textos, padrão "o Acordu", e o canal dele; F14g, ADR 0017),
 /// <c>Operacao__Operadores</c> (e-mails dos operadores da área de operação, separados por vírgula; sem ela, a área responde 404; F14k),
 /// <c>TextosLegais__Publicados</c> (<c>true</c> ou <c>false</c>, padrão desligado; F14h, D16),
 /// <c>Cadastro__Modo</c> (<c>convite</c> ou <c>aberto</c>; sem ela, <c>convite</c>; F14n, D11) e <c>Cadastro__DiasConvite</c>

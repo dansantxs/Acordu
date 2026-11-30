@@ -9,7 +9,7 @@
 
 ## 1. Objetivo
 
-Antes do primeiro deploy, a Nebrys fica sabendo pelo Discord, sem abrir painel nenhum, quando:
+Antes do primeiro deploy, o fornecedor fica sabendo pelo Discord, sem abrir painel nenhum, quando:
 
 - aparece um erro novo, na API ou no app;
 - um job falha ou a API cai;
@@ -94,7 +94,7 @@ Os erros também ficam no Error Reporting do Google para investigar. A pessoa da
 ## 3. Fora de escopo
 
 - Sentry, OpenTelemetry, traces e métricas de desempenho.
-- Tela de administração da Nebrys para ler sugestões ou erros (lê no Discord e no banco).
+- Tela de administração do fornecedor para ler sugestões ou erros (lê no Discord e no banco).
 - Responder a sugestão para a pessoa, votar ou acompanhar o andamento dela.
 - Sugestão pelo portal do cliente.
 - Alerta de orçamento no Discord: continua por e-mail (A1 do setup, já ativo). O Google não manda alerta de orçamento para webhook sem Pub/Sub e código.
@@ -131,7 +131,7 @@ Os erros também ficam no Error Reporting do Google para investigar. A pessoa da
      - (b) UptimeRobot com a integração do Discord. As fontes divergem: uma diz que o plano gratuito tem Discord e outra que só tem e-mail. Também não está claro se o plano gratuito permite uso comercial (restrição citada desde dez/2024). Só dá para conferir no cadastro.
      - (c) UptimeRobot só por e-mail, fora da "central" no Discord.
 4. **O que da sugestão vai ao Discord.** A segurança §6 diz "nada de dado de cliente em log e no Discord".
-   - (a) **Recomendado:** texto, tela e nome da empresa, sem o nome nem o e-mail da pessoa, com o aviso na janela (F13-22). A segurança §6 ganha a exceção: o texto é escrito pela pessoa para a Nebrys, e a empresa é cliente da Nebrys, não dado do prestador.
+   - (a) **Recomendado:** texto, tela e nome da empresa, sem o nome nem o e-mail da pessoa, com o aviso na janela (F13-22). A segurança §6 ganha a exceção: o texto é escrito pela pessoa para o fornecedor, e a empresa é cliente do fornecedor, não dado do prestador.
    - (b) Só "Sugestão nova #N". Você leria o texto no banco, porque não há tela de administração.
    - (c) Também o nome da pessoa: ajuda a responder, mas expõe mais num serviço de terceiro.
 5. **Quem pode sugerir.**

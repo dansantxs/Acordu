@@ -9,4 +9,4 @@ Acrescentado pelo testador:
 Observações (não bloqueiam):
 - Os botões "indisponíveis" cobrem as telas representativas (clientes, horas, cronômetro, convidar, portal). Controles que não são `Botao` (menus "⋯", campos que salvam ao mudar, links de texto) dependem da recusa da API (F14-27), como as notas do desenvolvedor já dizem; não há teste desses.
 - A faixa mede a janela por instante e os dias por dia civil no fuso: "Faltam 7 dias" pode aparecer com 7 dias exatos; coberto.
-- Pendência de ambiente: `CONTATO_NEBRYS` no GitHub antes do deploy (nota do desenvolvedor).
+- Pendência de ambiente: `CONTATO_FORNECEDOR` no GitHub antes do deploy (nota do desenvolvedor).

@@ -45,7 +45,7 @@ describe('situação em Configurações › Empresa (F14-12)', () => {
         app({ situacao: 'TESTE', fimDoTeste: '2026-12-17T03:00:00Z' })
         const secao = await situacao()
         expect(dados(secao)).toEqual({ Situação: 'Em teste', 'Fim do teste': '16/12/2026' })
-        expect(secao).toHaveTextContent('Para ativar ou cancelar a conta, fale com a Nebrys: contato@acordu.app.br.')
+        expect(secao).toHaveTextContent('Para ativar ou cancelar a conta, fale com o Acordu: contato@acordu.app.br.')
     })
 
     it('SecaoEmpresa_EmpresaAtiva_MostraSoASituacao', async () => {

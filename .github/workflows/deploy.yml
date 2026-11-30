@@ -115,19 +115,19 @@ jobs:
           # Chave do HMAC do registro "um teste por documento" (F14g, design D8): não gira; sem ela a API nem sobe.
           Documentos__ChaveHmac: ${{ secrets.API_DOCUMENTOS_CHAVE }}
           # Operadores da área de operação (F14k, ADR 0014): opcional; sem ele a área responde 404 para todos.
-          # API_NEBRYS_OPERADORES é o nome antigo (ADR 0017), aceito até a troca no GitHub.
-          Operacao__Operadores: ${{ secrets.API_OPERACAO_OPERADORES || secrets.API_NEBRYS_OPERADORES }}
+          Operacao__Operadores: ${{ secrets.API_OPERACAO_OPERADORES }}
           # Token da rota de entrada por e-mail (F15d, design do F15 D5): o mesmo do Worker acordu-email-entrada; opcional,
           # sem ele a rota responde 404 e nenhum e-mail entra (o deploy avisa).
           EmailEntrada__Token: ${{ secrets.API_EMAIL_ENTRADA_TOKEN }}
           # Só conferida aqui (vai para o build do SPA, não para a API): falta dela barra o deploy antes de publicar.
           TURNSTILE_CHAVE_SITE: ${{ vars.TURNSTILE_CHAVE_SITE }}
-          # Quem fornece o Acordu nos textos (ADR 0017): nome e artigo opcionais (padrão "a Nebrys"), conferidos e
+          # Quem fornece o Acordu nos textos (ADR 0017): nome e artigo obrigatórios (sem eles, a API e o SPA diriam
+          # "o Acordu", o padrão de desenvolvimento), conferidos e
           # normalizados aqui e passados aos dois lados com o mesmo valor (F14-121): Fornecedor__* na API e VITE_* no SPA.
           NOME_FORNECEDOR: ${{ vars.NOME_FORNECEDOR }}
           ARTIGO_FORNECEDOR: ${{ vars.ARTIGO_FORNECEDOR }}
-          # O canal do fornecedor (F14, D15), obrigatório. CONTATO_NEBRYS é o nome antigo, aceito até a troca no GitHub.
-          CONTATO_FORNECEDOR: ${{ vars.CONTATO_FORNECEDOR || vars.CONTATO_NEBRYS }}
+          # O canal do fornecedor (F14, D15), obrigatório.
+          CONTATO_FORNECEDOR: ${{ vars.CONTATO_FORNECEDOR }}
           # Opcional (F14f, F14h; design do F14, D16): uma variável só liga as páginas, os links e o aceite no SPA e o aceite
           # na API. Normalizada aqui e passada aos dois com o mesmo valor (F14-121).
           TEXTOS_LEGAIS_PUBLICADOS: ${{ vars.TEXTOS_LEGAIS_PUBLICADOS }}
@@ -178,12 +178,14 @@ jobs:
           contato = " ".join(os.environ.get("CONTATO_FORNECEDOR", "").split())
           if not contato:
               faltam.append("CONTATO_FORNECEDOR (variável, runbook \"Segredos do GitHub\")")
-          # Fornecedor (ADR 0017): nome opcional (padrão Nebrys), numa linha só; artigo a, o ou nenhum (padrão a). A API não
-          # sobe com outro artigo (OpcoesFornecedor).
-          nome_fornecedor = " ".join(os.environ.get("NOME_FORNECEDOR", "").split()) or "Nebrys"
-          artigo = os.environ.get("ARTIGO_FORNECEDOR", "").strip().lower() or "a"
+          # Fornecedor (ADR 0017): nome numa linha só e artigo a, o ou nenhum, os dois obrigatórios. A API não sobe com outro
+          # artigo (OpcoesFornecedor).
+          nome_fornecedor = " ".join(os.environ.get("NOME_FORNECEDOR", "").split())
+          if not nome_fornecedor:
+              faltam.append("NOME_FORNECEDOR (variável obrigatória: o nome de quem fornece o Acordu nos textos)")
+          artigo = os.environ.get("ARTIGO_FORNECEDOR", "").strip().lower()
           if artigo not in ("a", "o", "nenhum"):
-              faltam.append("ARTIGO_FORNECEDOR (variável inválida: use a, o ou nenhum)")
+              faltam.append("ARTIGO_FORNECEDOR (variável obrigatória: a, o ou nenhum)")
           if os.environ.get("Armazenamento__Endpoint"):
               faltam += [n for n in opcionais[1:] if not os.environ.get(n)]
           # A API não sobe com webhook fora de https (OpcoesDiscord): melhor barrar aqui, antes de publicar.

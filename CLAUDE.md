@@ -1,6 +1,6 @@
 # Acordu — instruções para o Claude
 
-Acordu (Nebrys): gestão de atendimento, tarefas e contratos para pequenos prestadores de serviço, com portal transparente para o cliente. Produto único da Nebrys; nada é compartilhado com outro produto.
+Acordu: gestão de atendimento, tarefas e contratos para pequenos prestadores de serviço, com portal transparente para o cliente. Produto único da empresa que o fornece (o nome vem de `NOME_FORNECEDOR`, ADR 0017); nada é compartilhado com outro produto.
 
 ## Regra inegociável
 

@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace Acordu.Application.Empresas;
 
 /// <summary>
-/// Quem fornece o Acordu, como aparece nos textos (ADR 0017): o nome (<c>Fornecedor__Nome</c>, padrão "Nebrys"), o artigo
-/// que o acompanha (<c>Fornecedor__Artigo</c>: <c>a</c>, o padrão, <c>o</c> ou <c>nenhum</c>) e o canal para falar com
+/// Quem fornece o Acordu, como aparece nos textos (ADR 0017): o nome (<c>Fornecedor__Nome</c>, padrão "Acordu"), o artigo
+/// que o acompanha (<c>Fornecedor__Artigo</c>: <c>o</c>, o padrão, <c>a</c> ou <c>nenhum</c>) e o canal para falar com
 /// ele (<c>Fornecedor__Contato</c>; decisão 14 do G2 do F14, design D15). Em produção, as variáveis <c>NOME_FORNECEDOR</c>,
 /// <c>ARTIGO_FORNECEDOR</c> e <c>CONTATO_FORNECEDOR</c> do GitHub, as mesmas do SPA (<c>VITE_*_FORNECEDOR</c>).
 /// Nenhum texto visível escreve o nome fixo: usa <see cref="Texto"/> com os marcadores <c>{{fornecedor}}</c> (só o nome) e
@@ -13,7 +13,7 @@ namespace Acordu.Application.Empresas;
 /// </summary>
 public sealed partial record OpcoesFornecedor
 {
-    public const string NomePadrao = "Nebrys";
+    public const string NomePadrao = "Acordu";
 
     private static readonly Dictionary<string, (string Feminino, string Masculino, string Nenhum)> Formas = new(StringComparer.Ordinal)
     {
@@ -29,8 +29,8 @@ public sealed partial record OpcoesFornecedor
         Nome = string.IsNullOrWhiteSpace(nome) ? NomePadrao : nome.Trim();
         Artigo = (artigo?.Trim().ToLowerInvariant()) switch
         {
-            null or "" or "a" => ArtigoFornecedor.Feminino,
-            "o" => ArtigoFornecedor.Masculino,
+            null or "" or "o" => ArtigoFornecedor.Masculino,
+            "a" => ArtigoFornecedor.Feminino,
             "nenhum" => ArtigoFornecedor.Nenhum,
             _ => throw new InvalidOperationException(
                 $"Fornecedor__Artigo inválido: \"{artigo}\". Use \"a\", \"o\" ou \"nenhum\"."),
@@ -44,7 +44,7 @@ public sealed partial record OpcoesFornecedor
 
     public string? Contato { get; }
 
-    /// <summary>"fale com a Nebrys: {canal}", ou só "fale com a Nebrys" sem o canal na configuração.</summary>
+    /// <summary>"fale com o Acordu: {canal}", ou só "fale com o Acordu" sem o canal na configuração.</summary>
     public string FaleComOFornecedor =>
         Contato is null ? Texto("fale com {{a fornecedor}}") : Texto("fale com {{a fornecedor}}: ") + Contato;
 
@@ -76,7 +76,7 @@ public sealed partial record OpcoesFornecedor
     private static partial Regex Marcador();
 }
 
-/// <summary>O artigo que acompanha o nome do fornecedor nos textos ("a Nebrys", "o Fulano", "Fulano").</summary>
+/// <summary>O artigo que acompanha o nome do fornecedor nos textos ("a Exemplo", "o Acordu", "Exemplo Ltda").</summary>
 public enum ArtigoFornecedor
 {
     Feminino,

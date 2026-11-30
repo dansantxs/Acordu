@@ -31,7 +31,7 @@ public sealed class FornecedorTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ConsultaDoConvite_SemConfiguracao_CitaANebrys()
+    public async Task ConsultaDoConvite_SemConfiguracao_CitaOAcordu()
     {
         using var http = api.NovoHttp();
 
@@ -39,7 +39,7 @@ public sealed class FornecedorTests(ApiFixture api)
             new Uri("/api/v1/auth/registro/convite/consulta", UriKind.Relative), new { token = "nao-vale" });
 
         var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        corpo.GetProperty("detail").GetString().Should().EndWith("Peça um novo convite à Nebrys.");
+        corpo.GetProperty("detail").GetString().Should().EndWith("Peça um novo convite ao Acordu.");
     }
 
     [Fact]

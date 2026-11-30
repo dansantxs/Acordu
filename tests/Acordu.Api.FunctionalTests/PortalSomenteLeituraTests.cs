@@ -46,7 +46,7 @@ public sealed partial class PortalSomenteLeituraTests(ApiFixture api)
         problema.GetProperty("type").GetString().Should().Be(Erros + "portal-indisponivel");
         problema.GetProperty("detail").GetString().Should().Be(Neutra);
         var texto = problema.GetRawText().ToUpperInvariant();
-        foreach (var palavra in new[] { "LEITURA", "VENC", "CANCEL", "NEBRYS", "TESTE" })
+        foreach (var palavra in new[] { "LEITURA", "VENC", "CANCEL", "O ACORDU", "TESTE" })
             texto.Should().NotContain(palavra);
     }
 

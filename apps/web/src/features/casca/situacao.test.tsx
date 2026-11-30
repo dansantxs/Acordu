@@ -49,7 +49,7 @@ describe('situação da empresa na casca', () => {
         await abrir('/clientes')
         const texto = await screen.findByText(/Faltam 3 dias para o fim do teste do Acordu/)
         const caixa = texto.closest('[role="status"]') as HTMLElement
-        expect(caixa).toHaveTextContent('Para continuar usando, fale com a Nebrys: contato@acordu.app.br.')
+        expect(caixa).toHaveTextContent('Para continuar usando, fale com o Acordu: contato@acordu.app.br.')
         expect(within(caixa).getByRole('link', { name: 'contato@acordu.app.br' })).toHaveAttribute(
             'href',
             'mailto:contato@acordu.app.br',
@@ -97,7 +97,7 @@ describe('situação da empresa na casca', () => {
         )
         const caixa = motivo.closest('[role="status"]') as HTMLElement
         expect(caixa).toHaveTextContent('Os dados ficam guardados até 10/12/2026; depois disso são apagados.')
-        expect(caixa).toHaveTextContent('Para ativar, fale com a Nebrys: contato@acordu.app.br.')
+        expect(caixa).toHaveTextContent('Para ativar, fale com o Acordu: contato@acordu.app.br.')
     })
 
     it('FaixaSituacao_EmpresaCancelada_ExplicaComOCancelamento (F14-25)', async () => {
@@ -210,7 +210,7 @@ describe('recusa de só leitura com a tela aberta (F14-27)', () => {
     it('JanelaCliente_RecusaDeSoLeitura_MostraAMensagemDaApiEAFaixaSemQuebrarATela', async () => {
         let situacao: Partial<Tenant> = EM_TESTE(daquiA(20 * DIA))
         const detalhe =
-            'A empresa está só leitura (o teste venceu ou a conta foi cancelada): dá para consultar tudo, mas não gravar. Para voltar a usar, fale com a Nebrys.'
+            'A empresa está só leitura (o teste venceu ou a conta foi cancelada): dá para consultar tudo, mas não gravar. Para voltar a usar, fale com o Acordu.'
         app(['cliente.ver', 'cliente.gerenciar'], () => situacao, {
             'POST /api/v1/clientes': () => {
                 // A empresa venceu com a tela aberta: a API recusa, e o perfil já vem com a situação nova.

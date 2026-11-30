@@ -248,7 +248,7 @@ public sealed class ConvitesEmpresaTests(ApiFixture api)
 
         status.Should().Be(HttpStatusCode.BadRequest);
         Erro(corpo, "convite").Should().Be(
-            $"Este convite não vale mais: venceu, já foi usado ou foi revogado. Para pedir outro, fale com a Nebrys: {ApiFixture.ContatoFornecedor}.");
+            $"Este convite não vale mais: venceu, já foi usado ou foi revogado. Para pedir outro, fale com o Acordu: {ApiFixture.ContatoFornecedor}.");
         (await ContagensAsync()).Should().Be(antes);
     }
 
