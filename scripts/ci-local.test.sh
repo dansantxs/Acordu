@@ -24,7 +24,7 @@ confere "front" "web" apps/web/src/main.tsx
 confere "contrato roda backend e front" "backend web" openapi/acordu.json
 confere "aviso do Discord" "acoes" .github/actions/avisar-discord/avisar.sh
 confere "specs" "specs" docs/specs/F14-lancamento-controlado/spec.md
-confere "processo e agentes" "specs" docs/processo.md .claude/commands/pr.md
+confere "processo e fábrica" "specs" docs/processo.md .claude/fabrica.json
 confere "este script" "specs" scripts/ci-local.sh
 confere "fluxo BPMN e gerador" "specs" docs/fluxo-acordu.bpmn docs/fluxo-acordu.svg scripts/gerar-fluxo-bpmn.py
 confere "workers" "borda" infra/cloudflare/vigia/src/index.ts
