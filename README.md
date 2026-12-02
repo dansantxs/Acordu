@@ -63,7 +63,7 @@ Da entrada da empresa ao fechamento da solicitação, com quem faz cada passo (c
 
 1. **Entrada:** o prestador entra na lista de espera e o fornecedor o convida; o Dono se cadastra e a empresa nasce em teste. No fim do teste ela fica só leitura até o fornecedor ativar, prorrogar ou cancelar.
 2. **Configuração:** horário útil (base do SLA), equipe, clientes, contratos e o convite do contato para o portal.
-3. **Atendimento:** a solicitação entra pelo portal ou pela equipe, ganha protocolo e prazos de SLA, vira tarefas e horas apontadas no contrato.
+3. **Atendimento:** a solicitação entra pelo portal, por e-mail ou pela equipe, ganha protocolo e prazos de SLA, vira tarefas e horas apontadas no contrato.
 4. **Entrega:** o contato aprova (fecha) ou reprova (reabre); sem resposta, fecha sozinha depois de N dias.
 
 O diagrama é BPMN 2.0 ([`docs/fluxo-acordu.bpmn`](docs/fluxo-acordu.bpmn), abre no [bpmn.io](https://demo.bpmn.io) e no Camunda Modeler). O `.bpmn` e o `.svg` são gerados por `scripts/gerar-fluxo-bpmn.py`, e a CI confere que estão em sincronia.
