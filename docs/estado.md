@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **Fornecedor no aceite dos textos legais** (ADR 0017, item 3; branch `fix/fornecedor-no-aceite-dos-textos`): cada aceite guarda o nome do fornecedor do texto, e trocar `NOME_FORNECEDOR` deixa os textos pendentes para todos (aviso de "ciente" com o nome novo). Migration `FornecedorNoAceiteDosTextos`; nome com até 200 caracteres.
+- **Fábrica como plugin** (ADR 0018, #211 passo 4; branch `feat/fabrica-plugin`): agentes e comandos saem de `.claude/` e vêm do plugin `fabrica` (`dansantxs/fabrica-agentica` v1.0.0, preso pela tag no `.claude/settings.json`); o Acordu guarda o `.claude/fabrica.json` e o `docs/processo.md` reduzido. Comandos passam a `/fabrica:*`. Cada máquina instala o plugin uma vez; na nuvem, pela conta.
 
 - **F15i — resposta por e-mail na conversa** (#183, branch `feat/F15i-resposta-por-email`; F15-23, F15-30, F15-31, F15-32, F15-37, F15-40, F15-41, F15-42, F15-43, F15-44, F15-45, F15-56, F15-86): a resposta do contato a um aviso, que chega ao endereço da conversa (`{código}+{token}@…`), deixa de ser só registrada e **entra na conversa** como uma resposta pelo portal: mensagem EXTERNA do contato da solicitação, canal E-mail, com os anexos válidos; AGUARDANDO_CLIENTE volta a EM_ANDAMENTO, RESOLVIDA continua RESOLVIDA com o prazo do fechamento contado da resolução, o responsável e os seguidores são avisados e o próprio contato não. O núcleo da resposta é um só para o portal e o e-mail (`RespostaPeloContato`; o portal não muda de comportamento). O token só vale na empresa do código: adulterado, de outra empresa ou de conversa que não existe mais segue como e-mail novo ou triagem; o "#N" do assunto nunca conta. Só leitura, desligado e resposta automática: nada gravado, como antes. A mesma resposta entregue de novo entra uma vez. Registro `MENSAGEM` com o Id da solicitação; desfecho `Respondida` no log. Até o F15j ficam só no registro (`IGNORADO`): resposta a FECHADA/CANCELADA, a de quem não é o contato da solicitação, a resposta sem texto nem anexo válido e os anexos recusados da resposta; a citação do e-mail anterior ainda fica no texto. Sem migration, sem rota nem DTO novo, sem variável nova; fluxo BPMN com "Responder no portal ou por e-mail".
 
@@ -27,7 +27,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Próximos passos
 
-1. Escolher o próximo marco (`/roadmap`, G1). Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
+1. Escolher o próximo marco (`/fabrica:roadmap`, G1). Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
 2. Conferências que faltam da produção:
    - deploy: F8-27 e F8-28 (rollback por migration e por health), F8-29 (jobs do Scheduler), hostname do Turnstile;
    - backup: F8-30 e F13-32 na primeira madrugada com o `BACKUP_ATIVO`; F8-31 (restore) antes do primeiro cliente;
@@ -46,7 +46,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 - F14r: "sem dado" para oferecer os exemplos é a regra do expurgo de cadastro, então convidar alguém para a equipe (vínculo de outra pessoa) já tira a oferta. O expurgo do cadastro abandonado continua contando os exemplos como dado (uma empresa só com exemplos não sai em 7 dias; sai pelo expurgo das só leitura). Se preferir, os dois passam a ignorar os exemplos.
 
 - P1-06 e P1-21 com o "então" mudado no P1b (#178).
-- Conferências manuais do P1 no primeiro uso de cada comando: `/roadmap` (P1-26, P1-27: usado em 12/11 para escolher o F14), `/marco` no F14 (P1-11 a P1-19, P1-23 a P1-25), `/deploy` no próximo deploy (P1-28, P1-29; o primeiro não foi pelo comando), `/triagem` no primeiro aviso e na primeira sugestão (P1-30 a P1-32). Registrar no design do P1 quando acontecer.
+- Conferências manuais do P1 no primeiro uso de cada comando (hoje `/fabrica:*`, ADR 0018): `/roadmap` (P1-26, P1-27: usado em 12/11 para escolher o F14), `/marco` no F14 (P1-11 a P1-19, P1-23 a P1-25), `/fabrica:deploy` no próximo deploy (P1-28, P1-29; o primeiro não foi pelo comando), `/fabrica:triagem` no primeiro aviso e na primeira sugestão (P1-30 a P1-32). Registrar no design do P1 quando acontecer.
 - Desvios registrados nos PRs: F12c sem `BroadcastChannel` (D6), F12e sem a coluna `AvisadoEsquecidoEm` (D5).
 - Apagar a branch remota velha `feat/f12f-app-instalavel`.
 

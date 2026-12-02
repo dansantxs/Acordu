@@ -1,4 +1,5 @@
-// Confere a estrutura das specs dos marcos (docs/processo.md; spec do P1, P1-06 a P1-08).
+// Confere a estrutura das specs dos marcos (skill fabrica:processo §3 e docs/processo.md; spec do P1, P1-06 a P1-08).
+// A CI usa esta cópia, que não depende do plugin (ADR 0018); a regra é a mesma do conferir-specs do plugin.
 // Uso: node scripts/conferir-specs.mjs [pasta das specs]. Sai 1 e lista os problemas se houver algum.
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';

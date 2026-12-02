@@ -1,6 +1,6 @@
 # Spec — <marco>: <título>
 
-O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo: `docs/processo.md` §3.2.
+O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo: skill `fabrica:processo` §3.2 (plugin `fabrica`) e `docs/processo.md`.
 
 | | |
 |---|---|

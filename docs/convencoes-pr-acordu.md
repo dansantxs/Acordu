@@ -1,6 +1,6 @@
 # Convenção de Pull Requests — Acordu
 
-Como escrever o título e a descrição de um PR. O fluxo (quando abrir, portões, revisão) está em `docs/processo.md`. O comando `/pr` do Claude Code aplica esta convenção.
+Como escrever o título e a descrição de um PR. O fluxo (quando abrir, portões, revisão) está em `docs/processo.md`. O comando `/fabrica:pr` do Claude Code (plugin `fabrica`, ADR 0018) aplica esta convenção.
 
 ## Título
 

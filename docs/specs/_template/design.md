@@ -1,6 +1,6 @@
 # Design — <marco>: <título>
 
-Spec: [spec.md](spec.md). Processo: `docs/processo.md` §3.3.
+Spec: [spec.md](spec.md). Processo: skill `fabrica:processo` §3.3 (plugin `fabrica`) e `docs/processo.md`.
 
 ## 1. Decisões
 

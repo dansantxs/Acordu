@@ -78,6 +78,9 @@ jobs:
             # Estrutura das specs e garantias da fábrica (docs/processo.md; P1-06 a P1-08, P1-20 a P1-22).
             specs:
               - docs/specs/**
+              # Caminhos que o conferir-fabrica lê no .claude/fabrica.json (ADR 0018).
+              - docs/ers/**
+              - docs/adr/**
               - scripts/conferir-*
               - scripts/rotulos*
               - scripts/ci-local*
@@ -118,8 +121,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # docs/ers e docs/adr: o conferir-fabrica confere os caminhos do .claude/fabrica.json (ADR 0018).
           sparse-checkout: |
             docs/specs
+            docs/ers
+            docs/adr
             docs/processo.md
             docs/fluxo-acordu.bpmn
             docs/fluxo-acordu.svg

@@ -1,0 +1,91 @@
+{
+  "$comentario": "Configuração da fábrica (plugin fabrica, ADR 0018). Campos explicados no README do plugin (dansantxs/fabrica-agentica).",
+  "projeto": "Acordu",
+  "decisor": "Daniel",
+  "regrasDoProjeto": "CLAUDE.md",
+  "processo": "docs/processo.md",
+  "estado": "docs/estado.md",
+  "estrategia": "docs/estrategia-produto-acordu.md",
+  "specs": "docs/specs",
+  "templates": "docs/specs/_template",
+  "marcosLegados": ["F8", "F9", "F10", "F11", "F12", "F13"],
+  "requisitos": "docs/ers/ERS-acordu-v1.md",
+  "adrs": "docs/adr",
+  "documentos": [
+    "docs/modelo-de-dominio-acordu.md",
+    "docs/contrato-api-acordu-v1.md",
+    "openapi/*.json",
+    "docs/read-side-acordu-v1.md",
+    "docs/seguranca-modelo-acesso-acordu-v1.md",
+    "docs/deploy-ci-acordu-v1.md",
+    "docs/setup-infra-acordu.md",
+    "docs/estrutura-repositorio-acordu.md",
+    "docs/fluxo-acordu.bpmn"
+  ],
+  "convencoes": {
+    "codigo": "docs/convencoes-codigo-acordu.md",
+    "commit": "docs/convencoes-commit-acordu.md",
+    "pr": "docs/convencoes-pr-acordu.md"
+  },
+  "branches": {
+    "spec": "docs/<marco>-spec",
+    "pr": "feat/<marco><letra>-<nome>"
+  },
+  "verificacao": [],
+  "testes": [
+    "dotnet test",
+    "cd apps/web && pnpm test && pnpm lint && pnpm format:check && pnpm build",
+    "scripts/ci-local.sh --rapido"
+  ],
+  "casosObrigatorios": [
+    "permissão negada (403)",
+    "outro tenant e outro cliente (404, isolamento)",
+    "If-Match velho (409)",
+    "dado inválido (400 com errors)",
+    "portal sem item interno",
+    "checklists de borda do read side e dos ADRs"
+  ],
+  "regrasRevisao": [
+    "camadas: Domain sem infraestrutura e sem relógio; padrão da Application (CQRS-lite, sem MediatR)",
+    "tempo em minutos inteiros (Duracao)",
+    "DTOs do portal separados dos internos",
+    "isolamento por tenant e por cliente com teste",
+    "migrations aditivas",
+    "sem SDK de provedor; configuração só por variável de ambiente (ADR 0010)",
+    "nomes de teste Metodo_Cenario_ResultadoEsperado; AwesomeAssertions, nunca FluentAssertions 8+",
+    "texto visível sem o nome do fornecedor fixo (marcadores, ADR 0017)",
+    "API mudou: contrato e openapi/*.json atualizados",
+    "mudou um passo, um papel ou um status do fluxo: docs/fluxo-acordu.bpmn regerado por scripts/gerar-fluxo-bpmn.py",
+    "nada do ASMTasks"
+  ],
+  "aoComecarMarco": [
+    "pôr o marco como em andamento no Status e no Roadmap do README.md"
+  ],
+  "aoConcluirMarco": [
+    "marcar o marco como concluído no Status e no Roadmap do README.md"
+  ],
+  "papeis": {
+    "analista": [],
+    "arquiteto": [],
+    "desenvolvedor": [
+      "ordem das camadas: Domain → Application → Infrastructure → Api → web",
+      "testes de unidade e funcionais de cada cenário",
+      "mudou um passo, um papel ou um status do fluxo: edite scripts/gerar-fluxo-bpmn.py e rode-o para atualizar docs/fluxo-acordu.bpmn",
+      "mudou a API: rode o comando de atualizar o OpenAPI e os tipos do CLAUDE.md (na nuvem, diga em BLOQUEIOS que o bot precisa gerar)",
+      "tocou no front: pnpm lint, pnpm format:check e pnpm build em apps/web"
+    ],
+    "testador": [],
+    "revisor": []
+  },
+  "deploy": {
+    "workflow": "deploy.yml",
+    "checkCi": "CI ok",
+    "documento": "docs/deploy-ci-acordu-v1.md",
+    "migracoes": "src/Acordu.Infrastructure/**/Migrations/",
+    "conferencias": ["health pela borda", "cabeçalhos do SPA", "o checklist do docs/deploy-ci-acordu-v1.md"]
+  },
+  "producao": {
+    "erros": "gcloud beta error-reporting events list --service=acordu-api",
+    "canais": "avisos colados de #alertas (erros e quedas) e #sugestoes (pedidos de quem usa), no Discord"
+  }
+}
