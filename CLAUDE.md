@@ -8,10 +8,10 @@ O Acordu é escrito do zero. **Nada do ASMTasks** (sistema da empregadora do Dan
 
 ## Como trabalhar
 
-O processo inteiro (etapas, papéis, portões, onde fica cada coisa, formato de spec e design) está em **`docs/processo.md`** (ADR 0013). Leia antes de começar qualquer marco. O essencial:
+A fábrica vem do plugin **`fabrica`** (ADR 0013 e ADR 0018): o processo genérico está na skill `fabrica:processo`, e o que é do Acordu em **`docs/processo.md`** e no **`.claude/fabrica.json`**. Leia antes de começar qualquer marco. Instalar o plugin, uma vez por máquina: `claude plugin install fabrica@fabrica-agentica --scope project` (na nuvem, pela conta em claude.ai/customize/plugins). O essencial:
 
 - O Claude implementa; o Daniel decide nos portões (processo §4).
-- Comandos: `/roadmap` (escolher o marco), `/marco` (orquestrador: conduz o marco com os subagentes), `/deploy`, `/triagem` (produção e sugestões → issue), e para uma etapa à mão `/spec`, `/design`, `/plano`, `/tarefas`, `/pr`; formato de commit e PR em `docs/convencoes-commit-acordu.md` e `docs/convencoes-pr-acordu.md`.
+- Comandos: `/fabrica:roadmap` (escolher o marco), `/fabrica:marco` (orquestrador: conduz o marco com os subagentes), `/fabrica:deploy`, `/fabrica:triagem` (produção e sugestões → issue), e para uma etapa à mão `/fabrica:spec`, `/fabrica:design`, `/fabrica:plano`, `/fabrica:tarefas`, `/fabrica:pr`; formato de commit e PR em `docs/convencoes-commit-acordu.md` e `docs/convencoes-pr-acordu.md`.
 - Comece pelo `docs/estado.md`: o que está em revisão e os próximos passos.
 
 ## Onde está cada decisão
@@ -23,12 +23,12 @@ O processo inteiro (etapas, papéis, portões, onde fica cada coisa, formato de 
 | API | `docs/contrato-api-acordu-v1.md` + `openapi/*.json` |
 | Consultas | `docs/read-side-acordu-v1.md` |
 | Segurança | `docs/seguranca-modelo-acesso-acordu-v1.md` |
-| Arquitetura | `docs/adr/` (0001–0017) |
+| Arquitetura | `docs/adr/` (0001–0018) |
 | Código e estrutura | `docs/convencoes-codigo-acordu.md`, `docs/estrutura-repositorio-acordu.md` |
 | Deploy e infra | `docs/deploy-ci-acordu-v1.md`, `docs/setup-infra-acordu.md` (ADR 0010) |
 | Specs dos marcos | `docs/specs/` |
 | Fluxo do sistema (BPMN) | `docs/fluxo-acordu.bpmn` e `.svg` (editar `scripts/gerar-fluxo-bpmn.py` e rodar) |
-| Processo (etapas, portões, onde fica cada coisa) | `docs/processo.md` (ADR 0013) |
+| Processo (etapas, portões, onde fica cada coisa) | skill `fabrica:processo` do plugin, `docs/processo.md` e `.claude/fabrica.json` (ADRs 0013 e 0018) |
 | Estado do projeto | `docs/estado.md` |
 | Commits e PRs | `docs/convencoes-commit-acordu.md`, `docs/convencoes-pr-acordu.md` |
 

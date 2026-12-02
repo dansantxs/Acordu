@@ -26,9 +26,8 @@
 acordu/
 ├─ CLAUDE.md                          # regras do projeto para o Claude Code (ADR 0013)
 ├─ .claude/
-│  ├─ commands/                        # /roadmap, /marco (orquestrador), /spec, /design, /plano, /tarefas, /pr, /deploy, /triagem
-│  ├─ agents/                          # analista, arquiteto, desenvolvedor, testador, revisor-spec
-│  └─ settings.json                    # negações da fábrica (processo.md §8)
+│  ├─ fabrica.json                     # configuração da fábrica para o Acordu (ADR 0018); comandos e agentes vêm do plugin fabrica
+│  └─ settings.json                    # plugin fabrica preso numa tag e negações da fábrica (processo.md §8)
 ├─ .githooks/
 │  └─ pre-push                         # opcional: ci-local.sh --rapido (git config core.hooksPath .githooks)
 ├─ .github/
@@ -159,7 +158,7 @@ acordu/
 │     └─ email-entrada/                # Email Worker do catch-all de entrada.acordu.app.br: MIME → /internal/email/entrada (F15d, ADR 0016)
 ├─ scripts/
 │  ├─ conferir-specs.mjs               # estrutura das specs na CI (processo.md), com conferir-specs.test.mjs
-│  ├─ conferir-fabrica.test.mjs        # regras do .claude/settings.json e modelos dos agentes
+│  ├─ conferir-fabrica.test.mjs        # regras do .claude/settings.json, plugin preso numa tag e caminhos do .claude/fabrica.json
 │  ├─ gerar-fluxo-bpmn.py              # gera docs/fluxo-acordu.bpmn e .svg; --conferir na CI (processo.md §1)
 │  ├─ rotulos.sh                       # rótulos do backlog (processo.md §7), com rotulos.test.sh
 │  └─ ci-local.sh                      # o que a CI rodaria na branch (deploy-ci §3.1), com ci-local.test.sh

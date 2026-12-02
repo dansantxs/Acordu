@@ -1,6 +1,7 @@
 # ADR 0013 — Fábrica agêntica semi-autônoma
 
 - **Status:** Aceito (emendado em 11/11/2026: orquestrador, verificação no disco e permissões)
+- **Emendado pelo ADR 0018 (02/12/2026):** os agentes, os comandos e a parte genérica do procedimento passam a vir do plugin `fabrica`; o Acordu guarda o `.claude/fabrica.json` e o `docs/processo.md` reduzido.
 - **Data:** 11/11/2026
 - **Substitui:** ADR 0011 (desenvolvimento guiado por spec)
 - **Contexto do projeto:** Acordu (a partir do P1)
