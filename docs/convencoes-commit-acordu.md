@@ -42,7 +42,9 @@ Rodapé opcional: refs de issue, BREAKING CHANGE.
 
 ## Escopos (deste repositório)
 
-`domain`, `application`, `infrastructure`, `api`, `web`, `portal`, `worker`, `docs`, `adr`, `infra`, `ci`, `deploy`.
+`domain`, `application`, `infrastructure`, `api`, `web`, `portal`, `worker`, `docs`, `adr`, `infra`, `ci`, `deploy`, `fabrica`.
+
+`fabrica` cobre a configuração da fábrica agêntica no repositório (`.claude/`, `scripts/conferir-fabrica.test.mjs`; ADR 0018).
 
 `portal` cobre o que é exclusivo do portal do cliente, em qualquer camada (casos de uso em `Application.Portal`, endpoints `/portal`, telas `portal/`). Mudança que atravessa interno e portal usa o escopo da camada.
 

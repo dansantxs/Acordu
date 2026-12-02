@@ -1,6 +1,6 @@
 # Specs por marco
 
-Uma pasta por marco: `docs/specs/<marco>-<nome-curto>/`, com `spec.md` (o quê) e `design.md` (como). Templates em `_template/`. Como escrever, aprovar e manter: [`docs/processo.md`](../processo.md) §3. A CI confere a estrutura (`scripts/conferir-specs.mjs`).
+Uma pasta por marco: `docs/specs/<marco>-<nome-curto>/`, com `spec.md` (o quê) e `design.md` (como). Templates em `_template/`. Como escrever, aprovar e manter: skill `fabrica:processo` §3 (plugin `fabrica`, ADR 0018) e [`docs/processo.md`](../processo.md). A CI confere a estrutura (`scripts/conferir-specs.mjs`).
 
 | Marco | Spec | Design | Status |
 |---|---|---|---|

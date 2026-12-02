@@ -10,7 +10,7 @@ O Acordu é escrito do zero. **Nada do ASMTasks** (sistema da empregadora do Dan
 
 A fábrica vem do plugin **`fabrica`** (ADR 0013 e ADR 0018): o processo genérico está na skill `fabrica:processo`, e o que é do Acordu em **`docs/processo.md`** e no **`.claude/fabrica.json`**. Leia antes de começar qualquer marco. Instalar o plugin, uma vez por máquina: `claude plugin install fabrica@fabrica-agentica --scope project` (na nuvem, pela conta em claude.ai/customize/plugins). O essencial:
 
-- O Claude implementa; o Daniel decide nos portões (processo §4).
+- O Claude implementa; o Daniel decide nos portões (skill `fabrica:processo` §4).
 - Comandos: `/fabrica:roadmap` (escolher o marco), `/fabrica:marco` (orquestrador: conduz o marco com os subagentes), `/fabrica:deploy`, `/fabrica:triagem` (produção e sugestões → issue), e para uma etapa à mão `/fabrica:spec`, `/fabrica:design`, `/fabrica:plano`, `/fabrica:tarefas`, `/fabrica:pr`; formato de commit e PR em `docs/convencoes-commit-acordu.md` e `docs/convencoes-pr-acordu.md`.
 - Comece pelo `docs/estado.md`: o que está em revisão e os próximos passos.
 

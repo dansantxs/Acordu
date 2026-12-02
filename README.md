@@ -160,7 +160,7 @@ acordu/
 | `docs/adr/0015-empresa-somente-leitura-pela-guarda-de-gravacao.md` | Empresa só leitura pela guarda de gravação. |
 | `docs/adr/0016-entrada-pela-borda-e-avisos-pelo-canal-de-origem.md` | Entrada de mensagens pela borda e avisos pelo canal de origem. |
 | `docs/adr/0017-nome-do-fornecedor-por-configuracao.md` | Nome do fornecedor por configuração e nomes internos neutros. |
-| `docs/adr/0018-fabrica-como-plugin.md` | A fábrica agêntica como plugin do Claude Code, preso num commit. |
+| `docs/adr/0018-fabrica-como-plugin.md` | A fábrica agêntica como plugin do Claude Code, preso numa tag de versão. |
 | `docs/processo.md` | Como o Acordu é construído: a parte do Acordu da fábrica (o genérico vem do plugin `fabrica`, ADR 0018). |
 | `docs/estado.md` | O que está em revisão, marco atual e próximos passos. |
 | `docs/fluxo-acordu.bpmn` | Fluxo de negócio em BPMN (e `.svg` para leitura), gerado por `scripts/gerar-fluxo-bpmn.py`. |
