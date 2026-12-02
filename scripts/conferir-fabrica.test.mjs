@@ -1,23 +1,12 @@
-// Garantias da fábrica pela ferramenta (docs/processo.md §8; spec do P1, P1-20 e P1-22).
+// Garantias da fábrica pela ferramenta (docs/processo.md §8; spec do P1, P1-20; ADR 0018: plugin preso e fabrica.json).
 // Rodar: node --test scripts/conferir-fabrica.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
 const ler = (caminho) => readFileSync(raiz + caminho, 'utf8');
-
-function cabecalho(agente) {
-    const texto = ler(`.claude/agents/${agente}.md`);
-    const bloco = texto.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
-    return Object.fromEntries(
-        bloco
-            .split('\n')
-            .filter((l) => l.includes(':'))
-            .map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]),
-    );
-}
 
 test('P1-20: settings nega merge, force push, push na main, reset --hard, rebase e apagar branch', () => {
     const { deny, ask } = JSON.parse(ler('.claude/settings.json')).permissions;
@@ -33,7 +22,8 @@ test('P1-20: settings nega merge, force push, push na main, reset --hard, rebase
         'Bash(git push origin HEAD:main:*)',
         'Bash(git push --delete:*)',
         'Bash(git push origin --delete:*)',
-        'Bash(gh api -X PUT repos/*/pulls/*/merge:*)',
+        'Bash(gh api -X PUT repos/*/pulls/*/merge*)',
+        'Bash(gh api --method PUT repos/*/pulls/*/merge*)',
     ]) {
         assert.ok(deny.includes(regra), `falta negar ${regra}`);
     }
@@ -42,22 +32,55 @@ test('P1-20: settings nega merge, force push, push na main, reset --hard, rebase
     }
 });
 
-test('P1-22: testador e revisor usam outro modelo; os demais herdam o da sessão', () => {
-    assert.equal(cabecalho('testador').model, 'sonnet');
-    assert.equal(cabecalho('revisor-spec').model, 'sonnet');
-    for (const agente of ['analista', 'arquiteto', 'desenvolvedor']) {
-        assert.equal(cabecalho(agente).model, 'inherit', agente);
+test('as regras com curinga no meio não usam o sufixo :* (senão o Claude Code as lê como prefixo literal e nunca casam)', () => {
+    const { deny, ask } = JSON.parse(ler('.claude/settings.json')).permissions;
+    for (const regra of [...deny, ...ask]) {
+        const miolo = regra.slice(regra.indexOf('(') + 1, -1);
+        if (miolo.endsWith(':*')) assert.ok(!miolo.slice(0, -2).includes('*'), regra);
     }
 });
 
-test('P1-21: revisor sem ferramenta de edição', () => {
-    assert.equal(cabecalho('revisor-spec').tools, 'Read, Grep, Glob, Bash');
+test('ADR 0018: a fábrica vem do plugin, com o marketplace preso numa tag de versão', () => {
+    const settings = JSON.parse(ler('.claude/settings.json'));
+    const fonte = settings.extraKnownMarketplaces?.['fabrica-agentica']?.source;
+    assert.equal(fonte?.source, 'github');
+    assert.equal(fonte?.repo, 'dansantxs/fabrica-agentica');
+    // Preso na tag da versão (o plugin.json da tag tem a mesma versão). O `claude plugin install` reescreve o settings e
+    // tira um `sha`, então a tag é o que fica.
+    assert.match(fonte?.ref ?? '', /^v\d+\.\d+\.\d+$/, 'o marketplace fica preso numa tag vX.Y.Z');
+    assert.equal(settings.enabledPlugins?.['fabrica@fabrica-agentica'], true);
+    // Os agentes e comandos locais saíram: a fonte é o plugin (um só lugar).
+    assert.ok(!existsSync(raiz + '.claude/agents'), '.claude/agents não deve voltar');
+    assert.ok(!existsSync(raiz + '.claude/commands'), '.claude/commands não deve voltar');
 });
 
-test('todo subagente termina com o bloco de status do processo §5', () => {
-    for (const agente of ['analista', 'arquiteto', 'desenvolvedor', 'testador', 'revisor-spec']) {
-        assert.match(ler(`.claude/agents/${agente}.md`), /processo §5/, agente);
+test('ADR 0018: o .claude/fabrica.json aponta para arquivos que existem', () => {
+    const config = JSON.parse(ler('.claude/fabrica.json'));
+    assert.equal(config.decisor, 'Daniel');
+    for (const caminho of [
+        config.regrasDoProjeto,
+        config.processo,
+        config.estado,
+        config.estrategia,
+        config.specs,
+        config.templates,
+        config.requisitos,
+        config.adrs,
+        config.convencoes.codigo,
+        config.convencoes.commit,
+        config.convencoes.pr,
+        config.deploy.documento,
+        `.github/workflows/${config.deploy.workflow}`,
+        ...config.documentos.filter((d) => !d.includes('*')),
+    ]) {
+        assert.ok(existsSync(raiz + caminho), `${caminho} não existe`);
     }
+    for (const modelo of ['spec.md', 'design.md', 'estado.json']) assert.ok(existsSync(`${raiz}${config.templates}/${modelo}`), modelo);
+    // Os marcos legados são os mesmos que a CI usa (scripts/conferir-specs.mjs).
+    const legados = ler('scripts/conferir-specs.mjs').match(/new Set\(\[([^\]]*)\]\)/)[1].match(/F\d+/g);
+    assert.deepEqual(config.marcosLegados, legados);
+    // A check que o /fabrica:deploy confere é a do ci.yml.
+    assert.match(ler('.github/workflows/ci.yml'), new RegExp(`name: ${config.deploy.checkCi}\\s`));
 });
 
 test('F14-121: o deploy normaliza TEXTOS_LEGAIS_PUBLICADOS uma vez e leva o mesmo valor à API e ao build do SPA', () => {

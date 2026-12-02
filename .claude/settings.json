@@ -3,8 +3,8 @@
   "permissions": {
     "deny": [
       "Bash(gh pr merge:*)",
-      "Bash(gh api -X PUT repos/*/pulls/*/merge:*)",
-      "Bash(gh api --method PUT repos/*/pulls/*/merge:*)",
+      "Bash(gh api -X PUT repos/*/pulls/*/merge*)",
+      "Bash(gh api --method PUT repos/*/pulls/*/merge*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push --force-with-lease:*)",
@@ -21,7 +21,19 @@
       "Bash(gh workflow run deploy.yml:*)",
       "Bash(gh workflow run deploy:*)",
       "Bash(gh workflow run backup.yml:*)",
-      "Bash(gh api -X POST repos/*/actions/workflows/deploy.yml/dispatches:*)"
+      "Bash(gh api -X POST repos/*/actions/workflows/deploy.yml/dispatches*)"
     ]
+  },
+  "enabledPlugins": {
+    "fabrica@fabrica-agentica": true
+  },
+  "extraKnownMarketplaces": {
+    "fabrica-agentica": {
+      "source": {
+        "source": "github",
+        "repo": "dansantxs/fabrica-agentica",
+        "ref": "v1.0.0"
+      }
+    }
   }
 }

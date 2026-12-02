@@ -118,8 +118,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # docs/ers e docs/adr: o conferir-fabrica confere os caminhos do .claude/fabrica.json (ADR 0018).
           sparse-checkout: |
             docs/specs
+            docs/ers
+            docs/adr
             docs/processo.md
             docs/fluxo-acordu.bpmn
             docs/fluxo-acordu.svg
