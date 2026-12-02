@@ -154,7 +154,8 @@ jobs:
           # Fornecedor (ADR 0017): nome numa linha só, até 200 caracteres (vai com cada aceite dos textos legais), e artigo a, o
           # ou nenhum, os dois obrigatórios. A API não sobe com outro artigo nem com nome maior (OpcoesFornecedor).
           nome_fornecedor = " ".join(os.environ.get("NOME_FORNECEDOR", "").split())
-          if not nome_fornecedor or len(nome_fornecedor) > 200:
+          # Contado em unidades UTF-16, como o string.Length da API.
+          if not nome_fornecedor or len(nome_fornecedor.encode("utf-16-le")) // 2 > 200:
               faltam.append("NOME_FORNECEDOR (variável obrigatória, até 200 caracteres: o nome de quem fornece o Acordu nos textos)")
           artigo = os.environ.get("ARTIGO_FORNECEDOR", "").strip().lower()
           if artigo not in ("a", "o", "nenhum"):
