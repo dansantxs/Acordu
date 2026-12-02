@@ -103,4 +103,15 @@ public static class ScriptsDeDados
     public const string DesfazerAcoesDaOperacao = """
         UPDATE auditoria SET acao = 'nebrys.' || substr(acao, 10) WHERE acao LIKE 'operacao.%';
         """;
+
+    /// <summary>
+    /// No <c>Down</c> da migration que pôs o fornecedor no aceite (ADR 0017): a chave volta a ser conta, texto e versão,
+    /// então fica só o aceite mais recente de cada versão, o de quem aceitou com mais de um nome.
+    /// </summary>
+    public const string UmAceitePorVersao = """
+        DELETE FROM aceites_textos a
+        USING aceites_textos b
+        WHERE a.usuario_id = b.usuario_id AND a.texto = b.texto AND a.versao = b.versao
+          AND (a.registrado_em, a.fornecedor) < (b.registrado_em, b.fornecedor);
+        """;
 }

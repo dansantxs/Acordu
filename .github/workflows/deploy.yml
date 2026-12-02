@@ -151,11 +151,11 @@ jobs:
           contato = " ".join(os.environ.get("CONTATO_FORNECEDOR", "").split())
           if not contato:
               faltam.append("CONTATO_FORNECEDOR (variável, runbook \"Segredos do GitHub\")")
-          # Fornecedor (ADR 0017): nome numa linha só e artigo a, o ou nenhum, os dois obrigatórios. A API não sobe com outro
-          # artigo (OpcoesFornecedor).
+          # Fornecedor (ADR 0017): nome numa linha só, até 200 caracteres (vai com cada aceite dos textos legais), e artigo a, o
+          # ou nenhum, os dois obrigatórios. A API não sobe com outro artigo nem com nome maior (OpcoesFornecedor).
           nome_fornecedor = " ".join(os.environ.get("NOME_FORNECEDOR", "").split())
-          if not nome_fornecedor:
-              faltam.append("NOME_FORNECEDOR (variável obrigatória: o nome de quem fornece o Acordu nos textos)")
+          if not nome_fornecedor or len(nome_fornecedor) > 200:
+              faltam.append("NOME_FORNECEDOR (variável obrigatória, até 200 caracteres: o nome de quem fornece o Acordu nos textos)")
           artigo = os.environ.get("ARTIGO_FORNECEDOR", "").strip().lower()
           if artigo not in ("a", "o", "nenhum"):
               faltam.append("ARTIGO_FORNECEDOR (variável obrigatória: a, o ou nenhum)")

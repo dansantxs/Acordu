@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Application.Cadastro;
+using Acordu.Application.Empresas;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Microsoft.AspNetCore.Builder;
@@ -436,6 +437,33 @@ public sealed class TextosLegaisTests(ApiFixture api)
 
     // ---- Configuração (F14-121, lado da API) ----
 
+    [Fact] // ADR 0017: os textos citam o fornecedor como parte; trocar o nome é trocar o texto
+    public async Task Eu_FornecedorTrocadoDepoisDoAceite_AvisaAteOCienteComONomeNovo()
+    {
+        var (token, _) = await RegistrarAsync(api.NovoHttp());
+        var usuario = await UsuarioAsync(api.NovoHttp(), token);
+        (await AceitesAsync(usuario)).Should().OnlyContain(a => a.Fornecedor == OpcoesFornecedor.NomePadrao);
+        await using var outra = await api.NovaApiAsync(new Dictionary<string, string?>
+        {
+            ["TextosLegais:Publicados"] = "true",
+            ["Fornecedor:Nome"] = "Grupo Exemplo",
+        });
+
+        var pendentes = (await EuAsync(outra.GetTestClient(), token)).GetProperty("textosPendentes");
+        pendentes.EnumerateArray().Select(p => p.GetProperty("texto").GetString()).Should().BeEquivalentTo("TERMOS", "PRIVACIDADE");
+
+        using (var ciente = await EnviarAsync(outra.GetTestClient(), HttpMethod.Post, "/api/v1/auth/textos/ciente", token))
+            ciente.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await EuAsync(outra.GetTestClient(), token)).GetProperty("textosPendentes").GetArrayLength().Should().Be(0);
+        var aceites = await AceitesAsync(usuario);
+        aceites.Should().HaveCount(4, "o aceite com o nome anterior fica no histórico");
+        aceites.Where(a => a.Fornecedor == "Grupo Exemplo").Should().OnlyContain(a =>
+            a.Forma == FormaAceiteTexto.Ciente && a.Versao == TextosLegais.Vigente(a.Texto));
+        // Com o nome anterior, o aceite original continua valendo.
+        (await EuAsync(api.NovoHttp(), token)).GetProperty("textosPendentes").GetArrayLength().Should().Be(0);
+    }
+
     [Theory] // F14-121: valor fora de true/false não sobe (o deploy.yml já barra antes)
     [InlineData("1")]
     [InlineData("sim")]
@@ -549,7 +577,8 @@ public sealed class TextosLegaisTests(ApiFixture api)
     {
         await using var db = api.DaEquipe(Guid.NewGuid());
         await db.Set<AceiteTexto>().Where(a => a.UsuarioId == usuario && a.Texto == texto).ExecuteDeleteAsync();
-        db.Add(AceiteTexto.Registrar(usuario, texto, anterior, FormaAceiteTexto.Aceite, api.Relogio.Agora.AddYears(-1)));
+        db.Add(AceiteTexto.Registrar(
+            usuario, texto, anterior, OpcoesFornecedor.NomePadrao, FormaAceiteTexto.Aceite, api.Relogio.Agora.AddYears(-1)));
         await db.SaveChangesAsync();
     }
 

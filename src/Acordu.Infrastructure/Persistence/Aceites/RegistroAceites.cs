@@ -1,5 +1,6 @@
 using Acordu.Application.Autenticacao;
 using Acordu.Application.Cadastro;
+using Acordu.Application.Empresas;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Acordu.Infrastructure.Seguranca;
@@ -20,9 +21,11 @@ internal sealed class AceiteTextoConfiguration : IEntityTypeConfiguration<Aceite
     public void Configure(EntityTypeBuilder<AceiteTexto> builder)
     {
         builder.ToTable("aceites_textos");
-        // Uma linha por conta, texto e versão: a versão vigente com linha não é pendente.
-        builder.HasKey(a => new { a.UsuarioId, a.Texto, a.Versao });
+        // Uma linha por conta, texto, versão e fornecedor (ADR 0017): a versão vigente com o fornecedor configurado não é
+        // pendente.
+        builder.HasKey(a => new { a.UsuarioId, a.Texto, a.Versao, a.Fornecedor });
         builder.Property(a => a.Versao).HasMaxLength(AceiteTexto.TamanhoVersao);
+        builder.Property(a => a.Fornecedor).HasMaxLength(AceiteTexto.TamanhoFornecedor);
         builder.Property(a => a.Forma).IsRequired();
         builder.Property(a => a.RegistradoEm);
         // Apagado com a conta (design do F14, D10): o expurgo apaga a conta e o banco leva os aceites junto.
@@ -34,7 +37,9 @@ internal sealed class AceiteTextoConfiguration : IEntityTypeConfiguration<Aceite
 /// Aceites dos textos legais por conta (RF-AUT-11; design do F14, D10 e D16), na tabela global <c>aceites_textos</c>, sem
 /// filtro de tenant (é da pessoa, não do prestador, e não é gravação da empresa). Grava no contexto de quem chama (o
 /// cadastro e o aceite de convite, na mesma transação deles) e lista os pendentes do <c>/auth/eu</c>. Com os textos não
-/// publicados, não lista nem grava nada (F14-115 a F14-118).
+/// publicados, não lista nem grava nada (F14-115 a F14-118). Vale o aceite da versão vigente com o nome do fornecedor
+/// configurado (ADR 0017): os textos citam o fornecedor como parte, então trocar o nome é trocar o texto, e quem aceitou
+/// com o nome anterior recebe o aviso de novo.
 /// </summary>
 public sealed class RegistroAceites
 {
@@ -42,13 +47,16 @@ public sealed class RegistroAceites
 
     private readonly AcorduDbContext _db;
     private readonly OpcoesTextosLegais _opcoes;
+    private readonly OpcoesFornecedor _fornecedor;
 
-    public RegistroAceites(AcorduDbContext db, OpcoesTextosLegais opcoes)
+    public RegistroAceites(AcorduDbContext db, OpcoesTextosLegais opcoes, OpcoesFornecedor fornecedor)
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(opcoes);
+        ArgumentNullException.ThrowIfNull(fornecedor);
         _db = db;
         _opcoes = opcoes;
+        _fornecedor = fornecedor;
     }
 
     /// <summary>
@@ -74,7 +82,7 @@ public sealed class RegistroAceites
     {
         var aceitos = await AceitosVigentesAsync(usuarioId, cancellationToken);
         foreach (var texto in TextosLegais.Todos.Where(t => !aceitos.Contains(t)))
-            _db.Add(AceiteTexto.Registrar(usuarioId, texto, TextosLegais.Vigente(texto), forma, agora));
+            _db.Add(AceiteTexto.Registrar(usuarioId, texto, TextosLegais.Vigente(texto), _fornecedor.Nome, forma, agora));
     }
 
     /// <summary>A gravação falhou porque outro pedido da mesma conta já gravou a mesma versão (chave primária).</summary>
@@ -88,8 +96,10 @@ public sealed class RegistroAceites
     {
         var linhas = await _db.Set<AceiteTexto>().AsNoTracking()
             .Where(a => a.UsuarioId == usuarioId)
-            .Select(a => new { a.Texto, a.Versao })
+            .Select(a => new { a.Texto, a.Versao, a.Fornecedor })
             .ToListAsync(cancellationToken);
-        return [.. linhas.Where(l => l.Versao == TextosLegais.Vigente(l.Texto)).Select(l => l.Texto)];
+        return [.. linhas
+            .Where(l => l.Versao == TextosLegais.Vigente(l.Texto) && l.Fornecedor == _fornecedor.Nome)
+            .Select(l => l.Texto)];
     }
 }
