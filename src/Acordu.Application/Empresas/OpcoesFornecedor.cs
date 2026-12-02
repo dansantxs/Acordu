@@ -15,6 +15,9 @@ public sealed partial record OpcoesFornecedor
 {
     public const string NomePadrao = "Acordu";
 
+    /// <summary>O nome vai com cada aceite dos textos legais (<c>AceiteTexto.TamanhoFornecedor</c>), então tem limite.</summary>
+    public const int TamanhoMaximoNome = 200;
+
     private static readonly Dictionary<string, (string Feminino, string Masculino, string Nenhum)> Formas = new(StringComparer.Ordinal)
     {
         ["a"] = ("a ", "o ", ""),
@@ -27,6 +30,8 @@ public sealed partial record OpcoesFornecedor
     public OpcoesFornecedor(string? nome = null, string? artigo = null, string? contato = null)
     {
         Nome = string.IsNullOrWhiteSpace(nome) ? NomePadrao : nome.Trim();
+        if (Nome.Length > TamanhoMaximoNome)
+            throw new InvalidOperationException($"Fornecedor__Nome passa de {TamanhoMaximoNome} caracteres.");
         Artigo = (artigo?.Trim().ToLowerInvariant()) switch
         {
             null or "" or "o" => ArtigoFornecedor.Masculino,

@@ -1,8 +1,10 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 27/11/2026 (F15i, resposta por e-mail na conversa, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 02/12/2026 (fornecedor no aceite dos textos legais, em revisão).
 
 ## Em revisão
+
+- **Fornecedor no aceite dos textos legais** (ADR 0017, item 3; branch `fix/fornecedor-no-aceite-dos-textos`): cada aceite guarda o nome do fornecedor do texto, e trocar `NOME_FORNECEDOR` deixa os textos pendentes para todos (aviso de "ciente" com o nome novo). Migration `FornecedorNoAceiteDosTextos`; nome com até 200 caracteres.
 
 - **F15i — resposta por e-mail na conversa** (#183, branch `feat/F15i-resposta-por-email`; F15-23, F15-30, F15-31, F15-32, F15-37, F15-40, F15-41, F15-42, F15-43, F15-44, F15-45, F15-56, F15-86): a resposta do contato a um aviso, que chega ao endereço da conversa (`{código}+{token}@…`), deixa de ser só registrada e **entra na conversa** como uma resposta pelo portal: mensagem EXTERNA do contato da solicitação, canal E-mail, com os anexos válidos; AGUARDANDO_CLIENTE volta a EM_ANDAMENTO, RESOLVIDA continua RESOLVIDA com o prazo do fechamento contado da resolução, o responsável e os seguidores são avisados e o próprio contato não. O núcleo da resposta é um só para o portal e o e-mail (`RespostaPeloContato`; o portal não muda de comportamento). O token só vale na empresa do código: adulterado, de outra empresa ou de conversa que não existe mais segue como e-mail novo ou triagem; o "#N" do assunto nunca conta. Só leitura, desligado e resposta automática: nada gravado, como antes. A mesma resposta entregue de novo entra uma vez. Registro `MENSAGEM` com o Id da solicitação; desfecho `Respondida` no log. Até o F15j ficam só no registro (`IGNORADO`): resposta a FECHADA/CANCELADA, a de quem não é o contato da solicitação, a resposta sem texto nem anexo válido e os anexos recusados da resposta; a citação do e-mail anterior ainda fica no texto. Sem migration, sem rota nem DTO novo, sem variável nova; fluxo BPMN com "Responder no portal ou por e-mail".
 

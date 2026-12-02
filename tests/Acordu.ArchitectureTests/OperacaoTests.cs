@@ -103,7 +103,7 @@ public sealed class OperacaoTests
     {
         var propriedades = Camadas.Domain.GetType("Acordu.Domain.Entities.AceiteTexto")!.GetProperties().Select(p => p.Name);
 
-        propriedades.Should().BeEquivalentTo(["UsuarioId", "Texto", "Versao", "Forma", "RegistradoEm"]);
+        propriedades.Should().BeEquivalentTo(["UsuarioId", "Texto", "Versao", "Fornecedor", "Forma", "RegistradoEm"]);
     }
 
     [Fact] // Design do F14, D4 e D12 (F14n); o expurgo do diário (#213) fica no namespace do registro

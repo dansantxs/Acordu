@@ -42,6 +42,11 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("versao");
 
+                    b.Property<string>("Fornecedor")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("fornecedor");
+
                     b.Property<string>("Forma")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -52,7 +57,7 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registrado_em");
 
-                    b.HasKey("UsuarioId", "Texto", "Versao")
+                    b.HasKey("UsuarioId", "Texto", "Versao", "Fornecedor")
                         .HasName("pk_aceites_textos");
 
                     b.ToTable("aceites_textos", (string)null);

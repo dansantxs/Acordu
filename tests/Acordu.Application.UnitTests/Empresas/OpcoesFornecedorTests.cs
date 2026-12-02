@@ -48,6 +48,14 @@ public class OpcoesFornecedorTests
         montar.Should().Throw<FormatException>().WithMessage("*{{com fornecedor}}*");
     }
 
+    [Fact] // O nome vai com cada aceite dos textos legais (AceiteTexto.TamanhoFornecedor)
+    public void Construir_NomeLongo_Falha()
+    {
+        var construir = () => new OpcoesFornecedor(new string('x', OpcoesFornecedor.TamanhoMaximoNome + 1));
+
+        construir.Should().Throw<InvalidOperationException>().WithMessage("*Fornecedor__Nome*");
+    }
+
     [Theory]
     [InlineData("as")]
     [InlineData("feminino")]
