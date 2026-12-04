@@ -18,3 +18,9 @@ Cenários F15-33 a F15-36, F15-38, F15-39, F15-46 (design D3, D10, D13, D14, D15
 ## Observações para o PR
 - Resposta intercalada perde o que vem depois da primeira citação (limitação aceita, D13).
 - Sem rota nova: 403/404/409 de API não se aplicam; isolamento por tenant está na integração (`RecusadosAsync`, item de triagem) e por cliente na triagem do outro cliente.
+
+## Rodada 1 (F15-33 título "Continuação: …"; F15-34 aviso só com o número)
+- F15-33: o "então" novo está coberto por Api `Responder_SolicitacaoEncerrada_NadaEntraEAbreOutraDeQuemRespondeuEmContinuacao` (título "Continuação: Forno parou de novo", não o assunto; cancelada, fechada, colega), Application `ReceberAsync_RespostaASolicitacaoEncerrada_...` (título e assunto diferente), `ReceberAsync_RespostaAEncerradaComTituloLongo_TituloDaNovaCortadoEm200` e `ConteudoDaAberturaTests.TituloEmContinuacao_*` (curto e corte em 200 exato).
+- F15-34: Api `Responder_ComAnexoRecusado_...` (contato e colega: "Recebemos o seu e-mail na solicitação #N.", sem o título, sem /portal/, só a quem respondeu) e Application `AnexosRecusados_RespostaDoColega_AvisoAEleSoComONumeroEAListaSemLink`.
+- Nada faltava; nenhum teste escrito. Coluna Teste de F15-33 e F15-34 já aponta os testes certos (nomes conferidos).
+- Rodado: `conferir-specs` ok; Application.UnitTests 663 verdes; `RespostaPorEmailTests` 44 verdes.

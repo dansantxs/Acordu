@@ -118,6 +118,20 @@ public sealed class ConteudoDaAberturaTests
         ConteudoDaAbertura.DescricaoEmContinuacao(7, "Parou de novo.").Should().Be("Em continuação à solicitação #7\n\nParou de novo.");
     }
 
+    [Fact] // F15-33: o título da nova é "Continuação: " e o da anterior
+    public void TituloEmContinuacao_TituloCurto_ContinuacaoEOTituloDaAnterior()
+    {
+        ConteudoDaAbertura.TituloEmContinuacao("Forno parou").Should().Be("Continuação: Forno parou");
+    }
+
+    [Fact] // F15-33: cortado no limite do título (200), sem espaço no fim
+    public void TituloEmContinuacao_TituloAnteriorLongo_CortadoEm200()
+    {
+        var titulo = ConteudoDaAbertura.TituloEmContinuacao(new string('t', LimitesTexto.Titulo));
+
+        titulo.Should().HaveLength(LimitesTexto.Titulo).And.Be("Continuação: " + new string('t', LimitesTexto.Titulo - 13));
+    }
+
     [Fact] // F15-33: sem texto novo (só anexos), só a primeira linha
     public void DescricaoEmContinuacao_SemTexto_SoAPrimeiraLinha()
     {

@@ -501,7 +501,7 @@ public sealed class RespostaPorEmailTests(ApiFixture api)
         api.Emails.Para(remetente).Should().HaveCount(avisos, "nada é respondido");
     }
 
-    [Theory] // F15-33 (pergunta 3): nada entra na FECHADA ou CANCELADA; abre-se outra do cliente, de quem respondeu, em continuação
+    [Theory] // F15-33 (pergunta 3): nada entra na FECHADA ou CANCELADA; abre-se outra do cliente, de quem respondeu, "Continuação: <título>"
     [InlineData("cancelada", false)]
     [InlineData("fechada", false)]
     [InlineData("cancelada", true)]
@@ -540,6 +540,8 @@ public sealed class RespostaPorEmailTests(ApiFixture api)
         nova.GetProperty("cliente").GetProperty("id").GetGuid().Should().Be(c.Cliente);
         nova.GetProperty("contato").GetProperty("id").GetGuid().Should().Be(contato, "quem respondeu é quem escreveu");
         nova.GetProperty("contato").GetProperty("nome").GetString().Should().Be(nome);
+        nova.GetProperty("titulo").GetString().Should().Be("Continuação: Forno parou de novo",
+            "o título da anterior, não o assunto da resposta (F15-11)");
         nova.GetProperty("descricao").GetString().Should().Be($"Em continuação à solicitação #{aberta.Numero}\n\nO forno parou outra vez.");
         var numero = nova.GetProperty("numero").GetInt32();
         var recebida = api.Emails.Para(remetente).Skip(antes).Should().ContainSingle("o aviso de recebida da nova vai a quem respondeu").Subject;
@@ -566,7 +568,7 @@ public sealed class RespostaPorEmailTests(ApiFixture api)
         api.Emails.Para(c.Email).Should().BeEmpty();
     }
 
-    [Theory] // F15-34 (com F15-38): os válidos na mensagem; os recusados na nota do sistema e num aviso a quem respondeu, sem link
+    [Theory] // F15-34 (com F15-38): os válidos na mensagem; os recusados na nota do sistema e num aviso a quem respondeu, só com o número, sem link
     [InlineData(false)]
     [InlineData(true)]
     public async Task Responder_ComAnexoRecusado_ValidoNaMensagemNotaDoSistemaEAvisoAQuemRespondeu(bool doColega)
@@ -596,7 +598,9 @@ public sealed class RespostaPorEmailTests(ApiFixture api)
         nota.GetProperty("texto").GetString().Should().Contain("programa.exe").And.Contain("tipo de arquivo não permitido");
         var aviso = api.Emails.Para(remetente).Skip(antes).Should().ContainSingle().Subject;
         aviso.Categoria.Should().Be("aviso-anexos-recusados");
-        aviso.Texto.Should().Contain("Estes arquivos do seu e-mail não entraram na solicitação:")
+        aviso.Texto.Should().Contain($"Recebemos o seu e-mail na solicitação #{aberta.Numero}.")
+            .And.NotContain("Forno parou de novo", "o aviso cita só o número, sem o título")
+            .And.Contain("Estes arquivos do seu e-mail não entraram na solicitação:")
             .And.Contain("- programa.exe (tipo de arquivo não permitido)")
             .And.NotContain("painel.png")
             .And.NotContain("/portal/", "sem link de acesso");
