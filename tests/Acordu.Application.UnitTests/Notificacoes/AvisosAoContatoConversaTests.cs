@@ -17,6 +17,7 @@ namespace Acordu.Application.UnitTests.Notificacoes;
 /// Spec do F15, F15c (F15-51, F15-52; design D3, D9): quando o aviso cria a conversa da solicitação e quando não, e a
 /// ordem "grava a conversa, depois envia" que faz o segundo de dois avisos simultâneos falhar antes de enviar. F15g
 /// (F15-15, F15-98): o aviso de recebida da origem EMAIL lista os anexos que não entraram, lidos do registro de entrada.
+/// F15j (F15-34, F15-38, F15-41): os recusados da resposta vão a quem respondeu, sem link, com a liberação de sempre.
 /// </summary>
 public sealed class AvisosAoContatoConversaTests
 {
@@ -269,6 +270,63 @@ public sealed class AvisosAoContatoConversaTests
         _canal.Avisos.Should().ContainSingle().Which.Texto.Should().NotContain("a.exe");
     }
 
+    /// <summary>O registro da resposta com um recusado e o evento a quem respondeu (o colega Bia, do mesmo cliente).</summary>
+    private (AnexosDoEmailRecusados Evento, Contato Colega) RespostaComRecusado()
+    {
+        var colega = _cliente.AdicionarContato("Bia Lima", "bia@bomgrao.com.br", null, null);
+        var registro = Guid.NewGuid();
+        _registros.Recusados[registro] = new AnexosRecusados([new AnexoRecusado("instalador.exe", MotivoRecusaAnexo.TipoNaoPermitido)]);
+        return (new AnexosDoEmailRecusados(registro, _tenant.Id, _solicitacao.Id, colega.Id, Agora), colega);
+    }
+
+    [Fact] // F15-34 e F15-38: o aviso vai a quem respondeu (o colega), com a lista, sem link de acesso
+    public async Task AnexosRecusados_RespostaDoColega_AvisoAEleComAListaSemLink()
+    {
+        _tenant.LigarRecebimentoEmail();
+        var (evento, colega) = RespostaComRecusado();
+
+        await Montar("entrada.acordu.app.br").TratarAsync(evento, CancellationToken.None);
+
+        var aviso = _canal.Avisos.Should().ContainSingle().Subject;
+        aviso.Categoria.Should().Be("aviso-anexos-recusados");
+        aviso.EmailContato.Should().Be(colega.Email);
+        aviso.NomeContato.Should().Be("Bia Lima");
+        aviso.Assunto.Should().Be("Arquivos não recebidos na solicitação #7");
+        aviso.Texto.Should().Contain("Recebemos o seu e-mail na solicitação #7 — Trocar a logo.")
+            .And.Contain("Estes arquivos do seu e-mail não entraram na solicitação:")
+            .And.Contain("- instalador.exe (tipo de arquivo não permitido)")
+            .And.NotContain("/portal/");
+        aviso.EnderecoDaConversa.Should().NotBeNull("responder ao aviso volta à conversa");
+        _acessos.Itens.Should().BeEmpty("o link daria ao colega o acesso que o portal não dá (RNF-SEG-02)");
+    }
+
+    [Fact] // F15-41: empresa não liberada para enviar, nenhum aviso
+    public async Task AnexosRecusados_EmpresaNaoLiberada_NadaSai()
+    {
+        typeof(Tenant).GetProperty(nameof(Tenant.EnvioLiberadoEm))!.SetValue(_tenant, (DateTimeOffset?)null);
+        var (evento, _) = RespostaComRecusado();
+
+        await Montar("entrada.acordu.app.br").TratarAsync(evento, CancellationToken.None);
+
+        _canal.Avisos.Should().BeEmpty();
+    }
+
+    [Theory] // quem respondeu ficou inativo, ou o registro já expirou: nada sai
+    [InlineData("inativo")]
+    [InlineData("expirado")]
+    public async Task AnexosRecusados_ContatoInativoOuSemRegistro_NadaSai(string caso)
+    {
+        var (evento, colega) = RespostaComRecusado();
+        if (caso == "inativo")
+            _cliente.InativarContato(colega.Id);
+        else
+            _registros.Recusados.Clear();
+
+        await Montar("entrada.acordu.app.br").TratarAsync(evento, CancellationToken.None);
+
+        _canal.Avisos.Should().BeEmpty();
+    }
+
     private sealed class RegistrosFalsos : IEmailsRecebidos
     {
         public Dictionary<Guid, AnexosRecusados> Recusados { get; } = new();
@@ -282,6 +340,12 @@ public sealed class AvisosAoContatoConversaTests
         {
             Consultas++;
             return Task.FromResult(Recusados.GetValueOrDefault(solicitacaoId));
+        }
+
+        public Task<AnexosRecusados?> RecusadosAsync(Guid emailRecebidoId, CancellationToken cancellationToken = default)
+        {
+            Consultas++;
+            return Task.FromResult(Recusados.GetValueOrDefault(emailRecebidoId));
         }
     }
 

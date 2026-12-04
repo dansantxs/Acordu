@@ -51,18 +51,24 @@ public static class IdentificacaoDoRemetente
     }
 
     /// <summary>
-    /// Quem responde ao endereço da conversa de uma solicitação (F15-30, F15i): o próprio contato dela, ativo, de cliente
-    /// ativo, entre os <paramref name="candidatos"/> (os contatos da empresa com o e-mail do remetente), num e-mail que
-    /// passou na conferência de autenticidade; senão nulo. O colega do mesmo cliente (F15-38) e quem não é contato do
-    /// cliente (F15-39) são do F15j.
+    /// Quem responde ao endereço da conversa de uma solicitação do cliente <paramref name="clienteId"/> (F15-30, F15-38,
+    /// F15-39), entre os <paramref name="candidatos"/> (os contatos da empresa com o e-mail do remetente): o contato ativo
+    /// desse cliente, ativo (o da solicitação ou um colega, pergunta 8), num e-mail que passou na conferência de
+    /// autenticidade. Senão, o motivo da triagem: o contato do cliente sem a autenticidade é
+    /// <see cref="MotivoTriagem.RemetenteNaoConfirmado"/> (F15-26); quem não é contato ativo do cliente ativo (contato de
+    /// outro cliente, desconhecido, inativo, cliente inativo) é <see cref="MotivoTriagem.NaoContatoDaSolicitacao"/>. Contatos
+    /// de outros clientes com o mesmo e-mail não atrapalham: quem decide o cliente é a solicitação.
     /// </summary>
-    public static ContatoDeEntrada? DaSolicitacao(
-        bool autenticidadeOk, IReadOnlyList<ContatoDeEntrada> candidatos, Guid clienteId, Guid? contatoId)
+    public static Identificacao DaSolicitacao(bool autenticidadeOk, IReadOnlyList<ContatoDeEntrada> candidatos, Guid clienteId)
     {
         ArgumentNullException.ThrowIfNull(candidatos);
-        if (!autenticidadeOk || contatoId is not { } contato)
-            return null;
-        return candidatos.FirstOrDefault(c => c.ContatoId == contato && c.ClienteId == clienteId && c.ContatoAtivo && c.ClienteAtivo);
+        var doCliente = candidatos.Where(c => c.ClienteId == clienteId && c.ContatoAtivo && c.ClienteAtivo).Take(2).ToList();
+        // Dois ativos do mesmo cliente com o mesmo e-mail não existem (RF-CLI-02); se aparecerem, ninguém é escolhido.
+        if (doCliente.Count != 1)
+            return Identificacao.NaTriagem(MotivoTriagem.NaoContatoDaSolicitacao);
+        return autenticidadeOk
+            ? new Identificacao(doCliente[0], null, [])
+            : Identificacao.NaTriagem(MotivoTriagem.RemetenteNaoConfirmado);
     }
 
     /// <summary>

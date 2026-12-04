@@ -26,11 +26,10 @@ public enum DesfechoEntrada
     Repetida = 6,
 
     /// <summary>
-    /// Registrado na empresa como <c>IGNORADO</c>, sem efeito visível (design §3): a resposta à conversa que o F15j ainda vai
-    /// tratar (solicitação FECHADA ou CANCELADA, remetente que não é o contato da solicitação, resposta sem texto nem anexo
-    /// válido).
+    /// Resposta ao endereço da conversa só com a citação, sem texto novo nem anexo (F15-36; D13): registrada como
+    /// <c>IGNORADO</c>, nenhuma mensagem criada.
     /// </summary>
-    Registrada = 7,
+    RespostaVazia = 7,
 
     /// <summary>E-mail automático (F15-85, F15-86; D12): registrado como <c>IGNORADO</c>, nada criado nem respondido.</summary>
     Automatica = 8,
@@ -41,15 +40,21 @@ public enum DesfechoEntrada
     /// <summary>Spam ou vírus pelo filtro do provedor (F15-87; D11): registrado como <c>IGNORADO</c>, sem triagem.</summary>
     Filtrada = 10,
 
-    /// <summary>Remetente conhecido: abriu uma solicitação de origem EMAIL (F15-10; registro <c>SOLICITACAO</c>).</summary>
+    /// <summary>
+    /// Remetente conhecido: abriu uma solicitação de origem EMAIL (F15-10; registro <c>SOLICITACAO</c>), inclusive a que
+    /// continua uma FECHADA ou CANCELADA respondida (F15-33).
+    /// </summary>
     Aberta = 11,
 
-    /// <summary>Remetente não identificado: foi à triagem da empresa (F15-70; registro <c>TRIAGEM</c>), nada respondido.</summary>
+    /// <summary>
+    /// Remetente não identificado, ou resposta à conversa de quem não é contato do cliente dela (F15-39): foi à triagem da
+    /// empresa (F15-70; registro <c>TRIAGEM</c>), nada respondido.
+    /// </summary>
     Triagem = 12,
 
     /// <summary>
-    /// Resposta do contato ao endereço da conversa: entrou como mensagem EXTERNA dele, no canal E-mail (F15-30; registro
-    /// <c>MENSAGEM</c>).
+    /// Resposta de um contato do cliente ao endereço da conversa: entrou como mensagem EXTERNA dele, no canal E-mail
+    /// (F15-30, F15-38), e os anexos recusados numa nota do sistema (F15-34; registro <c>MENSAGEM</c>).
     /// </summary>
     Respondida = 13,
 }

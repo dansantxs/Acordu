@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Acordu.Domain.Common;
 using Acordu.Domain.Entities;
@@ -6,7 +7,7 @@ namespace Acordu.Application.EntradaEmail;
 
 /// <summary>
 /// Título e descrição da solicitação aberta por e-mail (RF-SOL-11; F15-11 a F15-13; design do F15, §1.2 e D14), e o texto
-/// da resposta a um aviso (F15-30), em funções puras: o assunto sem os prefixos de resposta e de encaminhamento do começo,
+/// da resposta a um aviso (F15-30, sem a citação, D13), em funções puras: o assunto sem os prefixos de resposta e de encaminhamento do começo,
 /// cortado no limite do título, e o texto do corpo cortado no limite da descrição ou da mensagem. Nada daqui vai ao log
 /// (convenções §5).
 /// </summary>
@@ -34,11 +35,23 @@ public static partial class ConteudoDaAbertura
     public static string? Descricao(string? texto) => TextoDoCorpo(texto, LimitesTexto.Descricao);
 
     /// <summary>
-    /// O texto da resposta a um aviso (F15-30, F15i), com a mesma limpeza da <see cref="Descricao"/>, cortado em
-    /// <see cref="LimitesTexto.TextoInteracao"/> caracteres; corpo vazio → sem texto. A citação do e-mail anterior ainda
-    /// fica (o corte dela é o D13, no F15j).
+    /// O texto da resposta a um aviso (F15-30): só o texto novo, sem a citação do e-mail anterior e com a assinatura
+    /// (<see cref="CitacaoDaResposta"/>; D13, F15-35, F15-46), com a mesma limpeza da <see cref="Descricao"/>, cortado em
+    /// <see cref="LimitesTexto.TextoInteracao"/> caracteres; sem texto novo → nulo (F15-36).
     /// </summary>
-    public static string? TextoDaResposta(string? texto) => TextoDoCorpo(texto, LimitesTexto.TextoInteracao);
+    public static string? TextoDaResposta(string? texto) =>
+        TextoDoCorpo(CitacaoDaResposta.TextoNovo(texto), LimitesTexto.TextoInteracao);
+
+    /// <summary>
+    /// A descrição da solicitação nova aberta pela resposta a uma solicitação FECHADA ou CANCELADA (F15-33; design §1.2):
+    /// "Em continuação à solicitação #N", uma linha em branco e o texto novo da resposta (<see cref="TextoDaResposta"/>),
+    /// cortada em <see cref="LimitesTexto.Descricao"/> caracteres; sem texto novo, só a primeira linha.
+    /// </summary>
+    public static string DescricaoEmContinuacao(int numeroAnterior, string? textoNovo)
+    {
+        var inicio = string.Create(CultureInfo.InvariantCulture, $"Em continuação à solicitação #{numeroAnterior}");
+        return textoNovo is null ? inicio : Cortar($"{inicio}\n\n{textoNovo}", LimitesTexto.Descricao);
+    }
 
     /// <summary>
     /// O assunto original guardado na conversa para o fio dos avisos (D4): numa linha só, aparado, cortado no limite de

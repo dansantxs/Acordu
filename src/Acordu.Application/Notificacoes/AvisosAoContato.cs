@@ -25,6 +25,11 @@ namespace Acordu.Application.Notificacoes;
 /// recebida da origem EMAIL diz quais anexos não entraram, lidos do registro de entrada (F15-15); a nota do sistema que os
 /// lista para a equipe é INTERNA e não registra evento, então nunca vira aviso (F15-98).
 /// </para>
+/// <para>
+/// Os anexos recusados de uma resposta por e-mail (<see cref="AnexosDoEmailRecusados"/>, F15-34) vão num aviso próprio a
+/// quem respondeu (o contato da solicitação ou o colega, F15-38), com as mesmas regras de quem avisar e da liberação
+/// (F15-41), sem link: o link sem senha daria ao colega o acesso a uma solicitação que no portal ele não vê (RNF-SEG-02).
+/// </para>
 /// </summary>
 /// <remarks>
 /// Link do e-mail (decidido em 13/10): contato com conta recebe o link da solicitação no portal; sem conta, um link de
@@ -35,7 +40,8 @@ public sealed class AvisosAoContato :
     IManipuladorPosCommit<SolicitacaoAberta>,
     IManipuladorPosCommit<InteracaoRegistrada>,
     IManipuladorPosCommit<SolicitacaoStatusAlterado>,
-    IManipuladorPosCommit<SolicitacaoResolvida>
+    IManipuladorPosCommit<SolicitacaoResolvida>,
+    IManipuladorPosCommit<AnexosDoEmailRecusados>
 {
     private readonly IRepositorio<Solicitacao> _solicitacoes;
     private readonly IRepositorio<Cliente> _clientes;
@@ -195,14 +201,47 @@ public sealed class AvisosAoContato :
             """), cancellationToken);
     }
 
+    public async Task TratarAsync(AnexosDoEmailRecusados evento, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(evento);
+        if (await _registros.RecusadosAsync(evento.EmailRecebidoId, cancellationToken) is not { } recusados)
+            return;
+
+        await AvisarAsync(
+            evento.SolicitacaoId,
+            "aviso-anexos-recusados",
+            a => (
+                $"Arquivos não recebidos na solicitação #{a.Solicitacao.Numero}",
+                $"""
+                Olá, {a.Contato.Nome}!
+
+                Recebemos o seu e-mail na solicitação #{a.Solicitacao.Numero} — {a.Solicitacao.Titulo}.
+                {AnexosDaEntrada.TextoDoAviso(recusados, RecebimentoAnexos.Politica)}
+                """),
+            destinatario: evento.ContatoId,
+            comLink: false,
+            cancellationToken);
+    }
+
     private static string Link(Aviso aviso, string chamada) =>
         aviso.Link is { } link ? $"\n{chamada}\n{link}\n" : string.Empty;
 
+    private Task AvisarAsync(
+        Guid solicitacaoId, string categoria, Func<Aviso, (string Assunto, string Texto)> montar, CancellationToken cancellationToken) =>
+        AvisarAsync(solicitacaoId, categoria, montar, null, comLink: true, cancellationToken);
+
+    /// <param name="destinatario">Outro contato do cliente da solicitação; nulo = o contato dela (RF-NOT-01).</param>
+    /// <param name="comLink">Sem link, nada de acesso novo ao portal.</param>
     private async Task AvisarAsync(
-        Guid solicitacaoId, string categoria, Func<Aviso, (string Assunto, string Texto)> montar, CancellationToken cancellationToken)
+        Guid solicitacaoId,
+        string categoria,
+        Func<Aviso, (string Assunto, string Texto)> montar,
+        Guid? destinatario,
+        bool comLink,
+        CancellationToken cancellationToken)
     {
         var solicitacao = await _solicitacoes.ObterPorIdAsync(solicitacaoId, cancellationToken);
-        if (solicitacao?.ContatoId is not { } contatoId)
+        if ((destinatario ?? solicitacao?.ContatoId) is not { } contatoId || solicitacao is null)
             return;
         var cliente = await _clientes.ObterPorIdAsync(solicitacao.ClienteId, cancellationToken);
         var contato = cliente?.Contatos.FirstOrDefault(c => c.Id == contatoId);
@@ -217,7 +256,7 @@ public sealed class AvisosAoContato :
 
         var tenant = await _tenant.ObterAsync(cancellationToken);
         var prestador = tenant.NomePortal ?? tenant.Nome;
-        var link = await LinkAsync(solicitacao, cliente, contato, cancellationToken);
+        var link = comLink ? await LinkAsync(solicitacao, cliente, contato, cancellationToken) : null;
         var conversa = await ConversaAsync(tenant, solicitacao, cancellationToken);
         var endereco = conversa is not null && _entrada.AvisosPelaConversa(tenant)
             ? _entrada.EnderecoDaConversa(tenant, conversa)

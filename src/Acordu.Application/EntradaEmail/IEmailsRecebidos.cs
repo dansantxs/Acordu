@@ -16,4 +16,10 @@ public interface IEmailsRecebidos
     /// quando a solicitação não foi aberta por e-mail ou o registro já expirou.
     /// </summary>
     Task<AnexosRecusados?> RecusadosDaAberturaAsync(Guid solicitacaoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Os anexos recusados guardados no registro <paramref name="emailRecebidoId"/> (a resposta na conversa, F15-34), para o
+    /// aviso a quem respondeu; nulo sem recusados ou quando o registro já expirou.
+    /// </summary>
+    Task<AnexosRecusados?> RecusadosAsync(Guid emailRecebidoId, CancellationToken cancellationToken = default);
 }

@@ -98,4 +98,36 @@ public sealed class ConteudoDaAberturaTests
     {
         ConteudoDaAbertura.TextoDaResposta(texto).Should().BeNull();
     }
+
+    [Fact] // F15-35 e F15-46 (D13): a resposta guarda só o texto novo, acima da marcadora, com a assinatura
+    public void TextoDaResposta_ComAMarcadoraCitada_SoOTextoNovo()
+    {
+        ConteudoDaAbertura.TextoDaResposta("Resolvido, obrigado!\r\nAna\r\n\r\n> — Escreva sua resposta acima desta linha —\r\n> Olá")
+            .Should().Be("Resolvido, obrigado!\nAna");
+    }
+
+    [Fact] // F15-36: só a citação → sem texto
+    public void TextoDaResposta_SoACitacao_Nulo()
+    {
+        ConteudoDaAbertura.TextoDaResposta("— Escreva sua resposta acima desta linha —\nRecebemos sua solicitação #7").Should().BeNull();
+    }
+
+    [Fact] // F15-33 (design §1.2): "Em continuação à solicitação #N", uma linha em branco e o texto novo
+    public void DescricaoEmContinuacao_ComTexto_PrimeiraLinhaLinhaEmBrancoEOTexto()
+    {
+        ConteudoDaAbertura.DescricaoEmContinuacao(7, "Parou de novo.").Should().Be("Em continuação à solicitação #7\n\nParou de novo.");
+    }
+
+    [Fact] // F15-33: sem texto novo (só anexos), só a primeira linha
+    public void DescricaoEmContinuacao_SemTexto_SoAPrimeiraLinha()
+    {
+        ConteudoDaAbertura.DescricaoEmContinuacao(7, null).Should().Be("Em continuação à solicitação #7");
+    }
+
+    [Fact] // F15-13: a descrição continua cortada no limite
+    public void DescricaoEmContinuacao_TextoLongo_CortadaNoLimiteDaDescricao()
+    {
+        ConteudoDaAbertura.DescricaoEmContinuacao(7, new string('x', LimitesTexto.TextoInteracao))
+            .Should().HaveLength(LimitesTexto.Descricao).And.StartWith("Em continuação à solicitação #7\n\nxxx");
+    }
 }
