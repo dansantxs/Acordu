@@ -271,6 +271,20 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         ],
     },
     {
+        id: 'triagem',
+        titulo: 'Triagem',
+        grupo: 'telas',
+        permissoes: ['solicitacao.criar'],
+        tela: '/triagem',
+        resumo: 'Os e-mails que chegaram ao endereço da empresa e não abriram solicitação sozinhos, porque não deu para saber de que cliente são.',
+        passos: [
+            'Cada linha mostra quem mandou, o assunto, quando chegou e o motivo: remetente desconhecido, contato ou cliente inativo, contato em mais de um cliente, remetente não confirmado ou resposta de quem não é contato da solicitação.',
+            'O número ao lado de "Triagem", na barra lateral, diz quantos e-mails estão esperando.',
+            'Nada é respondido a quem mandou: o e-mail fica aqui até alguém da equipe tratá-lo ou até completar 30 dias, quando é apagado com os anexos.',
+        ],
+        dicas: ['Só aparece para quem pode abrir solicitações.'],
+    },
+    {
         id: 'tarefas',
         titulo: 'Tarefas',
         grupo: 'telas',

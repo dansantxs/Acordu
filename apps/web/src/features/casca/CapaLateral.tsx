@@ -7,6 +7,7 @@ import { escopoNotificacoes } from '@/shared/notificacoes/navegador'
 import { MenuUsuario } from './MenuUsuario'
 import { IndicadorCronometro } from '@/features/cronometro/Cronometro'
 import { PontoNovidade } from '@/features/novidades/ListaNotas'
+import { ContagemTriagem } from '@/features/triagem/ContagemTriagem'
 import { useHaNovidade } from '@/features/novidades/vistas'
 import { gruposDe, pode } from './navegacao'
 import { Sino } from './Sino'
@@ -73,6 +74,7 @@ export function CapaLateral({
                                     >
                                         {item.rotulo}
                                         {item.para === '/novidades' && haNovidade && <PontoNovidade />}
+                                        {item.para === '/triagem' && <ContagemTriagem />}
                                     </Link>
                                 </li>
                             ))}

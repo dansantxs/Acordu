@@ -32,3 +32,16 @@ describe('trilha do recebimento por e-mail (F15-93)', () => {
         expect(fraseAuditoria(desligou, new Map())).toBe('desligou o recebimento por e-mail')
     })
 })
+
+describe('trilha do descarte da triagem (F15-76)', () => {
+    it('tem rótulo no filtro', () => {
+        expect(rotuloAcao('triagem.descarte')).toBe('E-mail descartado da triagem')
+    })
+
+    it('diz o motivo do item, sem o remetente', () => {
+        const descarte = registro('triagem.descarte', { motivo: 'DESCONHECIDO' })
+
+        expect(fraseAuditoria(descarte, new Map())).toBe('descartou um e-mail da triagem (remetente desconhecido)')
+        expect(fraseAuditoria(registro('triagem.descarte', {}), new Map())).toBe('descartou um e-mail da triagem')
+    })
+})
