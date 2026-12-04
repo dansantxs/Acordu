@@ -35,7 +35,8 @@ namespace Acordu.Application.EntradaEmail;
 /// novo, sem a citação (<see cref="CitacaoDaResposta"/>; D13, F15-35, F15-46). Quem responde precisa ser contato ativo do
 /// cliente da solicitação, com a autenticidade confirmada (o da solicitação ou um colega, F15-38); senão, o e-mail vai à
 /// triagem com a solicitação respondida (F15-39). A resposta só com a citação não cria nada (F15-36). À solicitação
-/// FECHADA ou CANCELADA, abre-se outra do mesmo cliente, de quem respondeu, "em continuação" à anterior (F15-33). Às
+/// FECHADA ou CANCELADA, abre-se outra do mesmo cliente, de quem respondeu, com o título "Continuação: " e o da anterior e
+/// "em continuação" à anterior na descrição (F15-33). Às
 /// demais, a resposta entra como pelo portal (<see cref="RespostaPeloContato"/>): mensagem EXTERNA de quem respondeu, no
 /// canal E-mail, com os anexos válidos; os recusados viram a nota do sistema e o aviso a quem respondeu (F15-34).
 /// </para>
@@ -138,7 +139,8 @@ public sealed class ComandosEntradaEmail
             return await TriarAsync(tenantId, chave, mensagem, identificacao, descricao, null, cancellationToken);
 
         return await AbrirAsync(
-            tenantId, chave, mensagem, contato, descricao, AnexosDaEntrada.Separar(mensagem.Anexos, RecebimentoAnexos.Politica),
+            tenantId, chave, mensagem, contato, ConteudoDaAbertura.Titulo(mensagem.Assunto), descricao,
+            AnexosDaEntrada.Separar(mensagem.Anexos, RecebimentoAnexos.Politica),
             cancellationToken);
     }
 
@@ -162,7 +164,7 @@ public sealed class ComandosEntradaEmail
     /// respondida (F15-39, F15-26);</item>
     /// <item>sem texto novo (só a citação, D13) nem anexo: nada é criado, só o registro (F15-36);</item>
     /// <item>solicitação FECHADA ou CANCELADA: nada entra nela, e abre-se outra do mesmo cliente com quem respondeu como
-    /// contato (F15-33);</item>
+    /// contato e o título "Continuação: " e o da anterior (F15-33);</item>
     /// <item>senão, a mensagem EXTERNA de quem respondeu (o contato da solicitação ou o colega, F15-38), no canal E-mail,
     /// como pelo portal (RF-POR-05, RF-SOL-13; F15-30 a F15-32), com os anexos válidos na chave da solicitação (subidos antes
     /// do commit, tirados de novo se a gravação falhar, inclusive na corrida de duas entregas iguais, F15-23); os recusados
@@ -189,8 +191,8 @@ public sealed class ComandosEntradaEmail
         if (solicitacao.EstaFinalizada)
         {
             return await AbrirAsync(
-                tenantId, chave, mensagem, contato, ConteudoDaAbertura.DescricaoEmContinuacao(solicitacao.Numero, texto),
-                separacao, cancellationToken);
+                tenantId, chave, mensagem, contato, ConteudoDaAbertura.TituloEmContinuacao(solicitacao.Titulo),
+                ConteudoDaAbertura.DescricaoEmContinuacao(solicitacao.Numero, texto), separacao, cancellationToken);
         }
 
         var enviados = await _anexos.EnviarAsync(tenantId, solicitacao.Id, separacao.Validos, cancellationToken);
@@ -300,8 +302,8 @@ public sealed class ComandosEntradaEmail
     }
 
     /// <summary>
-    /// A solicitação aberta pelo <paramref name="contato"/> (F15-10; e a continuação da encerrada, F15-33), com a
-    /// <paramref name="descricao"/> já pronta: os anexos válidos sobem ao storage antes do commit, com a chave da
+    /// A solicitação aberta pelo <paramref name="contato"/> (F15-10; e a continuação da encerrada, F15-33), com o
+    /// <paramref name="titulo"/> e a <paramref name="descricao"/> já prontos: os anexos válidos sobem ao storage antes do commit, com a chave da
     /// solicitação, como no portal, e saem de novo se a gravação falhar (inclusive a corrida de duas entregas iguais no
     /// índice do registro).
     /// </summary>
@@ -310,6 +312,7 @@ public sealed class ComandosEntradaEmail
         string chave,
         MensagemDeEntrada mensagem,
         ContatoDeEntrada contato,
+        string titulo,
         string? descricao,
         SeparacaoDosAnexos separacao,
         CancellationToken cancellationToken)
@@ -319,7 +322,7 @@ public sealed class ComandosEntradaEmail
         try
         {
             await AbrirSolicitacaoAsync(
-                tenantId, solicitacaoId, mensagem, contato, descricao, enviados, separacao.Recusados, cancellationToken);
+                tenantId, solicitacaoId, mensagem, contato, titulo, descricao, enviados, separacao.Recusados, cancellationToken);
             return await GravarAsync(
                 Registro(tenantId, chave, mensagem, ResultadoEntradaEmail.Solicitacao, solicitacaoId, separacao.Recusados),
                 DesfechoEntrada.Aberta,
@@ -337,6 +340,7 @@ public sealed class ComandosEntradaEmail
         Guid solicitacaoId,
         MensagemDeEntrada mensagem,
         ContatoDeEntrada contato,
+        string titulo,
         string? descricao,
         IReadOnlyList<NovoAnexo> anexos,
         AnexosRecusados? recusados,
@@ -350,7 +354,7 @@ public sealed class ComandosEntradaEmail
                 contato.ContatoId,
                 // Como na sessão de link: sem conta do portal, o autor é o próprio contato (design §1.2).
                 contato.UsuarioId ?? contato.ContatoId,
-                ConteudoDaAbertura.Titulo(mensagem.Assunto),
+                titulo,
                 descricao,
                 Prioridade.Media,
                 OrigemSolicitacao.Email,

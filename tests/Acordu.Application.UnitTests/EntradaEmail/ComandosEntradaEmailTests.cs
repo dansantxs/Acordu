@@ -89,10 +89,11 @@ public sealed class ComandosEntradaEmailTests
     /// Uma solicitação do <paramref name="contato"/>, já com a conversa, e o destino da resposta a ela (o endereço da
     /// conversa, com o token dela); <paramref name="status"/> leva a solicitação ao status do caso.
     /// </summary>
-    private (Solicitacao Solicitacao, DestinoDeEntrada Destino) Respondida(ContatoDeEntrada contato, Action<Solicitacao>? status = null)
+    private (Solicitacao Solicitacao, DestinoDeEntrada Destino) Respondida(
+        ContatoDeEntrada contato, Action<Solicitacao>? status = null, string titulo = "Forno parou")
     {
         var solicitacao = Solicitacao.Abrir(
-            Guid.NewGuid(), Empresa, contato.ClienteId, 7, "Forno parou", null, Prioridade.Media, OrigemSolicitacao.Email,
+            Guid.NewGuid(), Empresa, contato.ClienteId, 7, titulo, null, Prioridade.Media, OrigemSolicitacao.Email,
             contato.ContatoId, null, null, null, null, Falsos.Agora.AddDays(-5), CalendarioUtil.Padrao(Empresa));
         status?.Invoke(solicitacao);
         _solicitacoes.Adicionar(solicitacao);
@@ -573,7 +574,7 @@ public sealed class ComandosEntradaEmailTests
         _triagem.Itens.Should().BeEmpty();
     }
 
-    [Theory] // F15-33: nada entra na encerrada; abre-se outra do cliente, de quem respondeu, em continuação à anterior
+    [Theory] // F15-33: nada entra na encerrada; abre-se outra do cliente, de quem respondeu, "Continuação: <título>", em continuação à anterior
     [InlineData("fechada", false)]
     [InlineData("cancelada", false)]
     [InlineData("cancelada", true)]
@@ -586,7 +587,7 @@ public sealed class ComandosEntradaEmailTests
         var mensagem = DoContato("resposta@mail.exemplo.com") with
         {
             Remetentes = [doColega ? "bia@cliente.com.br" : "ana@cliente.com.br"],
-            Assunto = "Re: Forno parou (#7)",
+            Assunto = "Re: Recebemos sua solicitação #7",
             Texto = "Parou de novo.\n\nEm qua., 25 de nov. de 2026 às 10:00, Acordu <x@entrada.acordu.app.br> escreveu:\n> Recebemos sua solicitação #7",
         };
 
@@ -602,12 +603,24 @@ public sealed class ComandosEntradaEmailTests
         nova.Status.Should().Be(StatusSolicitacao.Aberta);
         nova.Prioridade.Should().Be(Prioridade.Media);
         nova.Numero.Should().Be(42, "o próximo protocolo");
+        nova.Titulo.Should().Be("Continuação: Forno parou", "o título da anterior, não o assunto da resposta (F15-11)");
         nova.Descricao.Should().Be("Em continuação à solicitação #7\n\nParou de novo.");
         var conversa = _conversas.Itens.Should().ContainSingle(c => c.SolicitacaoId == nova.Id).Subject;
         conversa.MessageIdOrigem.Should().Be("resposta@mail.exemplo.com", "os avisos da nova seguem no fio da resposta (D4)");
         var registro = _repositorio.Itens.Should().ContainSingle().Subject;
         registro.Resultado.Should().Be(ResultadoEntradaEmail.Solicitacao);
         registro.SolicitacaoId.Should().Be(nova.Id);
+    }
+
+    [Fact] // F15-33: o título "Continuação: <título da anterior>" é cortado no limite do título
+    public async Task ReceberAsync_RespostaAEncerradaComTituloLongo_TituloDaNovaCortadoEm200()
+    {
+        var (anterior, destino) = Respondida(ContatoConhecido(), Encerrar("fechada"), new string('t', LimitesTexto.Titulo));
+
+        await Comandos().ReceberAsync(DoContato(), destino);
+
+        var nova = _solicitacoes.Itens.Should().ContainSingle(s => s.Id != anterior.Id).Subject;
+        nova.Titulo.Should().HaveLength(LimitesTexto.Titulo).And.StartWith("Continuação: ttt");
     }
 
     [Fact] // F15-33 com F15-14 e F15-15: os anexos da resposta à encerrada vão à nova, e os recusados ao aviso de recebida dela

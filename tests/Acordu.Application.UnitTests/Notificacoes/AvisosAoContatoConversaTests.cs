@@ -279,8 +279,8 @@ public sealed class AvisosAoContatoConversaTests
         return (new AnexosDoEmailRecusados(registro, _tenant.Id, _solicitacao.Id, colega.Id, Agora), colega);
     }
 
-    [Fact] // F15-34 e F15-38: o aviso vai a quem respondeu (o colega), com a lista, sem link de acesso
-    public async Task AnexosRecusados_RespostaDoColega_AvisoAEleComAListaSemLink()
+    [Fact] // F15-34 e F15-38: o aviso vai a quem respondeu (o colega), com a lista, só com o número (sem o título), sem link
+    public async Task AnexosRecusados_RespostaDoColega_AvisoAEleSoComONumeroEAListaSemLink()
     {
         _tenant.LigarRecebimentoEmail();
         var (evento, colega) = RespostaComRecusado();
@@ -292,7 +292,8 @@ public sealed class AvisosAoContatoConversaTests
         aviso.EmailContato.Should().Be(colega.Email);
         aviso.NomeContato.Should().Be("Bia Lima");
         aviso.Assunto.Should().Be("Arquivos não recebidos na solicitação #7");
-        aviso.Texto.Should().Contain("Recebemos o seu e-mail na solicitação #7 — Trocar a logo.")
+        aviso.Texto.Should().Contain("Recebemos o seu e-mail na solicitação #7.")
+            .And.NotContain("Trocar a logo", "o colega pode não ver a solicitação no portal; o aviso cita só o número")
             .And.Contain("Estes arquivos do seu e-mail não entraram na solicitação:")
             .And.Contain("- instalador.exe (tipo de arquivo não permitido)")
             .And.NotContain("/portal/");
