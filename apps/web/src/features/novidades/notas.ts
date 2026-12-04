@@ -15,6 +15,14 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-04',
+        publico: 'equipe',
+        titulo: 'Triagem dos e-mails',
+        itens: [
+            'A tela "Triagem" entrou no menu, em Atendimento, para quem pode abrir solicitações. Quando o recebimento por e-mail for liberado, ela vai reunir os e-mails que chegarem sem dar para saber de que cliente são; por enquanto fica vazia.',
+        ],
+    },
+    {
         data: '2026-11-26',
         publico: 'equipe',
         titulo: 'Por onde chegou cada mensagem',

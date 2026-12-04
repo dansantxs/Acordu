@@ -5,7 +5,7 @@
 <bpmn:process id="proc" isExecutable="false"><bpmn:laneSet id="ls">
 <bpmn:lane id="lane0" name="Operação"><bpmn:flowNodeRef>t_convite</bpmn:flowNodeRef><bpmn:flowNodeRef>t_decide</bpmn:flowNodeRef><bpmn:flowNodeRef>g_sit</bpmn:flowNodeRef><bpmn:flowNodeRef>e_ativa</bpmn:flowNodeRef><bpmn:flowNodeRef>e_prorroga</bpmn:flowNodeRef><bpmn:flowNodeRef>e_cancela</bpmn:flowNodeRef></bpmn:lane>
 <bpmn:lane id="lane1" name="Prestador (Dono da empresa)"><bpmn:flowNodeRef>s_neb</bpmn:flowNodeRef><bpmn:flowNodeRef>t_espera</bpmn:flowNodeRef><bpmn:flowNodeRef>t_cadastro</bpmn:flowNodeRef><bpmn:flowNodeRef>t_confirma</bpmn:flowNodeRef><bpmn:flowNodeRef>t_config</bpmn:flowNodeRef><bpmn:flowNodeRef>t_convp</bpmn:flowNodeRef></bpmn:lane>
-<bpmn:lane id="lane2" name="Equipe (atendente/executor)"><bpmn:flowNodeRef>s_tel</bpmn:flowNodeRef><bpmn:flowNodeRef>t_registra</bpmn:flowNodeRef><bpmn:flowNodeRef>t_triar</bpmn:flowNodeRef><bpmn:flowNodeRef>t_tarefas</bpmn:flowNodeRef><bpmn:flowNodeRef>t_exec</bpmn:flowNodeRef><bpmn:flowNodeRef>g_cli</bpmn:flowNodeRef><bpmn:flowNodeRef>t_resolver</bpmn:flowNodeRef></bpmn:lane>
+<bpmn:lane id="lane2" name="Equipe (atendente/executor)"><bpmn:flowNodeRef>s_tel</bpmn:flowNodeRef><bpmn:flowNodeRef>t_registra</bpmn:flowNodeRef><bpmn:flowNodeRef>t_triagem</bpmn:flowNodeRef><bpmn:flowNodeRef>t_triar</bpmn:flowNodeRef><bpmn:flowNodeRef>t_tarefas</bpmn:flowNodeRef><bpmn:flowNodeRef>t_exec</bpmn:flowNodeRef><bpmn:flowNodeRef>g_cli</bpmn:flowNodeRef><bpmn:flowNodeRef>t_resolver</bpmn:flowNodeRef></bpmn:lane>
 <bpmn:lane id="lane3" name="Contato do cliente (portal ou e-mail)"><bpmn:flowNodeRef>t_aceita</bpmn:flowNodeRef><bpmn:flowNodeRef>t_abre</bpmn:flowNodeRef><bpmn:flowNodeRef>t_resp</bpmn:flowNodeRef><bpmn:flowNodeRef>g_apr</bpmn:flowNodeRef></bpmn:lane>
 <bpmn:lane id="lane4" name="Sistema (jobs e e-mails)"><bpmn:flowNodeRef>t_cria</bpmn:flowNodeRef><bpmn:flowNodeRef>tm_fim</bpmn:flowNodeRef><bpmn:flowNodeRef>t_vencer</bpmn:flowNodeRef><bpmn:flowNodeRef>t_proto</bpmn:flowNodeRef><bpmn:flowNodeRef>tm_rec</bpmn:flowNodeRef><bpmn:flowNodeRef>t_rec</bpmn:flowNodeRef><bpmn:flowNodeRef>t_avisa</bpmn:flowNodeRef><bpmn:flowNodeRef>t_fechar</bpmn:flowNodeRef><bpmn:flowNodeRef>e_fim</bpmn:flowNodeRef></bpmn:lane>
 </bpmn:laneSet>
@@ -27,8 +27,9 @@
 <bpmn:task id="t_aceita" name="Aceitar convite e criar acesso ao portal"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing></bpmn:task>
 <bpmn:startEvent id="s_tel" name="Cliente pede por telefone, WhatsApp"><bpmn:outgoing>f12</bpmn:outgoing></bpmn:startEvent>
 <bpmn:task id="t_registra" name="Registrar solicitação"><bpmn:incoming>f12</bpmn:incoming><bpmn:outgoing>f13</bpmn:outgoing></bpmn:task>
-<bpmn:task id="t_abre" name="Abrir solicitação no portal ou por e-mail"><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f14</bpmn:outgoing></bpmn:task>
-<bpmn:task id="t_proto" name="Gerar protocolo, ligar o SLA e avisar (ABERTA)"><bpmn:incoming>f13</bpmn:incoming><bpmn:incoming>f14</bpmn:incoming><bpmn:outgoing>f15</bpmn:outgoing></bpmn:task>
+<bpmn:task id="t_abre" name="Abrir solicitação no portal ou por e-mail"><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f14</bpmn:outgoing><bpmn:outgoing>f14a</bpmn:outgoing></bpmn:task>
+<bpmn:task id="t_proto" name="Gerar protocolo, ligar o SLA e avisar (ABERTA)"><bpmn:incoming>f13</bpmn:incoming><bpmn:incoming>f14</bpmn:incoming><bpmn:incoming>f14b</bpmn:incoming><bpmn:outgoing>f15</bpmn:outgoing></bpmn:task>
+<bpmn:task id="t_triagem" name="Tratar e-mail não identificado (triagem)"><bpmn:incoming>f14a</bpmn:incoming><bpmn:outgoing>f14b</bpmn:outgoing></bpmn:task>
 <bpmn:task id="t_triar" name="Triar e dar a 1ª resposta (EM_ANDAMENTO)"><bpmn:incoming>f15</bpmn:incoming><bpmn:outgoing>f16</bpmn:outgoing></bpmn:task>
 <bpmn:startEvent id="tm_rec" name="Todo dia (job)"><bpmn:outgoing>f18</bpmn:outgoing><bpmn:timerEventDefinition id="td_tm_rec"/></bpmn:startEvent>
 <bpmn:task id="t_rec" name="Gerar tarefas das recorrências"><bpmn:incoming>f18</bpmn:incoming><bpmn:outgoing>f19</bpmn:outgoing></bpmn:task>
@@ -59,6 +60,8 @@
 <bpmn:sequenceFlow id="f12" sourceRef="s_tel" targetRef="t_registra"/>
 <bpmn:sequenceFlow id="f13" sourceRef="t_registra" targetRef="t_proto"/>
 <bpmn:sequenceFlow id="f14" sourceRef="t_abre" targetRef="t_proto"/>
+<bpmn:sequenceFlow id="f14a" name="Remetente não identificado" sourceRef="t_abre" targetRef="t_triagem"/>
+<bpmn:sequenceFlow id="f14b" name="Converter" sourceRef="t_triagem" targetRef="t_proto"/>
 <bpmn:sequenceFlow id="f15" sourceRef="t_proto" targetRef="t_triar"/>
 <bpmn:sequenceFlow id="f16" sourceRef="t_triar" targetRef="t_tarefas"/>
 <bpmn:sequenceFlow id="f17" sourceRef="t_tarefas" targetRef="t_exec"/>
@@ -100,6 +103,7 @@
 <bpmndi:BPMNShape id="t_registra_di" bpmnElement="t_registra"><dc:Bounds x="1512.5" y="465.0" width="130" height="80"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="t_abre_di" bpmnElement="t_abre"><dc:Bounds x="1512.5" y="635.0" width="130" height="80"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="t_proto_di" bpmnElement="t_proto"><dc:Bounds x="1687.5" y="805.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t_triagem_di" bpmnElement="t_triagem"><dc:Bounds x="1687.5" y="465.0" width="130" height="80"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="t_triar_di" bpmnElement="t_triar"><dc:Bounds x="1862.5" y="465.0" width="130" height="80"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="tm_rec_di" bpmnElement="tm_rec"><dc:Bounds x="1909.5" y="827.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1872.5" y="867.0" width="110" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="t_rec_di" bpmnElement="t_rec"><dc:Bounds x="2037.5" y="805.0" width="130" height="80"/></bpmndi:BPMNShape>
@@ -130,6 +134,8 @@
 <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1420.5" y="505.0"/><di:waypoint x="1512.5" y="505.0"/></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="1642.5" y="505.0"/><di:waypoint x="1665.5" y="505.0"/><di:waypoint x="1665.5" y="845.0"/><di:waypoint x="1687.5" y="845.0"/></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="1642.5" y="675.0"/><di:waypoint x="1665.5" y="675.0"/><di:waypoint x="1665.5" y="845.0"/><di:waypoint x="1687.5" y="845.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f14a_di" bpmnElement="f14a"><di:waypoint x="1642.5" y="675.0"/><di:waypoint x="1722.5" y="675.0"/><di:waypoint x="1722.5" y="545.0"/><bpmndi:BPMNLabel><dc:Bounds x="1726.5" y="592.0" width="110" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f14b_di" bpmnElement="f14b"><di:waypoint x="1752.5" y="545.0"/><di:waypoint x="1752.5" y="805.0"/><bpmndi:BPMNLabel><dc:Bounds x="1756.5" y="657.0" width="110" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f15_di" bpmnElement="f15"><di:waypoint x="1817.5" y="845.0"/><di:waypoint x="1840.5" y="845.0"/><di:waypoint x="1840.5" y="505.0"/><di:waypoint x="1862.5" y="505.0"/></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f16_di" bpmnElement="f16"><di:waypoint x="1992.5" y="505.0"/><di:waypoint x="2037.5" y="505.0"/></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f17_di" bpmnElement="f17"><di:waypoint x="2167.5" y="505.0"/><di:waypoint x="2212.5" y="505.0"/></bpmndi:BPMNEdge>

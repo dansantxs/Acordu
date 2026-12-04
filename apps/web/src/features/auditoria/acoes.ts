@@ -1,5 +1,6 @@
 import { STATUS, TIPO_CONTRATO, type Status, type TipoContrato } from '@/features/solicitacoes/rotulos'
 import type { components } from '@/shared/api/interno'
+import { MOTIVO_TRIAGEM, type MotivoTriagem } from '@/features/triagem/consultas'
 import { formatarDuracao } from '@/shared/format/duracao'
 
 export type Registro = components['schemas']['RegistroAuditoriaDto']
@@ -60,6 +61,7 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['solicitacao.status', 'Status da solicitação'],
             ['solicitacao.responsavel', 'Responsável da solicitação'],
             ['solicitacao.contrato', 'Contrato da solicitação'],
+            ['triagem.descarte', 'E-mail descartado da triagem'],
         ],
     },
     {
@@ -148,6 +150,10 @@ export function fraseAuditoria(r: Registro, nomes: ReadonlyMap<string, string>):
             return d.para ? `passou a solicitação para ${pessoa(d.para)}` : 'tirou o responsável da solicitação'
         case 'solicitacao.contrato':
             return d.para ? 'trocou o contrato da solicitação' : 'tirou a solicitação do contrato'
+        case 'triagem.descarte':
+            return d.motivo && typeof d.motivo === 'string' && d.motivo in MOTIVO_TRIAGEM
+                ? `descartou um e-mail da triagem (${MOTIVO_TRIAGEM[d.motivo as MotivoTriagem].toLowerCase()})`
+                : 'descartou um e-mail da triagem'
         case 'exemplos.carga':
             return `carregou os dados de exemplo (${numero(d.clientes)} clientes)`
         case 'exemplos.remocao':

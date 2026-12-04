@@ -679,6 +679,7 @@ Decidido no marco 15 (14/10):
 | Solicitações | `solicitacao.status` | solicitação | `de`, `para` (status interno) |
 | | `solicitacao.responsavel` | solicitação | `de`, `para` (ids) |
 | | `solicitacao.contrato` | solicitação | `de`, `para` (ids dos contratos) |
+| Triagem | `triagem.descarte` (F15k) | `triagem-email` (o item) | `motivo` (sem o endereço nem o texto do e-mail, ADR 0008) |
 | Empresa | `exemplos.carga`, `exemplos.remocao` (F14r) | empresa | `clientes` (quantos clientes de exemplo entraram ou saíram) |
 | | `configuracao.recebimento-email` (F15b) | empresa | `antes`, `depois` (`recebimentoEmail`; sem o endereço de entrada) |
 
@@ -884,7 +885,7 @@ O `tick` responde também `alertasSla` (solicitações alertadas), `tarefasRecor
 }
 ```
 
-Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao`, `cronometro-ativo`, `solicitacao-encerrada` (409), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
+Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao`, `cronometro-ativo`, `solicitacao-encerrada` (409), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
 
 ---
 
@@ -897,7 +898,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 | `401` | Sem token, token inválido, link inválido/expirado. |
 | `403` | Sem permissão; papel Cliente em rota interna; sessão de link fora do seu escopo. |
 | `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área de operação sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
-| `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13). |
+| `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`). |
 | `413` | Anexo acima do limite; relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
 | `422` | Regra de negócio violada. |
 | `429` | Rate limit (login, portal, link, relato de erro do app, cadastro, lista de espera); limite de sugestões por hora. |
@@ -1153,6 +1154,41 @@ Respostas (ADR 0016, item 2):
   - **senão**, entra como numa resposta pelo portal (`POST /portal/solicitacoes/{id}/interacoes`, §12; o mesmo núcleo): mensagem EXTERNA de quem respondeu, canal `EMAIL`, autor a conta do portal dele ou, sem ela, o próprio contato; os anexos válidos pela política um por um, na chave da solicitação; os **recusados** viram a nota do sistema (§7) e vão ao registro, que gera o aviso a quem respondeu (§12a, F15-34); só recusados, sem texto nem válido: só a nota e o aviso, sem mensagem do contato. Efeitos iguais aos do portal: AGUARDANDO_CLIENTE volta a EM_ANDAMENTO (F15-31); RESOLVIDA recebe a mensagem e continua RESOLVIDA, com o prazo do fechamento automático contado da resolução (F15-32, F15-45); o responsável e os seguidores são avisados ("O cliente respondeu em #N …", sino e e-mail pelas preferências e pela liberação, F15-30); nenhum contato recebe aviso dela (F15-56), com a empresa liberada ou não (F15-41), e os avisos da solicitação continuam indo só ao contato dela (F15-38). O colega de escopo PROPRIAS continua sem ver a solicitação no portal (exceção do RNF-SEG-02).
 
   Empresa só leitura ou com o recebimento desligado: o descarte de antes da empresa, nada gravado (F15-42, F15-43); a resposta automática ao endereço da conversa é descartada como automático (F15-86).
-- **Triagem (F15h; F15-20, F15-24 a F15-26, F15-70, F15-103; RF-SOL-15; design D10 e D11; ADR 0016, item 4):** o e-mail ao endereço da empresa (sem `+token`) de remetente **não identificado** vira um item da triagem da empresa (`ItemTriagemEmail`), nunca uma solicitação nem uma mensagem, e nada é respondido ao remetente nem avisado (sem *backscatter*). O item guarda o remetente (o endereço do `From` normalizado, quando há um só, e o nome que vem com ele), o assunto como veio, numa linha (até 998), o texto como a descrição da abertura (até 10.000), o instante da recepção, os anexos pela mesma política um por um (os válidos no storage na **chave da triagem**, `{tenantId}/triagem/{itemId}/{anexoId}`, segurança §7; os recusados com o motivo, no próprio item, sem nota do sistema) e o **motivo**, nesta ordem: `DESCONHECIDO` (nenhum contato da empresa com aquele e-mail, inclusive o contato de outra empresa, F15-20, ou o `From` sem um endereço só; vale com ou sem a autenticidade); `REMETENTE_NAO_CONFIRMADO` (há contato com o e-mail, mas `X-Email-Autenticidade` não é `pass`, F15-26); `MAIS_DE_UM_CLIENTE` (contatos ativos de dois ou mais clientes ativos, com os clientes possíveis, F15-24); `CONTATO_INATIVO` (só contatos inativos ou de clientes inativos, F15-25). `NAO_CONTATO_DA_SOLICITACAO` é da resposta ao endereço da conversa de quem não é contato do cliente dela (F15-39), e o item dela guarda a solicitação respondida (`solicitacaoRespondidaId`; também no `REMETENTE_NAO_CONFIRMADO` de uma resposta) e o texto novo, sem a citação. O item é da empresa (só leitura: a guarda recusa), sem cliente: o contato do portal nunca o vê. As rotas da triagem (lista, detalhe, ações) chegam no F15k a F15m; até lá o item só existe no banco.
-- **Retenção** (F15-108; D6 e D16): o passo `expurgo-email-entrada` do diário apaga o `EmailRecebido` com mais de `EmailEntrada__DiasRegistro` dias (padrão 7, de 1 a 90), em todas as empresas, inclusive as só leitura; a contagem sai em `emailsRecebidosRemovidos` (deploy-ci §5).
+- **Triagem (F15h; F15-20, F15-24 a F15-26, F15-70, F15-103; RF-SOL-15; design D10 e D11; ADR 0016, item 4):** o e-mail ao endereço da empresa (sem `+token`) de remetente **não identificado** vira um item da triagem da empresa (`ItemTriagemEmail`), nunca uma solicitação nem uma mensagem, e nada é respondido ao remetente nem avisado (sem *backscatter*). O item guarda o remetente (o endereço do `From` normalizado, quando há um só, e o nome que vem com ele), o assunto como veio, numa linha (até 998), o texto como a descrição da abertura (até 10.000), o instante da recepção, os anexos pela mesma política um por um (os válidos no storage na **chave da triagem**, `{tenantId}/triagem/{itemId}/{anexoId}`, segurança §7; os recusados com o motivo, no próprio item, sem nota do sistema) e o **motivo**, nesta ordem: `DESCONHECIDO` (nenhum contato da empresa com aquele e-mail, inclusive o contato de outra empresa, F15-20, ou o `From` sem um endereço só; vale com ou sem a autenticidade); `REMETENTE_NAO_CONFIRMADO` (há contato com o e-mail, mas `X-Email-Autenticidade` não é `pass`, F15-26); `MAIS_DE_UM_CLIENTE` (contatos ativos de dois ou mais clientes ativos, com os clientes possíveis, F15-24); `CONTATO_INATIVO` (só contatos inativos ou de clientes inativos, F15-25). `NAO_CONTATO_DA_SOLICITACAO` é da resposta ao endereço da conversa de quem não é contato do cliente dela (F15-39), e o item dela guarda a solicitação respondida (`solicitacaoRespondidaId`; também no `REMETENTE_NAO_CONFIRMADO` de uma resposta) e o texto novo, sem a citação. O item é da empresa (só leitura: a guarda recusa), sem cliente: o contato do portal nunca o vê. A equipe o lê e o trata pelas rotas da triagem (abaixo).
+- **Retenção** (F15-108, F15-77, F15-107; D6, D10 e D16): o passo `expurgo-email-entrada` do diário apaga o `EmailRecebido` com mais de `EmailEntrada__DiasRegistro` dias (padrão 7, de 1 a 90) e o item da triagem não tratado com mais de `EmailEntrada__DiasTriagem` dias (padrão 30, de 1 a 90), com os anexos (os do banco em cascata; os do storage depois, em melhor esforço), em todas as empresas, inclusive as só leitura; as contagens saem em `emailsRecebidosRemovidos` e `triagemRemovida` (deploy-ci §5). O expurgo não vai à trilha.
 - Nada do endereço, do assunto nem do conteúdo vai ao log da API ou do Worker: só a contagem por desfecho (convenções §5), com `Automatica`, `Laco` e `Filtrada` para os descartes do F15e, `Aberta` para a solicitação aberta, `Respondida` para a resposta que entrou na conversa (F15i), `Triagem` para o item da triagem (F15h e a resposta de quem não é contato do cliente, F15j) e `RespostaVazia` para a resposta só com a citação (F15-36).
+
+### Triagem dos e-mails não identificados (`/api/v1/triagem-email`; RF-SOL-15; design do F15, D10 e §1.2; F15k)
+
+Só a equipe (o contato do portal, conta ou link, recebe `403`, como nas outras rotas internas; F15-79) e só com `solicitacao.criar` (sem ela, `403 sem-permissao`, também no Leitor; F15-72). Pelos filtros do tenant: o item de outra empresa não aparece na lista e, pelo id, é `404` (F15-78). A leitura segue igual na empresa só leitura; o descarte é gravação da empresa (`422 empresa-somente-leitura`). Converter (F15l) e juntar (F15m) entram aqui nos próximos PRs.
+
+| Método | Rota | Descrição | Permissão |
+|---|---|---|---|
+| GET | `/triagem-email` | Itens da empresa, do mais novo (`?pagina=&tamanhoPagina=`, §1). | `solicitacao.criar` |
+| GET | `/triagem-email/resumo` | `{ pendentes }`: quantos itens aguardam (a contagem da casca). | `solicitacao.criar` |
+| GET | `/triagem-email/{id}` | O item inteiro. `404` se não existe na empresa (de outra, já tratado ou apagado pelo diário). | `solicitacao.criar` |
+| GET | `/triagem-email/{id}/anexos/{anexoId}` | `{ url }` assinada de 5 minutos, como `/anexos/{id}/download` (§7). `404` se o anexo não é daquele item da empresa. | `solicitacao.criar` |
+| DELETE | `/triagem-email/{id}` | Descarta: apaga o item e os anexos (os arquivos saem do storage depois do commit), sem responder ao remetente (F15-76); trilha `triagem.descarte` (§11a). `204`. | `solicitacao.criar` |
+
+```json
+// GET /triagem-email → 200
+{ "itens": [ { "id": "01b2...", "remetenteEmail": "pedro@outro.com.br", "remetenteNome": "Pedro Araújo",
+               "assunto": "Orçamento do forno", "recebidoEm": "2026-12-04T13:05:00Z", "motivo": "DESCONHECIDO",
+               "quantidadeAnexos": 1 } ],
+  "pagina": 1, "tamanhoPagina": 50, "total": 1 }
+
+// GET /triagem-email/resumo → 200
+{ "pendentes": 1 }
+
+// GET /triagem-email/{id} → 200
+{ "id": "01b2...", "remetenteEmail": "pedro@outro.com.br", "remetenteNome": "Pedro Araújo",
+  "assunto": "Orçamento do forno", "texto": "Quanto custa a troca da resistência?", "recebidoEm": "2026-12-04T13:05:00Z",
+  "motivo": "MAIS_DE_UM_CLIENTE",
+  "clientesPossiveis": [ { "id": "c1...", "nome": "Padaria Bom Grão" }, { "id": "c2...", "nome": "Mercado Central" } ],
+  "solicitacaoRespondida": null,
+  "anexos": [ { "id": "a1...", "nomeArquivo": "foto-do-forno.png", "tipoConteudo": "image/png", "tamanhoBytes": 48213 } ],
+  "recusados": [ { "nomeArquivo": "programa.exe", "motivo": "TIPO_NAO_PERMITIDO" } ] }
+```
+- `remetenteEmail` e `remetenteNome` nulos quando o `From` não tinha um endereço só; `assunto` e `texto` nulos sem eles. `motivo`: `DESCONHECIDO`, `CONTATO_INATIVO`, `MAIS_DE_UM_CLIENTE`, `REMETENTE_NAO_CONFIRMADO`, `NAO_CONTATO_DA_SOLICITACAO` (acima). `clientesPossiveis` só no `MAIS_DE_UM_CLIENTE`, com os clientes que ainda existem; `solicitacaoRespondida` (`{ id, numero, titulo }`) na resposta de quem não é contato do cliente, nula se ela não existe mais.
+- **Sem `If-Match`** (D10): o item não tem estado que mude; ele existe, intacto, ou já saiu. Duas pessoas que tratam o mesmo item ao mesmo tempo: a que perde a corrida recebe `409 triagem-ja-tratada` e nada dela é gravado; quem chega depois de o item sair recebe `404`.
+- **Ordem das conferências** (contrato §2, D10): permissão (`403`) → item (`404`) → só leitura na gravação (`422 empresa-somente-leitura`) → versão no SQL (`409 triagem-ja-tratada`).

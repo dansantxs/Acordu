@@ -64,6 +64,9 @@ internal static class CasosDeUso
         services.AddScoped<ComandosRecebimentoEmail>();
         // Entrada por e-mail (F15d): o registro de entrada no escopo da empresa do destino (RecebedorDeEmail).
         services.AddScoped<Application.EntradaEmail.ComandosEntradaEmail>();
+        // Triagem dos e-mails não identificados (F15k): leitura e descarte pela equipe, com solicitacao.criar.
+        services.AddScoped<Application.EntradaEmail.Triagem.LeituraTriagemEmail>();
+        services.AddScoped<Application.EntradaEmail.Triagem.ComandosTriagemEmail>();
         services.AddScoped<ComandosCategoria>();
         // Dados de exemplo (F14r): a carga do conjunto fictício e as ações do Dono.
         services.AddScoped<CargaDosDadosFicticios>();

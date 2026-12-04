@@ -51,6 +51,7 @@ N = [  # id, tipo, rótulo, raia, coluna[, deslocamento vertical]
     ("t_registra", "task", "Registrar solicitação", 2, 8),
     ("t_abre", "task", "Abrir solicitação no portal ou por e-mail", 3, 8),
     ("t_proto", "task", "Gerar protocolo, ligar o SLA e avisar (ABERTA)", 4, 9),
+    ("t_triagem", "task", "Tratar e-mail não identificado (triagem)", 2, 9),
     ("t_triar", "task", "Triar e dar a 1ª resposta (EM_ANDAMENTO)", 2, 10),
     ("tm_rec", "timer", "Todo dia (job)", 4, 10),
     ("t_rec", "task", "Gerar tarefas das recorrências", 4, 11),
@@ -83,6 +84,8 @@ F = [  # id, origem, destino, rótulo, roteamento (None = automático)
     ("f12", "s_tel", "t_registra", "", None),
     ("f13", "t_registra", "t_proto", "", None),
     ("f14", "t_abre", "t_proto", "", None),
+    ("f14a", "t_abre", "t_triagem", "Remetente não identificado", "sobe"),
+    ("f14b", "t_triagem", "t_proto", "Converter", None),
     ("f15", "t_proto", "t_triar", "", None),
     ("f16", "t_triar", "t_tarefas", "", None),
     ("f17", "t_tarefas", "t_exec", "", None),
@@ -143,6 +146,8 @@ def pontos(f, pos):
     if modo == "entra_esq":
         mx = tx - tw / 2 - 40
         return [(sx + sw / 2, sy), (mx, sy), (mx, ty), (tx - tw / 2, ty)]
+    if modo == "sobe":
+        return [(sx + sw / 2, sy), (tx - 30, sy), (tx - 30, ty + th / 2)]
     if modo == "desce":
         return [(sx + sw / 2, sy), (tx, sy), (tx, ty - th / 2)]
     if abs(tx - sx) < 1:

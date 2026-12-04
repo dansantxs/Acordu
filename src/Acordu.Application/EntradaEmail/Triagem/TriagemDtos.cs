@@ -1,0 +1,46 @@
+using Acordu.Application.Anexos;
+using Acordu.Domain.Enums;
+
+namespace Acordu.Application.EntradaEmail.Triagem;
+
+/// <summary>
+/// Um item na lista da triagem (contrato §18; read side, "Triagem e entrada por e-mail"; F15-71): quem mandou, o assunto, a
+/// chegada, o motivo e quantos anexos vieram. Sem o texto, que fica no detalhe.
+/// </summary>
+public sealed record ItemTriagemResumoDto(
+    Guid Id,
+    string? RemetenteEmail,
+    string? RemetenteNome,
+    string? Assunto,
+    DateTimeOffset RecebidoEm,
+    MotivoTriagem Motivo,
+    int QuantidadeAnexos);
+
+/// <summary>Quantos itens aguardam na triagem da empresa (a contagem da casca, F15-71).</summary>
+public sealed record ResumoTriagemDto(int Pendentes);
+
+/// <summary>Um cliente possível do remetente (motivo <c>MAIS_DE_UM_CLIENTE</c>, F15-24).</summary>
+public sealed record ClientePossivelDto(Guid Id, string Nome);
+
+/// <summary>A solicitação a cuja conversa o e-mail respondeu (F15-39); nula se ela não existe mais.</summary>
+public sealed record SolicitacaoRespondidaDto(Guid Id, int Numero, string Titulo);
+
+/// <summary>Um anexo que ficou de fora, com o motivo (D14).</summary>
+public sealed record AnexoRecusadoDto(string NomeArquivo, MotivoRecusaAnexo Motivo);
+
+/// <summary>
+/// O item da triagem inteiro (contrato §18): o detalhe que a tela do F15o mostra antes de converter, juntar ou descartar. Os
+/// anexos baixam por <c>/triagem-email/{id}/anexos/{anexoId}</c>.
+/// </summary>
+public sealed record ItemTriagemDto(
+    Guid Id,
+    string? RemetenteEmail,
+    string? RemetenteNome,
+    string? Assunto,
+    string? Texto,
+    DateTimeOffset RecebidoEm,
+    MotivoTriagem Motivo,
+    IReadOnlyList<ClientePossivelDto> ClientesPossiveis,
+    SolicitacaoRespondidaDto? SolicitacaoRespondida,
+    IReadOnlyList<AnexoDto> Anexos,
+    IReadOnlyList<AnexoRecusadoDto> Recusados);

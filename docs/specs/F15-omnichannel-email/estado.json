@@ -2,10 +2,10 @@
   "marco": "F15",
   "issue": 183,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "fix/F15j-continuacao-e-aviso",
+  "branch": "feat/F15k-rotas-triagem",
   "pr": {
-    "id": "F15j-ajuste",
-    "numero": 260
+    "id": "F15k",
+    "numero": 261
   },
   "feitos": [
     "F15a (#235)",
@@ -17,7 +17,8 @@
     "F15g (#242)",
     "F15h (#243)",
     "F15i (#244)",
-    "F15j (#259)"
+    "F15j (#259)",
+    "F15j-ajuste (#260)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -42,17 +43,16 @@
       "F15g: PR #242 mesclado (27/11/2026)",
       "F15h: PR #243 mesclado (27/11/2026): mesclei o #243, segue com o F15i",
       "F15i: PR #244 mesclado (27/11/2026)",
-      "F15j: PR #259 mesclado (04/12/2026), antes da rodada 1; os ajustes pedidos no chat (\"ajuste o 2 e o 3\") vão no PR F15j-ajuste"
+      "F15j: PR #259 mesclado (04/12/2026), antes da rodada 1; os ajustes pedidos no chat (\"ajuste o 2 e o 3\") vão no PR F15j-ajuste",
+      "F15j-ajuste: PR #260 mesclado (04/12/2026)"
     ]
   },
   "ressalvas": [
     "Ver notas/plano-2.md (menores 4 a 11) para os PRs de código",
     "Do F15a: em Mensagens.tsx, juntar o comentário \"Peças de mensagem com @menções e anexos\" a TextoComMencoes",
     "Do F15g: text/plain ou text/html inline com filename não vira anexo nem recusado (LeitorMime.EhCorpo)",
-    "Do F15h: item da triagem sem expurgo até o F15k",
-    "Revisor F15j: resposta intercalada perde o que vem depois da primeira citação (limitação do D13); aviso com link não coberto pelas regras de citação ficaria no texto",
-    "Revisor F15j: testes de Api ainda assumem 200 em cancelamento/resolução e 204 no DELETE de contato (passam na CI desde o F15i)",
-    "Revisor F15j r1: em origem EMAIL o assunto do aviso dos recusados é o do fio (Re: <assunto original> (#N), D4), que pode coincidir com o título; mantido para não tirar o aviso do fio"
+    "Revisor F15k: ajuda e tela da triagem citam 30 dias fixos; EmailEntrada__DiasTriagem aceita 1 a 90 (o prazo mostrado é o padrão)",
+    "Revisor F15k: 409 triagem-ja-tratada provado de forma determinística só na integração e no mapeamento; pela rota, a corrida aceita 409 ou 404"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-04",

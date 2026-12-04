@@ -41,6 +41,10 @@
 <polyline class="seta" points="1420.5,505 1512.5,505" marker-end="url(#ponta)"/>
 <polyline class="seta" points="1642.5,505 1665.5,505 1665.5,845 1687.5,845" marker-end="url(#ponta)"/>
 <polyline class="seta" points="1642.5,675 1665.5,675 1665.5,845 1687.5,845" marker-end="url(#ponta)"/>
+<polyline class="seta" points="1642.5,675 1722.5,675 1722.5,545" marker-end="url(#ponta)"/>
+<text class="f" text-anchor="start" dominant-baseline="central"><tspan x="1726.5" y="599">Remetente não identificado</tspan></text>
+<polyline class="seta" points="1752.5,545 1752.5,805" marker-end="url(#ponta)"/>
+<text class="f" text-anchor="start" dominant-baseline="central"><tspan x="1756.5" y="664">Converter</tspan></text>
 <polyline class="seta" points="1817.5,845 1840.5,845 1840.5,505 1862.5,505" marker-end="url(#ponta)"/>
 <polyline class="seta" points="1992.5,505 2037.5,505" marker-end="url(#ponta)"/>
 <polyline class="seta" points="2167.5,505 2212.5,505" marker-end="url(#ponta)"/>
@@ -103,6 +107,8 @@
 <text class="t" text-anchor="middle" dominant-baseline="central"><tspan x="1577.5" y="660">Abrir solicitação</tspan><tspan x="1577.5" y="675">no portal ou por</tspan><tspan x="1577.5" y="690">e-mail</tspan></text>
 <rect class="no" x="1687.5" y="805" width="130" height="80" rx="10"/>
 <text class="t" text-anchor="middle" dominant-baseline="central"><tspan x="1752.5" y="830">Gerar protocolo,</tspan><tspan x="1752.5" y="845">ligar o SLA e</tspan><tspan x="1752.5" y="860">avisar (ABERTA)</tspan></text>
+<rect class="no" x="1687.5" y="465" width="130" height="80" rx="10"/>
+<text class="t" text-anchor="middle" dominant-baseline="central"><tspan x="1752.5" y="490">Tratar e-mail não</tspan><tspan x="1752.5" y="505">identificado</tspan><tspan x="1752.5" y="520">(triagem)</tspan></text>
 <rect class="no" x="1862.5" y="465" width="130" height="80" rx="10"/>
 <text class="t" text-anchor="middle" dominant-baseline="central"><tspan x="1927.5" y="490">Triar e dar a 1ª</tspan><tspan x="1927.5" y="505">resposta</tspan><tspan x="1927.5" y="520">(EM_ANDAMENTO)</tspan></text>
 <circle class="no" cx="1927.5" cy="845" r="18"/>

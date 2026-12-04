@@ -9,7 +9,8 @@ namespace Acordu.Application.EntradaEmail;
 /// entrada (em produção <c>entrada.acordu.app.br</c>, variável <c>EMAIL_ENTRADA_DOMINIO</c> do <c>deploy.yml</c>). Sem ele
 /// (desenvolvimento sem entrada de e-mail), nenhuma empresa tem endereço e ligar o recebimento é recusado (F15-94); e
 /// <c>EmailEntrada__TamanhoMaximoBytes</c>, o tamanho máximo do e-mail recebido (padrão 25 MiB, o teto do provedor; D12,
-/// F15-89); e <c>EmailEntrada__DiasRegistro</c>, a retenção do registro de entrada (padrão 7 dias; D6, F15-108). Valor
+/// F15-89); <c>EmailEntrada__DiasRegistro</c>, a retenção do registro de entrada (padrão 7 dias; D6, F15-108); e
+/// <c>EmailEntrada__DiasTriagem</c>, a retenção do item não tratado da triagem (padrão 30 dias; D10, F15-77). Valor
 /// presente e inválido impede a subida. O domínio do remetente dos avisos (<c>Email__Remetente</c>) entra aqui só para
 /// reconhecer o laço (D12, F15-88).
 /// </summary>
@@ -20,6 +21,8 @@ public sealed record OpcoesEmailEntrada
     public const string ChaveTamanhoMaximo = "EmailEntrada__TamanhoMaximoBytes";
 
     public const string ChaveDiasRegistro = "EmailEntrada__DiasRegistro";
+
+    public const string ChaveDiasTriagem = "EmailEntrada__DiasTriagem";
 
     /// <summary>25 MiB: o maior e-mail que o Cloudflare Email Routing entrega (design D1 e D12; pergunta 10 do G2).</summary>
     public const long TamanhoMaximoPadrao = 25L * 1024 * 1024;
@@ -32,15 +35,23 @@ public sealed record OpcoesEmailEntrada
     /// <summary>Teto da retenção do registro de entrada: é dado da empresa sobre quem escreveu, com prazo curto.</summary>
     public const int DiasRegistroMaximo = 90;
 
+    /// <summary>30 dias: o item da triagem é dado pessoal de quem talvez nem seja cliente (pergunta 9 do G2; F15-77).</summary>
+    public const int DiasTriagemPadrao = 30;
+
+    /// <summary>Teto da retenção da triagem: o prazo prometido na política de privacidade não cresce sem limite.</summary>
+    public const int DiasTriagemMaximo = 90;
+
     /// <param name="dominio">Já normalizado (minúsculas, sem espaços); nulo = sem entrada de e-mail.</param>
     /// <param name="tamanhoMaximoBytes">De 1 byte a <see cref="TamanhoMaximoPadrao"/> (acima dele o provedor não entrega).</param>
     /// <param name="diasRegistro">De 1 a <see cref="DiasRegistroMaximo"/> dias.</param>
     /// <param name="dominioDosAvisos">O domínio do remetente dos avisos, já normalizado; nulo = sem essa conferência.</param>
+    /// <param name="diasTriagem">De 1 a <see cref="DiasTriagemMaximo"/> dias.</param>
     public OpcoesEmailEntrada(
         string? dominio = null,
         long tamanhoMaximoBytes = TamanhoMaximoPadrao,
         int diasRegistro = DiasRegistroPadrao,
-        string? dominioDosAvisos = null)
+        string? dominioDosAvisos = null,
+        int diasTriagem = DiasTriagemPadrao)
     {
         if (dominio is not null && !FormatoDoDominio.Valido().IsMatch(dominio))
             throw new ArgumentException("Domínio de entrada inválido.", nameof(dominio));
@@ -50,10 +61,13 @@ public sealed record OpcoesEmailEntrada
         ArgumentOutOfRangeException.ThrowIfGreaterThan(tamanhoMaximoBytes, TamanhoMaximoPadrao);
         ArgumentOutOfRangeException.ThrowIfLessThan(diasRegistro, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(diasRegistro, DiasRegistroMaximo);
+        ArgumentOutOfRangeException.ThrowIfLessThan(diasTriagem, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(diasTriagem, DiasTriagemMaximo);
         Dominio = dominio;
         TamanhoMaximoBytes = tamanhoMaximoBytes;
         DiasRegistro = diasRegistro;
         DominioDosAvisos = dominioDosAvisos;
+        DiasTriagem = diasTriagem;
     }
 
     /// <summary>O domínio dos endereços de entrada, ou nulo sem entrada de e-mail.</summary>
@@ -70,6 +84,12 @@ public sealed record OpcoesEmailEntrada
     /// apagá-lo, em qualquer empresa, inclusive as só leitura (F15-108; design D16).
     /// </summary>
     public int DiasRegistro { get; }
+
+    /// <summary>
+    /// Dias que o item não tratado fica na triagem antes do passo <c>expurgo-email-entrada</c> do diário apagá-lo, com os
+    /// anexos, em qualquer empresa, inclusive as só leitura (F15-77, F15-107; design D10 e D16).
+    /// </summary>
+    public int DiasTriagem { get; }
 
     /// <summary>
     /// O domínio do remetente dos avisos do Acordu (<c>Email__Remetente</c>): o e-mail que vem dele, como o que vem do
@@ -113,13 +133,23 @@ public sealed record OpcoesEmailEntrada
     /// Domínio ausente ou vazio → sem entrada de e-mail; um nome de domínio (rótulos de letras, dígitos e hífen, com ao
     /// menos um ponto), aparado e sem diferenciar maiúsculas → o próprio, em minúsculas. Tamanho ausente → o padrão; um
     /// inteiro de 1 a <see cref="TamanhoMaximoPadrao"/> → o próprio. Dias do registro ausentes → 7; um inteiro de 1 a
-    /// <see cref="DiasRegistroMaximo"/> → o próprio. Outro valor, em qualquer dos três, impede a subida. O remetente dos
+    /// <see cref="DiasRegistroMaximo"/> → o próprio. Dias da triagem ausentes → 30; um inteiro de 1 a
+    /// <see cref="DiasTriagemMaximo"/> → o próprio. Outro valor, em qualquer dos quatro, impede a subida. O remetente dos
     /// avisos (<c>Email__Remetente</c>, já com o padrão do e-mail) só dá o domínio, se tiver um; ele não é desta
     /// configuração, então não impede a subida.
     /// </summary>
     public static OpcoesEmailEntrada DaConfiguracao(
-        string? dominio, string? tamanhoMaximoBytes = null, string? diasRegistro = null, string? remetenteDosAvisos = null) =>
-        new(LerDominio(dominio), LerTamanhoMaximo(tamanhoMaximoBytes), LerDiasRegistro(diasRegistro), DominioDoRemetente(remetenteDosAvisos));
+        string? dominio,
+        string? tamanhoMaximoBytes = null,
+        string? diasRegistro = null,
+        string? remetenteDosAvisos = null,
+        string? diasTriagem = null) =>
+        new(
+            LerDominio(dominio),
+            LerTamanhoMaximo(tamanhoMaximoBytes),
+            LerDiasRegistro(diasRegistro),
+            DominioDoRemetente(remetenteDosAvisos),
+            LerDias(diasTriagem, ChaveDiasTriagem, DiasTriagemPadrao, DiasTriagemMaximo));
 
     private static string? LerDominio(string? dominio)
     {
@@ -142,15 +172,17 @@ public sealed record OpcoesEmailEntrada
                 $"{ChaveTamanhoMaximo} precisa ser um número inteiro de bytes de 1 a {TamanhoMaximoPadrao.ToString(CultureInfo.InvariantCulture)}.");
     }
 
-    private static int LerDiasRegistro(string? texto)
+    private static int LerDiasRegistro(string? texto) => LerDias(texto, ChaveDiasRegistro, DiasRegistroPadrao, DiasRegistroMaximo);
+
+    private static int LerDias(string? texto, string chave, int padrao, int maximo)
     {
         if (string.IsNullOrWhiteSpace(texto))
-            return DiasRegistroPadrao;
+            return padrao;
         return int.TryParse(texto.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var dias)
-            && dias is >= 1 and <= DiasRegistroMaximo
+            && dias >= 1 && dias <= maximo
             ? dias
             : throw new InvalidOperationException(
-                $"{ChaveDiasRegistro} precisa ser um número inteiro de dias de 1 a {DiasRegistroMaximo.ToString(CultureInfo.InvariantCulture)}.");
+                $"{chave} precisa ser um número inteiro de dias de 1 a {maximo.ToString(CultureInfo.InvariantCulture)}.");
     }
 
     /// <summary>O domínio depois do último "@" (sem "&gt;" de um "Nome &lt;e-mail&gt;"), em minúsculas, se for um nome de domínio.</summary>

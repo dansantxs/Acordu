@@ -27,6 +27,7 @@ export type CaminhoNavegacao =
     | '/'
     | '/agenda'
     | '/solicitacoes'
+    | '/triagem'
     | '/tarefas'
     | '/clientes'
     | '/contratos'
@@ -49,6 +50,8 @@ export const NAVEGACAO: ItemNavegacao[] = [
     { rotulo: 'Clientes', para: '/clientes', permissoes: ['cliente.ver'], grupo: 'cadastros' },
     { rotulo: 'Contratos', para: '/contratos', permissoes: ['contrato.ver'], grupo: 'cadastros' },
     { rotulo: 'Solicitações', para: '/solicitacoes', permissoes: ['solicitacao.ver'], grupo: 'atendimento' },
+    // E-mails de remetente não identificado (F15-71, F15-72): só quem cria solicitação os trata.
+    { rotulo: 'Triagem', para: '/triagem', permissoes: ['solicitacao.criar'], grupo: 'atendimento' },
     { rotulo: 'Tarefas', para: '/tarefas', permissoes: ['tarefa.ver'], grupo: 'atendimento' },
     { rotulo: 'Projetos', para: '/projetos', permissoes: ['projeto.ver'], grupo: 'atendimento' },
     { rotulo: 'Recorrências', para: '/recorrencias', permissoes: ['recorrencia.ver'], grupo: 'atendimento' },

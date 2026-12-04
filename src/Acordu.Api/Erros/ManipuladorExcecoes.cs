@@ -4,6 +4,7 @@ using Acordu.Application.Abstractions.Operacao;
 using Acordu.Application.Anexos;
 using Acordu.Application.Common;
 using Acordu.Application.Empresas;
+using Acordu.Application.EntradaEmail.Triagem;
 using Acordu.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -116,6 +117,7 @@ internal static partial class ManipuladorExcecoes
         CronometroAtivoException e => Problema(409, "cronometro-ativo", "Cronômetro já ativo", e.Message),
         LimiteExcedidoException e => Problema(429, "limite-requisicoes", "Muitas requisições", e.Message),
         ListaDesatualizadaException e => Problema(409, "conflito-versao", "Versão divergente", e.Message),
+        TriagemJaTratadaException e => Problema(409, "triagem-ja-tratada", "E-mail já tratado", e.Message),
         DbUpdateConcurrencyException => Problema(
             409, "conflito-versao", "Versão divergente", "O recurso foi alterado por outra requisição. Recarregue e tente de novo."),
         BadHttpRequestException => Problema(400, "validacao", "Requisição inválida", "Corpo ou parâmetros da requisição inválidos."),
