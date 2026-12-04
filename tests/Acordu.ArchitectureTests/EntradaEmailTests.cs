@@ -40,6 +40,25 @@ public sealed class EntradaEmailTests
     }
 
     /// <summary>
+    /// F15k (design D10 e D16; ADR 0015, item 3): a triagem sem os filtros só no expurgo de 30 dias (todos os tenants,
+    /// inclusive os só leitura) e no apagador da empresa (expurgo do cadastro e da empresa, restauração da demonstração). As
+    /// rotas da equipe leem e descartam sob os filtros do tenant.
+    /// </summary>
+    [Fact]
+    public void TriagemSemFiltros_SoNoExpurgoENoApagadorDaEmpresa()
+    {
+        var metodos = MetodosQueIgnoramFiltrosDe("Acordu.Domain.Entities.ItemTriagemEmail");
+
+        metodos.Should().Contain(
+            metodo => metodo.StartsWith(PontoRevisado + "ExpurgoEmailEntrada", StringComparison.Ordinal),
+            "o expurgo da triagem é o ponto revisado que este teste guarda");
+        metodos.Should().OnlyContain(
+            metodo => metodo.StartsWith(PontoRevisado + "ExpurgoEmailEntrada", StringComparison.Ordinal)
+                || metodo.StartsWith("Acordu.Infrastructure.Persistence.Cadastros.ApagadorDeEmpresa", StringComparison.Ordinal),
+            "a triagem sem filtros é só o expurgo revisado e o apagador da empresa");
+    }
+
+    /// <summary>
     /// F15f (design §1.2; ADR 0016, item 3): os contatos do remetente são procurados só na empresa do destino, sob os
     /// filtros. <c>IgnoreQueryFilters</c> em <c>ContatosDeEntrada</c> (inclusive na máquina de estados do método assíncrono,
     /// um tipo aninhado) deixaria um contato de outra empresa abrir solicitação nesta.
