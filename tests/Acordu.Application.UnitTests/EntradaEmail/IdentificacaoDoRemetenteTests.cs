@@ -175,41 +175,67 @@ public sealed class IdentificacaoDoRemetenteTests
         IdentificacaoDoRemetente.EmailDoRemetente([remetente]).Should().BeNull();
     }
 
-    [Fact] // F15-30 (F15i): quem responde à conversa é o contato da solicitação, ativo, de cliente ativo, autenticado
-    public void DaSolicitacao_OContatoDaSolicitacaoAutenticado_OContato()
+    [Fact] // F15-30: o contato da solicitação, ativo, de cliente ativo, autenticado; o contato de outro cliente com o mesmo e-mail não atrapalha
+    public void DaSolicitacao_ContatoDoClienteAutenticado_OContato()
     {
         var contato = Contato();
         var deOutroCliente = new ContatoDeEntrada(Guid.NewGuid(), Guid.NewGuid(), null, true, true);
 
-        IdentificacaoDoRemetente.DaSolicitacao(true, [deOutroCliente, contato], contato.ClienteId, contato.ContatoId)
-            .Should().Be(contato);
+        var identificacao = IdentificacaoDoRemetente.DaSolicitacao(true, [deOutroCliente, contato], contato.ClienteId);
+
+        identificacao.Contato.Should().Be(contato);
+        identificacao.Motivo.Should().BeNull();
     }
 
-    [Fact] // até o F15j, o colega do mesmo cliente não é quem responde (F15-38 é do F15j)
-    public void DaSolicitacao_ColegaDoMesmoCliente_Nulo()
+    [Fact] // F15-38: o colega, contato ativo do mesmo cliente, também responde
+    public void DaSolicitacao_ColegaDoMesmoCliente_OColega()
     {
-        var contato = Contato();
-        var colega = contato with { ContatoId = Guid.NewGuid() };
+        var colega = Contato();
 
-        IdentificacaoDoRemetente.DaSolicitacao(true, [colega], contato.ClienteId, contato.ContatoId).Should().BeNull();
+        IdentificacaoDoRemetente.DaSolicitacao(true, [colega], colega.ClienteId).Contato.Should().Be(colega);
     }
 
-    [Theory] // D11 e RF-CLI-02: sem autenticidade, ou com o contato ou o cliente inativos, ninguém responde
-    [InlineData(false, true, true)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
-    public void DaSolicitacao_SemAutenticidadeOuInativo_Nulo(bool autenticidadeOk, bool clienteAtivo, bool contatoAtivo)
-    {
-        var contato = Contato(clienteAtivo, contatoAtivo);
-
-        IdentificacaoDoRemetente.DaSolicitacao(autenticidadeOk, [contato], contato.ClienteId, contato.ContatoId).Should().BeNull();
-    }
-
-    [Fact] // solicitação sem contato: não há de quem seja a resposta
-    public void DaSolicitacao_SolicitacaoSemContato_Nulo()
+    [Fact] // F15-39 e F15-26: o contato do cliente sem a autenticidade vai à triagem como não confirmado
+    public void DaSolicitacao_ContatoDoClienteSemAutenticidade_RemetenteNaoConfirmado()
     {
         var contato = Contato();
 
-        IdentificacaoDoRemetente.DaSolicitacao(true, [contato], contato.ClienteId, null).Should().BeNull();
+        var identificacao = IdentificacaoDoRemetente.DaSolicitacao(false, [contato], contato.ClienteId);
+
+        identificacao.Contato.Should().BeNull();
+        identificacao.Motivo.Should().Be(MotivoTriagem.RemetenteNaoConfirmado);
+        identificacao.ClientesPossiveis.Should().BeEmpty();
+    }
+
+    [Theory] // F15-39: contato de outro cliente, ninguém, contato inativo ou cliente inativo: não é contato da solicitação
+    [InlineData("outro-cliente", true)]
+    [InlineData("outro-cliente", false)]
+    [InlineData("ninguem", true)]
+    [InlineData("contato-inativo", true)]
+    [InlineData("cliente-inativo", true)]
+    public void DaSolicitacao_QuemNaoEContatoAtivoDoCliente_NaoContatoDaSolicitacao(string caso, bool autenticidadeOk)
+    {
+        var cliente = Guid.NewGuid();
+        IReadOnlyList<ContatoDeEntrada> candidatos = caso switch
+        {
+            "outro-cliente" => [Contato()],
+            "contato-inativo" => [Contato(contatoAtivo: false) with { ClienteId = cliente }],
+            "cliente-inativo" => [Contato(clienteAtivo: false) with { ClienteId = cliente }],
+            _ => [],
+        };
+
+        var identificacao = IdentificacaoDoRemetente.DaSolicitacao(autenticidadeOk, candidatos, cliente);
+
+        identificacao.Contato.Should().BeNull();
+        identificacao.Motivo.Should().Be(MotivoTriagem.NaoContatoDaSolicitacao);
+    }
+
+    [Fact] // RF-CLI-02: dois ativos do mesmo cliente com o mesmo e-mail não existem; se aparecerem, ninguém é escolhido
+    public void DaSolicitacao_DoisAtivosDoMesmoCliente_NaoContatoDaSolicitacao()
+    {
+        var contato = Contato();
+
+        IdentificacaoDoRemetente.DaSolicitacao(true, [contato, contato with { ContatoId = Guid.NewGuid() }], contato.ClienteId)
+            .Motivo.Should().Be(MotivoTriagem.NaoContatoDaSolicitacao);
     }
 }

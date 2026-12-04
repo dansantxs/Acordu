@@ -22,7 +22,9 @@ namespace Acordu.Application.UnitTests.EntradaEmail;
 /// F15-24 a F15-26, F15-70, F15-103; design D10): o não identificado vai à triagem, com o motivo e os anexos na chave da
 /// triagem, uma vez só por entrega. F15i (F15-23, F15-30 a F15-32, F15-37, F15-40, F15-44, F15-86; design D3 e §1.2): a
 /// resposta do contato ao endereço da conversa entra na solicitação como pelo portal; o token que não é de conversa
-/// nenhuma da empresa segue como e-mail novo.
+/// nenhuma da empresa segue como e-mail novo. F15j (F15-33 a F15-36, F15-38, F15-39, F15-46; design D13 e §1.2): sem a
+/// citação; o colega responde; quem não é contato do cliente vai à triagem; a encerrada abre outra; os recusados da
+/// resposta viram a nota e o aviso.
 /// </summary>
 public sealed class ComandosEntradaEmailTests
 {
@@ -508,16 +510,14 @@ public sealed class ComandosEntradaEmailTests
         _repositorio.Itens.Should().ContainSingle().Which.Resultado.Should().Be(ResultadoEntradaEmail.Ignorado);
     }
 
-    [Theory] // design §3: até o F15j, o que ele trata fica só no registro, sem mensagem, solicitação nem triagem
-    [InlineData("cancelada")]
-    [InlineData("fechada")]
-    [InlineData("outro-remetente")]
-    [InlineData("sem-autenticidade")]
-    [InlineData("contato-inativo")]
-    [InlineData("cliente-inativo")]
-    [InlineData("vazia")]
-    [InlineData("so-recusados")]
-    public async Task ReceberAsync_RespostaQueOF15jTrata_SoRegistraSemMensagem(string caso)
+    [Theory] // F15-39: quem não é contato ativo do cliente da solicitação vai à triagem, com a solicitação respondida
+    [InlineData("desconhecido", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("outro-cliente", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("contato-inativo", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("cliente-inativo", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("varios-remetentes", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("sem-autenticidade", MotivoTriagem.RemetenteNaoConfirmado)]
+    public async Task ReceberAsync_RespostaDeQuemNaoEContatoDoCliente_TriagemComASolicitacaoRespondida(string caso, MotivoTriagem motivo)
     {
         var contato = caso switch
         {
@@ -525,38 +525,223 @@ public sealed class ComandosEntradaEmailTests
             "cliente-inativo" => ContatoConhecido(clienteAtivo: false),
             _ => ContatoConhecido(),
         };
-        var (solicitacao, destino) = Respondida(contato, caso switch
+        var (solicitacao, destino) = Respondida(contato);
+        _contatos.Adicionar("paulo@outrapadaria.com.br", new ContatoDeEntrada(Guid.NewGuid(), Guid.NewGuid(), null, true, true));
+        var mensagem = (caso switch
         {
-            "cancelada" => s => s.Cancelar("Cliente desistiu", Falsos.Agora.AddHours(-1)),
-            "fechada" => s =>
-            {
-                s.Iniciar(Falsos.Agora.AddDays(-3));
-                s.Resolver(new Solucao("Feito"), Falsos.Agora.AddDays(-2), CalendarioUtil.Padrao(Empresa));
-                s.Fechar(Falsos.Agora.AddDays(-1));
-            },
-            _ => null,
-        });
-        var mensagem = caso switch
-        {
-            "outro-remetente" => DoContato() with { Remetentes = ["colega@cliente.com.br"] },
+            "desconhecido" => DoContato() with { Remetentes = ["estranho@exemplo.com"] },
+            "outro-cliente" => DoContato() with { Remetentes = ["paulo@outrapadaria.com.br"] },
+            "varios-remetentes" => DoContato() with { Remetentes = ["ana@cliente.com.br", "bia@cliente.com.br"] },
             "sem-autenticidade" => DoContato() with { Autenticidade = "fail" },
-            "vazia" => DoContato() with { Texto = "  \r\n " },
-            "so-recusados" => DoContato() with { Texto = null, Anexos = [Anexo("programa.exe", Executavel)] },
             _ => DoContato(),
+        }) with
+        {
+            Texto = "Segue o orçamento.\n\n> — Escreva sua resposta acima desta linha —\n> Recebemos sua solicitação #7",
+            Anexos = [Anexo("orcamento.pdf", Pdf, "application/pdf")],
         };
-        _contatos.Adicionar("colega@cliente.com.br", new ContatoDeEntrada(contato.ClienteId, Guid.NewGuid(), null, true, true));
-        var status = solicitacao.Status;
 
         var desfecho = await Comandos().ReceberAsync(mensagem, destino);
 
-        desfecho.Should().Be(DesfechoEntrada.Registrada);
+        desfecho.Should().Be(DesfechoEntrada.Triagem);
+        var item = _triagem.Itens.Should().ContainSingle().Subject;
+        item.Motivo.Should().Be(motivo);
+        item.SolicitacaoRespondidaId.Should().Be(solicitacao.Id);
+        item.Texto.Should().Be("Segue o orçamento.", "o texto novo, sem a citação do aviso");
+        item.Anexos.Should().ContainSingle().Which.ChaveArmazenamento.Should().StartWith($"{Empresa}/triagem/{item.Id}/");
+        _interacoes.Itens.Should().BeEmpty("nada entra na solicitação (isolamento por cliente)");
+        _solicitacoes.Itens.Should().ContainSingle("nem abre outra");
+        _repositorio.Itens.Should().ContainSingle().Which.ItemTriagemId.Should().Be(item.Id);
+    }
+
+    [Fact] // F15-38: o colega do mesmo cliente responde; a mensagem é dele, e a solicitação continua do contato dela
+    public async Task ReceberAsync_RespostaDoColegaDoCliente_MensagemDoColegaNoCanalEmail()
+    {
+        var contato = ContatoConhecido();
+        var (solicitacao, destino) = Respondida(contato);
+        var colega = new ContatoDeEntrada(contato.ClienteId, Guid.NewGuid(), null, true, true);
+        _contatos.Adicionar("bia@cliente.com.br", colega);
+
+        var desfecho = await Comandos().ReceberAsync(DoContato() with { Remetentes = ["Bia@Cliente.com.br"] }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Respondida);
+        var mensagem = _interacoes.Itens.Should().ContainSingle().Subject;
+        mensagem.AutorId.Should().Be(colega.ContatoId);
+        mensagem.AutorEhCliente.Should().BeTrue();
+        mensagem.Visibilidade.Should().Be(Visibilidade.Externa);
+        mensagem.Canal.Should().Be(CanalMensagem.Email);
+        solicitacao.ContatoId.Should().Be(contato.ContatoId, "os avisos continuam indo só ao contato da solicitação");
+        _triagem.Itens.Should().BeEmpty();
+    }
+
+    [Theory] // F15-33: nada entra na encerrada; abre-se outra do cliente, de quem respondeu, em continuação à anterior
+    [InlineData("fechada", false)]
+    [InlineData("cancelada", false)]
+    [InlineData("cancelada", true)]
+    public async Task ReceberAsync_RespostaASolicitacaoEncerrada_AbreOutraDeQuemRespondeuEmContinuacao(string status, bool doColega)
+    {
+        var contato = ContatoConhecido();
+        var (anterior, destino) = Respondida(contato, Encerrar(status));
+        var colega = new ContatoDeEntrada(contato.ClienteId, Guid.NewGuid(), null, true, true);
+        _contatos.Adicionar("bia@cliente.com.br", colega);
+        var mensagem = DoContato("resposta@mail.exemplo.com") with
+        {
+            Remetentes = [doColega ? "bia@cliente.com.br" : "ana@cliente.com.br"],
+            Assunto = "Re: Forno parou (#7)",
+            Texto = "Parou de novo.\n\nEm qua., 25 de nov. de 2026 às 10:00, Acordu <x@entrada.acordu.app.br> escreveu:\n> Recebemos sua solicitação #7",
+        };
+
+        var desfecho = await Comandos().ReceberAsync(mensagem, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Aberta);
+        _interacoes.Itens.Should().BeEmpty("nada entra na encerrada (RF-SOL-13)");
+        anterior.Status.Should().Be(status == "fechada" ? StatusSolicitacao.Fechada : StatusSolicitacao.Cancelada);
+        var nova = _solicitacoes.Itens.Should().ContainSingle(s => s.Id != anterior.Id).Subject;
+        nova.ClienteId.Should().Be(contato.ClienteId);
+        nova.ContatoId.Should().Be(doColega ? colega.ContatoId : contato.ContatoId, "quem respondeu é quem escreveu");
+        nova.Origem.Should().Be(OrigemSolicitacao.Email);
+        nova.Status.Should().Be(StatusSolicitacao.Aberta);
+        nova.Prioridade.Should().Be(Prioridade.Media);
+        nova.Numero.Should().Be(42, "o próximo protocolo");
+        nova.Descricao.Should().Be("Em continuação à solicitação #7\n\nParou de novo.");
+        var conversa = _conversas.Itens.Should().ContainSingle(c => c.SolicitacaoId == nova.Id).Subject;
+        conversa.MessageIdOrigem.Should().Be("resposta@mail.exemplo.com", "os avisos da nova seguem no fio da resposta (D4)");
+        var registro = _repositorio.Itens.Should().ContainSingle().Subject;
+        registro.Resultado.Should().Be(ResultadoEntradaEmail.Solicitacao);
+        registro.SolicitacaoId.Should().Be(nova.Id);
+    }
+
+    [Fact] // F15-33 com F15-14 e F15-15: os anexos da resposta à encerrada vão à nova, e os recusados ao aviso de recebida dela
+    public async Task ReceberAsync_RespostaAEncerradaComAnexos_ValidosNaNovaERecusadosNoRegistroDaAbertura()
+    {
+        var (anterior, destino) = Respondida(ContatoConhecido(), Encerrar("cancelada"));
+        var mensagem = DoContato() with { Anexos = [Anexo("foto.png", Png, "image/png"), Anexo("programa.exe", Executavel)] };
+
+        await Comandos().ReceberAsync(mensagem, destino);
+
+        var nova = _solicitacoes.Itens.Should().ContainSingle(s => s.Id != anterior.Id).Subject;
+        _interacoes.Itens.Should().HaveCount(2).And.OnlyContain(i => i.SolicitacaoId == nova.Id);
+        _interacoes.Itens.Should().ContainSingle(i => i.AutorEhCliente).Which.Anexos.Should().ContainSingle()
+            .Which.ChaveArmazenamento.Should().StartWith($"{Empresa}/{nova.Id}/");
+        _interacoes.Itens.Should().ContainSingle(i => i.AutorId == AutoresDoSistema.EntradaEmail);
+        var registro = _repositorio.Itens.Should().ContainSingle().Subject;
+        registro.Recusados!.Itens.Should().ContainSingle().Which.NomeArquivo.Should().Be("programa.exe");
+        registro.Eventos.Should().BeEmpty("o aviso de recebida da nova é que lista os recusados (F15-15)");
+    }
+
+    [Theory] // F15-36: só a citação (com a marcadora, com a atribuição, com linhas ">"), ou vazia: nenhuma mensagem
+    [InlineData("\n\n> — Escreva sua resposta acima desta linha —\n> Recebemos sua solicitação #7", null)]
+    [InlineData("Em qua., 25 de nov. de 2026 às 10:00, Acordu <x@entrada.acordu.app.br> escreveu:\n> Olá!", null)]
+    [InlineData("> Olá, Ana!\n> Recebemos sua solicitação", null)]
+    [InlineData("  \r\n ", null)]
+    [InlineData("> Olá, Ana!", "cancelada")]
+    public async Task ReceberAsync_RespostaSoComACitacao_NenhumaMensagemSoORegistro(string texto, string? status)
+    {
+        var (anterior, destino) = Respondida(ContatoConhecido(), status is null ? null : Encerrar(status));
+
+        var desfecho = await Comandos().ReceberAsync(DoContato() with { Texto = texto }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.RespostaVazia);
         _interacoes.Itens.Should().BeEmpty();
-        _solicitacoes.Itens.Should().ContainSingle("nada abre (a encerrada → nova é do F15j)");
-        _triagem.Itens.Should().BeEmpty("a triagem da resposta é do F15j");
-        _armazenamento.Enviadas.Should().BeEmpty();
-        solicitacao.Status.Should().Be(status);
+        _solicitacoes.Itens.Should().ContainSingle().Which.Id.Should().Be(anterior.Id, "nem abre outra");
+        _triagem.Itens.Should().BeEmpty();
         _repositorio.Itens.Should().ContainSingle().Which.Resultado.Should().Be(ResultadoEntradaEmail.Ignorado);
     }
+
+    [Theory] // F15-39 antes de F15-36 e F15-33: quem não é contato do cliente vai à triagem mesmo com a resposta vazia ou a solicitação encerrada
+    [InlineData("", null)]
+    [InlineData("> Olá, Ana!", null)]
+    [InlineData("Posso ajudar?", "cancelada")]
+    [InlineData("Posso ajudar?", "fechada")]
+    public async Task ReceberAsync_RespostaVaziaOuAEncerradaDeQuemNaoEContato_TriagemSemIgnorarNemAbrirOutra(string texto, string? status)
+    {
+        var (solicitacao, destino) = Respondida(ContatoConhecido(), status is null ? null : Encerrar(status));
+        _contatos.Adicionar("paulo@outrapadaria.com.br", new ContatoDeEntrada(Guid.NewGuid(), Guid.NewGuid(), null, true, true));
+
+        var desfecho = await Comandos().ReceberAsync(
+            DoContato() with { Remetentes = ["paulo@outrapadaria.com.br"], Texto = texto }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Triagem);
+        var item = _triagem.Itens.Should().ContainSingle().Subject;
+        item.Motivo.Should().Be(MotivoTriagem.NaoContatoDaSolicitacao);
+        item.SolicitacaoRespondidaId.Should().Be(solicitacao.Id);
+        _interacoes.Itens.Should().BeEmpty();
+        _solicitacoes.Itens.Should().ContainSingle("nem abre outra");
+        _repositorio.Itens.Should().ContainSingle().Which.Resultado.Should().Be(ResultadoEntradaEmail.Triagem);
+    }
+
+    [Fact] // F15-35 e F15-46: a mensagem guarda só o texto novo (acima da marcadora), com a assinatura
+    public async Task ReceberAsync_RespostaComCitacao_MensagemSoComOTextoNovoEAAssinatura()
+    {
+        var (_, destino) = Respondida(ContatoConhecido());
+        var texto = "Liguei de novo e nada.\r\n\r\n--\r\nAna Souza\r\nPadaria Bom Grão\r\n\r\n"
+            + "Em qua., 25 de nov. de 2026 às 10:00, Acordu <x@entrada.acordu.app.br> escreveu:\r\n"
+            + "> — Escreva sua resposta acima desta linha —\r\n>\r\n> Recebemos sua solicitação #7\r\n";
+
+        await Comandos().ReceberAsync(DoContato() with { Texto = texto }, destino);
+
+        _interacoes.Itens.Should().ContainSingle().Which.Texto.Should().Be("Liguei de novo e nada.\n\n--\nAna Souza\nPadaria Bom Grão");
+    }
+
+    [Fact] // F15-35 (D13): só HTML, o texto sem os blocos de citação que o leitor do MIME separa
+    public async Task ReceberAsync_RespostaSoHtml_UsaOTextoSemOsBlocosDeCitacao()
+    {
+        var (_, destino) = Respondida(ContatoConhecido());
+        var mensagem = DoContato() with { Texto = "Texto novo\nCitação inteira", TextoSemCitacaoHtml = "Texto novo\n" };
+
+        await Comandos().ReceberAsync(mensagem, destino);
+
+        _interacoes.Itens.Should().ContainSingle().Which.Texto.Should().Be("Texto novo");
+    }
+
+    [Fact] // F15-34: os válidos na mensagem; os recusados na nota do sistema e no registro, que avisa quem respondeu
+    public async Task ReceberAsync_RespostaComValidosERecusados_ValidosNaMensagemNotaDoSistemaEAvisoAQuemRespondeu()
+    {
+        var contato = ContatoConhecido();
+        var (solicitacao, destino) = Respondida(contato);
+        var mensagem = DoContato() with { Anexos = [Anexo("foto.png", Png, "image/png"), Anexo("programa.exe", Executavel)] };
+
+        var desfecho = await Comandos().ReceberAsync(mensagem, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Respondida);
+        var resposta = _interacoes.Itens.Should().ContainSingle(i => i.AutorEhCliente).Subject;
+        var anexo = resposta.Anexos.Should().ContainSingle().Subject;
+        anexo.NomeArquivo.Should().Be("foto.png");
+        anexo.ChaveArmazenamento.Should().StartWith($"{Empresa}/{solicitacao.Id}/");
+        var nota = _interacoes.Itens.Should().ContainSingle(i => !i.AutorEhCliente).Subject;
+        nota.AutorId.Should().Be(AutoresDoSistema.EntradaEmail);
+        nota.Visibilidade.Should().Be(Visibilidade.Interna);
+        nota.Canal.Should().Be(CanalMensagem.Email);
+        nota.Texto.Should().Contain("programa.exe").And.Contain("tipo de arquivo não permitido");
+        nota.Eventos.Should().BeEmpty("a nota do sistema não avisa ninguém (F15-98)");
+        var registro = _repositorio.Itens.Should().ContainSingle().Subject;
+        registro.Resultado.Should().Be(ResultadoEntradaEmail.Mensagem);
+        registro.Recusados!.Itens.Should().ContainSingle().Which.NomeArquivo.Should().Be("programa.exe");
+        registro.Eventos.Should().ContainSingle().Which.Should().Be(
+            new AnexosDoEmailRecusados(registro.Id, Empresa, solicitacao.Id, contato.ContatoId, Falsos.Agora));
+    }
+
+    [Fact] // F15-34 com F15-15: só recusados, sem texto nem válido: nenhuma mensagem do contato, só a nota e o aviso
+    public async Task ReceberAsync_RespostaSoComRecusados_SoANotaDoSistemaEOAviso()
+    {
+        var (_, destino) = Respondida(ContatoConhecido());
+
+        var desfecho = await Comandos().ReceberAsync(DoContato() with { Texto = null, Anexos = [Anexo("programa.exe", Executavel)] }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Respondida);
+        _interacoes.Itens.Should().ContainSingle().Which.AutorId.Should().Be(AutoresDoSistema.EntradaEmail);
+        _armazenamento.Enviadas.Should().BeEmpty();
+        _repositorio.Itens.Should().ContainSingle().Which.Eventos.Should().ContainSingle(e => e is AnexosDoEmailRecusados);
+    }
+
+    /// <summary>Leva a solicitação a FECHADA (resolvida e fechada) ou a CANCELADA.</summary>
+    private static Action<Solicitacao> Encerrar(string status) => status == "fechada"
+        ? s =>
+        {
+            s.Iniciar(Falsos.Agora.AddDays(-3));
+            s.Resolver(new Solucao("Feito"), Falsos.Agora.AddDays(-2), CalendarioUtil.Padrao(Empresa));
+            s.Fechar(Falsos.Agora.AddDays(-1));
+        }
+        : s => s.Cancelar("Cliente desistiu", Falsos.Agora.AddHours(-1));
 
     [Fact] // F15-37: o "#N" do assunto não leva à solicitação N; o e-mail ao endereço da empresa é e-mail novo
     public async Task ReceberAsync_AssuntoComONumeroSemToken_AbreOutraSolicitacao()
@@ -607,35 +792,6 @@ public sealed class ComandosEntradaEmailTests
 
         desfecho.Should().Be(DesfechoEntrada.Respondida);
         _interacoes.Itens.Should().ContainSingle().Which.Texto.Should().HaveLength(LimitesTexto.TextoInteracao);
-    }
-
-    [Fact] // F15-44 e F15i: só os anexos válidos entram; os recusados da resposta (aviso, nota) são do F15j
-    public async Task ReceberAsync_RespostaComValidosERecusados_SoOsValidosEntramSemNotaNemRecusadosNoRegistro()
-    {
-        var (solicitacao, destino) = Respondida(ContatoConhecido());
-        var mensagem = DoContato() with { Anexos = [Anexo("foto.png", Png, "image/png"), Anexo("programa.exe", Executavel)] };
-
-        var desfecho = await Comandos().ReceberAsync(mensagem, destino);
-
-        desfecho.Should().Be(DesfechoEntrada.Respondida);
-        var interacao = _interacoes.Itens.Should().ContainSingle("nenhuma nota do sistema").Subject;
-        var anexo = interacao.Anexos.Should().ContainSingle().Subject;
-        anexo.NomeArquivo.Should().Be("foto.png");
-        anexo.ChaveArmazenamento.Should().StartWith($"{Empresa}/{solicitacao.Id}/");
-        _armazenamento.Enviadas.Should().ContainSingle();
-        _repositorio.Itens.Should().ContainSingle().Which.Recusados.Should().BeNull();
-    }
-
-    [Fact] // D11: um From com dois endereços não identifica quem responde; só o registro
-    public async Task ReceberAsync_RespostaComVariosEnderecosNoFrom_SoRegistra()
-    {
-        var (_, destino) = Respondida(ContatoConhecido());
-
-        var desfecho = await Comandos().ReceberAsync(DoContato() with { Remetentes = ["ana@cliente.com.br", "bia@cliente.com.br"] }, destino);
-
-        desfecho.Should().Be(DesfechoEntrada.Registrada);
-        _interacoes.Itens.Should().BeEmpty();
-        _triagem.Itens.Should().BeEmpty();
     }
 
     [Fact] // F15-85: o automático do contato conhecido não abre solicitação
@@ -1163,6 +1319,9 @@ public sealed class ComandosEntradaEmailTests
 
         public Task<AnexosRecusados?> RecusadosDaAberturaAsync(Guid solicitacaoId, CancellationToken cancellationToken = default) =>
             Task.FromResult(repositorio.Itens.Find(e => e.SolicitacaoId == solicitacaoId)?.Recusados);
+
+        public Task<AnexosRecusados?> RecusadosAsync(Guid emailRecebidoId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(repositorio.Itens.Find(e => e.Id == emailRecebidoId)?.Recusados);
     }
 
     /// <summary>A gravação que falha, como a corrida de duas entregas iguais no índice do registro.</summary>

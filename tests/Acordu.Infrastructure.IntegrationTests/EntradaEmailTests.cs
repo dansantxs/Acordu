@@ -300,6 +300,43 @@ public sealed class EntradaEmailTests(BancoFixture banco)
         mensagem.Texto.Should().NotContain("<").And.NotContain("alert").And.NotContain("color");
     }
 
+    /// <summary>Uma resposta só em HTML, com o texto novo, a assinatura e o bloco de citação do programa de e-mail.</summary>
+    private static byte[] RespostaHtml(string citacao) => Encoding.UTF8.GetBytes(
+        "From: Ana <ana@cliente.com.br>\r\n"
+        + "Subject: Re: Forno (#7)\r\n"
+        + "MIME-Version: 1.0\r\n"
+        + "Content-Type: text/html; charset=utf-8\r\n"
+        + "\r\n"
+        + "<html><body><div dir=\"ltr\">Liguei de novo e <b>nada</b>.<br>--<br>Ana Souza</div>"
+        + citacao + "</body></html>\r\n");
+
+    [Theory] // F15-35 (design D13): só HTML, os blocos de citação do Gmail, do Outlook e o blockquote saem antes da conversão
+    [InlineData("<div class=\"gmail_quote gmail_quote_container\"><div class=\"gmail_attr\">Em qua., 25 de nov., Acordu escreveu:</div><blockquote><div>— Escreva sua resposta acima desta linha —</div><div>Recebemos sua solicitação #7</div></blockquote></div>")]
+    [InlineData("<hr><div id=\"divRplyFwdMsg\" dir=\"ltr\"><b>De:</b> Acordu<br><b>Enviado:</b> quarta-feira<br>Recebemos sua solicitação #7</div>")]
+    [InlineData("<blockquote type=\"cite\"><p>Recebemos sua <i>solicitação</i> #7</p><blockquote>citação dentro</blockquote></blockquote>")]
+    public async Task LerAsync_RespostaSoHtmlComCitacao_TextoSemCitacaoSemOBlocoEOTextoInteiroComEle(string citacao)
+    {
+        var mime = RespostaHtml(citacao);
+        await using var corpo = new MemoryStream(mime);
+
+        var mensagem = await LeitorMime.LerAsync(corpo, mime.Length);
+
+        mensagem!.TextoSemCitacaoHtml.Should().Contain("Liguei de novo e nada.").And.Contain("Ana Souza")
+            .And.NotContain("Recebemos sua").And.NotContain("<");
+        mensagem.Texto.Should().Contain("Recebemos sua", "a abertura e a triagem do e-mail novo usam o texto inteiro");
+    }
+
+    [Fact] // D13: com a parte em texto, o texto sem citação do HTML não é usado (nulo)
+    public async Task LerAsync_RespostaComParteEmTexto_SemTextoSemCitacaoHtml()
+    {
+        var mime = Encoding.UTF8.GetBytes(
+            "From: Ana <ana@cliente.com.br>\r\nSubject: Re: Forno\r\nMIME-Version: 1.0\r\n"
+            + "Content-Type: text/plain; charset=utf-8\r\n\r\nLiguei de novo.\r\n");
+        await using var corpo = new MemoryStream(mime);
+
+        (await LeitorMime.LerAsync(corpo, mime.Length))!.TextoSemCitacaoHtml.Should().BeNull();
+    }
+
     [Fact] // F15-12, F15-13: sem assunto nem corpo
     public async Task LerAsync_SemAssuntoNemCorpo_Nulos()
     {
@@ -529,6 +566,53 @@ public sealed class EntradaEmailTests(BancoFixture banco)
         await using var corpo = new MemoryStream(mime);
 
         (await LeitorMime.LerAsync(corpo, mime.Length))!.NomeDoRemetente.Should().BeNull();
+    }
+
+    [Fact] // F15-39 (design D10): a resposta de quem não é contato do cliente guarda a solicitação respondida, relida no tenant
+    public async Task ItemTriagem_RespostaDeQuemNaoEContato_GravadoERelidoComASolicitacaoRespondida()
+    {
+        var tenant = await EmpresaAsync();
+        var solicitacao = Guid.NewGuid();
+        await using (var db = banco.DaEquipe(tenant.Id))
+        {
+            db.Add(Dados.ItemTriagem(tenant.Id, MotivoTriagem.NaoContatoDaSolicitacao, respondida: solicitacao));
+            db.Add(Dados.ItemTriagem(tenant.Id));
+            await db.SaveChangesAsync();
+        }
+
+        await using var leitura = banco.DaEquipe(tenant.Id);
+        var itens = await leitura.ItensTriagemEmail.AsNoTracking().ToListAsync();
+        itens.Should().ContainSingle(i => i.Motivo == MotivoTriagem.NaoContatoDaSolicitacao)
+            .Which.SolicitacaoRespondidaId.Should().Be(solicitacao);
+        itens.Should().ContainSingle(i => i.Motivo == MotivoTriagem.Desconhecido).Which.SolicitacaoRespondidaId.Should().BeNull();
+    }
+
+    [Fact] // F15-34 (design D6): a resposta guarda os recusados no registro, lidos pelo Id para o aviso a quem respondeu
+    public async Task RecusadosAsync_RespostaComRecusados_LidosPeloRegistroSoNaEmpresaDoContexto()
+    {
+        var a = await EmpresaAsync();
+        var b = await EmpresaAsync();
+        var recusados = new AnexosRecusados([new AnexoRecusado("programa.exe", MotivoRecusaAnexo.TipoNaoPermitido)]);
+        var comRecusados = EmailRecebido.RegistrarResposta(
+            Guid.NewGuid(), a.Id, NovaChave(), null, Dados.Agora, Guid.NewGuid(), Guid.NewGuid(), recusados);
+        var semRecusados = EmailRecebido.RegistrarResposta(
+            Guid.NewGuid(), a.Id, NovaChave(), null, Dados.Agora, comRecusados.SolicitacaoId!.Value, Guid.NewGuid(), null);
+        await using (var db = banco.DaEquipe(a.Id))
+        {
+            db.AddRange(comRecusados, semRecusados);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var leitura = banco.DaEquipe(a.Id))
+        {
+            var registros = new EmailsRecebidos(leitura);
+            (await registros.RecusadosAsync(comRecusados.Id)).Should().Be(recusados);
+            (await registros.RecusadosAsync(semRecusados.Id)).Should().BeNull();
+            (await registros.RecusadosDaAberturaAsync(comRecusados.SolicitacaoId!.Value)).Should().BeNull("não são os da abertura");
+        }
+
+        await using var deB = banco.DaEquipe(b.Id);
+        (await new EmailsRecebidos(deB).RecusadosAsync(comRecusados.Id)).Should().BeNull("isolamento entre tenants (RNF-SEG-01)");
     }
 
     [Fact] // F15-70, F15-24 (design D10): o item com os anexos, os clientes possíveis e os recusados, relido no tenant

@@ -73,14 +73,15 @@ internal static class Dados
             null, ResultadoEntradaEmail.Ignorado, Agora);
 
     /// <summary>Item da triagem de e-mails (F15h), com um anexo na chave da triagem.</summary>
-    public static ItemTriagemEmail ItemTriagem(Guid tenant, MotivoTriagem motivo = MotivoTriagem.Desconhecido, IReadOnlyList<Guid>? clientes = null)
+    public static ItemTriagemEmail ItemTriagem(
+        Guid tenant, MotivoTriagem motivo = MotivoTriagem.Desconhecido, IReadOnlyList<Guid>? clientes = null, Guid? respondida = null)
     {
         var id = Guid.NewGuid();
         return ItemTriagemEmail.Receber(
             id, tenant, "pedro@outro.com.br", "Pedro", "Orçamento do forno", "Quanto custa?", motivo, clientes ?? [],
             [new NovoAnexo("foto.png", "image/png", 1024, $"{tenant}/triagem/{id}/{Guid.NewGuid()}")],
             new AnexosRecusados([new AnexoRecusado("programa.exe", MotivoRecusaAnexo.TipoNaoPermitido)]),
-            new PoliticaAnexos(20L * 1024 * 1024, ["image/png"], 5), Agora);
+            new PoliticaAnexos(20L * 1024 * 1024, ["image/png"], 5), Agora, respondida);
     }
 
     public static Cronometro Cronometro(Guid tenant) =>

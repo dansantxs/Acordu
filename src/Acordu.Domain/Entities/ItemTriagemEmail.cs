@@ -8,8 +8,8 @@ namespace Acordu.Domain.Entities;
 /// <summary>
 /// Um e-mail de remetente não identificado na triagem da empresa (RF-SOL-15; design do F15, D10; ADR 0016, item 4;
 /// F15-70): remetente, assunto, o texto (como na abertura, F15-13), o instante da recepção, o <see cref="Motivo"/>, os
-/// clientes possíveis (F15-24) e os anexos dentro da política (os binários no storage, na chave da triagem), com os
-/// recusados e o motivo de cada um. Raiz por tenant, <b>sem cliente</b> (ADR 0002: o remetente pode nem ser contato; o
+/// clientes possíveis (F15-24), a solicitação respondida (F15-39) e os anexos dentro da política (os binários no storage,
+/// na chave da triagem), com os recusados e o motivo de cada um. Raiz por tenant, <b>sem cliente</b> (ADR 0002: o remetente pode nem ser contato; o
 /// contato do portal nunca o vê). O item nunca é editado: nasce na chegada e sai inteiro numa das ações da equipe
 /// (converter, juntar, descartar; F15k a F15m) ou no expurgo do diário.
 /// </summary>
@@ -51,6 +51,13 @@ public sealed class ItemTriagemEmail : EntidadeBase
     /// <summary>Os clientes dos contatos ativos com o e-mail do remetente (só com <see cref="MotivoTriagem.MaisDeUmCliente"/>).</summary>
     public IReadOnlyList<Guid> ClientesPossiveis => _clientesPossiveis;
 
+    /// <summary>
+    /// A solicitação a cuja conversa o e-mail respondeu (D10; F15-39): obrigatória com
+    /// <see cref="MotivoTriagem.NaoContatoDaSolicitacao"/>, presente também no <see cref="MotivoTriagem.RemetenteNaoConfirmado"/>
+    /// de uma resposta; nula no e-mail ao endereço da empresa.
+    /// </summary>
+    public Guid? SolicitacaoRespondidaId { get; private set; }
+
     /// <summary>Os anexos válidos, na ordem do MIME, até o máximo por interação (os binários na chave da triagem).</summary>
     public IReadOnlyList<Anexo> Anexos => _anexos;
 
@@ -62,6 +69,10 @@ public sealed class ItemTriagemEmail : EntidadeBase
     /// acompanham só o motivo <see cref="MotivoTriagem.MaisDeUmCliente"/>; os <paramref name="anexos"/>, já enviados ao
     /// storage, são validados contra a <paramref name="politica"/> (<see cref="AnexoInvalidoException"/>).
     /// </summary>
+    /// <param name="solicitacaoRespondidaId">
+    /// A solicitação da conversa respondida (F15-39): obrigatória com <see cref="MotivoTriagem.NaoContatoDaSolicitacao"/>,
+    /// aceita também com <see cref="MotivoTriagem.RemetenteNaoConfirmado"/> e proibida nos outros motivos.
+    /// </param>
     public static ItemTriagemEmail Receber(
         Guid id,
         Guid tenantId,
@@ -74,7 +85,8 @@ public sealed class ItemTriagemEmail : EntidadeBase
         IReadOnlyList<NovoAnexo> anexos,
         AnexosRecusados? recusados,
         PoliticaAnexos politica,
-        DateTimeOffset agora)
+        DateTimeOffset agora,
+        Guid? solicitacaoRespondidaId = null)
     {
         ArgumentNullException.ThrowIfNull(clientesPossiveis);
         ArgumentNullException.ThrowIfNull(anexos);
@@ -88,6 +100,15 @@ public sealed class ItemTriagemEmail : EntidadeBase
             throw new ArgumentException("Cliente possível repetido.", nameof(clientesPossiveis));
         if (motivo == MotivoTriagem.MaisDeUmCliente ? clientes.Count < 2 : clientes.Count > 0)
             throw new ArgumentException("Os clientes possíveis (dois ou mais) acompanham só o contato em mais de um cliente.", nameof(clientesPossiveis));
+        if (motivo == MotivoTriagem.NaoContatoDaSolicitacao
+                ? solicitacaoRespondidaId is null
+                : solicitacaoRespondidaId is not null && motivo != MotivoTriagem.RemetenteNaoConfirmado)
+        {
+            throw new ArgumentException(
+                "A solicitação respondida acompanha a resposta de quem não é contato dela (ou não foi confirmado).",
+                nameof(solicitacaoRespondidaId));
+        }
+
         if (anexos.Count > politica.MaximoPorInteracao)
             throw new AnexoInvalidoException($"No máximo {politica.MaximoPorInteracao} anexos por item.");
 
@@ -100,6 +121,7 @@ public sealed class ItemTriagemEmail : EntidadeBase
             RecebidoEm = agora.ToUniversalTime(),
             Motivo = motivo,
             _clientesPossiveis = clientes,
+            SolicitacaoRespondidaId = Ids.Opcional(solicitacaoRespondidaId, nameof(solicitacaoRespondidaId)),
             Recusados = recusados,
         };
         foreach (var anexo in anexos)

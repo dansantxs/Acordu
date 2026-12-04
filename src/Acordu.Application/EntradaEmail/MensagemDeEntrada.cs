@@ -4,7 +4,7 @@ namespace Acordu.Application.EntradaEmail;
 /// O que a entrada usa de um e-mail recebido, já lido do MIME pela Infrastructure (design do F15, D1 e D14), mais o que o
 /// adaptador do provedor manda à parte (envelope e vereditos do filtro e da autenticidade, D11): a identificação, os sinais
 /// dos descartes (F15d, F15e), o assunto e o texto da abertura (F15f), os anexos (F15g) e o nome do remetente (triagem,
-/// F15h); o PR da resposta acrescenta o resto. Nada daqui vai ao log (convenções §5).
+/// F15h) e, na resposta a um aviso, o corpo HTML sem os blocos de citação (F15j). Nada daqui vai ao log (convenções §5).
 /// </summary>
 /// <param name="MessageId">O <c>Message-ID</c>, sem os sinais de menor e maior; nulo quando o e-mail não traz.</param>
 /// <param name="Remetentes">Os endereços do <c>From</c>, como vieram (a identificação usa só quando há um, F15f).</param>
@@ -31,6 +31,12 @@ namespace Acordu.Application.EntradaEmail;
 /// O nome que o <c>From</c> traz ao lado do endereço, decodificado, quando há um endereço só; nulo sem ele. Só a triagem o
 /// usa (F15-70): a abertura fica com o nome do contato.
 /// </param>
+/// <param name="TextoSemCitacaoHtml">
+/// Só quando o corpo é só HTML: o HTML convertido em texto depois de tirar os blocos de citação dos programas de e-mail
+/// (<c>gmail_quote</c>, <c>blockquote</c>, <c>divRplyFwdMsg</c>; D13). A resposta a um aviso o prefere ao
+/// <see cref="Texto"/> (F15-35); a abertura e a triagem do e-mail novo usam o <see cref="Texto"/> inteiro. Nulo com a parte
+/// em texto ou sem corpo.
+/// </param>
 public sealed record MensagemDeEntrada(
     string? MessageId,
     IReadOnlyList<string> Remetentes,
@@ -42,7 +48,8 @@ public sealed record MensagemDeEntrada(
     string? Texto = null,
     string? Autenticidade = null,
     IReadOnlyList<AnexoDeEntrada>? Anexos = null,
-    string? NomeDoRemetente = null);
+    string? NomeDoRemetente = null,
+    string? TextoSemCitacaoHtml = null);
 
 /// <summary>
 /// Os cabeçalhos do e-mail que a lista do design (D12) usa para reconhecer o e-mail automático, como vieram (aparados).

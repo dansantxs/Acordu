@@ -29,6 +29,12 @@ public sealed class EmailsRecebidos : IEmailsRecebidos
             .Select(e => e.Recusados)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<AnexosRecusados?> RecusadosAsync(Guid emailRecebidoId, CancellationToken cancellationToken = default) =>
+        _db.EmailsRecebidos.AsNoTracking()
+            .Where(e => e.Id == emailRecebidoId)
+            .Select(e => e.Recusados)
+            .FirstOrDefaultAsync(cancellationToken);
+
     /// <summary>
     /// A gravação esbarrou no índice único da chave: outra entrega igual gravou entre a conferência e o commit (a corrida
     /// de duas repetições do servidor de origem). É repetição, não erro.

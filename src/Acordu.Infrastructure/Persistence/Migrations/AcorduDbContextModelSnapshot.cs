@@ -1066,6 +1066,10 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("remetente_nome");
 
+                    b.Property<Guid?>("SolicitacaoRespondidaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitacao_respondida_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");

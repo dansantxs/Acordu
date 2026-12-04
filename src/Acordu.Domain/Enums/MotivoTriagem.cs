@@ -18,6 +18,9 @@ public enum MotivoTriagem
     /// <summary>O remetente declarado é de um contato, mas o domínio não confirmou que o e-mail saiu dele (F15-26, D11).</summary>
     RemetenteNaoConfirmado = 4,
 
-    /// <summary>Resposta ao endereço de uma conversa de quem não é contato ativo do cliente dela (F15-39, no F15j).</summary>
+    /// <summary>
+    /// Resposta ao endereço da conversa de uma solicitação de quem não é contato ativo, de cliente ativo, do cliente dela
+    /// (contato de outro cliente, desconhecido, inativo; F15-39). O item guarda a solicitação respondida.
+    /// </summary>
     NaoContatoDaSolicitacao = 5,
 }

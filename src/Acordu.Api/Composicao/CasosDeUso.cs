@@ -123,6 +123,7 @@ internal static class CasosDeUso
         services.AddScoped<IManipuladorPosCommit<InteracaoRegistrada>>(sp => sp.GetRequiredService<AvisosAoContato>());
         services.AddScoped<IManipuladorPosCommit<SolicitacaoStatusAlterado>>(sp => sp.GetRequiredService<AvisosAoContato>());
         services.AddScoped<IManipuladorPosCommit<SolicitacaoResolvida>>(sp => sp.GetRequiredService<AvisosAoContato>());
+        services.AddScoped<IManipuladorPosCommit<AnexosDoEmailRecusados>>(sp => sp.GetRequiredService<AvisosAoContato>());
 
         // E-mails internos (RF-NOT-02): nova solicitação e atribuição; SLA pelo job tick.
         services.AddScoped<AvisosAEquipe>();
