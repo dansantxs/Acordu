@@ -28,7 +28,8 @@ namespace Acordu.Application.Notificacoes;
 /// <para>
 /// Os anexos recusados de uma resposta por e-mail (<see cref="AnexosDoEmailRecusados"/>, F15-34) vão num aviso próprio a
 /// quem respondeu (o contato da solicitação ou o colega, F15-38), com as mesmas regras de quem avisar e da liberação
-/// (F15-41), sem link: o link sem senha daria ao colega o acesso a uma solicitação que no portal ele não vê (RNF-SEG-02).
+/// (F15-41), sem link e só com o número da solicitação, sem o título: o link sem senha daria ao colega o acesso a uma
+/// solicitação que no portal ele não vê (RNF-SEG-02), e o título é dela (decisão de 04/12 na revisão do PR #259).
 /// </para>
 /// </summary>
 /// <remarks>
@@ -215,7 +216,7 @@ public sealed class AvisosAoContato :
                 $"""
                 Olá, {a.Contato.Nome}!
 
-                Recebemos o seu e-mail na solicitação #{a.Solicitacao.Numero} — {a.Solicitacao.Titulo}.
+                Recebemos o seu e-mail na solicitação #{a.Solicitacao.Numero}.
                 {AnexosDaEntrada.TextoDoAviso(recusados, RecebimentoAnexos.Politica)}
                 """),
             destinatario: evento.ContatoId,

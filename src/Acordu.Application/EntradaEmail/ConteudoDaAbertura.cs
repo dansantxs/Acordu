@@ -43,6 +43,17 @@ public static partial class ConteudoDaAbertura
         TextoDoCorpo(CitacaoDaResposta.TextoNovo(texto), LimitesTexto.TextoInteracao);
 
     /// <summary>
+    /// O título da solicitação nova aberta pela resposta a uma solicitação FECHADA ou CANCELADA (F15-33, decisão de 04/12 na
+    /// revisão do PR #259): "Continuação: " e o título da anterior, cortado em <see cref="LimitesTexto.Titulo"/> caracteres
+    /// (não o assunto da resposta, F15-11).
+    /// </summary>
+    public static string TituloEmContinuacao(string tituloAnterior)
+    {
+        ArgumentNullException.ThrowIfNull(tituloAnterior);
+        return Cortar($"Continuação: {tituloAnterior}", LimitesTexto.Titulo);
+    }
+
+    /// <summary>
     /// A descrição da solicitação nova aberta pela resposta a uma solicitação FECHADA ou CANCELADA (F15-33; design §1.2):
     /// "Em continuação à solicitação #N", uma linha em branco e o texto novo da resposta (<see cref="TextoDaResposta"/>),
     /// cortada em <see cref="LimitesTexto.Descricao"/> caracteres; sem texto novo, só a primeira linha.
