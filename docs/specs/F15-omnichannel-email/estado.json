@@ -2,10 +2,10 @@
   "marco": "F15",
   "issue": 183,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F15j-resposta-completa",
+  "branch": "fix/F15j-continuacao-e-aviso",
   "pr": {
-    "id": "F15j",
-    "numero": 259
+    "id": "F15j-ajuste",
+    "numero": null
   },
   "feitos": [
     "F15a (#235)",
@@ -16,7 +16,8 @@
     "F15f (#241)",
     "F15g (#242)",
     "F15h (#243)",
-    "F15i (#244)"
+    "F15i (#244)",
+    "F15j (#259)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -40,7 +41,8 @@
       "F15f: PR #241 mesclado (27/11/2026); ordem marcadora → Recebemos sua solicitação #N aceita no merge, F15-16 ajustado no F15g",
       "F15g: PR #242 mesclado (27/11/2026)",
       "F15h: PR #243 mesclado (27/11/2026): mesclei o #243, segue com o F15i",
-      "F15i: PR #244 mesclado (27/11/2026)"
+      "F15i: PR #244 mesclado (27/11/2026)",
+      "F15j: PR #259 mesclado (04/12/2026), antes da rodada 1; os ajustes pedidos no chat (\"ajuste o 2 e o 3\") vão no PR F15j-ajuste"
     ]
   },
   "ressalvas": [
