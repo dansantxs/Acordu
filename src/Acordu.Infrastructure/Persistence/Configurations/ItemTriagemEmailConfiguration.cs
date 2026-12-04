@@ -10,7 +10,8 @@ namespace Acordu.Infrastructure.Persistence.Configurations;
 /// <summary>
 /// Triagem dos e-mails não identificados (design do F15, D10; F15h): raiz por tenant, sem cliente. Os clientes possíveis
 /// em <c>uuid[]</c>, os recusados em <c>jsonb</c> (como no registro de entrada) e os anexos válidos numa tabela filha, que
-/// sai em cascata com o item. O índice por (tenant, recebimento) serve à lista do mais novo e ao expurgo de 30 dias (F15k).
+/// sai em cascata com o item. A solicitação respondida (F15-39) fica sem FK, como os ids do registro de entrada: o item
+/// vive os seus 30 dias mesmo que a solicitação suma. O índice por (tenant, recebimento) serve à lista do mais novo e ao expurgo de 30 dias (F15k).
 /// </summary>
 internal sealed class ItemTriagemEmailConfiguration : IEntityTypeConfiguration<ItemTriagemEmail>
 {

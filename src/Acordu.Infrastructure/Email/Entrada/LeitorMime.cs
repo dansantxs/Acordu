@@ -29,7 +29,7 @@ public static class LeitorMime
         return new MensagemDeEntrada(
             ChaveDeEntrada.NormalizarMessageId(mensagem.MessageId), [.. caixas.Select(m => m.Address)], limitado.Hash(), Sinais(mensagem),
             Assunto: mensagem.Subject, Texto: Texto(mensagem), Anexos: Anexos(mensagem),
-            NomeDoRemetente: caixas.Count == 1 ? caixas[0].Name : null);
+            NomeDoRemetente: caixas.Count == 1 ? caixas[0].Name : null, TextoSemCitacaoHtml: TextoSemCitacaoHtml(mensagem));
     }
 
     /// <summary>
@@ -95,6 +95,40 @@ public static class LeitorMime
             return texto;
         return mensagem.HtmlBody is { } html ? new HtmlToText().Convert(html) : null;
     }
+
+    /// <summary>
+    /// Só com o corpo em HTML (sem parte em texto), o texto dele sem os blocos de citação dos programas de e-mail (design
+    /// D13; F15-35): <c>blockquote</c>, o bloco <c>gmail_quote</c> do Gmail e o <c>divRplyFwdMsg</c> do Outlook saem, com o
+    /// conteúdo, antes da conversão. A resposta a um aviso usa este; a abertura e a triagem, o <see cref="Texto"/> inteiro.
+    /// </summary>
+    private static string? TextoSemCitacaoHtml(MimeMessage mensagem)
+    {
+        if (mensagem.TextBody is not null || mensagem.HtmlBody is not { } html)
+            return null;
+        var semCitacao = new HtmlToHtml { HtmlTagCallback = TirarCitacao }.Convert(html);
+        return new HtmlToText().Convert(semCitacao);
+    }
+
+    private static void TirarCitacao(HtmlTagContext contexto, HtmlWriter escritor)
+    {
+        if (!contexto.IsEndTag && EhCitacao(contexto))
+        {
+            contexto.DeleteTag = true;
+            contexto.DeleteEndTag = true;
+            contexto.SuppressInnerContent = true;
+            return;
+        }
+
+        contexto.WriteTag(escritor, true);
+    }
+
+    private static bool EhCitacao(HtmlTagContext contexto) =>
+        contexto.TagId == HtmlTagId.BlockQuote
+        || contexto.Attributes.Any(a =>
+            (a.Id == HtmlAttributeId.Class
+                && (a.Value ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Any(c => c.StartsWith("gmail_quote", StringComparison.OrdinalIgnoreCase)))
+            || (a.Id == HtmlAttributeId.Id && string.Equals(a.Value, "divRplyFwdMsg", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Os cabeçalhos da lista do e-mail automático (design D12), como vieram.</summary>
     private static SinaisDeAutomatico Sinais(MimeMessage mensagem)

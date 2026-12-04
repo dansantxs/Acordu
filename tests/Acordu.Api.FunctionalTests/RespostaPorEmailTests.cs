@@ -21,7 +21,9 @@ namespace Acordu.Api.FunctionalTests;
 /// Spec do F15, F15i (F15-23, F15-30 a F15-32, F15-37, F15-40 a F15-45, F15-56, F15-86; RF-SOL-11, RF-SOL-13, RF-POR-05,
 /// RF-SOL-09; design D3, D6, D12 e §1.2; contrato §18): o contato responde, pelo programa de e-mail, a um aviso da
 /// solicitação; a resposta chega ao endereço da conversa pela rota de entrada, como o Worker entrega, e entra na conversa
-/// com os mesmos efeitos de uma resposta pelo portal.
+/// com os mesmos efeitos de uma resposta pelo portal. F15j (F15-33 a F15-36, F15-38, F15-39, F15-46; design D13 e §1.2):
+/// só o texto novo, sem a citação; o colega do cliente responde; quem não é contato do cliente vai à triagem; a encerrada
+/// abre outra; os anexos recusados viram a nota do sistema e o aviso a quem respondeu.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class RespostaPorEmailTests(ApiFixture api)
@@ -418,58 +420,342 @@ public sealed class RespostaPorEmailTests(ApiFixture api)
         (await db.EmailsRecebidos.CountAsync(e => e.Resultado == ResultadoEntradaEmail.Ignorado)).Should().Be(1);
     }
 
-    [Theory] // até o F15j (design §3): quem não é o contato da solicitação, a encerrada e a vazia ficam só no registro
-    [InlineData("colega")]
-    [InlineData("outro-cliente")]
-    [InlineData("sem-autenticidade")]
-    [InlineData("contato-inativo")]
-    [InlineData("cancelada")]
-    [InlineData("vazia")]
-    public async Task Responder_QuemOuOQueOF15jTrata_SoNoRegistroSemMensagemNemTriagem(string caso)
+    [Fact] // F15-38: o colega C2 (PROPRIAS) responde; a mensagem é dele, os avisos seguem só ao C1, e C2 continua sem ver
+    public async Task Responder_ColegaDoCliente_MensagemDoColegaAvisosSoAoContatoEColegaPropriasSemVer()
+    {
+        var c = await CenarioAsync();
+        var aberta = await AbertaPorEmailAsync(c);
+        var colega = await ContatosDoPortal.CriarAsync(api, c.Equipe, c.Cliente, "PROPRIAS", "Marta Lima");
+        var avisosDoColega = api.Emails.Para(colega.Email).Count;
+
+        await EntregarDeAsync(colega.Email, aberta, Resposta(colega.Email, aberta, "Sou a Marta, colega do Carlos. Parou de novo."));
+
+        var mensagem = (await InteracoesAsync(c.Equipe, aberta.Id)).Should().ContainSingle(i => i.GetProperty("autorEhCliente").GetBoolean()).Subject;
+        mensagem.GetProperty("autor").GetProperty("id").GetGuid().Should().NotBe(c.Contato);
+        mensagem.GetProperty("autor").GetProperty("nome").GetString().Should().Be("Marta Lima");
+        mensagem.GetProperty("canal").GetString().Should().Be("EMAIL");
+        mensagem.GetProperty("visibilidade").GetString().Should().Be("EXTERNA");
+        mensagem.GetProperty("texto").GetString().Should().Be("Sou a Marta, colega do Carlos. Parou de novo.");
+        (await DetalheAsync(c.Equipe, aberta.Id)).GetProperty("contato").GetProperty("id").GetGuid().Should().Be(c.Contato);
+
+        await ComentarAsync(c.Equipe, aberta.Id, "Vamos mandar o técnico.");
+
+        api.Emails.Para(c.Email).Should().Contain(m => m.Categoria == "aviso-mensagem", "o aviso vai ao contato da solicitação");
+        api.Emails.Para(colega.Email).Should().HaveCount(avisosDoColega, "e só a ele");
+        await c.Equipe.EsperarAsync(HttpStatusCode.NotFound, HttpMethod.Get, $"/api/v1/portal/solicitacoes/{aberta.Id}", token: colega.Token);
+        (await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/portal/solicitacoes", token: colega.Token))
+            .GetProperty("itens").EnumerateArray().Should().BeEmpty("PROPRIAS continua sem ver a solicitação do C1 (RNF-SEG-02)");
+        await using var db = api.DaEquipe(c.Equipe.TenantId);
+        (await db.EmailsRecebidos.AsNoTracking().SingleAsync(e => e.Resultado == ResultadoEntradaEmail.Mensagem)).SolicitacaoId
+            .Should().Be(aberta.Id);
+    }
+
+    [Theory] // F15-39 (e F15-26): quem não é contato ativo do cliente da solicitação vai à triagem, com a solicitação respondida
+    [InlineData("outro-cliente", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("desconhecido", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("contato-inativo", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("cliente-inativo", MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData("sem-autenticidade", MotivoTriagem.RemetenteNaoConfirmado)]
+    public async Task Responder_QuemNaoEContatoAtivoDoCliente_TriagemComASolicitacaoRespondidaENadaNaSolicitacao(string caso, MotivoTriagem motivo)
     {
         var c = await CenarioAsync();
         var aberta = await AbertaPorEmailAsync(c);
         var remetente = c.Email;
         var autenticidade = EntradaPorEmail.Autenticado;
-        var corpo = "Liguei de novo e nada.";
         switch (caso)
         {
-            case "colega":
-                remetente = $"marta-{Guid.NewGuid():N}@bomgrao.com.br";
-                await c.Equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, $"/api/v1/clientes/{c.Cliente}/contatos",
-                    new { nome = "Marta Lima", email = remetente });
-                break;
             case "outro-cliente":
                 remetente = $"paulo-{Guid.NewGuid():N}@outrapadaria.com.br";
                 var outro = await Cenarios.ClienteAsync(c.Equipe, "Outra Padaria");
                 await c.Equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, $"/api/v1/clientes/{outro}/contatos",
                     new { nome = "Paulo Reis", email = remetente });
                 break;
-            case "sem-autenticidade":
-                autenticidade = "fail";
+            case "desconhecido":
+                remetente = $"estranho-{Guid.NewGuid():N}@exemplo.com";
                 break;
             case "contato-inativo":
                 await c.Equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/clientes/{c.Cliente}/contatos/{c.Contato}");
                 break;
-            case "cancelada":
+            case "cliente-inativo":
+                await c.Equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/clientes/{c.Cliente}");
+                break;
+            default:
+                autenticidade = "fail";
+                break;
+        }
+        var avisos = api.Emails.Para(remetente).Count;
+
+        await EntradaPorEmail.EntregarAsync(
+            api, aberta.Conversa, Resposta(remetente, aberta, "Liguei de novo e nada.\r\n\r\n> Recebemos sua solicitação"), remetente,
+            autenticidade);
+
+        await using var db = api.DaEquipe(c.Equipe.TenantId);
+        var item = await db.ItensTriagemEmail.AsNoTracking().SingleAsync();
+        item.Motivo.Should().Be(motivo);
+        item.SolicitacaoRespondidaId.Should().Be(aberta.Id, "a indicação da solicitação a que ele respondeu");
+        item.RemetenteEmail.Should().Be(remetente);
+        item.Texto.Should().Be("Liguei de novo e nada.");
+        (await db.Interacoes.CountAsync(i => i.SolicitacaoId == aberta.Id)).Should().Be(0, "nada entra na solicitação (isolamento por cliente)");
+        (await db.Solicitacoes.CountAsync()).Should().Be(1, "nem abre outra");
+        (await db.EmailsRecebidos.CountAsync(e => e.Resultado == ResultadoEntradaEmail.Triagem)).Should().Be(1);
+        api.Emails.Para(remetente).Should().HaveCount(avisos, "nada é respondido");
+    }
+
+    [Theory] // F15-33 (pergunta 3): nada entra na FECHADA ou CANCELADA; abre-se outra do cliente, de quem respondeu, em continuação
+    [InlineData("cancelada", false)]
+    [InlineData("fechada", false)]
+    [InlineData("cancelada", true)]
+    public async Task Responder_SolicitacaoEncerrada_NadaEntraEAbreOutraDeQuemRespondeuEmContinuacao(string status, bool doColega)
+    {
+        var c = await CenarioAsync();
+        var aberta = await AbertaPorEmailAsync(c);
+        if (status == "fechada")
+            await FecharAsync(c, aberta);
+        else
+            await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{aberta.Id}/cancelamento",
+                new { motivo = "Cliente desistiu" });
+        var (remetente, contato, nome) = (c.Email, c.Contato, "Carlos Prado");
+        if (doColega)
+        {
+            remetente = $"marta-{Guid.NewGuid():N}@bomgrao.com.br";
+            nome = "Marta Lima";
+            contato = Cenarios.Id(await c.Equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post,
+                $"/api/v1/clientes/{c.Cliente}/contatos", new { nome, email = remetente }));
+        }
+        var antes = api.Emails.Para(remetente).Count;
+        var citacao = $"Em qua., 25 de nov. de 2026 às 10:00, Acordu <{aberta.Conversa}> escreveu:\r\n> Recebemos sua solicitação #{aberta.Numero}";
+
+        await EntregarDeAsync(remetente, aberta, Resposta(remetente, aberta, $"O forno parou outra vez.\r\n\r\n{citacao}"));
+
+        (await InteracoesAsync(c.Equipe, aberta.Id)).Should().NotContain(i => i.GetProperty("autorEhCliente").GetBoolean(),
+            "nada entra na encerrada (RF-SOL-13)");
+        (await DetalheAsync(c.Equipe, aberta.Id)).GetProperty("status").GetString().Should().Be(status == "fechada" ? "FECHADA" : "CANCELADA");
+        var lista = await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/solicitacoes?ordem=-abertaEm");
+        lista.GetProperty("itens").GetArrayLength().Should().Be(2);
+        var novaId = Cenarios.Id(lista.GetProperty("itens")[0]);
+        novaId.Should().NotBe(aberta.Id);
+        var nova = await DetalheAsync(c.Equipe, novaId);
+        nova.GetProperty("status").GetString().Should().Be("ABERTA");
+        nova.GetProperty("origem").GetString().Should().Be("EMAIL");
+        nova.GetProperty("cliente").GetProperty("id").GetGuid().Should().Be(c.Cliente);
+        nova.GetProperty("contato").GetProperty("id").GetGuid().Should().Be(contato, "quem respondeu é quem escreveu");
+        nova.GetProperty("contato").GetProperty("nome").GetString().Should().Be(nome);
+        nova.GetProperty("descricao").GetString().Should().Be($"Em continuação à solicitação #{aberta.Numero}\n\nO forno parou outra vez.");
+        var numero = nova.GetProperty("numero").GetInt32();
+        var recebida = api.Emails.Para(remetente).Skip(antes).Should().ContainSingle("o aviso de recebida da nova vai a quem respondeu").Subject;
+        recebida.Categoria.Should().Be("aviso-recebida");
+        recebida.Texto.Should().Contain($"Recebemos sua solicitação #{numero}");
+        await using var db = api.DaEquipe(c.Equipe.TenantId);
+        (await db.EmailsRecebidos.AsNoTracking().SingleAsync(e => e.Resultado == ResultadoEntradaEmail.Solicitacao && e.SolicitacaoId == novaId))
+            .Should().NotBeNull();
+        (await db.ItensTriagemEmail.CountAsync()).Should().Be(0);
+    }
+
+    [Fact] // F15-33 com F15-18: empresa não liberada, a nova nasce sem o aviso de recebida
+    public async Task Responder_EncerradaEmpresaNaoLiberada_AbreOutraSemAvisoDeRecebida()
+    {
+        var c = await CenarioAsync(confirmar: false);
+        var aberta = await AbertaPorEmailAsync(c);
+        await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{aberta.Id}/cancelamento",
+            new { motivo = "Cliente desistiu" });
+
+        await ResponderAsync(c, aberta, Resposta(c.Email, aberta, "O forno parou outra vez."));
+
+        (await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/solicitacoes"))
+            .GetProperty("itens").GetArrayLength().Should().Be(2);
+        api.Emails.Para(c.Email).Should().BeEmpty();
+    }
+
+    [Theory] // F15-34 (com F15-38): os válidos na mensagem; os recusados na nota do sistema e num aviso a quem respondeu, sem link
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Responder_ComAnexoRecusado_ValidoNaMensagemNotaDoSistemaEAvisoAQuemRespondeu(bool doColega)
+    {
+        var c = await CenarioAsync();
+        var aberta = await AbertaPorEmailAsync(c);
+        var remetente = c.Email;
+        if (doColega)
+        {
+            remetente = $"marta-{Guid.NewGuid():N}@bomgrao.com.br";
+            await c.Equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, $"/api/v1/clientes/{c.Cliente}/contatos",
+                new { nome = "Marta Lima", email = remetente });
+        }
+        var antesContato = api.Emails.Para(c.Email).Count;
+        var antes = api.Emails.Para(remetente).Count;
+
+        await EntregarDeAsync(remetente, aberta, ComFotoEPrograma(remetente, aberta, "Segue a foto do painel."));
+
+        var interacoes = await InteracoesAsync(c.Equipe, aberta.Id);
+        var mensagem = interacoes.Should().ContainSingle(i => i.GetProperty("autorEhCliente").GetBoolean()).Subject;
+        mensagem.GetProperty("texto").GetString().Should().Be("Segue a foto do painel.");
+        mensagem.GetProperty("anexos").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("nomeArquivo").GetString().Should().Be("painel.png");
+        var nota = interacoes.Should().ContainSingle(i => i.GetProperty("autorSistema").GetBoolean()).Subject;
+        nota.GetProperty("visibilidade").GetString().Should().Be("INTERNA");
+        nota.GetProperty("canal").GetString().Should().Be("EMAIL");
+        nota.GetProperty("texto").GetString().Should().Contain("programa.exe").And.Contain("tipo de arquivo não permitido");
+        var aviso = api.Emails.Para(remetente).Skip(antes).Should().ContainSingle().Subject;
+        aviso.Categoria.Should().Be("aviso-anexos-recusados");
+        aviso.Texto.Should().Contain("Estes arquivos do seu e-mail não entraram na solicitação:")
+            .And.Contain("- programa.exe (tipo de arquivo não permitido)")
+            .And.NotContain("painel.png")
+            .And.NotContain("/portal/", "sem link de acesso");
+        aviso.ResponderPara.Should().Be(aberta.Conversa, "responder ao aviso volta à conversa");
+        if (doColega)
+            api.Emails.Para(c.Email).Should().HaveCount(antesContato, "o aviso dos recusados é de quem respondeu");
+        await using var db = api.DaEquipe(c.Equipe.TenantId);
+        var registro = await db.EmailsRecebidos.AsNoTracking().SingleAsync(e => e.Resultado == ResultadoEntradaEmail.Mensagem);
+        registro.Recusados!.Itens.Should().ContainSingle().Which.NomeArquivo.Should().Be("programa.exe");
+    }
+
+    [Fact] // F15-34 com F15-41: empresa não liberada, a nota fica e nenhum aviso sai
+    public async Task Responder_ComAnexoRecusadoEmpresaNaoLiberada_NotaSemAviso()
+    {
+        var c = await CenarioAsync(confirmar: false);
+        var aberta = await AbertaPorEmailAsync(c);
+
+        await ResponderAsync(c, aberta, ComFotoEPrograma(c.Email, aberta, "Segue a foto do painel."));
+
+        (await InteracoesAsync(c.Equipe, aberta.Id)).Should().ContainSingle(i => i.GetProperty("autorSistema").GetBoolean());
+        api.Emails.Para(c.Email).Should().BeEmpty();
+    }
+
+    [Theory] // F15-35 e F15-46: a mensagem guarda só o texto novo, sem a citação do aviso, e a assinatura fica
+    [InlineData("gmail")]
+    [InlineData("outlook")]
+    [InlineData("html")]
+    public async Task Responder_ComACitacaoDoAviso_MensagemSoComOTextoNovoEAAssinatura(string programa)
+    {
+        var c = await CenarioAsync();
+        var aberta = await AbertaPorEmailAsync(c);
+        var aviso = api.Emails.Para(c.Email).Last(m => m.Categoria == "aviso-recebida");
+        aviso.Texto.Should().StartWith(Acordu.Application.Notificacoes.Canais.CanalEmail.LinhaMarcadora, "o aviso que o contato cita");
+        const string Novo = "Liguei de novo e nada.\r\n\r\n--\r\nCarlos Prado\r\nPadaria Bom Grão";
+        var citado = string.Join("\r\n", aviso.Texto.Split('\n').Select(l => "> " + l.TrimEnd('\r')));
+        var mime = programa switch
+        {
+            "gmail" => Resposta(c.Email, aberta, $"{Novo}\r\n\r\nEm qua., 25 de nov. de 2026 às 10:00, Acordu <{aberta.Conversa}> escreveu:\r\n{citado}"),
+            "outlook" => Resposta(c.Email, aberta, $"{Novo}\r\n\r\n________________________________\r\nDe: Acordu <{aberta.Conversa}>\r\n"
+                + $"Enviado: quarta-feira, 25 de novembro de 2026 10:00\r\nPara: Carlos Prado\r\nAssunto: {aviso.Assunto}\r\n\r\n{aviso.Texto}"),
+            _ => EntradaPorEmail.Mime(
+                $"Carlos Prado <{c.Email}>", $"Re: {aviso.Assunto}", EntradaPorEmail.NovoMessageId(),
+                "<div>Liguei de novo e nada.<br><br>--<br>Carlos Prado<br>Padaria Bom Grão</div>"
+                + $"<div class=\"gmail_quote\"><div class=\"gmail_attr\">Em qua., Acordu escreveu:</div><blockquote>{aviso.Texto}</blockquote></div>",
+                "text/html; charset=utf-8", para: aberta.Conversa),
+        };
+
+        await ResponderAsync(c, aberta, mime);
+
+        (await InteracoesAsync(c.Equipe, aberta.Id)).Should().ContainSingle(i => i.GetProperty("autorEhCliente").GetBoolean())
+            .Which.GetProperty("texto").GetString().Should().Be("Liguei de novo e nada.\n\n--\nCarlos Prado\nPadaria Bom Grão");
+    }
+
+    [Fact] // F15-36: só a citação, sem texto novo nem anexo: nenhuma mensagem, nenhum aviso; só o registro
+    public async Task Responder_SoComACitacao_NenhumaMensagemNemAviso()
+    {
+        var c = await CenarioAsync();
+        var aberta = await AbertaPorEmailAsync(c);
+        await ComentarAsync(c.Equipe, aberta.Id);
+        var aviso = api.Emails.Para(c.Email).Last(m => m.Categoria == "aviso-mensagem");
+        var citado = string.Join("\r\n", aviso.Texto.Split('\n').Select(l => "> " + l.TrimEnd('\r')));
+        var avisos = api.Emails.Para(c.Email).Count;
+        var seguidas = (await SeguidasAsync(c.Equipe)).Count;
+
+        await ResponderAsync(c, aberta, Resposta(c.Email, aberta, $"\r\nEm qua., 25 de nov. de 2026 às 10:00, Acordu escreveu:\r\n{citado}"));
+
+        (await InteracoesAsync(c.Equipe, aberta.Id)).Should().NotContain(i => i.GetProperty("autorEhCliente").GetBoolean());
+        (await SeguidasAsync(c.Equipe)).Should().HaveCount(seguidas, "ninguém é avisado");
+        api.Emails.Para(c.Email).Should().HaveCount(avisos);
+        await using var db = api.DaEquipe(c.Equipe.TenantId);
+        (await db.ItensTriagemEmail.CountAsync()).Should().Be(0);
+        (await db.Solicitacoes.CountAsync()).Should().Be(1);
+        (await db.EmailsRecebidos.CountAsync(e => e.Resultado == ResultadoEntradaEmail.Ignorado)).Should().Be(1, "só o registro");
+    }
+
+    [Theory] // F15-39 antes de F15-36 e F15-33: quem não é contato do cliente vai à triagem, mesmo vazia, da encerrada ou com dois From
+    [InlineData("vazia")]
+    [InlineData("encerrada")]
+    [InlineData("varios-from")]
+    public async Task Responder_NaoContatoComRespostaVaziaEncerradaOuVariosFrom_TriagemSemAbrirOutraNemIgnorar(string caso)
+    {
+        var c = await CenarioAsync();
+        var aberta = await AbertaPorEmailAsync(c);
+        var remetente = $"estranho-{Guid.NewGuid():N}@exemplo.com";
+        var de = remetente;
+        var corpo = "Posso ajudar?";
+        switch (caso)
+        {
+            case "vazia":
+                corpo = string.Empty;
+                break;
+            case "encerrada":
                 await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{aberta.Id}/cancelamento",
                     new { motivo = "Cliente desistiu" });
                 break;
             default:
-                corpo = string.Empty;
+                de = $"{remetente}, {c.Email}";
                 break;
         }
-        var avisos = api.Emails.Para(c.Email).Count;
+        var mime = EntradaPorEmail.Mime(
+            $"Fulano <{de}>", $"Re: Forno parou de novo (#{aberta.Numero})", EntradaPorEmail.NovoMessageId(), corpo, para: aberta.Conversa);
 
-        await EntradaPorEmail.EntregarAsync(api, aberta.Conversa, Resposta(remetente, aberta, corpo), remetente, autenticidade);
+        await EntradaPorEmail.EntregarAsync(api, aberta.Conversa, mime, remetente);
 
         await using var db = api.DaEquipe(c.Equipe.TenantId);
-        (await db.Interacoes.CountAsync(i => i.AutorEhCliente)).Should().Be(0, "nenhuma mensagem do contato");
-        (await db.Solicitacoes.CountAsync()).Should().Be(1, "nada abre solicitação");
-        (await db.ItensTriagemEmail.CountAsync()).Should().Be(0, "a triagem da resposta é do F15j");
-        (await db.EmailsRecebidos.CountAsync()).Should().Be(2);
-        (await db.EmailsRecebidos.CountAsync(e => e.Resultado == ResultadoEntradaEmail.Ignorado)).Should().Be(1, "só o registro");
-        api.Emails.Para(c.Email).Should().HaveCount(avisos, "nada é respondido");
+        var item = await db.ItensTriagemEmail.AsNoTracking().SingleAsync();
+        item.Motivo.Should().Be(MotivoTriagem.NaoContatoDaSolicitacao);
+        item.SolicitacaoRespondidaId.Should().Be(aberta.Id);
+        (await db.Interacoes.CountAsync(i => i.SolicitacaoId == aberta.Id && i.AutorEhCliente)).Should().Be(0);
+        (await db.Solicitacoes.CountAsync()).Should().Be(1, "nem abre outra");
+        (await db.EmailsRecebidos.CountAsync(e => e.Resultado == ResultadoEntradaEmail.Triagem)).Should().Be(1);
+        api.Emails.Para(remetente).Should().BeEmpty("nada é respondido");
+    }
+
+    [Fact] // F15-34 e RNF-SEG-03: a nota do sistema e a citação nunca chegam ao portal, só a mensagem e os anexos válidos
+    public async Task Portal_RespostaComAnexoRecusado_NotaDoSistemaECitacaoNuncaAparecem()
+    {
+        var c = await CenarioAsync();
+        var comConta = await ContatosDoPortal.CriarAsync(api, c.Equipe, c.Cliente, "PROPRIAS", "Marina Souza");
+        var aberta = await AbertaPorEmailAsync(c, comConta.Email);
+
+        await EntregarDeAsync(comConta.Email, aberta, ComFotoEPrograma(comConta.Email, aberta, "Segue a foto do painel.\r\n\r\n> Recebemos sua solicitação"));
+
+        (await InteracoesAsync(c.Equipe, aberta.Id)).Should().Contain(i => i.GetProperty("autorSistema").GetBoolean(), "a equipe vê a nota");
+        var noPortal = await c.Equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/portal/solicitacoes/{aberta.Id}/interacoes", token: comConta.Token);
+        var mensagem = noPortal.EnumerateArray().Should().ContainSingle().Subject;
+        mensagem.GetProperty("daEquipe").GetBoolean().Should().BeFalse();
+        mensagem.GetProperty("texto").GetString().Should().Be("Segue a foto do painel.");
+        mensagem.TryGetProperty("autorSistema", out _).Should().BeFalse("o DTO do portal não tem campos internos");
+        noPortal.GetRawText().Should().NotContain("programa.exe").And.NotContain("não permitido");
+    }
+
+    /// <summary>Entrega a resposta de <paramref name="remetente"/> ao endereço da conversa, autenticada.</summary>
+    private async Task EntregarDeAsync(string remetente, Aberta aberta, byte[] mime) =>
+        await EntradaPorEmail.EntregarAsync(api, aberta.Conversa, mime, remetente);
+
+    /// <summary>Resolve e deixa o diário fechar a solicitação (RF-SOL-09), com o relógio adiantado só durante o job.</summary>
+    private async Task FecharAsync(Cenario c, Aberta aberta)
+    {
+        await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Put, "/api/v1/configuracoes/portal", new { diasFechamentoAutomatico = 2 });
+        await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{aberta.Id}/resolucao",
+            new { solucao = new { texto = "Resistência trocada" } });
+        var inicio = api.Relogio.Agora;
+        try
+        {
+            api.Relogio.Agora = inicio.AddDays(2).AddHours(1);
+            using var http = api.NovoHttp();
+            using var requisicao = new HttpRequestMessage(HttpMethod.Post, new Uri("/internal/jobs/diario", UriKind.Relative));
+            requisicao.Headers.Add(JobsEndpoints.CabecalhoToken, ApiFixture.TokenJobs);
+            using var resposta = await http.SendAsync(requisicao);
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            api.Relogio.Agora = inicio;
+        }
+
+        (await DetalheAsync(c.Equipe, aberta.Id)).GetProperty("status").GetString().Should().Be("FECHADA");
     }
 
     [Fact] // não regressão do portal: a resposta pelo portal volta de AGUARDANDO_CLIENTE, avisa a equipe e não o próprio contato
@@ -574,6 +860,35 @@ public sealed class RespostaPorEmailTests(ApiFixture api)
             + "Content-Transfer-Encoding: base64\r\n"
             + "\r\n"
             + Convert.ToBase64String(Png) + "\r\n"
+            + $"--{Fronteira}--\r\n");
+
+    /// <summary>A resposta com o texto, uma foto (válida) e um executável (fora da política), em <c>multipart/mixed</c>.</summary>
+    private static byte[] ComFotoEPrograma(string de, Aberta aberta, string texto) =>
+        Encoding.UTF8.GetBytes(
+            $"From: Marta <{de}>\r\n"
+            + $"To: {aberta.Conversa}\r\n"
+            + $"Subject: Re: Forno parou de novo (#{aberta.Numero})\r\n"
+            + $"Message-ID: {EntradaPorEmail.NovoMessageId()}\r\n"
+            + "Date: Tue, 06 Oct 2026 10:00:00 -0300\r\n"
+            + "MIME-Version: 1.0\r\n"
+            + $"Content-Type: multipart/mixed; boundary=\"{Fronteira}\"\r\n"
+            + "\r\n"
+            + $"--{Fronteira}\r\n"
+            + "Content-Type: text/plain; charset=utf-8\r\n"
+            + "\r\n"
+            + texto + "\r\n"
+            + $"--{Fronteira}\r\n"
+            + "Content-Type: image/png; name=\"painel.png\"\r\n"
+            + "Content-Disposition: attachment; filename=\"painel.png\"\r\n"
+            + "Content-Transfer-Encoding: base64\r\n"
+            + "\r\n"
+            + Convert.ToBase64String(Png) + "\r\n"
+            + $"--{Fronteira}\r\n"
+            + "Content-Type: application/octet-stream; name=\"programa.exe\"\r\n"
+            + "Content-Disposition: attachment; filename=\"programa.exe\"\r\n"
+            + "Content-Transfer-Encoding: base64\r\n"
+            + "\r\n"
+            + Convert.ToBase64String([0x4D, 0x5A, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]) + "\r\n"
             + $"--{Fronteira}--\r\n");
 
     private async Task<string> TrocarAsync(string token)
