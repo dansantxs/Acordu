@@ -20,7 +20,7 @@
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs",
@@ -48,11 +48,9 @@
     "Do F15a: em Mensagens.tsx, juntar o comentário \"Peças de mensagem com @menções e anexos\" a TextoComMencoes",
     "Do F15g: text/plain ou text/html inline com filename não vira anexo nem recusado (LeitorMime.EhCorpo)",
     "Do F15h: item da triagem sem expurgo até o F15k",
-    "Revisor F15j: aviso-anexos-recusados vai a quem respondeu (inclusive o colega); leitura de que o F15-38 só limita os avisos do RF-NOT-01 é interpretação (Para o decisor decidir)",
-    "Revisor F15j: o aviso ao colega traz o título da solicitação, que o colega PROPRIAS não vê no portal (sugestão: só o número)",
-    "Revisor F15j: a nova solicitação depois de encerrada tem o título pelo F15-11, o assunto da resposta (ex.: \"Recebemos sua solicitação #12\"); alternativa: título da anterior",
     "Revisor F15j: resposta intercalada perde o que vem depois da primeira citação (limitação do D13); aviso com link não coberto pelas regras de citação ficaria no texto",
-    "Revisor F15j: testes de Api ainda assumem 200 em cancelamento/resolução e 204 no DELETE de contato (passam na CI desde o F15i)"
+    "Revisor F15j: testes de Api ainda assumem 200 em cancelamento/resolução e 204 no DELETE de contato (passam na CI desde o F15i)",
+    "Revisor F15j r1: em origem EMAIL o assunto do aviso dos recusados é o do fio (Re: <assunto original> (#N), D4), que pode coincidir com o título; mantido para não tirar o aviso do fio"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-04",
@@ -60,6 +58,7 @@
     "25/11 F15-79: \"Troca para 403\" (Daniel, no chat): contato que tenta a triagem recebe 403, como as demais rotas da equipe (ADR 0002, item 4)",
     "25/11 /plano 1: reprovado (graves 1 a 5); \"siga com todos\" (Daniel): corrigir todos os itens de notas/plano-1.md",
     "26/11 /plano 2: aprovado com ressalvas; menores 1 a 3 corrigidos pelo analista; 4 a 11 em notas/plano-2.md",
-    "F15-16 × F15-57: com o recebimento ligado, a marcadora vem antes de Recebemos sua solicitação #N (merge do F15f, PR #241); redação do F15-16 ajustada no F15g"
+    "F15-16 × F15-57: com o recebimento ligado, a marcadora vem antes de Recebemos sua solicitação #N (merge do F15f, PR #241); redação do F15-16 ajustada no F15g",
+    "04/12 PR #259: \"aceito suas recomendações, ajuste o 2 e o 3\" (Daniel, no chat): aviso-anexos-recusados segue a quem respondeu; o aviso ao colega cita só o número, sem o título; a nova depois de encerrada tem o título \"Continuação: <título anterior>\" (F15-33 muda)"
   ]
 }

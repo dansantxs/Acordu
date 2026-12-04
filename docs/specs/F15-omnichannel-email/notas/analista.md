@@ -47,3 +47,7 @@ Três ajustes de uma linha, sem mudar comportamento:
 - F15-06: saiu o parêntese "a tela não oferece o controle" (o controle nasce no F15o, o cenário é do F15b). Nenhum cenário de tela dizia isso, então o F15-02 (F15o) ganhou: o controle de ligar e desligar só aparece a quem tem `configuracao.gerenciar`. O F15-07 não tinha o parêntese.
 - F15-81: `409`, recusa de que o item já foi tratado; o nome do tipo fica no design (D10).
 - F15-16: assunto `Re: {assunto do e-mail dele} (#N)` e texto começando por "Recebemos sua solicitação #N", marcado como resposta ao e-mail dele (como o F15-50), sem nomear cabeçalho; coerente com o D4 do design. Verificação: assunto, texto e cabeçalhos de resposta por teste; Gmail e Outlook à mão.
+
+## Ajuste da revisão do PR #259 (04/12, "aceito suas recomendações, ajuste o 2 e o 3")
+
+- 04/12: F15-33 ganhou o título "Continuação: <título da anterior>" (corte em 200, no lugar do assunto do F15-11); F15-34 diz que o aviso dos recusados vai a quem respondeu (contato ou colega do F15-38) só com o número, sem o título; o termo "Aviso" diz que esse aviso não é um dos do RF-NOT-01; RF-SOL-11 da ERS alinhado com o título. Coluna Teste intacta.
