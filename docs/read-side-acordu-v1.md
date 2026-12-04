@@ -224,6 +224,17 @@ Projeção EF das `interacoes` da solicitação, por `(registrada_em, id)`, pelo
 - **Portal** (`IConsultasPortal.InteracoesAsync`): só `visibilidade = EXTERNA` de solicitação visível ao contato (escopo e link; senão nulo → `404`), cada uma com `canal` (pergunta 11 do F15). A nota do sistema, sempre INTERNA, nunca sai aqui (F15-98).
 - `canal` é a coluna `interacoes.canal` (texto, como os demais enums), gravada na criação; nenhuma regra deriva o canal na leitura. As linhas anteriores ao F15 foram preenchidas pela migration (`ScriptsDeDados.PreencherCanalDasInteracoes`: do contato → `PORTAL`, da equipe → `ACORDU`; F15-62).
 
+## 8d. Triagem e entrada por e-mail (F15k; RF-SOL-15; design do F15, D10)
+
+`IConsultasTriagemEmail` (implementada em `Acordu.Infrastructure.Persistence.Consultas.ConsultasTriagemEmail`; a permissão `solicitacao.criar` é conferida antes, em `LeituraTriagemEmail`) lê no tenant do contexto, pelos filtros globais (nenhum `IgnoreQueryFilters`): o item de outra empresa não aparece, e no contexto do contato a tabela some (F15-78, F15-79).
+
+- **Lista** (`GET /triagem-email`): projeção EF de `itens_triagem_email` por `(recebido_em DESC, id DESC)`, pelo índice `(tenant_id, recebido_em)`, paginada (§1 do contrato); cada item com o remetente, o assunto, o instante, o motivo e a quantidade de anexos (`count` em `anexos_triagem_email`), sem o texto.
+- **Resumo** (`GET /triagem-email/resumo`): `count(*)` do tenant pelo mesmo índice; é a contagem da casca, lida ao abrir a casca e ao voltar o foco à janela, sem polling.
+- **Detalhe** (`GET /triagem-email/{id}`): o item com os anexos (owned) e os recusados (`jsonb`); os nomes dos clientes possíveis (`clientes_possiveis`, `uuid[]`) e a solicitação respondida (número e título) em consultas próprias, pelos filtros: o que sumiu não aparece (a lista dos clientes fica na ordem guardada).
+- **Anexo** (`GET /triagem-email/{id}/anexos/{anexoId}`): o anexo só se for daquele item (de outro item, de outra empresa ou de item já tratado → `404`).
+
+A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-entrada` do diário, no ponto revisado de `Persistence.EntradaEmail` (contrato §18).
+
 ---
 
 ## 9. Onde vive no código
@@ -241,6 +252,7 @@ Projeção EF das `interacoes` da solicitação, por `(registrada_em, id)`, pelo
 | `interacoes` | `(tenant_id, solicitacao_id, criado_em)` |
 | `recorrencias` | `(status, proxima_data)` — varredura do agendador entre tenants |
 | `auditoria` | `(tenant_id, ocorrido_em)` — tela; `(ocorrido_em)` — expurgo de 12 meses |
+| `itens_triagem_email` | `(tenant_id, recebido_em)` — lista do mais novo, resumo e expurgo de 30 dias (F15h, F15k) |
 | `ajustes_saldo` | `(tenant_id, contrato_id, data)` |
 
 ---
@@ -268,4 +280,5 @@ Projeção EF das `interacoes` da solicitação, por `(registrada_em, id)`, pelo
 - Solicitação pausada → situação congelada; não entra em "em risco" enquanto pausada.
 - Solicitação sem contrato → SEM_SLA; fora dos indicadores de cumprimento.
 - Semelhantes: título com erro de digitação → encontrado por trigrama; solicitação de outro tenant → nunca aparece.
+- Triagem: item de outra empresa → nem na lista, nem no resumo, nem pelo id (`404`); anexo de outro item ou de item já tratado → `404`; contato do portal → `403` na rota e nada no contexto dele; item de 30 dias ou mais → apagado pelo diário com os anexos, inclusive na empresa só leitura.
 - Contato com escopo PROPRIAS → extrato do contrato **continua** visível? **Não** no v1: escopo PROPRIAS vê só suas solicitações e não vê extrato (o extrato expõe trabalho pedido por colegas). Registrado aqui para validar com usuários.
