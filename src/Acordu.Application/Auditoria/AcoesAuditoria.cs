@@ -106,4 +106,10 @@ public static class AcoesAuditoria
     /// <c>antes</c> e o <c>depois</c> (<c>recebimentoEmail</c>). Sem o endereço de entrada.
     /// </summary>
     public const string ConfiguracaoRecebimentoEmail = "configuracao.recebimento-email";
+
+    /// <summary>
+    /// E-mail descartado da triagem (F15-76, F15-104; design do F15, D10; contrato §11a): o item no alvo
+    /// (<c>triagem-email</c>) e, em <c>dados</c>, o <c>motivo</c> dele. Sem o endereço nem o texto do e-mail (ADR 0008).
+    /// </summary>
+    public const string TriagemDescarte = "triagem.descarte";
 }

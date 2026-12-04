@@ -124,6 +124,34 @@ public sealed class OpcoesEmailEntradaTests
         acao.Should().Throw<InvalidOperationException>().WithMessage("*EmailEntrada__DiasRegistro*");
     }
 
+    [Fact]
+    public void DaConfiguracao_SemDiasTriagem_30() // design D10, F15-77
+    {
+        OpcoesEmailEntrada.DaConfiguracao("entrada.acordu.app.br").DiasTriagem.Should().Be(30);
+        OpcoesEmailEntrada.DaConfiguracao(null, diasTriagem: " ").DiasTriagem.Should().Be(OpcoesEmailEntrada.DiasTriagemPadrao);
+    }
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData(" 45 ", 45)]
+    [InlineData("90", 90)]
+    public void DaConfiguracao_DiasTriagemValido_OProprio(string dias, int esperado)
+    {
+        OpcoesEmailEntrada.DaConfiguracao(null, diasTriagem: dias).DiasTriagem.Should().Be(esperado);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("91")]
+    [InlineData("30d")]
+    public void DaConfiguracao_DiasTriagemInvalido_ImpedeASubida(string dias)
+    {
+        var acao = () => OpcoesEmailEntrada.DaConfiguracao("entrada.acordu.app.br", diasTriagem: dias);
+
+        acao.Should().Throw<InvalidOperationException>().WithMessage("*EmailEntrada__DiasTriagem*");
+    }
+
     [Theory]
     [InlineData("nao-responda@send.acordu.app.br", "send.acordu.app.br")]
     [InlineData("Acordu <Avisos@Send.Acordu.App.Br>", "send.acordu.app.br")]
