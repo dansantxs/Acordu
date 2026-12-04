@@ -127,7 +127,8 @@ internal static partial class JobsEndpoints
     /// O disparo diário do Scheduler (ADR 0010 §5; o plano gratuito tem 3 jobs): vencimento dos testes (F14a; primeiro,
     /// para a recém-vencida já ficar fora dos passos seguintes), avisos de situação aos Donos (F14j; logo depois, para o
     /// aviso do vencimento sair no mesmo diário), fechamento automático, expurgo da auditoria, expurgo das notificações e
-    /// do feed, expurgo do registro de entrada por e-mail (F15e; em todas as empresas, inclusive as só leitura, D16),
+    /// do feed, expurgo do registro de entrada por e-mail e da triagem não tratada (F15e e F15k; em todas as empresas,
+    /// inclusive as só leitura, D16),
     /// expurgo dos cadastros abandonados (RF-AUT-07), das empresas só leitura há o prazo (RF-EMP-03, F14i), dos
     /// convites de empresa encerrados há 90 dias (#213), das ocorrências de erro e das marcas de operação (ADR 0012), em
     /// sequência; no fim, os avisos do F13c. Um passo que falha é logado, entra em <c>falhas</c> e não impede os seguintes;
@@ -155,6 +156,7 @@ internal static partial class JobsEndpoints
             var falhasFechamento = 0;
             var falhasCadastros = 0;
             var falhasEmpresas = 0;
+            var triagemRemovida = 0;
             var resultado = await PassosDiario.ExecutarAsync(
                 [
                     // Cada empresa no próprio escopo e contexto (F14-09): a falha de uma conta e não para as outras.
@@ -187,8 +189,14 @@ internal static partial class JobsEndpoints
                     new("expurgo-auditoria", auditoria.ExecutarAsync),
                     new("expurgo-notificacoes", notificacoes.ExecutarAsync),
                     new("expurgo-atividades", atividades.ExecutarAsync),
-                    // Registro de entrada por e-mail vencido (F15-108, D16): todas as empresas, inclusive as só leitura.
-                    new("expurgo-email-entrada", emailEntrada.ExecutarAsync),
+                    // Registro de entrada por e-mail vencido (F15-108) e item da triagem não tratado há 30 dias, com os
+                    // anexos (F15-77): todas as empresas, inclusive as só leitura (F15-107, D16). Conta os registros; a
+                    // triagem sai em triagemRemovida.
+                    new("expurgo-email-entrada", async ct =>
+                    {
+                        triagemRemovida = await emailEntrada.ExpurgarTriagemAsync(ct);
+                        return await emailEntrada.ExecutarAsync(ct);
+                    }),
                     new("expurgo-cadastros", async ct =>
                     {
                         var expurgo = await cadastros.ExecutarAsync(ct);
@@ -237,6 +245,7 @@ internal static partial class JobsEndpoints
                 notificacoesRemovidas = resultado.Contagens[4],
                 atividadesRemovidas = resultado.Contagens[5],
                 emailsRecebidosRemovidos = resultado.Contagens[6],
+                triagemRemovida,
                 cadastrosRemovidos = resultado.Contagens[7],
                 empresasExpurgadas = resultado.Contagens[8],
                 convitesRemovidos = resultado.Contagens[9],

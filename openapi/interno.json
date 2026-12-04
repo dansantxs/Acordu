@@ -5161,6 +5161,160 @@
           }
         }
       }
+    },
+    "/api/v1/triagem-email": {
+      "get": {
+        "tags": [
+          "Triagem de e-mails"
+        ],
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanhoPagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPaginadoOfItemTriagemResumoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/triagem-email/resumo": {
+      "get": {
+        "tags": [
+          "Triagem de e-mails"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoTriagemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/triagem-email/{id}": {
+      "get": {
+        "tags": [
+          "Triagem de e-mails"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemTriagemDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Triagem de e-mails"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/triagem-email/{id}/anexos/{anexoId}": {
+      "get": {
+        "tags": [
+          "Triagem de e-mails"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "anexoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkDownloadDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5448,6 +5602,21 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "AnexoRecusadoDto": {
+        "required": [
+          "nomeArquivo",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "nomeArquivo": {
+            "type": "string"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoRecusaAnexo"
           }
         }
       },
@@ -6077,6 +6246,22 @@
           },
           "exemplo": {
             "type": "boolean"
+          }
+        }
+      },
+      "ClientePossivelDto": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
           }
         }
       },
@@ -7847,6 +8032,138 @@
           }
         }
       },
+      "ItemTriagemDto": {
+        "required": [
+          "id",
+          "remetenteEmail",
+          "remetenteNome",
+          "assunto",
+          "texto",
+          "recebidoEm",
+          "motivo",
+          "clientesPossiveis",
+          "solicitacaoRespondida",
+          "anexos",
+          "recusados"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remetenteEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "remetenteNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assunto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recebidoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoTriagem"
+          },
+          "clientesPossiveis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientePossivelDto"
+            }
+          },
+          "solicitacaoRespondida": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SolicitacaoRespondidaDto"
+              }
+            ]
+          },
+          "anexos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnexoDto"
+            }
+          },
+          "recusados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnexoRecusadoDto"
+            }
+          }
+        }
+      },
+      "ItemTriagemResumoDto": {
+        "required": [
+          "id",
+          "remetenteEmail",
+          "remetenteNome",
+          "assunto",
+          "recebidoEm",
+          "motivo",
+          "quantidadeAnexos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remetenteEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "remetenteNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assunto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recebidoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoTriagem"
+          },
+          "quantidadeAnexos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "JanelaDto": {
         "required": [
           "diaSemana",
@@ -8083,6 +8400,13 @@
           "ABERTO"
         ]
       },
+      "MotivoRecusaAnexo": {
+        "enum": [
+          "GRANDE_DEMAIS",
+          "TIPO_NAO_PERMITIDO",
+          "ALEM_DO_LIMITE"
+        ]
+      },
       "MotivoRequest": {
         "required": [
           "motivo"
@@ -8093,6 +8417,15 @@
             "type": "string"
           }
         }
+      },
+      "MotivoTriagem": {
+        "enum": [
+          "DESCONHECIDO",
+          "CONTATO_INATIVO",
+          "MAIS_DE_UM_CLIENTE",
+          "REMETENTE_NAO_CONFIRMADO",
+          "NAO_CONTATO_DA_SOLICITACAO"
+        ]
       },
       "NotificacaoDto": {
         "required": [
@@ -9582,6 +9915,47 @@
           }
         }
       },
+      "ResultadoPaginadoOfItemTriagemResumoDto": {
+        "required": [
+          "itens",
+          "pagina",
+          "tamanhoPagina",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemTriagemResumoDto"
+            }
+          },
+          "pagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tamanhoPagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ResultadoPaginadoOfProjetoResumoDto": {
         "required": [
           "itens",
@@ -9778,6 +10152,22 @@
             "format": "int32"
           },
           "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ResumoTriagemDto": {
+        "required": [
+          "pendentes"
+        ],
+        "type": "object",
+        "properties": {
+          "pendentes": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -10067,6 +10457,31 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SolicitacaoRespondidaDto": {
+        "required": [
+          "id",
+          "numero",
+          "titulo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "titulo": {
+            "type": "string"
           }
         }
       },
@@ -10977,6 +11392,9 @@
     },
     {
       "name": "Notificações"
+    },
+    {
+      "name": "Triagem de e-mails"
     }
   ]
 }

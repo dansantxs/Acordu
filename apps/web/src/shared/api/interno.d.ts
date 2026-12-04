@@ -5340,6 +5340,173 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/triagem-email': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    pagina?: number | string
+                    tamanhoPagina?: number | string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ResultadoPaginadoOfItemTriagemResumoDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/triagem-email/resumo': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ResumoTriagemDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/triagem-email/{id}': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ItemTriagemDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/triagem-email/{id}/anexos/{anexoId}': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                    anexoId: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['LinkDownloadDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -5417,6 +5584,10 @@ export interface components {
             tipoConteudo: string
             /** Format: int64 */
             tamanhoBytes: number | string
+        }
+        AnexoRecusadoDto: {
+            nomeArquivo: string
+            motivo: components['schemas']['MotivoRecusaAnexo']
         }
         ApontamentoDto: {
             /** Format: uuid */
@@ -5557,6 +5728,11 @@ export interface components {
             responsavel: null | components['schemas']['Referencia']
             etiquetas: string[]
             exemplo: boolean
+        }
+        ClientePossivelDto: {
+            /** Format: uuid */
+            id: string
+            nome: string
         }
         ClienteRequest: {
             nome: string
@@ -5961,6 +6137,33 @@ export interface components {
             texto: string
             feito: null | boolean
         }
+        ItemTriagemDto: {
+            /** Format: uuid */
+            id: string
+            remetenteEmail: null | string
+            remetenteNome: null | string
+            assunto: null | string
+            texto: null | string
+            /** Format: date-time */
+            recebidoEm: string
+            motivo: components['schemas']['MotivoTriagem']
+            clientesPossiveis: components['schemas']['ClientePossivelDto'][]
+            solicitacaoRespondida: null | components['schemas']['SolicitacaoRespondidaDto']
+            anexos: components['schemas']['AnexoDto'][]
+            recusados: components['schemas']['AnexoRecusadoDto'][]
+        }
+        ItemTriagemResumoDto: {
+            /** Format: uuid */
+            id: string
+            remetenteEmail: null | string
+            remetenteNome: null | string
+            assunto: null | string
+            /** Format: date-time */
+            recebidoEm: string
+            motivo: components['schemas']['MotivoTriagem']
+            /** Format: int32 */
+            quantidadeAnexos: number | string
+        }
         JanelaDto: {
             diaSemana: components['schemas']['DiaDaSemana']
             inicio: string
@@ -6025,9 +6228,18 @@ export interface components {
         }
         /** @enum {unknown} */
         ModoCadastro: 'CONVITE' | 'ABERTO'
+        /** @enum {unknown} */
+        MotivoRecusaAnexo: 'GRANDE_DEMAIS' | 'TIPO_NAO_PERMITIDO' | 'ALEM_DO_LIMITE'
         MotivoRequest: {
             motivo: string
         }
+        /** @enum {unknown} */
+        MotivoTriagem:
+            | 'DESCONHECIDO'
+            | 'CONTATO_INATIVO'
+            | 'MAIS_DE_UM_CLIENTE'
+            | 'REMETENTE_NAO_CONFIRMADO'
+            | 'NAO_CONTATO_DA_SOLICITACAO'
         NotificacaoDto: {
             /** Format: uuid */
             id: string
@@ -6384,6 +6596,15 @@ export interface components {
             /** Format: int32 */
             total: number | string
         }
+        ResultadoPaginadoOfItemTriagemResumoDto: {
+            itens: components['schemas']['ItemTriagemResumoDto'][]
+            /** Format: int32 */
+            pagina: number | string
+            /** Format: int32 */
+            tamanhoPagina: number | string
+            /** Format: int32 */
+            total: number | string
+        }
         ResultadoPaginadoOfProjetoResumoDto: {
             itens: components['schemas']['ProjetoResumoDto'][]
             /** Format: int32 */
@@ -6428,6 +6649,10 @@ export interface components {
             tamanhoPagina: number | string
             /** Format: int32 */
             total: number | string
+        }
+        ResumoTriagemDto: {
+            /** Format: int32 */
+            pendentes: number | string
         }
         /** @enum {unknown} */
         SituacaoAcessoPortal: 'CONVIDADO' | 'ATIVO'
@@ -6491,6 +6716,13 @@ export interface components {
             /** Format: date-time */
             canceladaEm: null | string
             motivoCancelamento: null | string
+        }
+        SolicitacaoRespondidaDto: {
+            /** Format: uuid */
+            id: string
+            /** Format: int32 */
+            numero: number | string
+            titulo: string
         }
         SolicitacaoResumoDto: {
             /** Format: uuid */
