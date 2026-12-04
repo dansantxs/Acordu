@@ -2,10 +2,10 @@
   "marco": "F15",
   "issue": 183,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F15i-resposta-por-email",
+  "branch": "feat/F15j-resposta-completa",
   "pr": {
-    "id": "F15i",
-    "numero": 244
+    "id": "F15j",
+    "numero": null
   },
   "feitos": [
     "F15a (#235)",
@@ -15,7 +15,8 @@
     "F15e (#240)",
     "F15f (#241)",
     "F15g (#242)",
-    "F15h (#243)"
+    "F15h (#243)",
+    "F15i (#244)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -38,7 +39,8 @@
       "F15e: PR #240 mesclado (27/11/2026), com noreply e o teto de 90 dias como estavam",
       "F15f: PR #241 mesclado (27/11/2026); ordem marcadora → Recebemos sua solicitação #N aceita no merge, F15-16 ajustado no F15g",
       "F15g: PR #242 mesclado (27/11/2026)",
-      "F15h: PR #243 mesclado (27/11/2026): mesclei o #243, segue com o F15i"
+      "F15h: PR #243 mesclado (27/11/2026): mesclei o #243, segue com o F15i",
+      "F15i: PR #244 mesclado (27/11/2026)"
     ]
   },
   "ressalvas": [
@@ -46,13 +48,14 @@
     "Do F15a: em Mensagens.tsx, juntar o comentário \"Peças de mensagem com @menções e anexos\" a TextoComMencoes",
     "Do F15g: text/plain ou text/html inline com filename não vira anexo nem recusado (LeitorMime.EhCorpo)",
     "Do F15h: item da triagem sem expurgo até o F15k",
-    "Testador F15i: a resposta guarda a citação inteira (pode conter o link sem senha do aviso) até o corte do F15j; recebimento desligado nas empresas até o F15o",
-    "Testador F15i: cliente inativo só tem teste de unidade",
-    "Testador F15i: testes de Api assumem 200 em cancelamento/resolução e 204 no DELETE de contato",
-    "Testes C# validados só pela CI"
+    "Revisor F15j: aviso-anexos-recusados vai a quem respondeu (inclusive o colega); leitura de que o F15-38 só limita os avisos do RF-NOT-01 é interpretação (Para o decisor decidir)",
+    "Revisor F15j: o aviso ao colega traz o título da solicitação, que o colega PROPRIAS não vê no portal (sugestão: só o número)",
+    "Revisor F15j: a nova solicitação depois de encerrada tem o título pelo F15-11, o assunto da resposta (ex.: \"Recebemos sua solicitação #12\"); alternativa: título da anterior",
+    "Revisor F15j: resposta intercalada perde o que vem depois da primeira citação (limitação do D13); aviso com link não coberto pelas regras de citação ficaria no texto",
+    "Revisor F15j: testes de Api ainda assumem 200 em cancelamento/resolução e 204 no DELETE de contato (passam na CI desde o F15i)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-11-27",
+  "atualizadoEm": "2026-12-04",
   "decisoes": [
     "25/11 F15-79: \"Troca para 403\" (Daniel, no chat): contato que tenta a triagem recebe 403, como as demais rotas da equipe (ADR 0002, item 4)",
     "25/11 /plano 1: reprovado (graves 1 a 5); \"siga com todos\" (Daniel): corrigir todos os itens de notas/plano-1.md",
