@@ -1,6 +1,7 @@
 using System.Buffers;
 using Acordu.Domain.Common;
 using Acordu.Domain.Enums;
+using Acordu.Domain.Events;
 using Acordu.Domain.ValueObjects;
 
 namespace Acordu.Domain.Entities;
@@ -9,7 +10,8 @@ namespace Acordu.Domain.Entities;
 /// Registro de entrada de um e-mail aceito para uma empresa (RF-SOL-11; design do F15, D6; ADR 0016, item 8), sem o
 /// conteúdo: a chave de idempotência (<see cref="ChaveEntrada"/>, única na empresa), o hash do remetente, o instante da
 /// recepção e o <see cref="Resultado"/>; da abertura, a solicitação e os anexos recusados (F15g); da triagem, o item (F15h);
-/// da resposta na conversa, a solicitação (F15i, a base da contagem por solicitação do F15n). Serve à idempotência (a repetição da mesma entrega esbarra no índice único) e às
+/// da resposta na conversa, a solicitação (F15i, a base da contagem por solicitação do F15n) e os anexos recusados dela
+/// (F15j, <see cref="RegistrarResposta"/>). Serve à idempotência (a repetição da mesma entrega esbarra no índice único) e às
 /// contagens dos limites (F15n). Nada do assunto, do texto nem dos endereços em claro. Retenção curta, apagada pelo
 /// diário (F15e). Raiz por tenant, sem cliente: o remetente pode nem ser contato.
 /// </summary>
@@ -50,8 +52,8 @@ public sealed class EmailRecebido : EntidadeBase
     public Guid? SolicitacaoId { get; private set; }
 
     /// <summary>
-    /// Os anexos que não entraram, com o motivo (D14, F15-15): o aviso de recebida os lê daqui. Só o nome do arquivo e o
-    /// motivo; nulo quando nenhum foi recusado.
+    /// Os anexos que não entraram, com o motivo (D14): o aviso de recebida (F15-15) e o aviso dos recusados da resposta
+    /// (F15-34) os leem daqui. Só o nome do arquivo e o motivo; nulo quando nenhum foi recusado.
     /// </summary>
     public AnexosRecusados? Recusados { get; private set; }
 
@@ -59,7 +61,10 @@ public sealed class EmailRecebido : EntidadeBase
     public Guid? ItemTriagemId { get; private set; }
 
     /// <param name="solicitacaoId">Obrigatório com os resultados SOLICITACAO e MENSAGEM e proibido nos outros.</param>
-    /// <param name="recusados">Só com uma solicitação aberta (os outros resultados não guardam anexos aqui).</param>
+    /// <param name="recusados">
+    /// Só com uma solicitação aberta; os da resposta na conversa vão por <see cref="RegistrarResposta"/>, que avisa quem
+    /// respondeu.
+    /// </param>
     /// <param name="itemTriagemId">Obrigatório com o resultado TRIAGEM e proibido nos outros.</param>
     public static EmailRecebido Registrar(
         Guid id,
@@ -90,6 +95,31 @@ public sealed class EmailRecebido : EntidadeBase
             Recusados = recusados,
             ItemTriagemId = itemTriagemId is { } item ? Ids.Obrigatorio(item, nameof(itemTriagemId)) : null,
         };
+    }
+
+    /// <summary>
+    /// O registro da resposta que entrou na conversa da solicitação (resultado MENSAGEM; F15-30, F15-38). Com
+    /// <paramref name="recusados"/>, emite <see cref="AnexosDoEmailRecusados"/>, para quem respondeu
+    /// (<paramref name="contatoId"/>) saber quais arquivos não entraram (F15-34).
+    /// </summary>
+    /// <param name="contatoId">Quem respondeu: o contato da solicitação ou um colega do mesmo cliente (F15-38).</param>
+    public static EmailRecebido RegistrarResposta(
+        Guid id,
+        Guid tenantId,
+        string chaveEntrada,
+        string? remetenteHash,
+        DateTimeOffset agora,
+        Guid solicitacaoId,
+        Guid contatoId,
+        AnexosRecusados? recusados)
+    {
+        Ids.Obrigatorio(contatoId, nameof(contatoId));
+        var registro = Registrar(id, tenantId, chaveEntrada, remetenteHash, ResultadoEntradaEmail.Mensagem, agora, solicitacaoId);
+        if (recusados is null)
+            return registro;
+        registro.Recusados = recusados;
+        registro.Registrar(new AnexosDoEmailRecusados(id, tenantId, solicitacaoId, contatoId, registro.RecebidoEm));
+        return registro;
     }
 
     /// <summary>Hex minúsculo de 64 caracteres (o formato de <c>Convert.ToHexStringLower</c> de um SHA-256).</summary>

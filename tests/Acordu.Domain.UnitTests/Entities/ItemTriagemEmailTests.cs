@@ -21,10 +21,11 @@ public sealed class ItemTriagemEmailTests
         IReadOnlyList<Guid>? clientes = null,
         IReadOnlyList<NovoAnexo>? anexos = null,
         string? remetente = "Pedro@Outro.com.br",
-        AnexosRecusados? recusados = null) =>
+        AnexosRecusados? recusados = null,
+        Guid? respondida = null) =>
         ItemTriagemEmail.Receber(
             Guid.NewGuid(), Guid.NewGuid(), remetente, "Pedro", "Orçamento", "Quanto custa?", motivo, clientes ?? [],
-            anexos ?? [], recusados, Politica, Agora);
+            anexos ?? [], recusados, Politica, Agora, respondida);
 
     [Fact] // F15-70
     public void Receber_Valido_GuardaOQueChegouEmUtcSemEvento()
@@ -163,7 +164,44 @@ public sealed class ItemTriagemEmailTests
     [InlineData(MotivoTriagem.NaoContatoDaSolicitacao)]
     public void Receber_OutrosMotivosSemClientes_Guarda(MotivoTriagem motivo)
     {
-        Receber(motivo).ClientesPossiveis.Should().BeEmpty();
+        var respondida = motivo == MotivoTriagem.NaoContatoDaSolicitacao ? Guid.NewGuid() : (Guid?)null;
+
+        Receber(motivo, respondida: respondida).ClientesPossiveis.Should().BeEmpty();
+    }
+
+    [Theory] // F15-39 (D10): a resposta de quem não é contato do cliente guarda a solicitação respondida; a não confirmada também pode
+    [InlineData(MotivoTriagem.NaoContatoDaSolicitacao)]
+    [InlineData(MotivoTriagem.RemetenteNaoConfirmado)]
+    public void Receber_RespostaAConversa_GuardaASolicitacaoRespondida(MotivoTriagem motivo)
+    {
+        var solicitacao = Guid.NewGuid();
+
+        Receber(motivo, respondida: solicitacao).SolicitacaoRespondidaId.Should().Be(solicitacao);
+    }
+
+    [Fact] // o e-mail ao endereço da empresa não responde a solicitação nenhuma
+    public void Receber_SemResposta_SolicitacaoRespondidaNula()
+    {
+        Receber(MotivoTriagem.RemetenteNaoConfirmado).SolicitacaoRespondidaId.Should().BeNull();
+    }
+
+    [Fact] // F15-39: o motivo "não é contato da solicitação" sem a solicitação não faz sentido
+    public void Receber_NaoContatoDaSolicitacaoSemASolicitacao_ArgumentException()
+    {
+        var receber = () => Receber(MotivoTriagem.NaoContatoDaSolicitacao);
+
+        receber.Should().Throw<ArgumentException>().WithParameterName("solicitacaoRespondidaId");
+    }
+
+    [Theory] // os motivos do e-mail novo não levam solicitação respondida; Id vazio também é recusado
+    [InlineData(MotivoTriagem.Desconhecido, false)]
+    [InlineData(MotivoTriagem.ContatoInativo, false)]
+    [InlineData(MotivoTriagem.NaoContatoDaSolicitacao, true)]
+    public void Receber_SolicitacaoRespondidaForaDoMotivoOuVazia_ArgumentException(MotivoTriagem motivo, bool vazia)
+    {
+        var receber = () => Receber(motivo, respondida: vazia ? Guid.Empty : Guid.NewGuid());
+
+        receber.Should().Throw<ArgumentException>().WithParameterName("solicitacaoRespondidaId");
     }
 
     [Fact] // exatamente 5 anexos cabem (RNF-SEG-07)

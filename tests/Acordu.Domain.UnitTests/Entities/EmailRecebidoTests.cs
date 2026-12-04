@@ -1,5 +1,6 @@
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
+using Acordu.Domain.Events;
 using Acordu.Domain.ValueObjects;
 
 namespace Acordu.Domain.UnitTests.Entities;
@@ -161,12 +162,49 @@ public sealed class EmailRecebidoTests
         registrar.Should().Throw<ArgumentException>().WithParameterName("solicitacaoId");
     }
 
-    [Fact] // os recusados da resposta não ficam no registro (o aviso deles é do F15j)
+    [Fact] // os recusados da resposta vão pelo RegistrarResposta, que avisa quem respondeu (F15-34)
     public void Registrar_MensagemComRecusados_ArgumentException()
     {
         var registrar = () => EmailRecebido.Registrar(
             Guid.NewGuid(), Guid.NewGuid(), Chave, null, ResultadoEntradaEmail.Mensagem, Agora, Guid.NewGuid(), Recusados);
 
         registrar.Should().Throw<ArgumentException>().WithParameterName("recusados");
+    }
+
+    [Fact] // F15-34 (design §1.2): a resposta com recusados guarda a lista e avisa quem respondeu
+    public void RegistrarResposta_ComRecusados_GuardaEEmiteAnexosDoEmailRecusados()
+    {
+        var (id, tenant, solicitacao, contato) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        var registro = EmailRecebido.RegistrarResposta(id, tenant, Chave, Remetente, Agora, solicitacao, contato, Recusados);
+
+        registro.Resultado.Should().Be(ResultadoEntradaEmail.Mensagem);
+        registro.SolicitacaoId.Should().Be(solicitacao);
+        registro.Recusados.Should().Be(Recusados);
+        registro.Eventos.Should().ContainSingle().Which.Should().Be(
+            new AnexosDoEmailRecusados(id, tenant, solicitacao, contato, Agora.ToUniversalTime()));
+    }
+
+    [Fact] // F15-30: sem recusados, ninguém é avisado
+    public void RegistrarResposta_SemRecusados_SemEvento()
+    {
+        var registro = EmailRecebido.RegistrarResposta(
+            Guid.NewGuid(), Guid.NewGuid(), Chave, Remetente, Agora, Guid.NewGuid(), Guid.NewGuid(), null);
+
+        registro.Resultado.Should().Be(ResultadoEntradaEmail.Mensagem);
+        registro.Recusados.Should().BeNull();
+        registro.Eventos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RegistrarResposta_ContatoOuSolicitacaoVazios_ArgumentException()
+    {
+        var semContato = () => EmailRecebido.RegistrarResposta(
+            Guid.NewGuid(), Guid.NewGuid(), Chave, null, Agora, Guid.NewGuid(), Guid.Empty, Recusados);
+        var semSolicitacao = () => EmailRecebido.RegistrarResposta(
+            Guid.NewGuid(), Guid.NewGuid(), Chave, null, Agora, Guid.Empty, Guid.NewGuid(), null);
+
+        semContato.Should().Throw<ArgumentException>().WithParameterName("contatoId");
+        semSolicitacao.Should().Throw<ArgumentException>().WithParameterName("solicitacaoId");
     }
 }
