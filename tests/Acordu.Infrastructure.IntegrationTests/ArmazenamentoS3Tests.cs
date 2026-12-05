@@ -73,6 +73,27 @@ public sealed class ArmazenamentoS3Tests(EmuladorS3Fixture s3) : IClassFixture<E
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact] // F15-73: a conversão da triagem copia o anexo para a chave da solicitação (design do F15, D10)
+    public async Task Copiar_ObjetoDaTriagem_DestinoComOMesmoConteudoEOrigemFica()
+    {
+        using var armazenamento = new ArmazenamentoS3(s3.Opcoes);
+        var tenant = Guid.NewGuid();
+        var origem = $"{tenant}/triagem/{Guid.NewGuid()}/{Guid.NewGuid()}";
+        var destino = $"{tenant}/{Guid.NewGuid()}/{Guid.NewGuid()}";
+        await using (var stream = new MemoryStream(Conteudo))
+            await armazenamento.EnviarAsync(origem, stream, Conteudo.Length, "application/pdf");
+
+        await armazenamento.CopiarAsync(origem, destino);
+
+        using var http = new HttpClient();
+        foreach (var chave in new[] { destino, origem })
+        {
+            using var resposta = await http.GetAsync(armazenamento.UrlDeDownload(chave, "a.pdf", "application/pdf", TimeSpan.FromMinutes(5)));
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK, chave);
+            (await resposta.Content.ReadAsByteArrayAsync()).Should().Equal(Conteudo);
+        }
+    }
+
     [Fact]
     public void ContentDisposition_NomeAsciiDeReservaEOriginalCodificado()
     {
