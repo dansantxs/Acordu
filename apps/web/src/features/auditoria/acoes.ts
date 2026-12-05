@@ -62,6 +62,7 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['solicitacao.responsavel', 'Responsável da solicitação'],
             ['solicitacao.contrato', 'Contrato da solicitação'],
             ['triagem.conversao', 'E-mail da triagem convertido em solicitação'],
+            ['triagem.juncao', 'E-mail da triagem juntado a uma solicitação'],
             ['triagem.descarte', 'E-mail descartado da triagem'],
         ],
     },
@@ -155,6 +156,8 @@ export function fraseAuditoria(r: Registro, nomes: ReadonlyMap<string, string>):
             return d.contatoCadastrado
                 ? 'converteu um e-mail da triagem em solicitação, cadastrando o remetente como contato'
                 : 'converteu um e-mail da triagem em solicitação'
+        case 'triagem.juncao':
+            return 'juntou um e-mail da triagem a uma solicitação'
         case 'triagem.descarte':
             return d.motivo && typeof d.motivo === 'string' && d.motivo in MOTIVO_TRIAGEM
                 ? `descartou um e-mail da triagem (${MOTIVO_TRIAGEM[d.motivo as MotivoTriagem].toLowerCase()})`

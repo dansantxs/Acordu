@@ -61,3 +61,20 @@ describe('trilha da conversão da triagem (F15-73, F15-74)', () => {
         expect(fraseAuditoria(comContato, new Map())).toBe('converteu um e-mail da triagem em solicitação')
     })
 })
+
+describe('trilha da junção da triagem (F15-75, F15-104)', () => {
+    it('tem rótulo no filtro', () => {
+        expect(rotuloAcao('triagem.juncao')).toBe('E-mail da triagem juntado a uma solicitação')
+    })
+
+    it('diz o que foi feito, sem o remetente nem o texto', () => {
+        const juncao = registro('triagem.juncao', {
+            motivo: 'DESCONHECIDO',
+            solicitacaoId: 's1',
+            interacaoId: 'i1',
+            contatoId: 'k1',
+        })
+
+        expect(fraseAuditoria(juncao, new Map())).toBe('juntou um e-mail da triagem a uma solicitação')
+    })
+})
