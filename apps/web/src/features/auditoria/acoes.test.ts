@@ -45,3 +45,19 @@ describe('trilha do descarte da triagem (F15-76)', () => {
         expect(fraseAuditoria(registro('triagem.descarte', {}), new Map())).toBe('descartou um e-mail da triagem')
     })
 })
+
+describe('trilha da conversão da triagem (F15-73, F15-74)', () => {
+    it('tem rótulo no filtro', () => {
+        expect(rotuloAcao('triagem.conversao')).toBe('E-mail da triagem convertido em solicitação')
+    })
+
+    it('diz se o remetente virou contato, sem o remetente', () => {
+        const cadastrando = registro('triagem.conversao', { motivo: 'DESCONHECIDO', contatoCadastrado: true })
+        const comContato = registro('triagem.conversao', { motivo: 'DESCONHECIDO', contatoCadastrado: false })
+
+        expect(fraseAuditoria(cadastrando, new Map())).toBe(
+            'converteu um e-mail da triagem em solicitação, cadastrando o remetente como contato',
+        )
+        expect(fraseAuditoria(comContato, new Map())).toBe('converteu um e-mail da triagem em solicitação')
+    })
+})
