@@ -2,10 +2,10 @@
   "marco": "F15",
   "issue": 183,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F15k-rotas-triagem",
+  "branch": "feat/F15l-conversao-triagem",
   "pr": {
-    "id": "F15k",
-    "numero": 261
+    "id": "F15l",
+    "numero": null
   },
   "feitos": [
     "F15a (#235)",
@@ -18,11 +18,12 @@
     "F15h (#243)",
     "F15i (#244)",
     "F15j (#259)",
-    "F15j-ajuste (#260)"
+    "F15j-ajuste (#260)",
+    "F15k (#261)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs",
@@ -44,18 +45,22 @@
       "F15h: PR #243 mesclado (27/11/2026): mesclei o #243, segue com o F15i",
       "F15i: PR #244 mesclado (27/11/2026)",
       "F15j: PR #259 mesclado (04/12/2026), antes da rodada 1; os ajustes pedidos no chat (\"ajuste o 2 e o 3\") vão no PR F15j-ajuste",
-      "F15j-ajuste: PR #260 mesclado (04/12/2026)"
+      "F15j-ajuste: PR #260 mesclado (04/12/2026)",
+      "F15k: PR #261 mesclado (04/12/2026)"
     ]
   },
   "ressalvas": [
     "Ver notas/plano-2.md (menores 4 a 11) para os PRs de código",
     "Do F15a: em Mensagens.tsx, juntar o comentário \"Peças de mensagem com @menções e anexos\" a TextoComMencoes",
     "Do F15g: text/plain ou text/html inline com filename não vira anexo nem recusado (LeitorMime.EhCorpo)",
-    "Revisor F15k: ajuda e tela da triagem citam 30 dias fixos; EmailEntrada__DiasTriagem aceita 1 a 90 (o prazo mostrado é o padrão)",
-    "Revisor F15k: 409 triagem-ja-tratada provado de forma determinística só na integração e no mapeamento; pela rota, a corrida aceita 409 ou 404"
+    "Revisor F15l: aviso de recebida da conversão sem o fio (D4) e sem a lista de recusados (Para o decisor decidir: guardar o Message-ID no item pede migration)",
+    "Revisor F15l: ordem das recusas da conversão com o corpo antes do cliente (contrato §18; o D10 dizia o contrário)",
+    "Revisor F15l: cópias órfãs no storage se o processo cair entre a cópia e o commit (mesmo padrão do F15g)",
+    "Revisor F15l: aviso antigo de dotnet format em ComandosEntradaEmailTests.cs:757 (anterior ao PR; a CI não roda format)",
+    "Conferir no primeiro deploy do F15l: conversão com anexo no R2 (CopyObject)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-04",
+  "atualizadoEm": "2026-12-05",
   "decisoes": [
     "25/11 F15-79: \"Troca para 403\" (Daniel, no chat): contato que tenta a triagem recebe 403, como as demais rotas da equipe (ADR 0002, item 4)",
     "25/11 /plano 1: reprovado (graves 1 a 5); \"siga com todos\" (Daniel): corrigir todos os itens de notas/plano-1.md",
