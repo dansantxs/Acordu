@@ -5355,6 +5355,46 @@
           }
         }
       }
+    },
+    "/api/v1/triagem-email/{id}/juncao": {
+      "post": {
+        "tags": [
+          "Triagem de e-mails"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JuncaoTriagemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JuncaoTriagemDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8266,6 +8306,41 @@
         }
       },
       "JsonElement": {},
+      "JuncaoTriagemDto": {
+        "required": [
+          "interacaoId"
+        ],
+        "type": "object",
+        "properties": {
+          "interacaoId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "JuncaoTriagemRequest": {
+        "required": [
+          "solicitacaoId",
+          "contatoId"
+        ],
+        "type": "object",
+        "properties": {
+          "solicitacaoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contatoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "LinkAgendaDto": {
         "required": [
           "url",

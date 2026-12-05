@@ -5548,6 +5548,47 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/triagem-email/{id}/juncao': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['JuncaoTriagemRequest']
+                }
+            }
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['JuncaoTriagemDto']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -6222,6 +6263,16 @@ export interface components {
             fim: string
         }
         JsonElement: unknown
+        JuncaoTriagemDto: {
+            /** Format: uuid */
+            interacaoId: string
+        }
+        JuncaoTriagemRequest: {
+            /** Format: uuid */
+            solicitacaoId: null | string
+            /** Format: uuid */
+            contatoId: null | string
+        }
         LinkAgendaDto: {
             /** Format: uri */
             url: string
