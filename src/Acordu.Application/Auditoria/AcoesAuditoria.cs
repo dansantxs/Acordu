@@ -112,4 +112,11 @@ public static class AcoesAuditoria
     /// (<c>triagem-email</c>) e, em <c>dados</c>, o <c>motivo</c> dele. Sem o endereço nem o texto do e-mail (ADR 0008).
     /// </summary>
     public const string TriagemDescarte = "triagem.descarte";
+
+    /// <summary>
+    /// E-mail da triagem convertido em solicitação (F15-73, F15-74, F15-104; design do F15, D10; contrato §11a): o item no
+    /// alvo (<c>triagem-email</c>) e, em <c>dados</c>, o <c>motivo</c> dele e o resultado: <c>solicitacaoId</c>,
+    /// <c>contatoId</c> e <c>contatoCadastrado</c> (o remetente virou contato). Sem o endereço nem o texto (ADR 0008).
+    /// </summary>
+    public const string TriagemConversao = "triagem.conversao";
 }

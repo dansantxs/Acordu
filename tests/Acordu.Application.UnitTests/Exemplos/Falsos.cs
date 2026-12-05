@@ -168,6 +168,20 @@ internal sealed class ArmazenamentoFalso(bool falhar = false) : IArmazenamentoAr
         return Task.CompletedTask;
     }
 
+    /// <summary>As cópias feitas (origem → destino), na ordem.</summary>
+    public List<(string Origem, string Destino)> Copiadas { get; } = [];
+
+    /// <summary>Com um valor, a cópia de número <see cref="FalharNaCopia"/> (a partir de 1) falha.</summary>
+    public int? FalharNaCopia { get; set; }
+
+    public Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default)
+    {
+        if (Copiadas.Count + 1 == FalharNaCopia)
+            throw new IOException("storage fora do ar");
+        Copiadas.Add((origem, destino));
+        return Task.CompletedTask;
+    }
+
     public Task RemoverAsync(string chave, CancellationToken cancellationToken = default)
     {
         if (falhar)
