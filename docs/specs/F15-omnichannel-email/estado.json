@@ -2,10 +2,10 @@
   "marco": "F15",
   "issue": 183,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F15l-conversao-triagem",
+  "branch": "feat/F15m-juncao-triagem",
   "pr": {
-    "id": "F15l",
-    "numero": 262
+    "id": "F15m",
+    "numero": null
   },
   "feitos": [
     "F15a (#235)",
@@ -19,7 +19,8 @@
     "F15i (#244)",
     "F15j (#259)",
     "F15j-ajuste (#260)",
-    "F15k (#261)"
+    "F15k (#261)",
+    "F15l (#262)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -46,18 +47,18 @@
       "F15i: PR #244 mesclado (27/11/2026)",
       "F15j: PR #259 mesclado (04/12/2026), antes da rodada 1; os ajustes pedidos no chat (\"ajuste o 2 e o 3\") vão no PR F15j-ajuste",
       "F15j-ajuste: PR #260 mesclado (04/12/2026)",
-      "F15k: PR #261 mesclado (04/12/2026)"
+      "F15k: PR #261 mesclado (04/12/2026)",
+      "F15l: PR #262 mesclado (05/12/2026), sem comentário: aviso da conversão fora do fio mantido (recomendação)"
     ]
   },
   "ressalvas": [
     "Ver notas/plano-2.md (menores 4 a 11) para os PRs de código",
     "Do F15a: em Mensagens.tsx, juntar o comentário \"Peças de mensagem com @menções e anexos\" a TextoComMencoes",
     "Do F15g: text/plain ou text/html inline com filename não vira anexo nem recusado (LeitorMime.EhCorpo)",
-    "Revisor F15l: aviso de recebida da conversão sem o fio (D4) e sem a lista de recusados (Para o decisor decidir: guardar o Message-ID no item pede migration)",
-    "Revisor F15l: ordem das recusas da conversão com o corpo antes do cliente (contrato §18; o D10 dizia o contrário)",
-    "Revisor F15l: cópias órfãs no storage se o processo cair entre a cópia e o commit (mesmo padrão do F15g)",
-    "Revisor F15l: aviso antigo de dotnet format em ComandosEntradaEmailTests.cs:757 (anterior ao PR; a CI não roda format)",
-    "Conferir no primeiro deploy do F15l: conversão com anexo no R2 (CopyObject)"
+    "Conferir no primeiro deploy do F15l: conversão com anexo no R2 (CopyObject)",
+    "Revisor F15m: premissas sem cenário (junção a cliente inativo e item vazio → 422; contato = qualquer contato ativo do cliente da solicitação)",
+    "Revisor F15m: corrida na cópia de anexo sem teste ponta a ponta; o teste das três ações ao mesmo tempo não afirma que um 409 aconteceu",
+    "Revisor F15m: comentário <summary> longo em ComandosTriagemEmail.cs; Location da junção aponta para a lista da conversa"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-05",

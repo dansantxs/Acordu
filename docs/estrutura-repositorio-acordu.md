@@ -98,7 +98,7 @@ acordu/
 │  │  ├─ Empresas/                     # situação da empresa: prazos e vencimento do teste (F14)
 │  │  ├─ EntradaEmail/                 # entrada por e-mail (F15, ADR 0016): configuração do domínio de entrada (F15b), endereço da conversa (F15c),
 │  │  │                                # destino → empresa, admissão, chave de idempotência e registro de entrada (F15d); descartes automático, laço e filtro (F15e)
-│  │  │                                # Triagem/: leitura e descarte da triagem pela equipe (F15k), depois conversão e junção (F15l, F15m)
+│  │  │                                # Triagem/: leitura, descarte (F15k), conversão (F15l) e junção (F15m) da triagem pela equipe
 │  │  ├─ Exemplos/                     # dados de exemplo (F14r), a semeadura da demonstração (F14s) e o demonstracao.json embutido: os dados fictícios
 │  │  │                                # únicos, lidos também pelo bot do manual (apps/web/ajuda) (D13 do F14)
 │  │  ├─ AreaOperacao/                 # área de operação: sessão de operação, consultas e DTOs próprios, sem tipo de negócio (ADR 0014)
