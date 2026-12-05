@@ -3,13 +3,19 @@ using Acordu.Domain.Entities;
 namespace Acordu.Application.EntradaEmail.Triagem;
 
 /// <summary>
-/// Os itens da triagem para as ações da equipe (descartar no F15k; converter e juntar no F15l e no F15m), no tenant do
+/// Os itens da triagem para as ações da equipe (descartar, converter e juntar), no tenant do
 /// contexto e sob os filtros globais. A remoção entra na unidade de trabalho corrente, com a versão lida (<c>xmin</c>).
 /// </summary>
 public interface ITriagemEmail
 {
     /// <summary>O item com os anexos, ou nulo se não existe na empresa (F15-78, F15-83).</summary>
     Task<ItemTriagemEmail?> ObterAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// O item ainda está na triagem, lido de novo do banco (não da unidade de trabalho): quando a cópia dos anexos falha
+    /// porque os arquivos já saíram, diz se foi outra pessoa que tratou o item nesse meio tempo (F15-81).
+    /// </summary>
+    Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Tira o item da triagem na próxima gravação (os anexos saem do banco junto; os arquivos, depois do commit).</summary>
     void Remover(ItemTriagemEmail item);

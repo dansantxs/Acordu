@@ -8,14 +8,14 @@ using Acordu.Domain.ValueObjects;
 namespace Acordu.Application.EntradaEmail.Triagem;
 
 /// <summary>
-/// Ações da equipe sobre a triagem de e-mails (RF-SOL-15; design do F15, D10): descartar (F15-76) neste PR; converter e
-/// juntar entram no F15l e no F15m. Ordem das conferências (contrato §2): permissão (<c>403</c>) → item (<c>404</c> se não
+/// Ações da equipe sobre a triagem de e-mails (RF-SOL-15; design do F15, D10): descartar (F15-76); converter e juntar
+/// ficam em <see cref="ConversaoTriagemEmail"/> e <see cref="JuncaoTriagemEmail"/>, com as mesmas regras comuns. Ordem das conferências (contrato §2): permissão (<c>403</c>) → item (<c>404</c> se não
 /// existe na empresa) → só leitura na gravação (<c>422 empresa-somente-leitura</c>) → versão no SQL (<c>409
 /// triagem-ja-tratada</c> na corrida). Sem <c>If-Match</c>: o item não muda, só existe ou já saiu (D10).
 /// </summary>
 public sealed class ComandosTriagemEmail
 {
-    /// <summary>Tipo do alvo na trilha (<c>triagem.descarte</c> e, depois, <c>triagem.conversao</c> e <c>triagem.juncao</c>).</summary>
+    /// <summary>Tipo do alvo na trilha (<c>triagem.descarte</c>, <c>triagem.conversao</c> e <c>triagem.juncao</c>).</summary>
     public const string AlvoTrilha = "triagem-email";
 
     private readonly ITenantContext _contexto;

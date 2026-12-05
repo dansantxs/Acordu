@@ -392,6 +392,22 @@ public sealed class ConversaoTriagemEmailTests
         _armazenamento.Removidas.Should().Equal(_armazenamento.Copiadas.Select(c => c.Destino));
     }
 
+    [Fact] // F15-81 (F15m): a outra pessoa tratou o item entre a leitura e a cópia (os arquivos já saíram): 409, sem gravar
+    public async Task ConverterAsync_ItemSaiuAntesDaCopia_TriagemJaTratadaSemGravar()
+    {
+        var (cliente, contato) = Cliente();
+        var item = Item(anexos: 2);
+        _armazenamento.FalharNaCopia = 1;
+        _triagem.Existe = false;
+
+        var acao = () => Conversao().ConverterAsync(item.Id, new ConversaoTriagemRequest(cliente.Id, contato.Id, null));
+
+        (await acao.Should().ThrowAsync<TriagemJaTratadaException>()).Which.InnerException.Should().BeOfType<IOException>();
+        _solicitacoes.Itens.Should().BeEmpty();
+        _unidade.Gravacoes.Should().Be(0);
+        _auditoria.Registros.Should().BeEmpty();
+    }
+
     private sealed class UnidadeQueFalha(Exception falha) : IUnitOfWork
     {
         public Task SalvarAsync(CancellationToken cancellationToken = default) => Task.FromException(falha);
