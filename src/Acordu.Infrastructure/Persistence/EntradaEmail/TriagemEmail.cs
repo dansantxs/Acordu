@@ -22,6 +22,9 @@ public sealed class TriagemEmail : ITriagemEmail
     public async Task<ItemTriagemEmail?> ObterAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _db.ItensTriagemEmail.SingleOrDefaultAsync(i => i.Id == id, cancellationToken);
 
+    public async Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _db.ItensTriagemEmail.AsNoTracking().AnyAsync(i => i.Id == id, cancellationToken);
+
     public void Remover(ItemTriagemEmail item) => _db.ItensTriagemEmail.Remove(item);
 
     /// <summary>
