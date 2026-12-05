@@ -24,6 +24,15 @@ internal sealed class ArmazenamentoDeTeste : IArmazenamentoArquivos
         _objetos[chave] = (copia.ToArray(), tipoConteudo);
     }
 
+    /// <summary>Copiar de uma chave que não existe falha, como no S3 (<c>NoSuchKey</c>).</summary>
+    public Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default)
+    {
+        if (!_objetos.TryGetValue(origem, out var objeto))
+            throw new IOException("Objeto de origem não existe.");
+        _objetos[destino] = objeto;
+        return Task.CompletedTask;
+    }
+
     public Task RemoverAsync(string chave, CancellationToken cancellationToken = default)
     {
         _objetos.TryRemove(chave, out _);

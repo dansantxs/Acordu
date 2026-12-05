@@ -5315,6 +5315,46 @@
           }
         }
       }
+    },
+    "/api/v1/triagem-email/{id}/conversao": {
+      "post": {
+        "tags": [
+          "Triagem de e-mails"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversaoTriagemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaoTriagemDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6941,6 +6981,48 @@
           },
           "status": {
             "$ref": "#/components/schemas/StatusContrato"
+          }
+        }
+      },
+      "ConversaoTriagemDto": {
+        "required": [
+          "solicitacaoId"
+        ],
+        "type": "object",
+        "properties": {
+          "solicitacaoId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ConversaoTriagemRequest": {
+        "required": [
+          "clienteId",
+          "contatoId",
+          "cadastrarRemetente"
+        ],
+        "type": "object",
+        "properties": {
+          "clienteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contatoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "cadastrarRemetente": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
