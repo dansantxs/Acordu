@@ -69,6 +69,8 @@ internal static class CasosDeUso
         services.AddScoped<Application.EntradaEmail.Triagem.ComandosTriagemEmail>();
         // Conversão de um item da triagem em solicitação (F15l), pelo núcleo da abertura pelo contato.
         services.AddScoped<Application.EntradaEmail.Triagem.ConversaoTriagemEmail>();
+        // Junção de um item da triagem a uma solicitação (F15m), pelo núcleo da resposta do contato.
+        services.AddScoped<Application.EntradaEmail.Triagem.JuncaoTriagemEmail>();
         services.AddScoped<ComandosCategoria>();
         // Dados de exemplo (F14r): a carga do conjunto fictício e as ações do Dono.
         services.AddScoped<CargaDosDadosFicticios>();
