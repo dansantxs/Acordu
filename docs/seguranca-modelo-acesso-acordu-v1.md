@@ -82,7 +82,7 @@ papel.gerenciar
 auditoria.ver
 ```
 
-- **Triagem dos e-mails (F15k; RF-SOL-15; design do F15, D10):** sem permissão nova. Ler a triagem (lista, contagem, detalhe e anexos) e descartar um item exigem `solicitacao.criar` (o Leitor, sem ela, recebe `403` e não vê o item no menu; F15-72); converter cadastrando o remetente como contato exige também `cliente.gerenciar` (F15l), e juntar a uma solicitação, também `solicitacao.comentar` (F15m). O contato do portal, conta ou link, recebe `403`, como em toda rota interna (F15-79).
+- **Triagem dos e-mails (F15k; RF-SOL-15; design do F15, D10):** sem permissão nova. Ler a triagem (lista, contagem, detalhe e anexos) e descartar um item exigem `solicitacao.criar` (o Leitor, sem ela, recebe `403` e não vê o item no menu; F15-72); converter um item em solicitação exige `solicitacao.criar` com um contato que já existe e também `cliente.gerenciar` quando pede para cadastrar o remetente como contato, porque cria um contato como o `POST /clientes/{id}/contatos` (F15l; sem ela, `403` antes de qualquer outra conferência e nada muda, F15-82), e juntar a uma solicitação, também `solicitacao.comentar` (F15m). O contato do portal, conta ou link, recebe `403`, como em toda rota interna (F15-79).
 
 **Do portal** (só em papel CLIENTE)
 ```
@@ -229,7 +229,7 @@ Um usuário Cliente em um tenant e Membro em outro troca de tenant e recebe toke
 
 - Upload via API (a API faz streaming para o object storage); nunca upload direto do navegador ao bucket no v1.
 - Limites: 20 MB por arquivo, 5 por interação; tipos permitidos por lista (imagens, PDF, documentos Office, texto, zip). Conferência pelo conteúdo (*magic bytes*), não só pela extensão.
-- Chave no bucket: `{tenantId}/{solicitacaoId}/{anexoId}` — sem nome original na chave. Anexos da triagem de e-mails (F15h; design do F15, D10): `{tenantId}/triagem/{itemId}/{anexoId}`, fora das pastas das solicitações; a conversão e a junção (F15l, F15m) copiam para a chave da solicitação, e o item apagado (descarte, F15k, ou o expurgo de 30 dias) leva os seus, depois do commit, em melhor esforço. Download com `solicitacao.criar`, pela rota do item (`/triagem-email/{id}/anexos/{anexoId}`): o anexo de outro item, de outra empresa ou de item já tratado é `404`.
+- Chave no bucket: `{tenantId}/{solicitacaoId}/{anexoId}` — sem nome original na chave. Anexos da triagem de e-mails (F15h; design do F15, D10): `{tenantId}/triagem/{itemId}/{anexoId}`, fora das pastas das solicitações; a conversão (F15l) e a junção (F15m) copiam para a chave da solicitação antes do commit (`CopyObject` no próprio bucket, sem o arquivo passar pela API; as cópias saem se a gravação falhar) e os arquivos da triagem saem depois do commit, e o item apagado (descarte, F15k, ou o expurgo de 30 dias) leva os seus, depois do commit, em melhor esforço. Download com `solicitacao.criar`, pela rota do item (`/triagem-email/{id}/anexos/{anexoId}`): o anexo de outro item, de outra empresa ou de item já tratado é `404`.
 - **Download:** a API verifica permissão (e visibilidade EXTERNA, no portal) e devolve (`200 { url }`) uma URL pré-assinada de **5 minutos**, que o navegador abre; o bucket recebe a requisição sem o token da API. O bucket é privado.
 - `Content-Disposition: attachment` sempre (evita executar HTML/SVG no navegador).
 - Antivírus fora do v1 (registrado como risco; avaliar ClamAV em container quando houver clientes pagantes).
@@ -257,7 +257,7 @@ Quem, tenant, ação, alvo, quando (IP opcional). Não audita leituras. Mecanism
 - Apontamentos: edição e exclusão (com valor anterior).
 - Solicitações: mudança de status, de responsável e de contrato.
 - Empresa: carga e remoção dos dados de exemplo pelo Dono (`exemplos.carga`, `exemplos.remocao`, F14r), com quantos clientes de exemplo entraram ou saíram; recebimento por e-mail ligado ou desligado (`configuracao.recebimento-email`, F15b), com o antes e o depois, sem o endereço de entrada.
-- Triagem dos e-mails: descarte de um item (`triagem.descarte`, F15k), alvo o item, com o motivo dele; conversão e junção entram no F15l e no F15m. Nunca o endereço nem o texto do e-mail (ADR 0008). O expurgo de 30 dias do diário não vai à trilha, como os outros expurgos.
+- Triagem dos e-mails: descarte de um item (`triagem.descarte`, F15k), alvo o item, com o motivo dele; conversão em solicitação (`triagem.conversao`, F15l), alvo o item, com o motivo e o resultado (`solicitacaoId`, `contatoId`, `contatoCadastrado`); junção no F15m. Nunca o endereço nem o texto do e-mail (ADR 0008). O expurgo de 30 dias do diário não vai à trilha, como os outros expurgos.
 
 ---
 

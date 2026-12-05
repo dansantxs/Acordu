@@ -8,9 +8,10 @@ namespace Acordu.Api.Endpoints;
 
 /// <summary>
 /// Triagem dos e-mails não identificados (contrato §18; RF-SOL-15; design do F15, D10 e §1.2): lista do mais novo, resumo
-/// para a casca, detalhe, anexo e descarte. Só a equipe (o contato do portal, conta ou link, recebe <c>403</c>, F15-79) e
-/// só com <c>solicitacao.criar</c> (F15-72). Sem <c>If-Match</c>: o item não muda; quem perde a corrida do descarte
-/// recebe <c>409 triagem-ja-tratada</c> e quem chega depois, <c>404</c>. Converter e juntar entram no F15l e no F15m.
+/// para a casca, detalhe, anexo, conversão em solicitação e descarte. Só a equipe (o contato do portal, conta ou link,
+/// recebe <c>403</c>, F15-79) e só com <c>solicitacao.criar</c> (F15-72); cadastrar o remetente na conversão pede também
+/// <c>cliente.gerenciar</c>, que a Application confere pelo corpo (F15-82). Sem <c>If-Match</c>: o item não muda; quem
+/// perde a corrida recebe <c>409 triagem-ja-tratada</c> e quem chega depois, <c>404</c>. Juntar entra no F15m.
 /// </summary>
 internal static class TriagemEmailEndpoints
 {
@@ -39,6 +40,15 @@ internal static class TriagemEmailEndpoints
             Results.Ok(new LinkDownloadDto(await leitura.UrlDoAnexoAsync(id, anexoId, cancellationToken))))
             .RequirePermissao(Permissoes.SolicitacaoCriar)
             .Produces<LinkDownloadDto>();
+
+        triagem.MapPost("/{id:guid}/conversao", async (
+            Guid id, ConversaoTriagemRequest corpo, ConversaoTriagemEmail conversao, CancellationToken cancellationToken) =>
+        {
+            var solicitacaoId = await conversao.ConverterAsync(id, corpo, cancellationToken);
+            return Results.Created($"/api/v1/solicitacoes/{solicitacaoId}", new ConversaoTriagemDto(solicitacaoId));
+        })
+            .RequirePermissao(Permissoes.SolicitacaoCriar)
+            .Produces<ConversaoTriagemDto>(StatusCodes.Status201Created);
 
         triagem.MapDelete("/{id:guid}", async (Guid id, ComandosTriagemEmail comandos, CancellationToken cancellationToken) =>
         {

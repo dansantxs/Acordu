@@ -91,6 +91,14 @@ public sealed class RecebimentoAnexosTests
             Objetos[chave] = copia.ToArray();
         }
 
+        public Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default)
+        {
+            if (++_chamadas == FalharNaChamada)
+                throw new IOException("Falha simulada no storage.");
+            Objetos[destino] = Objetos[origem];
+            return Task.CompletedTask;
+        }
+
         public Task RemoverAsync(string chave, CancellationToken cancellationToken = default)
         {
             Objetos.Remove(chave);

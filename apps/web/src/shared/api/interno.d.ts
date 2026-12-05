@@ -5507,6 +5507,47 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/triagem-email/{id}/conversao': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['ConversaoTriagemRequest']
+                }
+            }
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ConversaoTriagemDto']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -5885,6 +5926,17 @@ export interface components {
             /** Format: int32 */
             franquiaMinutos: null | number | string
             status: components['schemas']['StatusContrato']
+        }
+        ConversaoTriagemDto: {
+            /** Format: uuid */
+            solicitacaoId: string
+        }
+        ConversaoTriagemRequest: {
+            /** Format: uuid */
+            clienteId: null | string
+            /** Format: uuid */
+            contatoId: null | string
+            cadastrarRemetente: null | boolean
         }
         ConviteEmpresaInfo: {
             email: string

@@ -52,6 +52,17 @@ public sealed class ArmazenamentoS3 : IArmazenamentoArquivos, IDisposable
         await _s3.PutObjectAsync(pedido, cancellationToken);
     }
 
+    public async Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default) =>
+        await _s3.CopyObjectAsync(
+            new CopyObjectRequest
+            {
+                SourceBucket = _bucket,
+                SourceKey = origem,
+                DestinationBucket = _bucket,
+                DestinationKey = destino,
+            },
+            cancellationToken);
+
     public async Task RemoverAsync(string chave, CancellationToken cancellationToken = default) =>
         await _s3.DeleteObjectAsync(new DeleteObjectRequest { BucketName = _bucket, Key = chave }, cancellationToken);
 
@@ -90,6 +101,9 @@ public sealed class ArmazenamentoNaoConfigurado : IArmazenamentoArquivos
     private const string Mensagem = "Armazenamento de arquivos não configurado (Armazenamento__Endpoint).";
 
     public Task EnviarAsync(string chave, Stream conteudo, long tamanhoBytes, string tipoConteudo, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException(Mensagem);
+
+    public Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException(Mensagem);
 
     public Task RemoverAsync(string chave, CancellationToken cancellationToken = default) => Task.CompletedTask;

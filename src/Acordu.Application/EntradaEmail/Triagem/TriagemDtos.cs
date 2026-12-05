@@ -44,3 +44,13 @@ public sealed record ItemTriagemDto(
     SolicitacaoRespondidaDto? SolicitacaoRespondida,
     IReadOnlyList<AnexoDto> Anexos,
     IReadOnlyList<AnexoRecusadoDto> Recusados);
+
+/// <summary>
+/// Converter um item da triagem em solicitação (contrato §18; F15-73, F15-74): o cliente ativo e, dele, um contato ativo
+/// (<see cref="ContatoId"/>) <b>ou</b> o pedido de cadastrar o remetente como contato novo (<see cref="CadastrarRemetente"/>,
+/// que exige também <c>cliente.gerenciar</c>); nem um nem outro, ou os dois, é <c>400</c>.
+/// </summary>
+public sealed record ConversaoTriagemRequest(Guid? ClienteId, Guid? ContatoId, bool? CadastrarRemetente);
+
+/// <summary>A solicitação que nasceu da conversão (<c>201</c>, com o <c>Location</c> dela).</summary>
+public sealed record ConversaoTriagemDto(Guid SolicitacaoId);

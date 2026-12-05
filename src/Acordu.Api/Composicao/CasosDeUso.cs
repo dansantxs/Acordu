@@ -67,6 +67,8 @@ internal static class CasosDeUso
         // Triagem dos e-mails não identificados (F15k): leitura e descarte pela equipe, com solicitacao.criar.
         services.AddScoped<Application.EntradaEmail.Triagem.LeituraTriagemEmail>();
         services.AddScoped<Application.EntradaEmail.Triagem.ComandosTriagemEmail>();
+        // Conversão de um item da triagem em solicitação (F15l), pelo núcleo da abertura pelo contato.
+        services.AddScoped<Application.EntradaEmail.Triagem.ConversaoTriagemEmail>();
         services.AddScoped<ComandosCategoria>();
         // Dados de exemplo (F14r): a carga do conjunto fictício e as ações do Dono.
         services.AddScoped<CargaDosDadosFicticios>();

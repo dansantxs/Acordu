@@ -1,4 +1,5 @@
 using Acordu.Application.Abstractions;
+using Acordu.Domain.Entities;
 using Acordu.Domain.Exceptions;
 using Acordu.Domain.ValueObjects;
 
@@ -40,6 +41,43 @@ public sealed class RecebimentoAnexos
     public async Task<IReadOnlyList<NovoAnexo>> EnviarParaTriagemAsync(
         Guid tenantId, Guid itemId, IReadOnlyList<ArquivoRecebido>? arquivos, CancellationToken cancellationToken = default) =>
         await EnviarComChaveAsync(anexoId => ChaveDaTriagem(tenantId, itemId, anexoId), arquivos, cancellationToken);
+
+    /// <summary>
+    /// Copia os <paramref name="anexos"/> de um item da triagem para a chave da solicitação (<see cref="Chave"/>), cada um
+    /// com um Id novo, antes do commit (design do F15, D10; segurança §7). Os já conferidos na chegada não passam de novo
+    /// pela política. Se uma cópia falhar, as feitas saem; se a gravação falhar depois, quem chamou descarta as cópias
+    /// (<see cref="DescartarAsync"/>). Os originais ficam: saem depois do commit, com o item.
+    /// </summary>
+    public async Task<IReadOnlyList<NovoAnexo>> CopiarDaTriagemAsync(
+        Guid tenantId, Guid solicitacaoId, IReadOnlyList<Anexo> anexos, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(anexos);
+        var copiados = new List<NovoAnexo>(anexos.Count);
+        try
+        {
+            foreach (var anexo in anexos)
+            {
+                var id = Guid.CreateVersion7();
+                var chave = Chave(tenantId, solicitacaoId, id);
+                await _armazenamento.CopiarAsync(anexo.ChaveArmazenamento, chave, cancellationToken);
+                copiados.Add(new NovoAnexo(anexo.NomeArquivo, anexo.TipoConteudo, anexo.TamanhoBytes, chave, id));
+            }
+        }
+        catch
+        {
+            await DescartarAsync(copiados);
+            throw;
+        }
+
+        return copiados;
+    }
+
+    /// <summary>Os arquivos de uma lista de anexos já gravados, para <see cref="DescartarAsync"/>.</summary>
+    public static IReadOnlyList<NovoAnexo> Arquivos(IEnumerable<Anexo> anexos)
+    {
+        ArgumentNullException.ThrowIfNull(anexos);
+        return [.. anexos.Select(a => new NovoAnexo(a.NomeArquivo, a.TipoConteudo, a.TamanhoBytes, a.ChaveArmazenamento, a.Id))];
+    }
 
     private async Task<List<NovoAnexo>> EnviarComChaveAsync(
         Func<Guid, string> chaveDe, IReadOnlyList<ArquivoRecebido>? arquivos, CancellationToken cancellationToken)

@@ -182,6 +182,9 @@ public sealed class TriagemEmailTests(BancoFixture banco)
         public Task EnviarAsync(string chave, Stream conteudo, long tamanhoBytes, string tipoConteudo, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
+        public Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
         public Task RemoverAsync(string chave, CancellationToken cancellationToken = default)
         {
             if (falhar)

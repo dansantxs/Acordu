@@ -8,6 +8,12 @@ public interface IArmazenamentoArquivos
 {
     Task EnviarAsync(string chave, Stream conteudo, long tamanhoBytes, string tipoConteudo, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Copia o objeto de <paramref name="origem"/> para <paramref name="destino"/> no mesmo bucket, sem passar o conteúdo
+    /// pela API (a conversão da triagem leva os anexos à chave da solicitação; design do F15, D10). A origem fica.
+    /// </summary>
+    Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default);
+
     /// <summary>Remove o objeto (idempotente).</summary>
     Task RemoverAsync(string chave, CancellationToken cancellationToken = default);
 

@@ -1245,6 +1245,9 @@ public sealed class ComandosEntradaEmailTests
             return Task.CompletedTask;
         }
 
+        public Task CopiarAsync(string origem, string destino, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task RemoverAsync(string chave, CancellationToken cancellationToken = default)
         {
             _objetos.Remove(chave);
