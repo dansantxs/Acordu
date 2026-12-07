@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { mensagemDeErro } from '@/shared/api/mensagens'
 import { dataHora } from '@/shared/format/prazo'
 import type { Perfil } from '@/shared/sessao/perfil'
@@ -10,8 +11,7 @@ import { consultaTriagem, MOTIVO_TRIAGEM, TAMANHO_PAGINA, type FiltrosTriagem } 
 
 /**
  * Triagem dos e-mails não identificados (RF-SOL-15; F15-71): os e-mails que chegaram ao endereço da empresa e não
- * abriram solicitação sozinhos, do mais novo, com o motivo. Só leitura por enquanto: abrir, converter, juntar e
- * descartar chegam depois (F15o).
+ * abriram solicitação sozinhos, do mais novo, com o motivo. O assunto abre o detalhe em painel, com as ações (F15o).
  */
 export function TelaTriagem({ perfil, filtros }: { perfil: Perfil; filtros: FiltrosTriagem }) {
     const lista = useQuery(consultaTriagem(filtros))
@@ -41,11 +41,7 @@ export function TelaTriagem({ perfil, filtros }: { perfil: Perfil; filtros: Filt
                         </thead>
                         <tbody>
                             {lista.data.itens.map((item) => (
-                                <tr
-                                    key={item.id}
-                                    data-triagem={item.id}
-                                    className="border-b border-linha last:border-0"
-                                >
+                                <tr key={item.id} className="border-b border-linha last:border-0">
                                     <td className="px-4 py-2.5">
                                         <span className="block font-semibold">
                                             {item.remetenteNome ?? item.remetenteEmail ?? 'Remetente sem endereço'}
@@ -55,7 +51,15 @@ export function TelaTriagem({ perfil, filtros }: { perfil: Perfil; filtros: Filt
                                         )}
                                     </td>
                                     <td className="px-4 py-2.5">
-                                        <span className="block">{item.assunto ?? '(sem assunto)'}</span>
+                                        <Link
+                                            to="/triagem/$id"
+                                            params={{ id: item.id }}
+                                            search={(atual: FiltrosTriagem) => atual}
+                                            data-triagem={item.id}
+                                            className="block text-acento-texto underline-offset-4 hover:underline"
+                                        >
+                                            {item.assunto ?? '(sem assunto)'}
+                                        </Link>
                                         {Number(item.quantidadeAnexos) > 0 && (
                                             <span className="text-xs text-suave">
                                                 {Number(item.quantidadeAnexos) === 1
