@@ -40,6 +40,12 @@ namespace Acordu.Application.EntradaEmail;
 /// demais, a resposta entra como pelo portal (<see cref="RespostaPeloContato"/>): mensagem EXTERNA de quem respondeu, no
 /// canal E-mail, com os anexos válidos; os recusados viram a nota do sistema e o aviso a quem respondeu (F15-34).
 /// </para>
+/// <para>
+/// Os limites de entrada (<see cref="LimitesDeEntrada"/>; D12, F15-90 a F15-92): o da empresa logo depois dos descartes, o
+/// do remetente antes de abrir ou de ir à triagem e o da solicitação antes de a resposta entrar. O excedente fica só no
+/// registro, como <see cref="ResultadoEntradaEmail.Retido"/>: nada é criado nem respondido, e o primeiro retido da hora na
+/// empresa avisa no sino quem tem <c>solicitacao.criar</c> (<see cref="EmailRecebido.Reter"/>).
+/// </para>
 /// </summary>
 public sealed class ComandosEntradaEmail
 {
@@ -58,6 +64,7 @@ public sealed class ComandosEntradaEmail
     private readonly IConversasPorEmail _conversasDoDestino;
     private readonly IRepositorio<Solicitacao> _solicitacoes;
     private readonly RespostaPeloContato _resposta;
+    private readonly IContagensDeEntrada _contagens;
 
     public ComandosEntradaEmail(
         ITenantContext contexto,
@@ -74,7 +81,8 @@ public sealed class ComandosEntradaEmail
         OpcoesEmailEntrada opcoes,
         IConversasPorEmail conversasDoDestino,
         IRepositorio<Solicitacao> solicitacoes,
-        RespostaPeloContato resposta)
+        RespostaPeloContato resposta,
+        IContagensDeEntrada contagens)
     {
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(registros);
@@ -91,6 +99,7 @@ public sealed class ComandosEntradaEmail
         ArgumentNullException.ThrowIfNull(conversasDoDestino);
         ArgumentNullException.ThrowIfNull(solicitacoes);
         ArgumentNullException.ThrowIfNull(resposta);
+        ArgumentNullException.ThrowIfNull(contagens);
         _contexto = contexto;
         _registros = registros;
         _repositorio = repositorio;
@@ -106,6 +115,7 @@ public sealed class ComandosEntradaEmail
         _conversasDoDestino = conversasDoDestino;
         _solicitacoes = solicitacoes;
         _resposta = resposta;
+        _contagens = contagens;
     }
 
     /// <summary>
@@ -127,6 +137,13 @@ public sealed class ComandosEntradaEmail
         // Automático, laço e filtro (D12: depois da empresa, antes do limite e da identificação): descarte registrado.
         if (DescarteDeEntrada.Avaliar(mensagem, _opcoes) is { } descarte)
             return await GravarAsync(Registro(tenantId, chave, mensagem, ResultadoEntradaEmail.Ignorado), descarte, cancellationToken);
+
+        // O limite da empresa (D12: depois dos descartes, antes da identificação e de tudo o mais; F15-91).
+        if (LimitesDeEntrada.Atingido(
+                await _contagens.DaEmpresaAsync(_relogio.GetUtcNow() - LimitesDeEntrada.Dia, cancellationToken), _opcoes.PorEmpresaPorDia))
+        {
+            return await ReterAsync(tenantId, chave, mensagem, DesfechoEntrada.RetidaPelaEmpresa, cancellationToken);
+        }
 
         // A resposta ao endereço da conversa (D3): o token só vale dentro da empresa do código. Sem conversa (adulterado, de
         // outra empresa, de solicitação que não existe mais), o e-mail segue como e-mail novo ou vai à triagem (F15-40).
@@ -193,6 +210,14 @@ public sealed class ComandosEntradaEmail
             return await AbrirAsync(
                 tenantId, chave, mensagem, contato, ConteudoDaAbertura.TituloEmContinuacao(solicitacao.Titulo),
                 ConteudoDaAbertura.DescricaoEmContinuacao(solicitacao.Numero, texto), separacao, cancellationToken);
+        }
+
+        // O limite da solicitação (F15-92): a resposta além do máximo da hora não entra, e nenhum aviso sai.
+        if (LimitesDeEntrada.Atingido(
+                await _contagens.DaSolicitacaoAsync(solicitacao.Id, _relogio.GetUtcNow() - LimitesDeEntrada.Hora, cancellationToken),
+                _opcoes.RespostasPorSolicitacaoPorHora))
+        {
+            return await ReterAsync(tenantId, chave, mensagem, DesfechoEntrada.RetidaPelaSolicitacao, cancellationToken);
         }
 
         var enviados = await _anexos.EnviarAsync(tenantId, solicitacao.Id, separacao.Validos, cancellationToken);
@@ -271,6 +296,9 @@ public sealed class ComandosEntradaEmail
         Guid? solicitacaoRespondidaId,
         CancellationToken cancellationToken)
     {
+        if (await RemetenteNoLimiteAsync(mensagem, cancellationToken))
+            return await ReterAsync(tenantId, chave, mensagem, DesfechoEntrada.RetidaPeloRemetente, cancellationToken);
+
         var itemId = Guid.CreateVersion7();
         var separacao = AnexosDaEntrada.Separar(mensagem.Anexos, RecebimentoAnexos.Politica);
         var enviados = await _anexos.EnviarParaTriagemAsync(tenantId, itemId, separacao.Validos, cancellationToken);
@@ -317,6 +345,9 @@ public sealed class ComandosEntradaEmail
         SeparacaoDosAnexos separacao,
         CancellationToken cancellationToken)
     {
+        if (await RemetenteNoLimiteAsync(mensagem, cancellationToken))
+            return await ReterAsync(tenantId, chave, mensagem, DesfechoEntrada.RetidaPeloRemetente, cancellationToken);
+
         var solicitacaoId = Guid.CreateVersion7();
         var enviados = await _anexos.EnviarAsync(tenantId, solicitacaoId, separacao.Validos, cancellationToken);
         try
@@ -385,6 +416,33 @@ public sealed class ComandosEntradaEmail
         _interacoes.Adicionar(Interacao.RegistrarNotaDoSistema(
             Guid.CreateVersion7(), tenantId, clienteId, solicitacaoId, AutoresDoSistema.EntradaEmail,
             AnexosDaEntrada.TextoDaNota(recusados, RecebimentoAnexos.Politica), CanalMensagem.Email, _relogio.GetUtcNow()));
+
+    /// <summary>
+    /// O remetente (pelo hash do <c>From</c>) já mandou, na última hora, o máximo de e-mails novos à empresa (F15-90). Sem
+    /// um endereço só no <c>From</c> não há remetente a contar: vale só o limite da empresa.
+    /// </summary>
+    private async Task<bool> RemetenteNoLimiteAsync(MensagemDeEntrada mensagem, CancellationToken cancellationToken) =>
+        ChaveDeEntrada.DoRemetente(mensagem.Remetentes) is { } remetente
+        && LimitesDeEntrada.Atingido(
+            await _contagens.DoRemetenteAsync(remetente, _relogio.GetUtcNow() - LimitesDeEntrada.Hora, cancellationToken),
+            _opcoes.NovasPorRemetentePorHora);
+
+    /// <summary>
+    /// O e-mail retido por um limite (D12; F15-90 a F15-92): só o registro RETIDO, nada criado nem respondido. O primeiro
+    /// retido da hora cheia na empresa leva o aviso no sino (<see cref="EmailRecebido.Reter"/>); a chave do sino por hora
+    /// segura a corrida de dois primeiros.
+    /// </summary>
+    private async Task<DesfechoEntrada> ReterAsync(
+        Guid tenantId, string chave, MensagemDeEntrada mensagem, DesfechoEntrada desfecho, CancellationToken cancellationToken)
+    {
+        var agora = _relogio.GetUtcNow();
+        var primeiroDaHora = !await _contagens.HouveRetidoAsync(LimitesDeEntrada.InicioDaHora(agora), cancellationToken);
+        return await GravarAsync(
+            EmailRecebido.Reter(
+                Guid.CreateVersion7(), tenantId, chave, ChaveDeEntrada.DoRemetente(mensagem.Remetentes), agora, primeiroDaHora),
+            desfecho,
+            cancellationToken);
+    }
 
     private EmailRecebido Registro(
         Guid tenantId,

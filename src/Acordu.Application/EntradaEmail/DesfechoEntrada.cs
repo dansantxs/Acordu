@@ -57,4 +57,22 @@ public enum DesfechoEntrada
     /// (F15-30, F15-38), e os anexos recusados numa nota do sistema (F15-34; registro <c>MENSAGEM</c>).
     /// </summary>
     Respondida = 13,
+
+    /// <summary>
+    /// O remetente já mandou, na última hora, o máximo de e-mails novos à empresa (F15-90; D12): registrado como
+    /// <c>RETIDO</c>, nada criado nem respondido.
+    /// </summary>
+    RetidaPeloRemetente = 14,
+
+    /// <summary>
+    /// A empresa já recebeu, nas últimas 24 horas, o máximo de e-mails (F15-91; D12): registrado como <c>RETIDO</c>, nada
+    /// criado nem respondido.
+    /// </summary>
+    RetidaPelaEmpresa = 15,
+
+    /// <summary>
+    /// A solicitação já recebeu, na última hora, o máximo de respostas por e-mail (F15-92; D12): registrado como
+    /// <c>RETIDO</c>, a resposta não entra e nenhum aviso sai.
+    /// </summary>
+    RetidaPelaSolicitacao = 16,
 }
