@@ -24,7 +24,8 @@ namespace Acordu.Application.UnitTests.EntradaEmail;
 /// resposta do contato ao endereço da conversa entra na solicitação como pelo portal; o token que não é de conversa
 /// nenhuma da empresa segue como e-mail novo. F15j (F15-33 a F15-36, F15-38, F15-39, F15-46; design D13 e §1.2): sem a
 /// citação; o colega responde; quem não é contato do cliente vai à triagem; a encerrada abre outra; os recusados da
-/// resposta viram a nota e o aviso.
+/// resposta viram a nota e o aviso. F15n (F15-90 a F15-92; design D12): os limites por remetente, por empresa e por
+/// solicitação retêm o excedente, que fica só no registro como RETIDO, e o primeiro retido da hora avisa no sino.
 /// </summary>
 public sealed class ComandosEntradaEmailTests
 {
@@ -41,7 +42,10 @@ public sealed class ComandosEntradaEmailTests
     private int _protocolo = 41;
 
     private ComandosEntradaEmail Comandos(
-        ITenantContext? contexto = null, IUnitOfWork? unidade = null, IArmazenamentoArquivos? armazenamento = null)
+        ITenantContext? contexto = null,
+        IUnitOfWork? unidade = null,
+        IArmazenamentoArquivos? armazenamento = null,
+        OpcoesEmailEntrada? opcoes = null)
     {
         var calendarios = new CalendariosFixos(Empresa);
         var abertura = new AberturaPeloContato(
@@ -59,10 +63,11 @@ public sealed class ComandosEntradaEmailTests
             _triagem,
             unidade ?? _unidade,
             new RelogioFixo(Falsos.Agora),
-            OpcoesEmailEntrada.DaConfiguracao("entrada.acordu.app.br", remetenteDosAvisos: "nao-responda@send.acordu.app.br"),
+            opcoes ?? OpcoesEmailEntrada.DaConfiguracao("entrada.acordu.app.br", remetenteDosAvisos: "nao-responda@send.acordu.app.br"),
             new ConversasEmMemoria(_conversas),
             _solicitacoes,
-            new RespostaPeloContato(_interacoes, new RelogioDoTenant(calendarios, new RelogioFixo(Falsos.Agora))));
+            new RespostaPeloContato(_interacoes, new RelogioDoTenant(calendarios, new RelogioFixo(Falsos.Agora))),
+            new ContagensEmMemoria(_repositorio));
     }
 
     private static MensagemDeEntrada Mensagem(string? messageId = "abc@mail.exemplo.com") =>
@@ -747,14 +752,17 @@ public sealed class ComandosEntradaEmailTests
     }
 
     /// <summary>Leva a solicitação a FECHADA (resolvida e fechada) ou a CANCELADA.</summary>
-    private static Action<Solicitacao> Encerrar(string status) => status == "fechada"
-        ? s =>
+    private static Action<Solicitacao> Encerrar(string status)
+    {
+        if (status != "fechada")
+            return s => s.Cancelar("Cliente desistiu", Falsos.Agora.AddHours(-1));
+        return s =>
         {
             s.Iniciar(Falsos.Agora.AddDays(-3));
             s.Resolver(new Solucao("Feito"), Falsos.Agora.AddDays(-2), CalendarioUtil.Padrao(Empresa));
             s.Fechar(Falsos.Agora.AddDays(-1));
-        }
-        : s => s.Cancelar("Cliente desistiu", Falsos.Agora.AddHours(-1));
+        };
+    }
 
     [Fact] // F15-37: o "#N" do assunto não leva à solicitação N; o e-mail ao endereço da empresa é e-mail novo
     public async Task ReceberAsync_AssuntoComONumeroSemToken_AbreOutraSolicitacao()
@@ -1229,6 +1237,319 @@ public sealed class ComandosEntradaEmailTests
         item.ClientesPossiveis.Should().BeEmpty();
     }
 
+    /// <summary>Opções com limites pequenos: 2 novos por remetente e hora, 3 por empresa e dia, 2 respostas por solicitação.</summary>
+    private static OpcoesEmailEntrada Limites(int remetente = 2, int empresa = 3, int solicitacao = 2) =>
+        new(
+            "entrada.acordu.app.br",
+            dominioDosAvisos: "send.acordu.app.br",
+            novasPorRemetentePorHora: remetente,
+            porEmpresaPorDia: empresa,
+            respostasPorSolicitacaoPorHora: solicitacao);
+
+    /// <summary>Um registro anterior da empresa, <paramref name="minutosAtras"/> antes de agora.</summary>
+    private void Anterior(
+        ResultadoEntradaEmail resultado, int minutosAtras, string? remetente = null, Guid? solicitacao = null)
+    {
+        var id = Guid.NewGuid();
+        var quando = Falsos.Agora.AddMinutes(-minutosAtras);
+        var chave = ChaveDeEntrada.Calcular(id.ToString(), Destino.Endereco, new string('c', 64));
+        _repositorio.Adicionar(resultado == ResultadoEntradaEmail.Retido
+            ? EmailRecebido.Reter(id, Empresa, chave, remetente, quando, primeiroDaHora: false)
+            : EmailRecebido.Registrar(
+                id, Empresa, chave, remetente, resultado, quando,
+                resultado is ResultadoEntradaEmail.Solicitacao or ResultadoEntradaEmail.Mensagem ? solicitacao ?? Guid.NewGuid() : null,
+                itemTriagemId: resultado == ResultadoEntradaEmail.Triagem ? Guid.NewGuid() : null));
+    }
+
+    private static string HashDaAna => ChaveDeEntrada.DoRemetente(["ana@cliente.com.br"])!;
+
+    private EmailRecebido Novo => _repositorio.Itens[^1];
+
+    [Fact] // F15-90: o remetente conhecido que já abriu o máximo na hora não abre mais nem vai à triagem
+    public async Task ReceberAsync_RemetenteNoLimiteDaHora_RetidoSemAbrirNemTriagemComOAvisoNoSino()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Solicitacao, 10, HashDaAna);
+        Anterior(ResultadoEntradaEmail.Solicitacao, 59, HashDaAna);
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(DoContato(), Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.RetidaPeloRemetente);
+        _solicitacoes.Itens.Should().BeEmpty();
+        _interacoes.Itens.Should().BeEmpty();
+        _conversas.Itens.Should().BeEmpty();
+        _triagem.Itens.Should().BeEmpty();
+        _armazenamento.Enviadas.Should().BeEmpty();
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+        Novo.RemetenteHash.Should().Be(HashDaAna);
+        Novo.Eventos.Should().ContainSingle().Which.Should().Be(new EmailsRetidosPeloLimite(Novo.Id, Empresa, Falsos.Agora));
+        _unidade.Gravacoes.Should().Be(1);
+    }
+
+    [Fact] // F15-90: a triagem do mesmo remetente também conta, e o desconhecido também é retido
+    public async Task ReceberAsync_DesconhecidoComTriagemNoLimite_RetidoSemItem()
+    {
+        Anterior(ResultadoEntradaEmail.Triagem, 5, HashDaAna);
+        Anterior(ResultadoEntradaEmail.Solicitacao, 5, HashDaAna);
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(Mensagem() with { Anexos = [Anexo("foto.png", Png, "image/png")] }, Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.RetidaPeloRemetente);
+        _triagem.Itens.Should().BeEmpty();
+        _armazenamento.Enviadas.Should().BeEmpty("nada sobe ao storage");
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+    }
+
+    [Fact] // F15-90: fora da janela, ou de outro remetente, ou descartado e retido não contam
+    public async Task ReceberAsync_RemetenteComNovasForaDaHoraOuOutrosRemetentes_Abre()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Solicitacao, 61, HashDaAna);
+        Anterior(ResultadoEntradaEmail.Solicitacao, 90, HashDaAna);
+        Anterior(ResultadoEntradaEmail.Solicitacao, 5, ChaveDeEntrada.DoRemetente(["bia@cliente.com.br"]));
+        Anterior(ResultadoEntradaEmail.Ignorado, 5, HashDaAna);
+        Anterior(ResultadoEntradaEmail.Retido, 5, HashDaAna);
+        Anterior(ResultadoEntradaEmail.Mensagem, 5, HashDaAna);
+
+        var desfecho = await Comandos(opcoes: Limites(empresa: 300)).ReceberAsync(DoContato(), Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Aberta);
+        _solicitacoes.Itens.Should().ContainSingle();
+    }
+
+    [Fact] // F15-90 × F15-33: a continuação da encerrada é um e-mail novo do remetente
+    public async Task ReceberAsync_RespostaAEncerradaComRemetenteNoLimite_RetidaSemAbrirOutra()
+    {
+        var contato = ContatoConhecido();
+        var (_, destino) = Respondida(contato, Encerrar("fechada"));
+        Anterior(ResultadoEntradaEmail.Solicitacao, 1, HashDaAna);
+        Anterior(ResultadoEntradaEmail.Solicitacao, 2, HashDaAna);
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(DoContato() with { Texto = "Voltou a falhar." }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.RetidaPeloRemetente);
+        _solicitacoes.Itens.Should().ContainSingle("só a encerrada");
+    }
+
+    [Fact] // F15-91: a empresa que já recebeu o máximo no dia retém, antes de identificar e antes da resposta
+    public async Task ReceberAsync_EmpresaNoLimiteDoDia_RetidoSemCriarNada()
+    {
+        var contato = ContatoConhecido();
+        var (solicitacao, destino) = Respondida(contato, s => s.Iniciar(Falsos.Agora.AddHours(-1)));
+        Anterior(ResultadoEntradaEmail.Solicitacao, 60 * 23, solicitacao: solicitacao.Id);
+        Anterior(ResultadoEntradaEmail.Triagem, 120);
+        Anterior(ResultadoEntradaEmail.Mensagem, 1, solicitacao: solicitacao.Id);
+
+        var nova = await Comandos(opcoes: Limites()).ReceberAsync(DoContato("nova@mail.exemplo.com"), Destino);
+        var resposta = await Comandos(opcoes: Limites()).ReceberAsync(DoContato("resposta@mail.exemplo.com"), destino);
+
+        nova.Should().Be(DesfechoEntrada.RetidaPelaEmpresa);
+        resposta.Should().Be(DesfechoEntrada.RetidaPelaEmpresa);
+        _solicitacoes.Itens.Should().ContainSingle("só a que já existia");
+        _interacoes.Itens.Should().BeEmpty();
+        _triagem.Itens.Should().BeEmpty();
+        _repositorio.Itens.TakeLast(2).Should().OnlyContain(e => e.Resultado == ResultadoEntradaEmail.Retido);
+    }
+
+    [Fact] // F15-91: o que passou de 24 horas, o descartado e o retido não contam no dia da empresa
+    public async Task ReceberAsync_EmpresaComRegistrosQueNaoContam_Abre()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Solicitacao, 60 * 24 + 1);
+        Anterior(ResultadoEntradaEmail.Ignorado, 1);
+        Anterior(ResultadoEntradaEmail.Ignorado, 2);
+        Anterior(ResultadoEntradaEmail.Retido, 3);
+        Anterior(ResultadoEntradaEmail.Triagem, 4);
+        Anterior(ResultadoEntradaEmail.Triagem, 5);
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(DoContato(), Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Aberta);
+    }
+
+    [Fact] // D12: o automático, o laço e o filtro vêm antes do limite: o descarte não vira retido
+    public async Task ReceberAsync_AutomaticoComEmpresaNoLimite_DescartadoComoAutomatico()
+    {
+        Anterior(ResultadoEntradaEmail.Triagem, 1);
+
+        var desfecho = await Comandos(opcoes: Limites(empresa: 1))
+            .ReceberAsync(Mensagem() with { Sinais = new SinaisDeAutomatico(AutoSubmitted: "auto-replied") }, Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Automatica);
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Ignorado);
+    }
+
+    [Fact] // F15-92: a solicitação com o máximo de respostas na hora não recebe mais; nada entra, nenhum aviso
+    public async Task ReceberAsync_SolicitacaoNoLimiteDeRespostas_RetidaSemMensagemNemNota()
+    {
+        var contato = ContatoConhecido();
+        var (solicitacao, destino) = Respondida(contato, s => s.Iniciar(Falsos.Agora.AddHours(-1)));
+        Anterior(ResultadoEntradaEmail.Mensagem, 30, solicitacao: solicitacao.Id);
+        Anterior(ResultadoEntradaEmail.Mensagem, 59, solicitacao: solicitacao.Id);
+        var mensagem = DoContato() with
+        {
+            Texto = "Mais uma.",
+            Anexos = [Anexo("foto.png", Png, "image/png"), Anexo("programa.exe", "MZ"u8.ToArray())],
+        };
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(mensagem, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.RetidaPelaSolicitacao);
+        _interacoes.Itens.Should().BeEmpty("nem a mensagem, nem a nota dos recusados");
+        _armazenamento.Enviadas.Should().BeEmpty();
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+        Novo.SolicitacaoId.Should().BeNull();
+        Novo.Recusados.Should().BeNull();
+        Novo.Eventos.Should().ContainSingle().Which.Should().BeOfType<EmailsRetidosPeloLimite>(
+            "o aviso é só o do sino, nunca o dos recusados (F15-34)");
+    }
+
+    [Fact] // F15-92: respostas de outra solicitação, ou de mais de uma hora, não contam
+    public async Task ReceberAsync_RespostasDeOutraSolicitacaoOuForaDaHora_Entra()
+    {
+        var contato = ContatoConhecido();
+        var (solicitacao, destino) = Respondida(contato, s => s.Iniciar(Falsos.Agora.AddHours(-1)));
+        Anterior(ResultadoEntradaEmail.Mensagem, 61, solicitacao: solicitacao.Id);
+        Anterior(ResultadoEntradaEmail.Mensagem, 1);
+        Anterior(ResultadoEntradaEmail.Mensagem, 2);
+
+        var desfecho = await Comandos(opcoes: Limites(empresa: 300)).ReceberAsync(DoContato() with { Texto = "Mais uma." }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Respondida);
+    }
+
+    [Fact] // F15-92 × F15-39: quem não é contato do cliente não passa pelo limite da solicitação, e sim pelo do remetente
+    public async Task ReceberAsync_RespostaDeQuemNaoEContatoComSolicitacaoNoLimite_VaiATriagem()
+    {
+        var (solicitacao, destino) = Respondida(new ContatoDeEntrada(Guid.NewGuid(), Guid.NewGuid(), null, true, true));
+        Anterior(ResultadoEntradaEmail.Mensagem, 1, solicitacao: solicitacao.Id);
+        Anterior(ResultadoEntradaEmail.Mensagem, 2, solicitacao: solicitacao.Id);
+
+        var desfecho = await Comandos(opcoes: Limites(empresa: 300)).ReceberAsync(DoContato() with { Texto = "Sou outro." }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Triagem);
+    }
+
+    [Fact] // F15-90: no máximo um aviso por hora na empresa, qualquer que seja o limite que reteve
+    public async Task ReceberAsync_SegundoRetidoNaHora_SemOutroAviso()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Retido, 0); // 13:00, a hora cheia de agora
+        Anterior(ResultadoEntradaEmail.Solicitacao, 1, HashDaAna);
+
+        var desfecho = await Comandos(opcoes: Limites(remetente: 1)).ReceberAsync(DoContato(), Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.RetidaPeloRemetente);
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+        Novo.Eventos.Should().BeEmpty("já houve um retido nesta hora cheia");
+    }
+
+    [Fact] // F15-90: o retido da hora anterior não segura o aviso desta
+    public async Task ReceberAsync_RetidoNaHoraAnterior_AvisaDeNovo()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Retido, 1); // 12:59, a hora cheia anterior (agora é 13:00)
+        Anterior(ResultadoEntradaEmail.Solicitacao, 1, HashDaAna);
+
+        await Comandos(opcoes: Limites(remetente: 1)).ReceberAsync(DoContato(), Destino);
+
+        Novo.Eventos.Should().ContainSingle().Which.Should().BeOfType<EmailsRetidosPeloLimite>();
+    }
+
+    [Fact] // D6: a repetição do retido continua repetição, sem outro registro
+    public async Task ReceberAsync_RetidoEntregueDeNovo_Repetida()
+    {
+        Anterior(ResultadoEntradaEmail.Triagem, 1);
+        await Comandos(opcoes: Limites(empresa: 1)).ReceberAsync(Mensagem(), Destino);
+
+        var desfecho = await Comandos(opcoes: Limites(empresa: 1)).ReceberAsync(Mensagem(), Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Repetida);
+        _repositorio.Itens.Should().HaveCount(2);
+    }
+
+    [Fact] // F15-90, borda: um abaixo do máximo ainda abre (o máximo entra; o seguinte é retido)
+    public async Task ReceberAsync_RemetenteUmAbaixoDoLimiteDaHora_Abre()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Solicitacao, 10, HashDaAna);
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(DoContato(), Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Aberta);
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Solicitacao);
+        Novo.Eventos.OfType<EmailsRetidosPeloLimite>().Should().BeEmpty("nada retido, nada de aviso no sino");
+    }
+
+    [Fact] // F15-91, borda: um abaixo do máximo do dia ainda abre
+    public async Task ReceberAsync_EmpresaUmAbaixoDoLimiteDoDia_Abre()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Triagem, 10);
+        Anterior(ResultadoEntradaEmail.Mensagem, 20);
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(DoContato(), Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Aberta);
+    }
+
+    [Fact] // F15-92, borda: um abaixo do máximo da hora ainda entra
+    public async Task ReceberAsync_SolicitacaoUmAbaixoDoLimiteDeRespostas_Entra()
+    {
+        var contato = ContatoConhecido();
+        var (solicitacao, destino) = Respondida(contato, s => s.Iniciar(Falsos.Agora.AddHours(-1)));
+        Anterior(ResultadoEntradaEmail.Mensagem, 30, solicitacao: solicitacao.Id);
+
+        var desfecho = await Comandos(opcoes: Limites(empresa: 300)).ReceberAsync(DoContato() with { Texto = "Mais uma." }, destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Respondida);
+        _interacoes.Itens.Should().ContainSingle();
+    }
+
+    [Fact] // F15-90, borda: sem um endereço só no From não há remetente a contar; vale o limite da empresa
+    public async Task ReceberAsync_SemRemetenteIdentificavelComNovasDeOutrosNaHora_NaoEhRetidoPeloRemetente()
+    {
+        Anterior(ResultadoEntradaEmail.Triagem, 5);
+        Anterior(ResultadoEntradaEmail.Triagem, 6);
+
+        var desfecho = await Comandos(opcoes: Limites(remetente: 1, empresa: 300))
+            .ReceberAsync(DoContato() with { Remetentes = ["ana@cliente.com.br", "bia@cliente.com.br"] }, Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.Triagem);
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Triagem);
+    }
+
+    [Fact] // F15-91 × F15-90: o limite da empresa vale também sem remetente identificável
+    public async Task ReceberAsync_SemRemetenteIdentificavelComEmpresaNoLimite_RetidaPelaEmpresa()
+    {
+        Anterior(ResultadoEntradaEmail.Triagem, 5);
+        Anterior(ResultadoEntradaEmail.Triagem, 6);
+        Anterior(ResultadoEntradaEmail.Triagem, 7);
+
+        var desfecho = await Comandos(opcoes: Limites()).ReceberAsync(Mensagem() with { Remetentes = [] }, Destino);
+
+        desfecho.Should().Be(DesfechoEntrada.RetidaPelaEmpresa);
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+        Novo.RemetenteHash.Should().BeNull();
+    }
+
+    [Fact] // F15-90/F15-91, D6: o retido grava só o registro, sem conteúdo, solicitação, item, recusados nem anexo no storage
+    public async Task ReceberAsync_Retido_RegistroSemConteudoNemSolicitacaoNemItem()
+    {
+        ContatoConhecido();
+        Anterior(ResultadoEntradaEmail.Solicitacao, 1, HashDaAna);
+
+        await Comandos(opcoes: Limites(remetente: 1)).ReceberAsync(
+            DoContato() with { Anexos = [Anexo("foto.png", Png, "image/png")] }, Destino);
+
+        Novo.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+        Novo.SolicitacaoId.Should().BeNull();
+        Novo.ItemTriagemId.Should().BeNull();
+        Novo.Recusados.Should().BeNull();
+        _armazenamento.Enviadas.Should().BeEmpty();
+        _interacoes.Itens.Should().BeEmpty();
+    }
+
     /// <summary>Storage cujo terceiro envio falha; guarda o que ficou (enviado e não removido).</summary>
     private sealed class ArmazenamentoQueFalhaNoTerceiro : IArmazenamentoArquivos
     {
@@ -1338,6 +1659,24 @@ public sealed class ComandosEntradaEmailTests
 
         public Task<AnexosRecusados?> RecusadosAsync(Guid emailRecebidoId, CancellationToken cancellationToken = default) =>
             Task.FromResult(repositorio.Itens.Find(e => e.Id == emailRecebidoId)?.Recusados);
+    }
+
+    /// <summary>As contagens dos limites sobre os itens do repositório em memória, com as regras da Infrastructure.</summary>
+    internal sealed class ContagensEmMemoria(Repositorio<EmailRecebido> repositorio) : IContagensDeEntrada
+    {
+        public Task<int> DaEmpresaAsync(DateTimeOffset desde, CancellationToken cancellationToken = default) =>
+            Task.FromResult(repositorio.Itens.Count(e => e.RecebidoEm >= desde && LimitesDeEntrada.ContamNaEmpresa.Contains(e.Resultado)));
+
+        public Task<int> DoRemetenteAsync(string remetenteHash, DateTimeOffset desde, CancellationToken cancellationToken = default) =>
+            Task.FromResult(repositorio.Itens.Count(e =>
+                e.RemetenteHash == remetenteHash && e.RecebidoEm >= desde && LimitesDeEntrada.ContamNoRemetente.Contains(e.Resultado)));
+
+        public Task<int> DaSolicitacaoAsync(Guid solicitacaoId, DateTimeOffset desde, CancellationToken cancellationToken = default) =>
+            Task.FromResult(repositorio.Itens.Count(e =>
+                e.SolicitacaoId == solicitacaoId && e.Resultado == ResultadoEntradaEmail.Mensagem && e.RecebidoEm >= desde));
+
+        public Task<bool> HouveRetidoAsync(DateTimeOffset desde, CancellationToken cancellationToken = default) =>
+            Task.FromResult(repositorio.Itens.Exists(e => e.Resultado == ResultadoEntradaEmail.Retido && e.RecebidoEm >= desde));
     }
 
     /// <summary>A gravação que falha, como a corrida de duas entregas iguais no índice do registro.</summary>

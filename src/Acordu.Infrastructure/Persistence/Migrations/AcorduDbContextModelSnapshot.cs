@@ -906,6 +906,9 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_emails_recebidos_tenant_id_chave_entrada");
 
+                    b.HasIndex("TenantId", "RecebidoEm")
+                        .HasDatabaseName("ix_emails_recebidos_tenant_id_recebido_em");
+
                     b.ToTable("emails_recebidos", (string)null);
                 });
 

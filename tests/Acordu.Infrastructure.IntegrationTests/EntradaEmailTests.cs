@@ -16,7 +16,8 @@ namespace Acordu.Infrastructure.IntegrationTests;
 /// <summary>
 /// Spec do F15, F15d (F15-05, F15-19, F15-22, F15-89; design D6, D12 e D14; ADR 0016, itens 3 e 8): a consulta global do
 /// código de entrada (ponto revisado), o registro de entrada por tenant com a chave única e a leitura do MIME. F15h
-/// (F15-70; design D10): o item da triagem gravado e relido no tenant, só da equipe.
+/// (F15-70; design D10): o item da triagem gravado e relido no tenant, só da equipe. F15n (F15-90 a F15-92; design D12):
+/// as contagens dos limites, cada empresa só com o que é dela.
 /// </summary>
 [Collection(ColecaoBanco.Nome)]
 public sealed class EntradaEmailTests(BancoFixture banco)
@@ -778,5 +779,96 @@ public sealed class EntradaEmailTests(BancoFixture banco)
         (await leitura.ItensTriagemEmail.SingleAsync()).Id.Should().Be(itemDaOutra.Id);
         (await leitura.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM anexos_triagem_email WHERE item_triagem_id = {itemDaOutra.Id}").SingleAsync())
             .Should().Be(1, "os anexos da outra empresa ficam");
+    }
+
+    /// <summary>Grava, no tenant, um registro com o resultado, a hora (minutos antes de <see cref="Dados.Agora"/>) e o resto.</summary>
+    private async Task RegistrarAsync(
+        Guid tenantId, ResultadoEntradaEmail resultado, int minutosAtras, string? remetente = null, Guid? solicitacao = null)
+    {
+        var quando = Dados.Agora.AddMinutes(-minutosAtras);
+        await using var db = banco.DaEquipe(tenantId);
+        db.Add(resultado == ResultadoEntradaEmail.Retido
+            ? EmailRecebido.Reter(Guid.NewGuid(), tenantId, NovaChave(), remetente, quando, primeiroDaHora: false)
+            : EmailRecebido.Registrar(
+                Guid.NewGuid(), tenantId, NovaChave(), remetente, resultado, quando,
+                resultado is ResultadoEntradaEmail.Solicitacao or ResultadoEntradaEmail.Mensagem ? solicitacao ?? Guid.NewGuid() : null,
+                itemTriagemId: resultado == ResultadoEntradaEmail.Triagem ? Guid.NewGuid() : null));
+        await db.SaveChangesAsync();
+    }
+
+    [Fact] // F15-91 (design D12): o dia da empresa conta o que criou algo nas últimas 24 horas, só dela
+    public async Task DaEmpresaAsync_RegistrosDeVariosResultadosEOutraEmpresa_SoOsQueCriaramNaJanelaDaEmpresa()
+    {
+        var a = await EmpresaAsync();
+        var b = await EmpresaAsync();
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Solicitacao, 10);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Mensagem, 60 * 23);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Triagem, 60 * 24);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Triagem, 60 * 24 + 1);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Ignorado, 1);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Retido, 1);
+        await RegistrarAsync(b.Id, ResultadoEntradaEmail.Solicitacao, 1);
+        await RegistrarAsync(b.Id, ResultadoEntradaEmail.Triagem, 1);
+
+        await using var leitura = banco.DaEquipe(a.Id);
+        var contagens = new EmailsRecebidos(leitura);
+
+        (await contagens.DaEmpresaAsync(Dados.Agora - LimitesDeEntrada.Dia)).Should().Be(3, "a solicitação, a mensagem e a triagem do limite da janela");
+        await using var daOutra = banco.DaEquipe(b.Id);
+        (await new EmailsRecebidos(daOutra).DaEmpresaAsync(Dados.Agora - LimitesDeEntrada.Dia)).Should().Be(2, "a B não conta o que é da A");
+    }
+
+    [Fact] // F15-90: o remetente conta os e-mails novos (solicitação e triagem) da última hora, só na empresa
+    public async Task DoRemetenteAsync_RegistrosDoRemetenteDeOutroEDeOutraEmpresa_SoOsNovosDeleNaHora()
+    {
+        var a = await EmpresaAsync();
+        var b = await EmpresaAsync();
+        var ana = NovaChave();
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Solicitacao, 1, ana);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Triagem, 60, ana);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Solicitacao, 61, ana);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Mensagem, 1, ana);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Ignorado, 1, ana);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Retido, 1, ana);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Solicitacao, 1, NovaChave());
+        await RegistrarAsync(b.Id, ResultadoEntradaEmail.Solicitacao, 1, ana);
+
+        await using var leitura = banco.DaEquipe(a.Id);
+
+        (await new EmailsRecebidos(leitura).DoRemetenteAsync(ana, Dados.Agora - LimitesDeEntrada.Hora)).Should().Be(2);
+    }
+
+    [Fact] // F15-92: a solicitação conta as respostas que entraram na última hora; o mesmo id em outra empresa não conta
+    public async Task DaSolicitacaoAsync_RespostasDaSolicitacaoDeOutraEDeOutraEmpresa_SoAsDelaNaHora()
+    {
+        var a = await EmpresaAsync();
+        var b = await EmpresaAsync();
+        var solicitacao = Guid.NewGuid();
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Mensagem, 1, solicitacao: solicitacao);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Mensagem, 59, solicitacao: solicitacao);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Mensagem, 61, solicitacao: solicitacao);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Solicitacao, 1, solicitacao: solicitacao);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Mensagem, 1);
+        await RegistrarAsync(b.Id, ResultadoEntradaEmail.Mensagem, 1, solicitacao: solicitacao);
+
+        await using var leitura = banco.DaEquipe(a.Id);
+
+        (await new EmailsRecebidos(leitura).DaSolicitacaoAsync(solicitacao, Dados.Agora - LimitesDeEntrada.Hora)).Should().Be(2);
+    }
+
+    [Fact] // F15-90: o retido da hora cheia, só na empresa (o aviso no sino de uma não segura o da outra)
+    public async Task HouveRetidoAsync_RetidoNaHoraDeOutraEmpresaEAntes_SoODaEmpresaNaJanela()
+    {
+        var a = await EmpresaAsync();
+        var b = await EmpresaAsync();
+        var inicio = LimitesDeEntrada.InicioDaHora(Dados.Agora);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Retido, (int)(Dados.Agora - inicio).TotalMinutes + 1);
+        await RegistrarAsync(b.Id, ResultadoEntradaEmail.Retido, 0);
+        await RegistrarAsync(a.Id, ResultadoEntradaEmail.Ignorado, 0);
+
+        await using (var leitura = banco.DaEquipe(a.Id))
+            (await new EmailsRecebidos(leitura).HouveRetidoAsync(inicio)).Should().BeFalse("o retido da A é da hora anterior, e o da B é da B");
+        await using (var leitura = banco.DaEquipe(b.Id))
+            (await new EmailsRecebidos(leitura).HouveRetidoAsync(inicio)).Should().BeTrue();
     }
 }

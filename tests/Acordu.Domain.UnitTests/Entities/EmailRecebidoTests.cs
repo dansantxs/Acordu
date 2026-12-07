@@ -207,4 +207,38 @@ public sealed class EmailRecebidoTests
         semContato.Should().Throw<ArgumentException>().WithParameterName("contatoId");
         semSolicitacao.Should().Throw<ArgumentException>().WithParameterName("solicitacaoId");
     }
+
+    [Fact] // F15-90 a F15-92 (D12): o primeiro retido da hora avisa no sino
+    public void Reter_PrimeiroDaHora_RetidoSemSolicitacaoEEmiteEmailsRetidosPeloLimite()
+    {
+        var (id, tenant) = (Guid.NewGuid(), Guid.NewGuid());
+
+        var registro = EmailRecebido.Reter(id, tenant, Chave, Remetente, Agora, primeiroDaHora: true);
+
+        registro.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+        registro.RemetenteHash.Should().Be(Remetente);
+        registro.SolicitacaoId.Should().BeNull();
+        registro.ItemTriagemId.Should().BeNull();
+        registro.Recusados.Should().BeNull();
+        registro.Eventos.Should().ContainSingle().Which.Should().Be(
+            new EmailsRetidosPeloLimite(id, tenant, Agora.ToUniversalTime()));
+    }
+
+    [Fact] // F15-90: no máximo um aviso por hora na empresa
+    public void Reter_NaoPrimeiroDaHora_RetidoSemEvento()
+    {
+        var registro = EmailRecebido.Reter(Guid.NewGuid(), Guid.NewGuid(), Chave, null, Agora, primeiroDaHora: false);
+
+        registro.Resultado.Should().Be(ResultadoEntradaEmail.Retido);
+        registro.RemetenteHash.Should().BeNull();
+        registro.Eventos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Reter_ChaveForaDoFormato_ArgumentException()
+    {
+        var reter = () => EmailRecebido.Reter(Guid.NewGuid(), Guid.NewGuid(), "abc", null, Agora, primeiroDaHora: true);
+
+        reter.Should().Throw<ArgumentException>().WithParameterName("chaveEntrada");
+    }
 }

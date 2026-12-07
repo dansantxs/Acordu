@@ -18,7 +18,8 @@ namespace Acordu.Infrastructure.Email.Entrada;
 /// empresa não leem o corpo nem gravam nada (F15-05, F15-19, F15-22). As mensagens da outbox que o escopo da empresa gravou
 /// (o aviso de recebida, o aviso à equipe) saem antes da resposta, como no fim de qualquer requisição (design §1.2,
 /// "Webhook"; ADR 0010); falha aqui não muda o desfecho, e o job <c>tick</c> tenta de novo. Cada e-mail deixa uma linha de
-/// log só com o desfecho (convenções §5): nada do endereço, do assunto nem do conteúdo.
+/// log só com o desfecho (convenções §5; F15-109), inclusive os retidos pelos limites (F15-90 a F15-92) e os recusados pelo
+/// tamanho antes de chegar aqui (<see cref="RegistrarRecusa"/>): nada do endereço, do assunto nem do conteúdo.
 /// </summary>
 public sealed partial class RecebedorDeEmail
 {
@@ -76,7 +77,9 @@ public sealed partial class RecebedorDeEmail
             return DesfechoEntrada.Malformada;
         mensagem = mensagem with
         {
-            RemetenteDoEnvelope = envelope.Remetente, Filtro = envelope.Filtro, Autenticidade = envelope.Autenticidade,
+            RemetenteDoEnvelope = envelope.Remetente,
+            Filtro = envelope.Filtro,
+            Autenticidade = envelope.Autenticidade,
         };
 
         // Escopo próprio com o tenant do destino fixado, como os jobs (ADR 0016, item 3): filtros e guardas valem.
@@ -99,6 +102,12 @@ public sealed partial class RecebedorDeEmail
             return DesfechoEntrada.SomenteLeitura;
         }
     }
+
+    /// <summary>
+    /// A linha de log do e-mail que a rota recusou antes de chegar aqui (o <c>413</c> pelo tamanho declarado ou pelo limite
+    /// do servidor, F15-89): só o desfecho, como os outros (F15-109).
+    /// </summary>
+    public void RegistrarRecusa(DesfechoEntrada desfecho) => Recebido(_logger, desfecho);
 
     /// <summary>As mensagens da outbox que o escopo da empresa gravou, como o <c>DespachoOutbox</c> das rotas de negócio.</summary>
     private async Task DespacharAsync(MensagensDaRequisicao mensagens, CancellationToken cancellationToken)

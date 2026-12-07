@@ -130,6 +130,37 @@ describe('entrada por e-mail (F15d)', () => {
         }
     })
 
+    it('F15-109: em todos os resultados do repasse, o log e o erro levam só o resultado', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+        const proibido = /@|ana|cliente|k7m2qd9w|entrada\.acordu|Forno|Parou/i
+        const erros: string[] = []
+        const tentar = async (fn: () => Promise<unknown>) => {
+            try {
+                await fn()
+            } catch (erro) {
+                erros.push(String(erro))
+            }
+        }
+
+        // Repassada (202, inclusive o e-mail que a API retém pelos limites), recusada antes e pela API, 5xx, 404, rede
+        // fora e sem o segredo.
+        await tentar(() => receber(mensagem().m, ENV, rota(202).buscar))
+        await tentar(() => receber(mensagem({}, TAMANHO_PADRAO + 1).m, ENV, rota(202).buscar))
+        await tentar(() => receber(mensagem().m, ENV, rota(413).buscar))
+        await tentar(() => receber(mensagem().m, ENV, rota(503).buscar))
+        await tentar(() => receber(mensagem().m, ENV, rota(404).buscar))
+        await tentar(() => receber(mensagem().m, ENV, rota('rede').buscar))
+        await tentar(() => receber(mensagem().m, {}, rota(202).buscar))
+
+        const linhas = log.mock.calls.map((c) => c.join(' '))
+        expect(linhas).toHaveLength(5)
+        expect(erros).toHaveLength(4)
+        for (const linha of [...linhas, ...erros]) {
+            expect(linha).not.toMatch(proibido)
+        }
+        expect(linhas.every((l) => l.startsWith('Entrada por e-mail: '))).toBe(true)
+    })
+
     it('endereço fora do ASCII não quebra o cabeçalho do pedido', async () => {
         const { m } = mensagem()
         const api = rota(202)

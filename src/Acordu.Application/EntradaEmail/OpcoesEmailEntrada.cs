@@ -11,7 +11,9 @@ namespace Acordu.Application.EntradaEmail;
 /// <c>EmailEntrada__TamanhoMaximoBytes</c>, o tamanho máximo do e-mail recebido (padrão 25 MiB, o teto do provedor; D12,
 /// F15-89); <c>EmailEntrada__DiasRegistro</c>, a retenção do registro de entrada (padrão 7 dias; D6, F15-108); e
 /// <c>EmailEntrada__DiasTriagem</c>, a retenção do item não tratado da triagem (padrão 30 dias; D10, F15-77). Valor
-/// presente e inválido impede a subida. O domínio do remetente dos avisos (<c>Email__Remetente</c>) entra aqui só para
+/// presente e inválido impede a subida. Os limites de entrada (D12, F15-90 a F15-92): <c>EmailEntrada__NovasPorRemetentePorHora</c>
+/// (padrão 10), <c>EmailEntrada__PorEmpresaPorDia</c> (padrão 300) e <c>EmailEntrada__RespostasPorSolicitacaoPorHora</c>
+/// (padrão 30), também com o valor presente e inválido impedindo a subida. O domínio do remetente dos avisos (<c>Email__Remetente</c>) entra aqui só para
 /// reconhecer o laço (D12, F15-88).
 /// </summary>
 public sealed record OpcoesEmailEntrada
@@ -23,6 +25,30 @@ public sealed record OpcoesEmailEntrada
     public const string ChaveDiasRegistro = "EmailEntrada__DiasRegistro";
 
     public const string ChaveDiasTriagem = "EmailEntrada__DiasTriagem";
+
+    public const string ChaveNovasPorRemetente = "EmailEntrada__NovasPorRemetentePorHora";
+
+    public const string ChavePorEmpresa = "EmailEntrada__PorEmpresaPorDia";
+
+    public const string ChaveRespostasPorSolicitacao = "EmailEntrada__RespostasPorSolicitacaoPorHora";
+
+    /// <summary>10 por hora: e-mails novos de um remetente numa empresa (pergunta 10 do G2; F15-90).</summary>
+    public const int NovasPorRemetentePadrao = 10;
+
+    /// <summary>Teto configurável dos e-mails novos por remetente e hora.</summary>
+    public const int NovasPorRemetenteMaximo = 1000;
+
+    /// <summary>300 por dia: e-mails que a empresa recebe (pergunta 10 do G2; F15-91), com folga no plano do provedor.</summary>
+    public const int PorEmpresaPadrao = 300;
+
+    /// <summary>Teto configurável dos e-mails por empresa e dia.</summary>
+    public const int PorEmpresaMaximo = 100_000;
+
+    /// <summary>30 por hora: respostas por e-mail que uma solicitação recebe (pergunta 10 do G2; F15-92).</summary>
+    public const int RespostasPorSolicitacaoPadrao = 30;
+
+    /// <summary>Teto configurável das respostas por solicitação e hora.</summary>
+    public const int RespostasPorSolicitacaoMaximo = 1000;
 
     /// <summary>25 MiB: o maior e-mail que o Cloudflare Email Routing entrega (design D1 e D12; pergunta 10 do G2).</summary>
     public const long TamanhoMaximoPadrao = 25L * 1024 * 1024;
@@ -46,12 +72,18 @@ public sealed record OpcoesEmailEntrada
     /// <param name="diasRegistro">De 1 a <see cref="DiasRegistroMaximo"/> dias.</param>
     /// <param name="dominioDosAvisos">O domínio do remetente dos avisos, já normalizado; nulo = sem essa conferência.</param>
     /// <param name="diasTriagem">De 1 a <see cref="DiasTriagemMaximo"/> dias.</param>
+    /// <param name="novasPorRemetentePorHora">De 1 a <see cref="NovasPorRemetenteMaximo"/>.</param>
+    /// <param name="porEmpresaPorDia">De 1 a <see cref="PorEmpresaMaximo"/>.</param>
+    /// <param name="respostasPorSolicitacaoPorHora">De 1 a <see cref="RespostasPorSolicitacaoMaximo"/>.</param>
     public OpcoesEmailEntrada(
         string? dominio = null,
         long tamanhoMaximoBytes = TamanhoMaximoPadrao,
         int diasRegistro = DiasRegistroPadrao,
         string? dominioDosAvisos = null,
-        int diasTriagem = DiasTriagemPadrao)
+        int diasTriagem = DiasTriagemPadrao,
+        int novasPorRemetentePorHora = NovasPorRemetentePadrao,
+        int porEmpresaPorDia = PorEmpresaPadrao,
+        int respostasPorSolicitacaoPorHora = RespostasPorSolicitacaoPadrao)
     {
         if (dominio is not null && !FormatoDoDominio.Valido().IsMatch(dominio))
             throw new ArgumentException("Domínio de entrada inválido.", nameof(dominio));
@@ -63,11 +95,20 @@ public sealed record OpcoesEmailEntrada
         ArgumentOutOfRangeException.ThrowIfGreaterThan(diasRegistro, DiasRegistroMaximo);
         ArgumentOutOfRangeException.ThrowIfLessThan(diasTriagem, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(diasTriagem, DiasTriagemMaximo);
+        ArgumentOutOfRangeException.ThrowIfLessThan(novasPorRemetentePorHora, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(novasPorRemetentePorHora, NovasPorRemetenteMaximo);
+        ArgumentOutOfRangeException.ThrowIfLessThan(porEmpresaPorDia, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(porEmpresaPorDia, PorEmpresaMaximo);
+        ArgumentOutOfRangeException.ThrowIfLessThan(respostasPorSolicitacaoPorHora, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(respostasPorSolicitacaoPorHora, RespostasPorSolicitacaoMaximo);
         Dominio = dominio;
         TamanhoMaximoBytes = tamanhoMaximoBytes;
         DiasRegistro = diasRegistro;
         DominioDosAvisos = dominioDosAvisos;
         DiasTriagem = diasTriagem;
+        NovasPorRemetentePorHora = novasPorRemetentePorHora;
+        PorEmpresaPorDia = porEmpresaPorDia;
+        RespostasPorSolicitacaoPorHora = respostasPorSolicitacaoPorHora;
     }
 
     /// <summary>O domínio dos endereços de entrada, ou nulo sem entrada de e-mail.</summary>
@@ -90,6 +131,21 @@ public sealed record OpcoesEmailEntrada
     /// anexos, em qualquer empresa, inclusive as só leitura (F15-77, F15-107; design D10 e D16).
     /// </summary>
     public int DiasTriagem { get; }
+
+    /// <summary>
+    /// Quantos e-mails novos (que abrem solicitação ou vão à triagem) um remetente manda a uma empresa numa hora; o
+    /// excedente é retido (F15-90; <see cref="LimitesDeEntrada"/>).
+    /// </summary>
+    public int NovasPorRemetentePorHora { get; }
+
+    /// <summary>Quantos e-mails a empresa recebe num dia; o excedente é retido (F15-91; <see cref="LimitesDeEntrada"/>).</summary>
+    public int PorEmpresaPorDia { get; }
+
+    /// <summary>
+    /// Quantas respostas por e-mail entram numa solicitação numa hora; o excedente é retido (F15-92;
+    /// <see cref="LimitesDeEntrada"/>).
+    /// </summary>
+    public int RespostasPorSolicitacaoPorHora { get; }
 
     /// <summary>
     /// O domínio do remetente dos avisos do Acordu (<c>Email__Remetente</c>): o e-mail que vem dele, como o que vem do
@@ -134,7 +190,8 @@ public sealed record OpcoesEmailEntrada
     /// menos um ponto), aparado e sem diferenciar maiúsculas → o próprio, em minúsculas. Tamanho ausente → o padrão; um
     /// inteiro de 1 a <see cref="TamanhoMaximoPadrao"/> → o próprio. Dias do registro ausentes → 7; um inteiro de 1 a
     /// <see cref="DiasRegistroMaximo"/> → o próprio. Dias da triagem ausentes → 30; um inteiro de 1 a
-    /// <see cref="DiasTriagemMaximo"/> → o próprio. Outro valor, em qualquer dos quatro, impede a subida. O remetente dos
+    /// <see cref="DiasTriagemMaximo"/> → o próprio. Cada limite de entrada ausente → o padrão; um inteiro de 1 ao teto dele
+    /// → o próprio. Outro valor, em qualquer um, impede a subida. O remetente dos
     /// avisos (<c>Email__Remetente</c>, já com o padrão do e-mail) só dá o domínio, se tiver um; ele não é desta
     /// configuração, então não impede a subida.
     /// </summary>
@@ -143,13 +200,21 @@ public sealed record OpcoesEmailEntrada
         string? tamanhoMaximoBytes = null,
         string? diasRegistro = null,
         string? remetenteDosAvisos = null,
-        string? diasTriagem = null) =>
+        string? diasTriagem = null,
+        string? novasPorRemetentePorHora = null,
+        string? porEmpresaPorDia = null,
+        string? respostasPorSolicitacaoPorHora = null) =>
         new(
             LerDominio(dominio),
             LerTamanhoMaximo(tamanhoMaximoBytes),
             LerDiasRegistro(diasRegistro),
             DominioDoRemetente(remetenteDosAvisos),
-            LerDias(diasTriagem, ChaveDiasTriagem, DiasTriagemPadrao, DiasTriagemMaximo));
+            LerDias(diasTriagem, ChaveDiasTriagem, DiasTriagemPadrao, DiasTriagemMaximo),
+            LerLimite(novasPorRemetentePorHora, ChaveNovasPorRemetente, NovasPorRemetentePadrao, NovasPorRemetenteMaximo),
+            LerLimite(porEmpresaPorDia, ChavePorEmpresa, PorEmpresaPadrao, PorEmpresaMaximo),
+            LerLimite(
+                respostasPorSolicitacaoPorHora, ChaveRespostasPorSolicitacao, RespostasPorSolicitacaoPadrao,
+                RespostasPorSolicitacaoMaximo));
 
     private static string? LerDominio(string? dominio)
     {
@@ -183,6 +248,17 @@ public sealed record OpcoesEmailEntrada
             ? dias
             : throw new InvalidOperationException(
                 $"{chave} precisa ser um número inteiro de dias de 1 a {maximo.ToString(CultureInfo.InvariantCulture)}.");
+    }
+
+    private static int LerLimite(string? texto, string chave, int padrao, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            return padrao;
+        return int.TryParse(texto.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var limite)
+            && limite >= 1 && limite <= maximo
+            ? limite
+            : throw new InvalidOperationException(
+                $"{chave} precisa ser um número inteiro de 1 a {maximo.ToString(CultureInfo.InvariantCulture)}.");
     }
 
     /// <summary>O domínio depois do último "@" (sem "&gt;" de um "Nome &lt;e-mail&gt;"), em minúsculas, se for um nome de domínio.</summary>

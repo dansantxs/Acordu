@@ -11,8 +11,8 @@ namespace Acordu.Domain.Entities;
 /// conteúdo: a chave de idempotência (<see cref="ChaveEntrada"/>, única na empresa), o hash do remetente, o instante da
 /// recepção e o <see cref="Resultado"/>; da abertura, a solicitação e os anexos recusados (F15g); da triagem, o item (F15h);
 /// da resposta na conversa, a solicitação (F15i, a base da contagem por solicitação do F15n) e os anexos recusados dela
-/// (F15j, <see cref="RegistrarResposta"/>). Serve à idempotência (a repetição da mesma entrega esbarra no índice único) e às
-/// contagens dos limites (F15n). Nada do assunto, do texto nem dos endereços em claro. Retenção curta, apagada pelo
+/// (F15j, <see cref="RegistrarResposta"/>); do e-mail retido por um limite, só o resultado (F15n, <see cref="Reter"/>). Serve
+/// à idempotência (a repetição da mesma entrega esbarra no índice único) e às contagens dos limites (F15n). Nada do assunto, do texto nem dos endereços em claro. Retenção curta, apagada pelo
 /// diário (F15e). Raiz por tenant, sem cliente: o remetente pode nem ser contato.
 /// </summary>
 public sealed class EmailRecebido : EntidadeBase
@@ -119,6 +119,21 @@ public sealed class EmailRecebido : EntidadeBase
             return registro;
         registro.Recusados = recusados;
         registro.Registrar(new AnexosDoEmailRecusados(id, tenantId, solicitacaoId, contatoId, registro.RecebidoEm));
+        return registro;
+    }
+
+    /// <summary>
+    /// O registro do e-mail retido por um limite de entrada (resultado RETIDO; F15-90 a F15-92; design D12; ADR 0016,
+    /// item 9): nada mais é criado, e nada é respondido. O primeiro retido da hora na empresa
+    /// (<paramref name="primeiroDaHora"/>, conferido por quem chama) emite <see cref="EmailsRetidosPeloLimite"/>, para quem
+    /// tem <c>solicitacao.criar</c> ser avisado no sino uma vez por hora, qualquer que seja o limite que reteve.
+    /// </summary>
+    public static EmailRecebido Reter(
+        Guid id, Guid tenantId, string chaveEntrada, string? remetenteHash, DateTimeOffset agora, bool primeiroDaHora)
+    {
+        var registro = Registrar(id, tenantId, chaveEntrada, remetenteHash, ResultadoEntradaEmail.Retido, agora);
+        if (primeiroDaHora)
+            registro.Registrar(new EmailsRetidosPeloLimite(id, tenantId, registro.RecebidoEm));
         return registro;
     }
 

@@ -49,7 +49,11 @@ internal static class EntradaEmailEndpoints
                 // a leitura conta os bytes e recusa ao passar.
                 var limite = opcoes.TamanhoMaximoBytes;
                 if (http.Request.ContentLength > limite)
+                {
+                    recebedor.RegistrarRecusa(DesfechoEntrada.GrandeDemais);
                     return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+                }
+
                 if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } maximo)
                     maximo.MaxRequestBodySize = limite;
 
@@ -67,6 +71,7 @@ internal static class EntradaEmailEndpoints
                 catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
                 {
                     desfecho = DesfechoEntrada.GrandeDemais;
+                    recebedor.RegistrarRecusa(desfecho);
                 }
 
                 return desfecho == DesfechoEntrada.GrandeDemais

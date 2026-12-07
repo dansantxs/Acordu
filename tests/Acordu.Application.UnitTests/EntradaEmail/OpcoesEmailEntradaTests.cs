@@ -163,6 +163,77 @@ public sealed class OpcoesEmailEntradaTests
         OpcoesEmailEntrada.DaConfiguracao(null, remetenteDosAvisos: remetente).DominioDosAvisos.Should().Be(esperado);
     }
 
+    [Fact] // F15-90 a F15-92 (pergunta 10 do G2)
+    public void DaConfiguracao_SemLimites_10PorRemetente300PorEmpresa30PorSolicitacao()
+    {
+        var opcoes = OpcoesEmailEntrada.DaConfiguracao("entrada.acordu.app.br");
+
+        opcoes.NovasPorRemetentePorHora.Should().Be(10);
+        opcoes.PorEmpresaPorDia.Should().Be(300);
+        opcoes.RespostasPorSolicitacaoPorHora.Should().Be(30);
+    }
+
+    [Theory]
+    [InlineData("1", "1", "1")]
+    [InlineData(" 25 ", "1000", "5")]
+    [InlineData("1000", "100000", "1000")]
+    public void DaConfiguracao_LimitesValidos_OsConfigurados(string remetente, string empresa, string solicitacao)
+    {
+        var opcoes = OpcoesEmailEntrada.DaConfiguracao(
+            "entrada.acordu.app.br", novasPorRemetentePorHora: remetente, porEmpresaPorDia: empresa,
+            respostasPorSolicitacaoPorHora: solicitacao);
+
+        opcoes.NovasPorRemetentePorHora.Should().Be(int.Parse(remetente, System.Globalization.CultureInfo.InvariantCulture));
+        opcoes.PorEmpresaPorDia.Should().Be(int.Parse(empresa, System.Globalization.CultureInfo.InvariantCulture));
+        opcoes.RespostasPorSolicitacaoPorHora.Should().Be(int.Parse(solicitacao, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Theory] // dado inválido de configuração: impede a subida, com o nome da variável
+    [InlineData("remetente", "0", "EmailEntrada__NovasPorRemetentePorHora")]
+    [InlineData("remetente", "1001", "EmailEntrada__NovasPorRemetentePorHora")]
+    [InlineData("remetente", "dez", "EmailEntrada__NovasPorRemetentePorHora")]
+    [InlineData("empresa", "-1", "EmailEntrada__PorEmpresaPorDia")]
+    [InlineData("empresa", "100001", "EmailEntrada__PorEmpresaPorDia")]
+    [InlineData("empresa", "3.5", "EmailEntrada__PorEmpresaPorDia")]
+    [InlineData("solicitacao", "0", "EmailEntrada__RespostasPorSolicitacaoPorHora")]
+    [InlineData("solicitacao", "1e3", "EmailEntrada__RespostasPorSolicitacaoPorHora")]
+    [InlineData("solicitacao", "99999999999", "EmailEntrada__RespostasPorSolicitacaoPorHora")]
+    public void DaConfiguracao_LimiteInvalido_ImpedeASubida(string limite, string valor, string chave)
+    {
+        var acao = () => OpcoesEmailEntrada.DaConfiguracao(
+            "entrada.acordu.app.br",
+            novasPorRemetentePorHora: limite == "remetente" ? valor : null,
+            porEmpresaPorDia: limite == "empresa" ? valor : null,
+            respostasPorSolicitacaoPorHora: limite == "solicitacao" ? valor : null);
+
+        acao.Should().Throw<InvalidOperationException>().WithMessage($"*{chave}*");
+    }
+
+    [Theory] // valor vazio ou em branco é valor ausente: vale o padrão, como nas outras variáveis
+    [InlineData("")]
+    [InlineData("   ")]
+    public void DaConfiguracao_LimitesEmBranco_Padroes(string valor)
+    {
+        var opcoes = OpcoesEmailEntrada.DaConfiguracao(
+            "entrada.acordu.app.br", novasPorRemetentePorHora: valor, porEmpresaPorDia: valor, respostasPorSolicitacaoPorHora: valor);
+
+        opcoes.NovasPorRemetentePorHora.Should().Be(10);
+        opcoes.PorEmpresaPorDia.Should().Be(300);
+        opcoes.RespostasPorSolicitacaoPorHora.Should().Be(30);
+    }
+
+    [Theory]
+    [InlineData(0, 300, 30, "novasPorRemetentePorHora")]
+    [InlineData(10, 0, 30, "porEmpresaPorDia")]
+    [InlineData(10, 300, 1001, "respostasPorSolicitacaoPorHora")]
+    public void Construtor_LimiteForaDaFaixa_ArgumentOutOfRange(int remetente, int empresa, int solicitacao, string parametro)
+    {
+        var acao = () => new OpcoesEmailEntrada(
+            novasPorRemetentePorHora: remetente, porEmpresaPorDia: empresa, respostasPorSolicitacaoPorHora: solicitacao);
+
+        acao.Should().Throw<ArgumentOutOfRangeException>().WithParameterName(parametro);
+    }
+
     [Fact]
     public void Construtor_DominioInvalido_ArgumentException()
     {

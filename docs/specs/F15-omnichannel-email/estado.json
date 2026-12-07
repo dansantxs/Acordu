@@ -2,10 +2,10 @@
   "marco": "F15",
   "issue": 183,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F15m-juncao-triagem",
+  "branch": "feat/F15n-limites-entrada",
   "pr": {
-    "id": "F15m",
-    "numero": 263
+    "id": "F15n",
+    "numero": 264
   },
   "feitos": [
     "F15a (#235)",
@@ -20,7 +20,8 @@
     "F15j (#259)",
     "F15j-ajuste (#260)",
     "F15k (#261)",
-    "F15l (#262)"
+    "F15l (#262)",
+    "F15m (#263)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -48,7 +49,8 @@
       "F15j: PR #259 mesclado (04/12/2026), antes da rodada 1; os ajustes pedidos no chat (\"ajuste o 2 e o 3\") vão no PR F15j-ajuste",
       "F15j-ajuste: PR #260 mesclado (04/12/2026)",
       "F15k: PR #261 mesclado (04/12/2026)",
-      "F15l: PR #262 mesclado (05/12/2026), sem comentário: aviso da conversão fora do fio mantido (recomendação)"
+      "F15l: PR #262 mesclado (05/12/2026), sem comentário: aviso da conversão fora do fio mantido (recomendação)",
+      "F15m: PR #263 mesclado (07/12/2026), sem comentário: premissas da junção mantidas (recomendação)"
     ]
   },
   "ressalvas": [
@@ -56,12 +58,12 @@
     "Do F15a: em Mensagens.tsx, juntar o comentário \"Peças de mensagem com @menções e anexos\" a TextoComMencoes",
     "Do F15g: text/plain ou text/html inline com filename não vira anexo nem recusado (LeitorMime.EhCorpo)",
     "Conferir no primeiro deploy do F15l: conversão com anexo no R2 (CopyObject)",
-    "Revisor F15m: premissas sem cenário (junção a cliente inativo e item vazio → 422; contato = qualquer contato ativo do cliente da solicitação)",
-    "Revisor F15m: corrida na cópia de anexo sem teste ponta a ponta; o teste das três ações ao mesmo tempo não afirma que um 409 aconteceu",
-    "Revisor F15m: comentário <summary> longo em ComandosTriagemEmail.cs; Location da junção aponta para a lista da conversa"
+    "Revisor F15n: aviso por hora cheia UTC (pode sair dois na virada da hora); \"nada gravado\" do F15-91 = só o registro RETIDO",
+    "Revisor F15n: comentários <summary> longos em OpcoesEmailEntrada.cs e EmailRecebido.cs",
+    "Testador F15n: borda exata da janela conta (>=); teste pré-existente frágil AvisosDeErroTests.Erro500_DiscordLento_* (tempo real, F13-09)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-05",
+  "atualizadoEm": "2026-12-07",
   "decisoes": [
     "25/11 F15-79: \"Troca para 403\" (Daniel, no chat): contato que tenta a triagem recebe 403, como as demais rotas da equipe (ADR 0002, item 4)",
     "25/11 /plano 1: reprovado (graves 1 a 5); \"siga com todos\" (Daniel): corrigir todos os itens de notas/plano-1.md",

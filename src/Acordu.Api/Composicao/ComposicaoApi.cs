@@ -121,13 +121,17 @@ internal static class ComposicaoApi
         // recebimento é recusado (F15-94); valor presente e inválido impede a subida.
         // O tamanho máximo do e-mail recebido (F15d, D12): padrão 25 MiB. A retenção do registro de entrada (F15e, D6): padrão
         // 7 dias. O domínio do remetente dos avisos (o mesmo padrão do envio) reconhece o laço (F15e, D12). A retenção da
-        // triagem (F15k, D10): padrão 30 dias.
+        // triagem (F15k, D10): padrão 30 dias. Os limites de entrada (F15n, D12): 10 e-mails novos por remetente e hora, 300
+        // por empresa e dia, 30 respostas por solicitação e hora.
         services.AddSingleton(OpcoesEmailEntrada.DaConfiguracao(
             configuracao["EmailEntrada:Dominio"],
             configuracao["EmailEntrada:TamanhoMaximoBytes"],
             configuracao["EmailEntrada:DiasRegistro"],
             configuracao["Email:Remetente"] ?? Infrastructure.Email.OpcoesEmail.RemetentePadrao,
-            configuracao["EmailEntrada:DiasTriagem"]));
+            configuracao["EmailEntrada:DiasTriagem"],
+            configuracao["EmailEntrada:NovasPorRemetentePorHora"],
+            configuracao["EmailEntrada:PorEmpresaPorDia"],
+            configuracao["EmailEntrada:RespostasPorSolicitacaoPorHora"]));
         // A rota de entrada (F15d): destino → empresa e o escopo dela, como os jobs.
         services.AddSingleton<Infrastructure.Email.Entrada.RecebedorDeEmail>();
         // Passo expurgo-email-entrada do diário (F15e, D16): depende da retenção configurada acima.
