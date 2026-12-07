@@ -6,7 +6,7 @@ Gestão de **atendimento, tarefas e contratos** para prestadores de serviço, co
 
 Construído desde o início como **multi-tenant**.
 
-**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15) em andamento — ver [Status](#status).
+**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15) — ver [Status](#status).
 
 ---
 
@@ -38,7 +38,7 @@ Construído desde o início como **multi-tenant**.
 | Infraestrutura (Cloud Run + Neon + Cloudflare) | ✅ provisionada (ADR 0010) |
 | CI/CD e deploy | ✅ no ar desde 12/11/2026 |
 | Lançamento controlado (situação da empresa, cadastro por convite, área de operação) | ✅ F14 concluído (#220) |
-| Solicitação por e-mail e avisos pelo canal de origem (ADR 0016) | ⏳ F15 em andamento |
+| Solicitação por e-mail e avisos pelo canal de origem (ADR 0016) | ✅ F15 concluído (#183) |
 
 O que está em revisão e os próximos passos ficam em [`docs/estado.md`](docs/estado.md), atualizado a cada PR.
 
@@ -243,9 +243,7 @@ Imagem **amd64** no GitHub Actions → **Artifact Registry** → nova revisão n
 
 ## Roadmap
 
-**v1:** clientes e contatos, contratos com SLA, solicitações, tarefas, projetos, apontamentos, tarefas recorrentes, portal do cliente, solução e sugestão de semelhantes, notificações por e-mail, dashboard, multi-tenant com RBAC, lançamento controlado (cadastro por convite, lista de espera, área de operação).
-
-**Em andamento:** solicitação por e-mail e avisos pelo canal de origem (F15).
+**v1:** clientes e contatos, contratos com SLA, solicitações, tarefas, projetos, apontamentos, tarefas recorrentes, portal do cliente, solução e sugestão de semelhantes, notificações por e-mail, dashboard, multi-tenant com RBAC, lançamento controlado (cadastro por convite, lista de espera, área de operação), solicitação por e-mail e avisos pelo canal de origem (F15).
 
 **Depois:** solicitações por WhatsApp, base de conhecimento publicada no portal, projeção do consumo do contrato, relatório mensal em PDF, faturamento, IA assistiva (sempre com revisão humana), app mobile.
 

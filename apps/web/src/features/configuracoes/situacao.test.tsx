@@ -78,14 +78,20 @@ describe('situação em Configurações › Empresa (F14-12)', () => {
     })
 
     it('SecaoEmpresa_SemPermissaoDeGerenciar_NaoMostraASituacaoNemControle', async () => {
+        // Desde o F15o a seção abre a toda a equipe, para o endereço de entrada (F15-02); a situação segue só para quem
+        // gerencia.
         servidor({
             '/api/v1/auth/refresh': comSessao,
             '/api/v1/auth/eu': () => json({ ...perfil, papel: 'Membro', permissoes: ['cliente.ver'] }),
             '/api/v1/notificacoes': () => json({ itens: [], pagina: 1, tamanhoPagina: 10, total: 0, naoLidas: 0 }),
+            'GET /api/v1/configuracoes/empresa': () => json(empresa),
         })
         await abrir('/configuracoes/empresa')
-        expect(await screen.findByText('Sem acesso a esta seção')).toBeInTheDocument()
+        // Espera o bloco que carrega com os dados da empresa, para os "não aparece" abaixo não valerem só por estar carregando.
+        expect(await screen.findByRole('region', { name: 'Recebimento por e-mail' })).toBeInTheDocument()
         expect(screen.queryByRole('region', { name: 'Situação da conta' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('textbox', { name: /Nome da empresa/ })).not.toBeInTheDocument()
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     })
 
     it('SecaoEmpresa_QualquerSituacao_NaoOfereceTrocarASituacao', async () => {

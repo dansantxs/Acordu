@@ -144,7 +144,7 @@ acordu/
 │        ├─ features/                  # app interno: solicitacoes, tarefas, projetos, apontamentos,
 │        │                             # contratos, clientes, recorrencias, dashboard, configuracoes;
 │        │                             # legal: termos e privacidade (textos/*.md versionados, F14f);
-│        │                             # triagem: lista dos e-mails não identificados e a contagem da casca (F15k)
+│        │                             # triagem: lista dos e-mails não identificados e a contagem da casca (F15k); detalhe em painel e as ações (F15o)
 │        ├─ portal/                    # portal do cliente: layout, rotas e telas próprias
 │        └─ shared/                    # api client, tipos gerados, formatadores, componentes
 ├─ tests/

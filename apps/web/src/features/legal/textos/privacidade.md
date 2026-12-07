@@ -34,7 +34,7 @@ Como controladora (dados do cadastro e da conta):
 - **Sugestões de melhoria:** o texto enviado, a tela de onde veio e a empresa.
 - **Dados técnicos e de segurança:** endereço IP e e-mail nas tentativas de entrar e na trilha de auditoria; registros de funcionamento e de erro, que não levam dados dos clientes do prestador; e o cookie de sessão.
 
-Como operadora: os dados que o prestador e a equipe dele registram no Acordu, e o que os contatos do portal enviam (mensagens, anexos, aprovações). {{A fornecedor}} não usa esses dados para nenhuma finalidade própria, e os dados de uma empresa nunca são usados em funções de outra empresa.
+Como operadora: os dados que o prestador e a equipe dele registram no Acordu, o que os contatos do portal enviam (mensagens, anexos, aprovações) e, quando o prestador liga o recebimento por e-mail, os e-mails enviados ao endereço de entrada dele (remetente, assunto, texto e anexos), inclusive os de quem ainda não é contato de um cliente, que ficam numa lista de triagem para a equipe do prestador decidir o que fazer. {{A fornecedor}} não usa esses dados para nenhuma finalidade própria, e os dados de uma empresa nunca são usados em funções de outra empresa.
 
 ## 4. Para que usamos os dados
 
@@ -51,7 +51,7 @@ Como operadora: os dados que o prestador e a equipe dele registram no Acordu, e 
 
 - **Google Cloud:** executa o sistema (Cloud Run, na região us-east4, Virgínia do Norte, Estados Unidos) e guarda os registros de funcionamento e de erro (Cloud Logging e Error Reporting) [a confirmar pelo Daniel: região em que ficam os registros].
 - **Neon:** banco de dados, hospedado na AWS, na região us-east-1 (Virgínia do Norte, Estados Unidos).
-- **Cloudflare:** domínio, entrega do site, proteção da borda, armazenamento dos anexos, dos logotipos e das cópias de segurança (R2), o desafio contra robôs no cadastro e na lista de espera (Turnstile) e o encaminhamento do e-mail de contato [a confirmar pelo Daniel: onde a Cloudflare guarda os arquivos do R2 e por onde passa o tráfego da borda].
+- **Cloudflare:** domínio, entrega do site, proteção da borda, armazenamento dos anexos, dos logotipos e das cópias de segurança (R2), o desafio contra robôs no cadastro e na lista de espera (Turnstile), o encaminhamento do e-mail de contato e o recebimento dos e-mails enviados aos endereços de entrada dos prestadores [a confirmar pelo Daniel: onde a Cloudflare guarda os arquivos do R2 e por onde passa o tráfego da borda].
 - **Resend:** envio dos e-mails do Acordu.
 - **GitHub:** executa a rotina diária de cópia de segurança do banco.
 - **Discord:** recebe os avisos de operação {{da fornecedor}} (erros e rotinas, sem dados dos clientes) e o texto das sugestões de melhoria, com o nome da empresa e sem o nome nem o e-mail de quem enviou.
@@ -79,6 +79,7 @@ O sistema e o banco de dados ficam nos Estados Unidos (Google Cloud e Neon, seç
 - **Convites:** valem 7 dias.
 - **Lista de espera:** a entrada fica até {{a fornecedor}} convidar a pessoa ou descartar a entrada; descartada, é apagada.
 - **Sugestões de melhoria:** quando a empresa é apagada, a sugestão perde a ligação com a empresa e com a pessoa. O texto que já foi para o Discord fica lá, com o nome da empresa.
+- **E-mails recebidos pelo endereço de entrada:** a mensagem original não é guardada. O que vira solicitação ou mensagem segue as regras dos demais dados do prestador. O e-mail que vai para a triagem fica até a equipe do prestador tratá-lo (convertê-lo em solicitação, juntá-lo a uma solicitação ou descartá-lo) ou por até 30 dias, quando é apagado com os anexos. De cada e-mail recebido fica também, por 7 dias, um registro de entrada, sem o assunto, o texto nem os endereços em claro, só para não tratar duas vezes a mesma mensagem e para os limites contra excesso de e-mails.
 - **Contato excluído pelo prestador:** o nome e o e-mail dele são retirados das conversas, e o histórico do trabalho fica.
 
 ## 8. Seus direitos

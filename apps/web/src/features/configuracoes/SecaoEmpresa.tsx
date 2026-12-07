@@ -1,40 +1,153 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Form } from 'react-aria-components'
+import { Form, Switch } from 'react-aria-components'
+import { pode } from '@/features/casca/navegacao'
 import { lerTextosSla, TabelaSla, textosSla } from '@/features/contratos/TabelaSla'
 import { errosDeCampo, mensagemDeErro } from '@/shared/api/mensagens'
 import { ErroApi } from '@/shared/api/problema'
-import { avisar } from '@/shared/avisos/avisos'
+import { avisar, avisarErro } from '@/shared/avisos/avisos'
 import { faleComOFornecedor } from '@/shared/config/fornecedor'
-import { dataNoFuso, ROTULO_SITUACAO, ultimoDiaDoTeste, type Tenant } from '@/shared/sessao/gravacao'
+import {
+    dataNoFuso,
+    ROTULO_SITUACAO,
+    ultimoDiaDoTeste,
+    useBloqueioDeGravacao,
+    type Tenant,
+} from '@/shared/sessao/gravacao'
+import type { Perfil } from '@/shared/sessao/perfil'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
-import { consultaEmpresa, salvarEmpresa, type Empresa } from './consultas'
+import { alterarRecebimentoEmail, consultaEmpresa, salvarEmpresa, type Empresa } from './consultas'
 import { CabecalhoSecao } from './TelaConfiguracoes'
 
 /**
  * Empresa (F5b): a situação da conta (F14-12), o nome, para onde vão as respostas dos clientes e o SLA que os contratos
- * novos sugerem.
+ * novos sugerem, para quem tem `configuracao.gerenciar`. O recebimento por e-mail (F15-02, F15-08) aparece a toda a
+ * equipe: o endereço para passar aos clientes, com copiar, e se está ligado; ligar e desligar, só para quem gerencia.
  */
-export function SecaoEmpresa({ tenant }: { tenant: Tenant }) {
+export function SecaoEmpresa({ perfil }: { perfil: Perfil }) {
     const empresa = useQuery(consultaEmpresa)
+    const gerencia = pode(perfil, 'configuracao.gerenciar')
     return (
         <>
             <CabecalhoSecao titulo="Empresa">
-                O nome aparece para a equipe e, se o portal não tiver um nome próprio, para os clientes.
+                {gerencia
+                    ? 'O nome aparece para a equipe e, se o portal não tiver um nome próprio, para os clientes.'
+                    : 'O endereço para os clientes pedirem por e-mail. Os demais dados da empresa ficam com quem gerencia as configurações.'}
             </CabecalhoSecao>
-            <SituacaoDaEmpresa tenant={tenant} />
+            {gerencia && <SituacaoDaEmpresa tenant={perfil.tenant} />}
             {empresa.isPending ? (
                 <p className="text-sm text-suave">Carregando…</p>
             ) : empresa.isError ? (
                 <Alerta>{mensagemDeErro(empresa.error)}</Alerta>
             ) : (
-                <Formulario empresa={empresa.data} />
+                <>
+                    <RecebimentoPorEmail empresa={empresa.data} perfil={perfil} gerencia={gerencia} />
+                    {gerencia && <Formulario empresa={empresa.data} />}
+                </>
             )}
         </>
+    )
+}
+
+/**
+ * Endereço de entrada e opção de recebimento (F15-02; design do F15, D2 e D9). A empresa de demonstração não tem
+ * endereço (F15-08): a seção não aparece. Sem o domínio de entrada no ambiente (F15-94), diz que não está disponível.
+ */
+function RecebimentoPorEmail({ empresa, perfil, gerencia }: { empresa: Empresa; perfil: Perfil; gerencia: boolean }) {
+    const consultas = useQueryClient()
+    const [copiado, setCopiado] = useState(false)
+    const bloqueio = useBloqueioDeGravacao()
+    const alteracao = useMutation({
+        mutationFn: alterarRecebimentoEmail,
+        onSuccess: (novo) => {
+            consultas.setQueryData(consultaEmpresa.queryKey, { ...empresa, ...novo })
+            avisar(novo.recebimentoEmail ? 'Recebimento por e-mail ligado.' : 'Recebimento por e-mail desligado.')
+        },
+        onError: (erro) => {
+            avisarErro(erro)
+            void consultas.invalidateQueries({ queryKey: consultaEmpresa.queryKey })
+        },
+    })
+    if (perfil.tenant.demonstracao) return null
+    const endereco = empresa.enderecoEntrada
+    const ligado = alteracao.isPending ? Boolean(alteracao.variables) : empresa.recebimentoEmail
+
+    return (
+        <section aria-labelledby="recebimento-email" className="mb-6 flex max-w-2xl flex-col gap-2">
+            <h3 id="recebimento-email" className="text-sm font-semibold">
+                Recebimento por e-mail
+            </h3>
+            {!endereco ? (
+                <p className="text-sm text-suave">O recebimento por e-mail não está disponível neste ambiente.</p>
+            ) : (
+                <>
+                    <p className="text-sm text-suave">
+                        O cliente manda um e-mail a este endereço e a solicitação abre sozinha, com protocolo. As
+                        respostas aos avisos entram na conversa, e o que não dá para atribuir a um contato vai para a
+                        Triagem.
+                    </p>
+                    <div className="flex flex-col gap-1">
+                        <label htmlFor="endereco-entrada" className="text-sm font-semibold">
+                            Endereço de entrada
+                        </label>
+                        <div className="flex gap-2">
+                            <input
+                                id="endereco-entrada"
+                                readOnly
+                                value={endereco}
+                                onFocus={(e) => e.currentTarget.select()}
+                                className="min-w-0 flex-1 rounded-couro border border-linha bg-trilho px-3 py-2 text-sm"
+                            />
+                            <Botao
+                                variante="secundario"
+                                onPress={() =>
+                                    void navigator.clipboard
+                                        ?.writeText(endereco)
+                                        .then(() => setCopiado(true))
+                                        .catch(() => undefined)
+                                }
+                            >
+                                {copiado ? 'Copiado' : 'Copiar'}
+                            </Botao>
+                        </div>
+                    </div>
+                    {gerencia ? (
+                        <Switch
+                            isSelected={ligado}
+                            isDisabled={alteracao.isPending || bloqueio.bloqueado}
+                            aria-describedby={bloqueio.descritoPor}
+                            onChange={(novo) => alteracao.mutate(novo)}
+                            className="group flex items-center gap-2 py-2 text-sm"
+                        >
+                            <span
+                                aria-hidden="true"
+                                className="flex h-5 w-9 items-center rounded-full bg-trilho p-0.5 transition group-data-[disabled]:opacity-60 group-data-[focus-visible]:ring-2 group-data-[focus-visible]:ring-acento group-data-[selected]:bg-acento"
+                            >
+                                <span className="block size-4 rounded-full bg-superficie shadow transition group-data-[selected]:translate-x-4" />
+                            </span>
+                            Receber solicitações por e-mail
+                        </Switch>
+                    ) : (
+                        <p className="text-sm">
+                            {empresa.recebimentoEmail
+                                ? 'O recebimento está ligado: os e-mails a este endereço abrem solicitações.'
+                                : 'O recebimento está desligado: os e-mails a este endereço não são recebidos.'}
+                        </p>
+                    )}
+                    {gerencia && (
+                        <p className="text-xs text-suave">
+                            {ligado
+                                ? 'Ligado: os e-mails que chegarem daqui em diante abrem solicitações.'
+                                : 'Desligado: os e-mails a este endereço são ignorados, sem resposta a quem mandou.'}
+                        </p>
+                    )}
+                </>
+            )}
+        </section>
     )
 }
 
@@ -119,7 +232,7 @@ function Formulario({ empresa }: { empresa: Empresa }) {
                 rotulo="Responder para"
                 type="email"
                 defaultValue={empresa.responderPara ?? ''}
-                descricao="Quando o cliente responde um e-mail do Acordu, a resposta vai para este endereço. Vazio: a resposta não chega a ninguém, e o cliente responde pelo portal."
+                descricao="Quando o cliente responde um e-mail do Acordu, a resposta vai para este endereço; com o recebimento por e-mail ligado, ela entra na conversa da solicitação. Vazio: a resposta não chega a ninguém, e o cliente responde pelo portal."
             />
             <fieldset className="flex flex-col gap-2">
                 <legend className="text-sm font-semibold">SLA padrão dos contratos novos (horas úteis)</legend>

@@ -47,11 +47,17 @@ describe('configurações', () => {
         ).toEqual(['Empresa', 'Calendário', 'Portal', 'Categorias'])
     })
 
-    it('só auditoria: vai direto para ela; seção sem permissão explica', async () => {
+    it('só auditoria: abre a Empresa, que toda a equipe vê (F15-02), e a Auditoria; seção sem permissão explica', async () => {
         app(['auditoria.ver'])
         const roteador = await abrir('/configuracoes')
-        await vi.waitFor(() => expect(roteador.state.location.pathname).toBe('/configuracoes/auditoria'))
-        await abrir('/configuracoes/empresa')
+        await vi.waitFor(() => expect(roteador.state.location.pathname).toBe('/configuracoes/empresa'))
+        const menu = await screen.findByRole('navigation', { name: 'Seções' })
+        expect(
+            within(menu)
+                .getAllByRole('link')
+                .map((l) => l.textContent),
+        ).toEqual(['Empresa', 'Auditoria'])
+        await abrir('/configuracoes/calendario')
         expect(await screen.findByText('Sem acesso a esta seção')).toBeInTheDocument()
     })
 
