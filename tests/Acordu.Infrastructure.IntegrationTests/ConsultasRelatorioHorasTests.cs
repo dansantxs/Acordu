@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.IntegrationTests;
 
-/// <summary>Somas do relatório de horas (read side §6b) no Postgres: período, agrupamentos, ordem e isolamento (F16a).</summary>
+/// <summary>Somas do relatório de horas (read side §6b) no Postgres: período, agrupamentos, ordem, filtros e isolamento (F16a, F16b).</summary>
 [Collection(ColecaoBanco.Nome)]
 public sealed class ConsultasRelatorioHorasTests(BancoFixture banco)
 {
@@ -26,6 +26,34 @@ public sealed class ConsultasRelatorioHorasTests(BancoFixture banco)
         await using var db = banco.DaEquipe(alvo);
         return await Consultas(db, Quem.Equipe(alvo)).SomarAsync(agrupamento, de ?? De, ate ?? Ate);
     }
+
+    private async Task<IReadOnlyList<SomaHorasGrupo>> FiltrarAsync(
+        AgrupamentoHoras agrupamento, FiltroRelatorioHoras filtro, Guid? tenant = null)
+    {
+        var alvo = tenant ?? _tenant;
+        await using var db = banco.DaEquipe(alvo);
+        return await Consultas(db, Quem.Equipe(alvo)).SomarAsync(agrupamento, De, Ate, filtro);
+    }
+
+    private async Task<bool> ExisteAsync(Guid cliente, Guid? tenant = null)
+    {
+        var alvo = tenant ?? _tenant;
+        await using var db = banco.DaEquipe(alvo);
+        return await Consultas(db, Quem.Equipe(alvo)).ClienteExisteAsync(cliente);
+    }
+
+    private async Task<Cliente> ClienteComAsync(string nome, Guid? responsavel, Guid? tenant = null, params string[] etiquetas)
+    {
+        var cliente = Dados.Cliente(tenant ?? _tenant, nome);
+        cliente.DefinirResponsavel(responsavel);
+        cliente.DefinirEtiquetas(etiquetas);
+        await using var db = banco.DaEquipe(tenant ?? _tenant);
+        db.Add(cliente);
+        await db.SaveChangesAsync();
+        return cliente;
+    }
+
+    private static int Total(IEnumerable<SomaHorasGrupo> somas) => somas.Sum(s => s.FaturavelMinutos + s.NaoFaturavelMinutos);
 
     private async Task<Guid> PessoaAsync(string nome)
     {
@@ -279,5 +307,201 @@ public sealed class ConsultasRelatorioHorasTests(BancoFixture banco)
         var somas = await Consultas(db, Quem.DoCliente(_tenant, dele.Id)).SomarAsync(AgrupamentoHoras.Cliente, De, Ate);
 
         somas.Should().ContainSingle().Which.Id.Should().Be(dele.Id);
+    }
+
+    [Theory] // F16-29
+    [InlineData(AgrupamentoHoras.Pessoa)]
+    [InlineData(AgrupamentoHoras.Cliente)]
+    public async Task SomarAsync_FiltroPorCliente_SoOsApontamentosDele(AgrupamentoHoras agrupamento)
+    {
+        var ana = await PessoaAsync("Ana Lima");
+        var rafael = await PessoaAsync("Rafael Moura");
+        var padaria = await ClienteAsync("Padaria Bom Grão");
+        var contabil = await ClienteAsync("Contábil Silva");
+        await ApontarAsync(ana, padaria.Id, (De, 60, true), (Ate, 15, false), (Ate.AddDays(1), 500, true));
+        await ApontarAsync(rafael, padaria.Id, (De, 30, true));
+        await ApontarAsync(ana, contabil.Id, (De, 200, true));
+        await ApontarAsync(rafael, null, (De, 40, true));
+
+        var somas = await FiltrarAsync(agrupamento, new FiltroRelatorioHoras(padaria.Id, null, null));
+
+        Total(somas).Should().Be(105);
+        somas.Sum(s => s.NaoFaturavelMinutos).Should().Be(15);
+        if (agrupamento == AgrupamentoHoras.Cliente)
+            somas.Should().ContainSingle().Which.Id.Should().Be(padaria.Id);
+        else
+            somas.Select(s => s.Id).Should().Equal(ana, rafael);
+    }
+
+    [Fact] // F16-30
+    public async Task ClienteExisteAsync_DaEmpresaInativoDeOutraOuInexistente_SoOsDaEmpresa()
+    {
+        var outra = Guid.NewGuid();
+        var daqui = await ClienteAsync("Padaria Bom Grão");
+        var inativo = await ClienteAsync("Contábil Silva", inativo: true);
+        var dali = await ClienteAsync("Padaria Bom Grão", outra);
+
+        (await ExisteAsync(daqui.Id)).Should().BeTrue();
+        (await ExisteAsync(inativo.Id)).Should().BeTrue("o cliente inativo continua filtrável, como aparece no agrupamento");
+        (await ExisteAsync(dali.Id)).Should().BeFalse("o de outra empresa é como o que não existe");
+        (await ExisteAsync(Guid.NewGuid())).Should().BeFalse();
+        (await ExisteAsync(dali.Id, outra)).Should().BeTrue();
+    }
+
+    [Fact] // F16-30 (defesa): o cliente de outra empresa no filtro não soma nada, mesmo se a consulta fosse chamada
+    public async Task SomarAsync_FiltroPorClienteDeOutraEmpresa_NaoSomaNada()
+    {
+        var outra = Guid.NewGuid();
+        var ana = await PessoaAsync("Ana Lima");
+        var dali = await ClienteAsync("Padaria Bom Grão", outra);
+        await ApontarNoTenantAsync(outra, ana, dali.Id, (De, 600, true));
+        await ApontarAsync(ana, null, (De, 30, true));
+
+        var somas = await FiltrarAsync(AgrupamentoHoras.Pessoa, new FiltroRelatorioHoras(dali.Id, null, null));
+
+        somas.Should().BeEmpty();
+    }
+
+    [Theory] // F16-31
+    [InlineData(AgrupamentoHoras.Pessoa)]
+    [InlineData(AgrupamentoHoras.Cliente)]
+    public async Task SomarAsync_FiltroPorEtiqueta_SoClientesComAGrafiaExataESemOsSemCliente(AgrupamentoHoras agrupamento)
+    {
+        var ana = await PessoaAsync("Ana Lima");
+        var loja = await ClienteComAsync("Loja Sol", null, null, "Varejo", "Centro");
+        var mercado = await ClienteComAsync("Mercado Bom", null, null, "Varejo");
+        var minusculo = await ClienteComAsync("Bazar Lua", null, null, "varejo");
+        var outra = await ClienteComAsync("Condomínio Azul", null, null, "Condomínio");
+        var sem = await ClienteAsync("Contábil Silva");
+        await ApontarAsync(ana, loja.Id, (De, 60, true));
+        await ApontarAsync(ana, mercado.Id, (De, 30, false));
+        await ApontarAsync(ana, minusculo.Id, (De, 7, true));
+        await ApontarAsync(ana, outra.Id, (De, 100, true));
+        await ApontarAsync(ana, sem.Id, (De, 200, true));
+        await ApontarAsync(ana, null, (De, 400, true));
+
+        var somas = await FiltrarAsync(agrupamento, new FiltroRelatorioHoras(null, "Varejo", null));
+
+        Total(somas).Should().Be(90, "só Loja Sol e Mercado Bom têm \"Varejo\" com essa grafia");
+        if (agrupamento == AgrupamentoHoras.Cliente)
+            somas.Select(s => s.Id).Should().Equal(loja.Id, mercado.Id);
+    }
+
+    [Fact] // F16-31, isolamento: a mesma etiqueta num cliente de outra empresa não soma
+    public async Task SomarAsync_FiltroPorEtiquetaNasDuasEmpresas_CadaEmpresaSoComOsClientesDela()
+    {
+        var outra = Guid.NewGuid();
+        var ana = await PessoaAsync("Ana Lima");
+        var daqui = await ClienteComAsync("Loja Sol", null, null, "Varejo");
+        var dali = await ClienteComAsync("Loja Sol", null, outra, "Varejo");
+        await ApontarAsync(ana, daqui.Id, (De, 60, true));
+        await ApontarNoTenantAsync(outra, ana, dali.Id, (De, 600, true));
+
+        var aqui = await FiltrarAsync(AgrupamentoHoras.Cliente, new FiltroRelatorioHoras(null, "Varejo", null));
+        var ali = await FiltrarAsync(AgrupamentoHoras.Cliente, new FiltroRelatorioHoras(null, "Varejo", null), outra);
+
+        aqui.Should().ContainSingle().Which.Id.Should().Be(daqui.Id);
+        Total(aqui).Should().Be(60);
+        ali.Should().ContainSingle().Which.Id.Should().Be(dali.Id);
+        Total(ali).Should().Be(600);
+    }
+
+    [Theory] // F16-32
+    [InlineData(AgrupamentoHoras.Pessoa)]
+    [InlineData(AgrupamentoHoras.Cliente)]
+    public async Task SomarAsync_FiltroPorResponsavel_SoClientesDeleMesmoSemVinculoESemOsSemCliente(AgrupamentoHoras agrupamento)
+    {
+        var ana = await PessoaAsync("Ana Lima");
+        var saiu = await PessoaAsync("Dora Antiga"); // sem vínculo na empresa: saiu da equipe
+        var outro = await PessoaAsync("Rafael Moura");
+        var dela = await ClienteComAsync("Loja Sol", saiu);
+        var dele = await ClienteComAsync("Mercado Bom", outro);
+        var semResponsavel = await ClienteAsync("Contábil Silva");
+        await ApontarAsync(ana, dela.Id, (De, 60, true), (Ate, 20, false));
+        await ApontarAsync(saiu, dele.Id, (De, 300, true));
+        await ApontarAsync(ana, semResponsavel.Id, (De, 100, true));
+        await ApontarAsync(saiu, null, (De, 400, true));
+
+        var somas = await FiltrarAsync(agrupamento, new FiltroRelatorioHoras(null, null, saiu));
+
+        Total(somas).Should().Be(80, "o filtro é pelo responsável do cliente, não por quem apontou");
+        somas.Should().ContainSingle().Which.Id.Should().Be(agrupamento == AgrupamentoHoras.Cliente ? dela.Id : ana);
+    }
+
+    [Fact] // F16-32, isolamento: responsável de clientes de outra empresa não soma nada aqui
+    public async Task SomarAsync_FiltroPorResponsavelDeOutraEmpresa_NaoSomaNada()
+    {
+        var outra = Guid.NewGuid();
+        var ana = await PessoaAsync("Ana Lima");
+        var responsavel = await PessoaAsync("Rafael Moura");
+        var dali = await ClienteComAsync("Loja Sol", responsavel, outra);
+        var daqui = await ClienteAsync("Padaria Bom Grão");
+        await ApontarNoTenantAsync(outra, ana, dali.Id, (De, 600, true));
+        await ApontarAsync(ana, daqui.Id, (De, 60, true));
+
+        var aqui = await FiltrarAsync(AgrupamentoHoras.Pessoa, new FiltroRelatorioHoras(null, null, responsavel));
+        var ali = await FiltrarAsync(AgrupamentoHoras.Pessoa, new FiltroRelatorioHoras(null, null, responsavel), outra);
+
+        aqui.Should().BeEmpty();
+        Total(ali).Should().Be(600);
+    }
+
+    [Theory] // F16-33, F16-04: com os três filtros, só o que passa em todos, e a soma das linhas é a soma direta
+    [InlineData(AgrupamentoHoras.Pessoa)]
+    [InlineData(AgrupamentoHoras.Cliente)]
+    public async Task SomarAsync_FiltrosCombinados_SoOQuePassaEmTodos(AgrupamentoHoras agrupamento)
+    {
+        var ana = await PessoaAsync("Ana Lima");
+        var rafael = await PessoaAsync("Rafael Moura");
+        var todos = await ClienteComAsync("Loja Sol", ana, null, "Varejo");
+        var semEtiqueta = await ClienteComAsync("Mercado Bom", ana, null, "Atacado");
+        var outroResponsavel = await ClienteComAsync("Bazar Lua", rafael, null, "Varejo");
+        await ApontarAsync(rafael, todos.Id, (De, 45, true), (Ate, 15, false));
+        await ApontarAsync(ana, semEtiqueta.Id, (De, 100, true));
+        await ApontarAsync(ana, outroResponsavel.Id, (De, 200, true));
+        await ApontarAsync(ana, null, (De, 300, true));
+
+        var combinados = await FiltrarAsync(agrupamento, new FiltroRelatorioHoras(todos.Id, "Varejo", ana));
+        var clienteDeOutroResponsavel = await FiltrarAsync(agrupamento, new FiltroRelatorioHoras(outroResponsavel.Id, "Varejo", ana));
+        var clienteSemEtiqueta = await FiltrarAsync(agrupamento, new FiltroRelatorioHoras(semEtiqueta.Id, "Varejo", ana));
+
+        Total(combinados).Should().Be(60);
+        combinados.Sum(s => s.NaoFaturavelMinutos).Should().Be(15);
+        clienteDeOutroResponsavel.Should().BeEmpty();
+        clienteSemEtiqueta.Should().BeEmpty();
+    }
+
+    [Theory] // F16-34
+    [InlineData("Ninguém tem", false)]
+    [InlineData(null, true)]
+    public async Task SomarAsync_EtiquetaOuResponsavelQueNenhumClienteTem_SemLinhas(string? etiqueta, bool comResponsavel)
+    {
+        var ana = await PessoaAsync("Ana Lima");
+        var loja = await ClienteComAsync("Loja Sol", ana, null, "Varejo");
+        await ApontarAsync(ana, loja.Id, (De, 60, true));
+        await ApontarAsync(ana, null, (De, 30, true));
+
+        var somas = await FiltrarAsync(
+            AgrupamentoHoras.Cliente, new FiltroRelatorioHoras(null, etiqueta, comResponsavel ? Guid.NewGuid() : null));
+
+        somas.Should().BeEmpty();
+    }
+
+    [Fact] // F16-38 (defesa): no contexto de contato, o filtro não alarga o recorte do cliente dele
+    public async Task SomarAsync_ContextoDeContatoComFiltroDeOutroCliente_NaoSomaNada()
+    {
+        var ana = await PessoaAsync("Ana Lima");
+        var dele = await ClienteAsync("Padaria Bom Grão");
+        var outro = await ClienteComAsync("Contábil Silva", ana, null, "Varejo");
+        await ApontarAsync(ana, dele.Id, (De, 60, true));
+        await ApontarAsync(ana, outro.Id, (De, 600, true));
+
+        await using var db = banco.DoCliente(_tenant, dele.Id);
+        var consultas = Consultas(db, Quem.DoCliente(_tenant, dele.Id));
+        var somas = await consultas.SomarAsync(AgrupamentoHoras.Cliente, De, Ate, new FiltroRelatorioHoras(outro.Id, null, null));
+
+        somas.Should().BeEmpty();
+        (await consultas.ClienteExisteAsync(outro.Id)).Should().BeFalse();
+        (await consultas.ClienteExisteAsync(dele.Id)).Should().BeTrue();
     }
 }
