@@ -17,6 +17,10 @@ internal sealed class ApontamentoConfiguration : IEntityTypeConfiguration<Aponta
         // Consumo do contrato (read side §3.5): a soma do mês vira index-only scan.
         builder.HasIndex(a => new { a.TenantId, a.ContratoId, a.Data })
             .IncludeProperties(a => new { a.Duracao, a.Faturavel });
+        // Relatório de horas (read side §3.5 e §6b; design do F16, D6): a empresa inteira num intervalo de datas, em
+        // qualquer agrupamento, vira index-only scan (sem skip scan no Postgres 17, os outros não servem).
+        builder.HasIndex(a => new { a.TenantId, a.Data })
+            .IncludeProperties(a => new { a.UsuarioId, a.ClienteId, a.ContratoId, a.Duracao, a.Faturavel });
         builder.HasIndex(a => new { a.TenantId, a.UsuarioId, a.Data });
         builder.HasIndex(a => new { a.TenantId, a.TarefaId });
         builder.HasIndex(a => new { a.TenantId, a.ClienteId, a.Data });

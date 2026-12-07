@@ -242,6 +242,11 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_apontamentos");
 
+                    b.HasIndex("TenantId", "Data")
+                        .HasDatabaseName("ix_apontamentos_tenant_id_data");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("TenantId", "Data"), new[] { "UsuarioId", "ClienteId", "ContratoId", "Duracao", "Faturavel" });
+
                     b.HasIndex("TenantId", "TarefaId")
                         .HasDatabaseName("ix_apontamentos_tenant_id_tarefa_id");
 
