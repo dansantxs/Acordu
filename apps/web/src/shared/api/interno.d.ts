@@ -2507,6 +2507,45 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/relatorios/horas': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                    agrupamento?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['RelatorioHorasDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/agenda': {
         parameters: {
             query?: never
@@ -5629,6 +5668,8 @@ export interface components {
             equipe: components['schemas']['Referencia'][]
             itens: components['schemas']['ItemAgendaDto'][]
         }
+        /** @enum {unknown} */
+        AgrupamentoHoras: 'PESSOA' | 'CLIENTE'
         AjusteSaldoDto: {
             /** Format: uuid */
             id: string
@@ -6273,6 +6314,16 @@ export interface components {
             /** Format: uuid */
             contatoId: null | string
         }
+        LinhaRelatorioHorasDto: {
+            pessoa: null | components['schemas']['Referencia']
+            cliente: null | components['schemas']['Referencia']
+            /** Format: int32 */
+            totalMinutos: number | string
+            /** Format: int32 */
+            faturavelMinutos: number | string
+            /** Format: int32 */
+            naoFaturavelMinutos: number | string
+        }
         LinkAgendaDto: {
             /** Format: uri */
             url: string
@@ -6659,6 +6710,15 @@ export interface components {
             /** Format: date */
             fim: null | string
         }
+        RelatorioHorasDto: {
+            /** Format: date */
+            de: string
+            /** Format: date */
+            ate: string
+            agrupamento: components['schemas']['AgrupamentoHoras']
+            total: components['schemas']['TotaisHorasDto']
+            linhas: components['schemas']['LinhaRelatorioHorasDto'][]
+        }
         ResolucaoRequest: {
             solucao: null | components['schemas']['SolucaoDto']
             tarefas?: null | components['schemas']['TarefasAbertasRequest']
@@ -7027,6 +7087,14 @@ export interface components {
             /** Format: uuid */
             solicitacaoId: string
             tipo: string
+        }
+        TotaisHorasDto: {
+            /** Format: int32 */
+            totalMinutos: number | string
+            /** Format: int32 */
+            faturavelMinutos: number | string
+            /** Format: int32 */
+            naoFaturavelMinutos: number | string
         }
         TrocaContratoRequest: {
             /** Format: uuid */

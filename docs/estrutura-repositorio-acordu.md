@@ -92,6 +92,7 @@ acordu/
 │  │  ├─ Apontamentos/
 │  │  ├─ Recorrencias/
 │  │  ├─ Dashboard/
+│  │  ├─ Relatorios/                   # relatório de horas (F16): leitura, DTOs e a porta das somas (read side §6b)
 │  │  ├─ Notificacoes/
 │  │  │  └─ Canais/                    # porta de canal dos avisos ao contato, seletor pela origem e o canal de e-mail (F15c, ADR 0016 item 7)
 │  │  ├─ Configuracoes/

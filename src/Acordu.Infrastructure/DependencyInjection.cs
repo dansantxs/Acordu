@@ -124,6 +124,7 @@ public static class DependencyInjection
         services.AddScoped<IConsultasRecorrencia, ConsultasRecorrencia>();
         services.AddScoped<IConsultasAuditoria, ConsultasAuditoria>();
         services.AddScoped<IConsultasDashboard, ConsultasDashboard>();
+        services.AddScoped<Application.Relatorios.IConsultasRelatorioHoras, ConsultasRelatorioHoras>();
         services.AddScoped<IConsultasAgenda, ConsultasAgenda>();
         services.AddScoped<IConsultasNotificacoes, ConsultasNotificacoes>();
         services.AddScoped<IConsultasProjeto, ConsultasProjeto>();

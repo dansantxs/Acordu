@@ -1,13 +1,15 @@
 {
   "marco": "F16",
   "issue": 209,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F16-spec",
+  "etapa": "AGUARDANDO_MERGE",
+  "branch": "feat/F16a-relatorio-horas",
   "pr": {
-    "id": null,
-    "numero": null
+    "id": "F16a",
+    "numero": 267
   },
-  "feitos": [],
+  "feitos": [
+    "G2 (#266)"
+  ],
   "contadores": {
     "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
@@ -17,9 +19,14 @@
   ],
   "portoes": {
     "G1": "Daniel no chat em 07/12/2026: \"vamos com o #209\"",
-    "G2": null
+    "G2": "PR #266 mesclado (07/12/2026), recomendações de todas as D e das 7 perguntas"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "F16a: desempate pelo Id segue a ordem do uuid no Postgres; o teste compara com o Guid em texto minúsculo, mesma ordem",
+    "F16a: F16-36, F16-39, F16-40 e F16-42 fecham no F16e (CSV e sessão de link); o 403 do contato na rota JSON já tem teste",
+    "F16a: CONTRATO responde 400 em errors.agrupamento até o F16d (contrato §11g)",
+    "F16a (revisor): CONTRATO 400 até o F16d vai em 'Para o Daniel decidir'; nome por LEFT JOIN usuarios ajusta o design §1.2 (registro)"
+  ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-07"
 }

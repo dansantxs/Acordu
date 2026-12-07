@@ -1,0 +1,98 @@
+using System.Globalization;
+using Acordu.Application.Abstractions;
+using Acordu.Application.Common;
+using Acordu.Domain.Acesso;
+
+namespace Acordu.Application.Relatorios;
+
+/// <summary>
+/// Relatório de horas da equipe (contrato §11g, read side §6b; RF-REL-01). Período padrão: o mês corrente no fuso da
+/// empresa, até 366 dias, como o Panorama. Os parâmetros chegam como texto para o erro sair no campo
+/// (<c>errors.de</c>, <c>errors.ate</c>, <c>errors.agrupamento</c>): um <c>DateOnly?</c> inválido na query viraria um
+/// <c>400</c> sem campo. Só lê: nada de <c>If-Match</c>, e a empresa só leitura responde normalmente (ADR 0015).
+/// </summary>
+public sealed class LeituraRelatorioHoras
+{
+    public const int MaximoDias = 366;
+
+    /// <summary>Nome da linha dos apontamentos sem cliente na ordem do relatório (o front e o CSV usam o mesmo rótulo).</summary>
+    public const string RotuloSemCliente = "Sem cliente";
+
+    private const string FormatoData = "yyyy-MM-dd";
+
+    private readonly ITenantContext _contexto;
+    private readonly IConsultasRelatorioHoras _consultas;
+    private readonly RelogioDoTenant _relogio;
+
+    public LeituraRelatorioHoras(ITenantContext contexto, IConsultasRelatorioHoras consultas, RelogioDoTenant relogio)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        ArgumentNullException.ThrowIfNull(consultas);
+        ArgumentNullException.ThrowIfNull(relogio);
+        _contexto = contexto;
+        _consultas = consultas;
+        _relogio = relogio;
+    }
+
+    /// <param name="de">Início (<c>yyyy-MM-dd</c>, inclusive); vazio = primeiro dia do mês corrente.</param>
+    /// <param name="ate">Fim (<c>yyyy-MM-dd</c>, inclusive); vazio = último dia do mês corrente.</param>
+    /// <param name="agrupamento"><c>PESSOA</c> (padrão) ou <c>CLIENTE</c>, sem diferenciar maiúsculas.</param>
+    public async Task<RelatorioHorasDto> ObterAsync(string? de, string? ate, string? agrupamento, CancellationToken cancellationToken = default)
+    {
+        _contexto.Exigir(Permissoes.ApontamentoVer);
+        var dataInicial = Data(de, "de");
+        var dataFinal = Data(ate, "ate");
+        var porGrupo = Agrupamento(agrupamento);
+
+        var hoje = await _relogio.HojeAsync(cancellationToken);
+        var primeiroDoMes = new DateOnly(hoje.Year, hoje.Month, 1);
+        var inicio = dataInicial ?? primeiroDoMes;
+        var fim = dataFinal ?? primeiroDoMes.AddMonths(1).AddDays(-1);
+        if (fim < inicio)
+            throw ErroDeCampo.Criar("ate", "O fim do período não pode ser anterior ao início.");
+        if (fim.DayNumber - inicio.DayNumber + 1 > MaximoDias)
+            throw ErroDeCampo.Criar("ate", $"O período vai até {MaximoDias} dias.");
+
+        var somas = await _consultas.SomarAsync(porGrupo, inicio, fim, cancellationToken);
+        var linhas = somas.Select(s => Linha(porGrupo, s)).ToList();
+        var total = new TotaisHorasDto(
+            linhas.Sum(l => l.TotalMinutos), linhas.Sum(l => l.FaturavelMinutos), linhas.Sum(l => l.NaoFaturavelMinutos));
+        return new RelatorioHorasDto(inicio, fim, porGrupo, total, linhas);
+    }
+
+    private static LinhaRelatorioHorasDto Linha(AgrupamentoHoras agrupamento, SomaHorasGrupo soma)
+    {
+        var referencia = soma.Id is { } id ? new Referencia(id, soma.Nome ?? string.Empty) : null;
+        return new LinhaRelatorioHorasDto(
+            agrupamento == AgrupamentoHoras.Pessoa ? referencia : null,
+            agrupamento == AgrupamentoHoras.Cliente ? referencia : null,
+            soma.FaturavelMinutos + soma.NaoFaturavelMinutos,
+            soma.FaturavelMinutos,
+            soma.NaoFaturavelMinutos);
+    }
+
+    private static DateOnly? Data(string? valor, string campo)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            return null;
+        return DateOnly.TryParseExact(valor.Trim(), FormatoData, CultureInfo.InvariantCulture, DateTimeStyles.None, out var data)
+            ? data
+            : throw ErroDeCampo.Criar(campo, "Data inválida.");
+    }
+
+    /// <summary>
+    /// Até o F16d, <c>CONTRATO</c> é recusado como qualquer valor desconhecido (premissa do F16a, notas do desenvolvedor):
+    /// a rota não responde um agrupamento pela metade, sem a linha do contrato nem a comparação.
+    /// </summary>
+    private static AgrupamentoHoras Agrupamento(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            return AgrupamentoHoras.Pessoa;
+        return valor.Trim().ToUpperInvariant() switch
+        {
+            "PESSOA" => AgrupamentoHoras.Pessoa,
+            "CLIENTE" => AgrupamentoHoras.Cliente,
+            _ => throw ErroDeCampo.Criar("agrupamento", "Agrupe por pessoa ou cliente."),
+        };
+    }
+}
