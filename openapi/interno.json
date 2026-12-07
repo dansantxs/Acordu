@@ -2405,6 +2405,48 @@
         }
       }
     },
+    "/api/v1/relatorios/horas": {
+      "get": {
+        "tags": [
+          "Relatórios"
+        ],
+        "parameters": [
+          {
+            "name": "de",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agrupamento",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioHorasDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/agenda": {
       "get": {
         "tags": [
@@ -5552,6 +5594,12 @@
           }
         }
       },
+      "AgrupamentoHoras": {
+        "enum": [
+          "PESSOA",
+          "CLIENTE"
+        ]
+      },
       "AjusteSaldoDto": {
         "required": [
           "id",
@@ -8341,6 +8389,62 @@
           }
         }
       },
+      "LinhaRelatorioHorasDto": {
+        "required": [
+          "pessoa",
+          "cliente",
+          "totalMinutos",
+          "faturavelMinutos",
+          "naoFaturavelMinutos"
+        ],
+        "type": "object",
+        "properties": {
+          "pessoa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Referencia"
+              }
+            ]
+          },
+          "cliente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Referencia"
+              }
+            ]
+          },
+          "totalMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "faturavelMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "naoFaturavelMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LinkAgendaDto": {
         "required": [
           "url",
@@ -9880,6 +9984,38 @@
           }
         }
       },
+      "RelatorioHorasDto": {
+        "required": [
+          "de",
+          "ate",
+          "agrupamento",
+          "total",
+          "linhas"
+        ],
+        "type": "object",
+        "properties": {
+          "de": {
+            "type": "string",
+            "format": "date"
+          },
+          "ate": {
+            "type": "string",
+            "format": "date"
+          },
+          "agrupamento": {
+            "$ref": "#/components/schemas/AgrupamentoHoras"
+          },
+          "total": {
+            "$ref": "#/components/schemas/TotaisHorasDto"
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaRelatorioHorasDto"
+            }
+          }
+        }
+      },
       "ResolucaoRequest": {
         "required": [
           "solucao"
@@ -11392,6 +11528,40 @@
           }
         }
       },
+      "TotaisHorasDto": {
+        "required": [
+          "totalMinutos",
+          "faturavelMinutos",
+          "naoFaturavelMinutos"
+        ],
+        "type": "object",
+        "properties": {
+          "totalMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "faturavelMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "naoFaturavelMinutos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "TrocaContratoRequest": {
         "required": [
           "contratoId"
@@ -11519,6 +11689,9 @@
     },
     {
       "name": "Dashboard"
+    },
+    {
+      "name": "Relatórios"
     },
     {
       "name": "Sugestões"
