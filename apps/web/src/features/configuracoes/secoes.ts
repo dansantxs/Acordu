@@ -13,13 +13,14 @@ export type CaminhoSecao =
 export interface Secao {
     rotulo: string
     para: CaminhoSecao
-    /** Qualquer uma basta. */
+    /** Qualquer uma basta; vazio = toda a equipe. */
     permissoes: string[]
 }
 
 /** Seções de Configurações (decisão 2 do F5): uma rota cada, só aparecem com a permissão. */
 export const SECOES: Secao[] = [
-    { rotulo: 'Empresa', para: '/configuracoes/empresa', permissoes: ['configuracao.gerenciar'] },
+    // Toda a equipe abre a Empresa para ver o endereço de entrada (F15-02); o resto dela é de quem gerencia.
+    { rotulo: 'Empresa', para: '/configuracoes/empresa', permissoes: [] },
     { rotulo: 'Calendário', para: '/configuracoes/calendario', permissoes: ['configuracao.gerenciar'] },
     { rotulo: 'Portal', para: '/configuracoes/portal', permissoes: ['configuracao.gerenciar'] },
     { rotulo: 'Categorias', para: '/configuracoes/categorias', permissoes: ['configuracao.gerenciar'] },

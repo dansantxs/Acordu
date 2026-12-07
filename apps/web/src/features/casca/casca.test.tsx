@@ -30,7 +30,17 @@ describe('casca do app', () => {
         const links = within(capa)
             .getAllByRole('link')
             .map((l) => l.textContent?.replace(', há novidades', ''))
-        expect(links).toEqual(['Hoje', 'Agenda', 'Solicitações', 'Tarefas', 'Horas trabalhadas', 'Novidades', 'Ajuda'])
+        // Configurações aparece a toda a equipe desde o F15o: a Empresa mostra o endereço de entrada (F15-02).
+        expect(links).toEqual([
+            'Hoje',
+            'Agenda',
+            'Solicitações',
+            'Tarefas',
+            'Horas trabalhadas',
+            'Configurações',
+            'Novidades',
+            'Ajuda',
+        ])
         // Grupo sem nenhum destino do papel (Cadastros) não aparece.
         expect(within(capa).queryByText('Cadastros')).not.toBeInTheDocument()
         expect(within(capa).getByRole('list', { name: 'Atendimento' })).toBeInTheDocument()

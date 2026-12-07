@@ -60,14 +60,9 @@ export const NAVEGACAO: ItemNavegacao[] = [
     {
         rotulo: 'Configurações',
         para: '/configuracoes',
-        permissoes: [
-            // As mesmas das seções (features/configuracoes/secoes.ts); o portal dos contatos fica na ficha do cliente.
-            'configuracao.gerenciar',
-            'usuario.convidar',
-            'usuario.remover',
-            'papel.gerenciar',
-            'auditoria.ver',
-        ],
+        // Toda a equipe: a seção Empresa mostra a todos o endereço de entrada por e-mail (F15-02); as outras seções
+        // seguem cada uma a sua permissão (features/configuracoes/secoes.ts).
+        permissoes: [],
         grupo: 'sistema',
     },
     { rotulo: 'Novidades', para: '/novidades', permissoes: [], grupo: 'sistema' },

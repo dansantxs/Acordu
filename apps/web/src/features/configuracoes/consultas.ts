@@ -8,7 +8,10 @@ export type DiaDaSemana = components['schemas']['DiaDaSemana']
 export type ConfiguracaoPortal = components['schemas']['ConfiguracaoPortalDto']
 export type Categoria = components['schemas']['CategoriaDto']
 
-/** Empresa (F5a): nome, "responder para" e o SLA que o cadastro de contrato sugere. A equipe toda lê. */
+/**
+ * Empresa (F5a): nome, "responder para", o SLA que o cadastro de contrato sugere e o recebimento por e-mail (F15b). A
+ * equipe toda lê.
+ */
 export const consultaEmpresa = queryOptions({
     queryKey: ['configuracoes', 'empresa'],
     queryFn: async () => (await api.GET('/api/v1/configuracoes/empresa')).data!,
@@ -17,6 +20,11 @@ export const consultaEmpresa = queryOptions({
 
 export async function salvarEmpresa(dados: components['schemas']['ConfiguracaoEmpresaRequest']): Promise<Empresa> {
     return (await api.PUT('/api/v1/configuracoes/empresa', { body: dados })).data!
+}
+
+/** Liga ou desliga o recebimento por e-mail (F15-03, F15-04): só com `configuracao.gerenciar`, sem `If-Match`. */
+export async function alterarRecebimentoEmail(ligado: boolean): Promise<components['schemas']['RecebimentoEmailDto']> {
+    return (await api.PUT('/api/v1/configuracoes/recebimento-email', { body: { ligado } })).data!
 }
 
 /** Em `shared/` porque o lembrete do cronômetro (F12d) também lê; aqui, reexportada para as telas de configuração. */
