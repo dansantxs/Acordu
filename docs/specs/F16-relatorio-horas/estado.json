@@ -2,13 +2,14 @@
   "marco": "F16",
   "issue": 209,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F16a-relatorio-horas",
+  "branch": "feat/F16b-filtros-relatorio",
   "pr": {
-    "id": "F16a",
-    "numero": 267
+    "id": "F16b",
+    "numero": null
   },
   "feitos": [
-    "G2 (#266)"
+    "G2 (#266)",
+    "F16a (#267)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -19,13 +20,16 @@
   ],
   "portoes": {
     "G1": "Daniel no chat em 07/12/2026: \"vamos com o #209\"",
-    "G2": "PR #266 mesclado (07/12/2026), recomendações de todas as D e das 7 perguntas"
+    "G2": "PR #266 mesclado (07/12/2026), recomendações de todas as D e das 7 perguntas",
+    "G3": [
+      "F16a: PR #267 mesclado (07/12/2026)"
+    ]
   },
   "ressalvas": [
-    "F16a: desempate pelo Id segue a ordem do uuid no Postgres; o teste compara com o Guid em texto minúsculo, mesma ordem",
     "F16a: F16-36, F16-39, F16-40 e F16-42 fecham no F16e (CSV e sessão de link); o 403 do contato na rota JSON já tem teste",
     "F16a: CONTRATO responde 400 em errors.agrupamento até o F16d (contrato §11g)",
-    "F16a (revisor): CONTRATO 400 até o F16d vai em 'Para o Daniel decidir'; nome por LEFT JOIN usuarios ajusta o design §1.2 (registro)"
+    "F16b (testador): clienteId malformado dá 400 antes do 404 e dos demais parâmetros (premissa do desenvolvedor; o design só fixa 404 antes do 400 dos outros)",
+    "F16b (revisor): clienteId vazio é sem filtro, sem teste nem frase no contrato"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-07"
