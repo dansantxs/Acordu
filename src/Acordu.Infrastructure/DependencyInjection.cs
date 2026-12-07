@@ -76,6 +76,8 @@ public static class DependencyInjection
         // Entrada por e-mail (F15d): destino → empresa (consulta global revisada) e o registro de entrada no tenant.
         services.AddScoped<Application.EntradaEmail.IEmpresasDeEntrada, Persistence.EntradaEmail.EmpresasDeEntrada>();
         services.AddScoped<Application.EntradaEmail.IEmailsRecebidos, Persistence.EntradaEmail.EmailsRecebidos>();
+        // As contagens dos limites de entrada (F15n, design do F15 D12), sobre o mesmo registro e sob os filtros.
+        services.AddScoped<Application.EntradaEmail.IContagensDeEntrada, Persistence.EntradaEmail.EmailsRecebidos>();
         // Abertura por e-mail (F15f): os contatos com o e-mail do remetente, no tenant do destino.
         services.AddScoped<Application.EntradaEmail.IContatosDeEntrada, Persistence.EntradaEmail.ContatosDeEntrada>();
         // Triagem (F15k): os itens para as ações da equipe e a leitura, sob os filtros do tenant.

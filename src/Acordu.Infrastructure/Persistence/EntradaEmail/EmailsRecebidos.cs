@@ -7,8 +7,11 @@ using Npgsql;
 
 namespace Acordu.Infrastructure.Persistence.EntradaEmail;
 
-/// <summary>Registro de entrada no tenant do contexto, sob os filtros (design do F15, D6).</summary>
-public sealed class EmailsRecebidos : IEmailsRecebidos
+/// <summary>
+/// Registro de entrada no tenant do contexto, sob os filtros (design do F15, D6), e as contagens dos limites sobre ele
+/// (F15n, D12; <see cref="LimitesDeEntrada"/>): o filtro de tenant faz cada empresa contar só o que é dela (F15-91).
+/// </summary>
+public sealed class EmailsRecebidos : IEmailsRecebidos, IContagensDeEntrada
 {
     private readonly AcorduDbContext _db;
 
@@ -34,6 +37,41 @@ public sealed class EmailsRecebidos : IEmailsRecebidos
             .Where(e => e.Id == emailRecebidoId)
             .Select(e => e.Recusados)
             .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<int> DaEmpresaAsync(DateTimeOffset desde, CancellationToken cancellationToken = default)
+    {
+        var inicio = desde.ToUniversalTime();
+        return _db.EmailsRecebidos.AsNoTracking()
+            .Where(e => e.RecebidoEm >= inicio)
+            .Where(e => e.Resultado == ResultadoEntradaEmail.Solicitacao
+                || e.Resultado == ResultadoEntradaEmail.Mensagem
+                || e.Resultado == ResultadoEntradaEmail.Triagem)
+            .CountAsync(cancellationToken);
+    }
+
+    public Task<int> DoRemetenteAsync(string remetenteHash, DateTimeOffset desde, CancellationToken cancellationToken = default)
+    {
+        var inicio = desde.ToUniversalTime();
+        return _db.EmailsRecebidos.AsNoTracking()
+            .Where(e => e.RemetenteHash == remetenteHash && e.RecebidoEm >= inicio)
+            .Where(e => e.Resultado == ResultadoEntradaEmail.Solicitacao || e.Resultado == ResultadoEntradaEmail.Triagem)
+            .CountAsync(cancellationToken);
+    }
+
+    public Task<int> DaSolicitacaoAsync(Guid solicitacaoId, DateTimeOffset desde, CancellationToken cancellationToken = default)
+    {
+        var inicio = desde.ToUniversalTime();
+        return _db.EmailsRecebidos.AsNoTracking()
+            .Where(e => e.SolicitacaoId == solicitacaoId && e.Resultado == ResultadoEntradaEmail.Mensagem && e.RecebidoEm >= inicio)
+            .CountAsync(cancellationToken);
+    }
+
+    public Task<bool> HouveRetidoAsync(DateTimeOffset desde, CancellationToken cancellationToken = default)
+    {
+        var inicio = desde.ToUniversalTime();
+        return _db.EmailsRecebidos.AsNoTracking()
+            .AnyAsync(e => e.Resultado == ResultadoEntradaEmail.Retido && e.RecebidoEm >= inicio, cancellationToken);
+    }
 
     /// <summary>
     /// A gravação esbarrou no índice único da chave: outra entrega igual gravou entre a conferência e o commit (a corrida
