@@ -280,9 +280,16 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         passos: [
             'Cada linha mostra quem mandou, o assunto, quando chegou e o motivo: remetente desconhecido, contato ou cliente inativo, contato em mais de um cliente, remetente não confirmado ou resposta de quem não é contato da solicitação.',
             'O número ao lado de "Triagem", na barra lateral, diz quantos e-mails estão esperando.',
+            'Clique no assunto para abrir o e-mail ao lado da lista: quem mandou, o texto, os anexos (e os que ficaram de fora), os clientes que têm aquele e-mail e, se for resposta, a solicitação a que respondeu.',
+            '"Converter em solicitação" abre uma solicitação com o assunto, o texto e os anexos do e-mail: escolha o cliente e o contato (o contato com o e-mail do remetente já vem escolhido). Quem também cadastra clientes pode escolher "Cadastrar … como contato": o remetente vira contato do cliente, e os próximos e-mails dele abrem solicitação sozinhos.',
+            '"Juntar a uma solicitação" põe o texto e os anexos na conversa de uma solicitação ainda aberta, como mensagem de um contato do cliente dela; a solicitação a que o e-mail respondeu já vem escolhida. Fechada ou cancelada não recebe: converta em solicitação nova.',
+            '"Descartar" apaga o e-mail e os anexos.',
             'Nada é respondido a quem mandou: o e-mail fica aqui até alguém da equipe tratá-lo ou até completar 30 dias, quando é apagado com os anexos.',
         ],
-        dicas: ['Só aparece para quem pode abrir solicitações.'],
+        dicas: [
+            'Só aparece para quem pode abrir solicitações. Juntar pede também poder escrever na conversa.',
+            'Se outra pessoa tratou o mesmo e-mail ao mesmo tempo, só a primeira ação vale, e a tela avisa que ele já foi tratado.',
+        ],
     },
     {
         id: 'tarefas',
@@ -389,7 +396,7 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         tela: '/configuracoes',
         resumo: 'O que vale para a empresa toda. Cada seção aparece para quem tem a permissão dela.',
         passos: [
-            'Empresa: a situação da conta (em teste, com o fim do teste; ativa; ou só leitura), nome, "Responder para" (onde chegam as respostas dos clientes) e SLA padrão dos contratos novos.',
+            'Empresa: a situação da conta (em teste, com o fim do teste; ativa; ou só leitura), nome, "Responder para" (onde chegam as respostas dos clientes) e SLA padrão dos contratos novos. Também o endereço de entrada por e-mail, com o botão "Copiar", e o interruptor "Receber solicitações por e-mail" (veja "Solicitações por e-mail").',
             'Calendário: fuso, expediente de cada dia e feriados ("Sugerir feriados nacionais" preenche o ano).',
             'Portal: logotipo, nome que o cliente vê e dias para a solicitação resolvida fechar sozinha.',
             'Categorias: para organizar e filtrar as solicitações.',
@@ -462,6 +469,26 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Em risco: falta pouco para vencer. Violado: o prazo passou.',
             'Esperando o cliente, o relógio para; volta a contar quando ele responde.',
             'Cliente sem contrato ativo: a solicitação fica sem prazo.',
+        ],
+    },
+    {
+        id: 'email',
+        titulo: 'Solicitações por e-mail',
+        grupo: 'conceitos',
+        permissoes: [],
+        tela: '/configuracoes',
+        resumo: 'O cliente abre e acompanha uma solicitação só por e-mail, mandando ao endereço de entrada da empresa.',
+        passos: [
+            'O endereço de entrada fica em Configurações › Empresa, com o botão "Copiar", para passar aos clientes. Toda a equipe vê o endereço; ligar e desligar o recebimento é de quem gerencia as configurações.',
+            'Com o recebimento ligado, o e-mail de um contato ativo de um cliente ativo abre uma solicitação com o próximo número: o assunto vira o título, o texto vira a descrição e os anexos entram na conversa. Com o envio de e-mails da empresa liberado, o contato recebe o aviso de recebida com o número.',
+            'Quando o contato (ou um colega dele do mesmo cliente) responde a um aviso, a resposta entra na conversa daquela solicitação, marcada com o canal "E-mail". Os avisos da situação seguem pelo e-mail.',
+            'O que não dá para atribuir a um contato (remetente desconhecido, contato ou cliente inativo, contato em mais de um cliente, remetente não confirmado) vai para a Triagem, sem resposta a quem mandou.',
+        ],
+        dicas: [
+            'Com o recebimento desligado, os e-mails ao endereço são ignorados, sem resposta. O que já entrou não muda.',
+            'Respostas automáticas (férias, ausência), avisos de entrega, mensagens em massa e spam são ignorados.',
+            'Contra enxurradas, há limites por remetente, por solicitação e por empresa; o que passa deles não entra, e quem abre solicitações é avisado no sino.',
+            'A empresa de demonstração não tem endereço de entrada.',
         ],
     },
     {

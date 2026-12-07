@@ -15,11 +15,21 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-07',
+        publico: 'equipe',
+        titulo: 'Solicitações por e-mail',
+        itens: [
+            'Cada empresa tem um endereço de entrada por e-mail, em Configurações › Empresa, com o botão "Copiar". Toda a equipe vê o endereço; quem gerencia as configurações liga o recebimento.',
+            'Com o recebimento ligado, o e-mail de um contato abre uma solicitação com número, e a resposta dele a um aviso entra na conversa, marcada com o canal "E-mail".',
+            'Na Triagem, clique no assunto para abrir o e-mail e decidir: converter em solicitação (com o cliente e o contato escolhidos, ou cadastrando o remetente como contato), juntar a uma solicitação aberta ou descartar. Sem tratamento, o e-mail é apagado em 30 dias.',
+        ],
+    },
+    {
         data: '2026-12-04',
         publico: 'equipe',
         titulo: 'Triagem dos e-mails',
         itens: [
-            'A tela "Triagem" entrou no menu, em Atendimento, para quem pode abrir solicitações. Quando o recebimento por e-mail for liberado, ela vai reunir os e-mails que chegarem sem dar para saber de que cliente são; por enquanto fica vazia.',
+            'A tela "Triagem" entrou no menu, em Atendimento, para quem pode abrir solicitações. Ela reúne os e-mails que chegam ao endereço da empresa sem dar para saber de que cliente são.',
         ],
     },
     {

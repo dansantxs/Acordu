@@ -12,5 +12,5 @@ import type { TipoTextoLegal } from './textosLegais'
  */
 export const VERSOES_TEXTOS_LEGAIS = {
     termos: { versao: '1', vigencia: '2026-11-16', impressao: '42f0d2c2' },
-    privacidade: { versao: '1', vigencia: '2026-11-16', impressao: '3f34a499' },
+    privacidade: { versao: '1', vigencia: '2026-11-16', impressao: '5ea33793' },
 } as const satisfies Record<TipoTextoLegal, { versao: string; vigencia: string; impressao: string }>
