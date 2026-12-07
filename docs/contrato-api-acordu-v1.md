@@ -768,6 +768,32 @@ Decidido no marco 16 (14/10):
 - **Visibilidade:** cada linha só aparece para quem pode ver o alvo (solicitação ou tarefa). Alvo que não aparece mais pelos filtros some do feed. O portal não acessa.
 - **Gravação e retenção:** cada linha é gravada depois do commit, uma por mensagem da outbox (`RegistroDeAtividades`). O job `expurgo-notificacoes` apaga também as atividades com mais de 90 dias (`atividadesRemovidas` na resposta).
 
+## 11g. Relatório de horas (F16, RF-REL-01)
+
+| Método | Rota | Descrição | Permissão |
+|---|---|---|---|
+| GET | `/relatorios/horas?de=&ate=&agrupamento=` | Horas apontadas no período, agrupadas, com o faturável e o não faturável. | `apontamento.ver` |
+
+```json
+// GET /relatorios/horas?de=2026-10-01&ate=2026-10-31&agrupamento=CLIENTE → 200
+{ "de": "2026-10-01", "ate": "2026-10-31", "agrupamento": "CLIENTE",
+  "total": { "totalMinutos": 9120, "faturavelMinutos": 7780, "naoFaturavelMinutos": 1340 },
+  "linhas": [
+    { "pessoa": null, "cliente": { "id": "c1a...", "nome": "Padaria Bom Grão" },
+      "totalMinutos": 1215, "faturavelMinutos": 1035, "naoFaturavelMinutos": 180 },
+    { "pessoa": null, "cliente": null,
+      "totalMinutos": 300, "faturavelMinutos": 240, "naoFaturavelMinutos": 60 } ] }
+```
+
+Decidido no F16 (design D1 e §1.2):
+- **Período:** `de` e `ate` são datas civis `yyyy-MM-dd`, as duas inclusive, comparadas com a data do apontamento. Padrão: o mês corrente no fuso da empresa (só `de` ou só `ate` completa o outro lado com o mês corrente, como o `GET /dashboard`). Até 366 dias. A resposta traz o `de` e o `ate` usados.
+- **Agrupamento:** `PESSOA` (padrão) ou `CLIENTE`, sem diferenciar maiúsculas; um por vez. `CONTRATO` entra no F16d; até lá é recusado como qualquer valor desconhecido (`400` em `errors.agrupamento`).
+- **Erros em campo** (`400 validacao`): data que não é `yyyy-MM-dd` válida → `errors.de` ou `errors.ate` ("Data inválida."); `ate` antes de `de` → `errors.ate` ("O fim do período não pode ser anterior ao início."); mais de 366 dias → `errors.ate` ("O período vai até 366 dias."); agrupamento desconhecido → `errors.agrupamento`. Nada é calculado.
+- **Ordem das conferências:** permissão (`403 sem-permissao`) → parâmetros (`400`). O contato do portal recebe `403`, como em toda rota interna (§1). Só lê: sem `If-Match`, e a empresa só leitura responde normalmente.
+- **Linhas:** uma por pessoa que apontou (`pessoa`, inclusive quem saiu da equipe) ou por cliente (`cliente`, inclusive o inativo); o campo que não é do agrupamento vem nulo. `cliente: null` no agrupamento por cliente é a linha "Sem cliente" (apontamentos de tarefa avulsa); o rótulo é do front. Só grupos com apontamento no período, sem paginação.
+- **Ordem das linhas:** `totalMinutos` desc; empate pelo nome (a linha "Sem cliente" pelo próprio rótulo), depois pelo Id.
+- **Totais:** em minutos inteiros; em cada linha e no `total`, `totalMinutos = faturavelMinutos + naoFaturavelMinutos`. O `total` é a soma das linhas, igual à soma das durações dos apontamentos do período (read side §6b).
+
 ---
 
 ## 12. Portal do cliente (`/api/v1/portal`)

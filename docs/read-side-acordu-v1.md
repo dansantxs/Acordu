@@ -4,7 +4,7 @@
 |---|---|
 | **Versão** | 0.1 |
 | **Data** | 30/09/2026 |
-| **Escopo** | Consumo de contrato, extrato do portal, situação de SLA, fila/dashboard, progresso de projeto e solicitações semelhantes. |
+| **Escopo** | Consumo de contrato, extrato do portal, situação de SLA, fila/dashboard, relatório de horas, progresso de projeto e solicitações semelhantes. |
 | **Natureza** | Especificação. Fórmulas e passos, **sem implementação**. |
 
 ---
@@ -61,6 +61,8 @@ Após cada `ApontamentoRegistrado/Alterado/Excluido` e `AjusteSaldo`, o handler 
 
 ### 3.5 Índice
 `apontamentos (tenant_id, contrato_id, data) INCLUDE (duracao_minutos, faturavel)` — a soma do mês vira um index-only scan.
+
+`apontamentos (tenant_id, data) INCLUDE (usuario_id, cliente_id, contrato_id, duracao_minutos, faturavel)` — a empresa inteira num intervalo de datas (relatório de horas, §6b; design do F16, D6). Os outros índices começam por contrato, cliente ou pessoa depois do tenant, e o PostgreSQL 17 não tem *skip scan*: sem este, o relatório leria todos os apontamentos da empresa.
 
 ---
 
@@ -141,6 +143,25 @@ Regras no contrato §11b. `LeituraAgenda` (Application) valida o período, decid
 | Contrato | ATIVO cruzando o período; consumo do §3 só para os vigentes hoje, um por vez |
 
 Volume esperado: dezenas a centenas de itens por período. Se a tarefa pesar, o candidato é um índice `(tenant_id, coalesce(planejada_para, prazo))`.
+
+---
+
+## 6b. Relatório de horas (F16, RF-REL-01)
+
+Regras da rota no contrato §11g. `LeituraRelatorioHoras` (Application) lê e valida o período e o agrupamento, monta as linhas e soma o total; `ConsultasRelatorioHoras` (Infrastructure) faz uma consulta SQL pelo `ConsultaSql` por pedido, no índice `(tenant_id, data)` do §3.5.
+
+Com `P = [de, ate]` (datas civis, as duas inclusive) e `ap(P)` = apontamentos da empresa com `data` em `P`:
+
+| Agrupamento | Linha | Definição |
+|---|---|---|
+| Pessoa | uma por `usuario_id` em `ap(P)` | `faturavel` = `Σmin` dos faturáveis; `naoFaturavel` = `Σmin` dos não faturáveis; `total` = os dois. Nome de `usuarios` (tabela global), só para quem apontou na empresa: quem saiu da equipe continua com o nome. |
+| Cliente | uma por `cliente_id` em `ap(P)` | as mesmas somas; nome de `clientes` (join com `tenant_id`), inclusive o inativo. `cliente_id` nulo (tarefa avulsa) = linha "Sem cliente". |
+
+- **Ordem:** `total` desc, depois o nome (a linha "Sem cliente" pelo rótulo), depois o Id, no `ORDER BY` (colação do banco).
+- **Total geral** = soma das linhas, feita na Application. Como cada apontamento cai em exatamente uma linha de qualquer agrupamento, ele é igual a `Σmin ap(P)` (§1, explicabilidade); o teste de integração confere contra a soma direta.
+- **Estado atual:** sem cache nem cópia; apontamento editado ou excluído conta como está agora.
+- **Isolamento:** `tenant_id` como parâmetro obrigatório do `ConsultaSql`, repetido no join com `clientes`; no contexto de contato (que a rota recusa antes, com `403`), a consulta também restringe ao cliente dele.
+- Filtros, agrupamento por contrato e comparação com o contratado entram no F16b e no F16d.
 
 ---
 
@@ -242,13 +263,13 @@ A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-e
 ## 9. Onde vive no código
 
 - Query handlers em `Acordu.Application` (namespaces `…Consultas` internos, `Acordu.Application.Portal` e `Acordu.Application.AreaOperacao` separados; §8a).
-- Projeções simples: EF Core `Select` para DTO. Somas de consumo, dashboard e semelhantes: SQL em `Acordu.Infrastructure.Persistence.Consultas`, via helper que exige `TenantId` (e `ClienteId` quando portal).
+- Projeções simples: EF Core `Select` para DTO. Somas de consumo, dashboard, relatório de horas (§6b, `ConsultasRelatorioHoras`) e semelhantes: SQL em `Acordu.Infrastructure.Persistence.Consultas`, via helper que exige `TenantId` (e `ClienteId` quando portal).
 - Índices criados nas migrations (lista consolidada abaixo).
 - **Implementado (marco 1):** `IConsultasContrato` (§3), `IConsultaExtratoPortal` (§4, em `Acordu.Application.Portal.Extrato`) e `IConsultasProjeto` (§7). No banco de horas, o saldo acumula até o fim do período ou até hoje, o que vier antes. No extrato, apontamento visível de tarefa sem solicitação usa o título da tarefa se ela for visível, senão "Atendimento"; a ordem é (data, número da solicitação, id do apontamento). Os índices sobre colunas do relógio (`prazo_resolucao`, `limite_risco`) são SQL acrescentado à migration `ConsultasHoras`; um teste confere que existem.
 
 | Tabela | Índice |
 |---|---|
-| `apontamentos` | `(tenant_id, contrato_id, data) INCLUDE (duracao_minutos, faturavel)`; `(tenant_id, cliente_id, data)`; `(tenant_id, usuario_id, data)` |
+| `apontamentos` | `(tenant_id, contrato_id, data) INCLUDE (duracao_minutos, faturavel)`; `(tenant_id, cliente_id, data)`; `(tenant_id, usuario_id, data)`; `(tenant_id, data) INCLUDE (usuario_id, cliente_id, contrato_id, duracao_minutos, faturavel)` — relatório de horas (§6b, migration `IndiceDoRelatorioDeHoras`, F16a) |
 | `solicitacoes` | `(tenant_id, numero)` único; `(tenant_id, status, prazo_resolucao)`; `(tenant_id, status, limite_risco)`; `(tenant_id, cliente_id, status)`; GIN `busca_tsv`; GIN trgm `titulo` |
 | `tarefas` | `(recorrencia_id, data_referencia)` único parcial; `(tenant_id, responsavel_id, status)`; `(tenant_id, solicitacao_id)`; `(tenant_id, projeto_id)` |
 | `interacoes` | `(tenant_id, solicitacao_id, criado_em)` |
