@@ -20,7 +20,7 @@ Especificar os requisitos do release **v1** do Acordu: um sistema para pequenos 
 ### 1.2 Escopo
 Aplicação web (SPA) apoiada por uma API REST, **multi-tenant** desde o início (SaaS).
 
-- **Faz no v1:** cadastro/autenticação e multiusuário (RBAC); clientes e contatos; contratos (mensal fixo, banco de horas, avulso) com SLA; solicitações com protocolo, status e SLA; tarefas, projetos e apontamento de horas; tarefas recorrentes; portal do cliente (status externo, SLA, extrato de horas, aprovação de entrega); registro de solução e sugestão de solicitações semelhantes já resolvidas; notificações por e-mail; entrada de solicitação por e-mail, com a resposta aos avisos na conversa (F15); dashboard interno.
+- **Faz no v1:** cadastro/autenticação e multiusuário (RBAC); clientes e contatos; contratos (mensal fixo, banco de horas, avulso) com SLA; solicitações com protocolo, status e SLA; tarefas, projetos e apontamento de horas; tarefas recorrentes; portal do cliente (status externo, SLA, extrato de horas, aprovação de entrega); registro de solução e sugestão de solicitações semelhantes já resolvidas; notificações por e-mail; entrada de solicitação por e-mail, com a resposta aos avisos na conversa (F15); dashboard interno; relatório interno de horas com exportação CSV (F16).
 - **Não faz no v1:** entrada de solicitação por WhatsApp (#184), base de conhecimento com artigos publicados, projeção do contrato, relatório mensal em PDF (todos **v2**); faturamento/cobrança, NFS-e, IA (rascunho de artigos, triagem, resumo) (**v3+**); app mobile nativo.
 
 ### 1.3 Visão geral do produto
@@ -267,6 +267,12 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RF-DAS-03 | Horas: apontadas por cliente, contrato e usuário no período; faturável × não faturável. | D |
 | RF-DAS-04 | Contratos: consumo de cada contrato ativo no período corrente. | D |
 | RF-DAS-05 | Próximas tarefas recorrentes e tarefas vencidas. | D |
+
+**Relatórios** (F16, 07/12; valores das perguntas 1 a 6 da spec do F16 até o G2)
+| ID | Requisito | Verif. |
+|---|---|---|
+| RF-REL-01 | **Relatório de horas** (#209): a equipe vê as horas apontadas num período (datas dos apontamentos, as duas inclusive; padrão o mês corrente no fuso da empresa; até 366 dias), agrupadas por pessoa, por cliente ou por contrato, cada linha com o total, o faturável e o não faturável em minutos, e o total geral igual à soma das linhas. Filtros por cliente, etiqueta do cliente e responsável interno do cliente. No agrupamento por contrato, o contrato com franquia (MENSAL_FIXO, por mês civil) ou saldo (BANCO_HORAS, acumulado) mostra o consumido × contratado com os números do consumo do contrato (RF-CTR-05) e vem destacado quando passou (saldo negativo). Só a equipe, com `apontamento.ver`; a comparação com o contrato só com `contrato.ver`; o portal não tem relatório. Gráficos no #185; projeção e PDF na v2. | T |
+| RF-REL-02 | **Exportação CSV do relatório**: o mesmo conteúdo da tela (linhas, ordem, total e comparação com o contrato), com os mesmos filtros e permissões, em minutos inteiros e em `hh:mm`, num arquivo que abre no Excel em português (UTF-8 com BOM, separador `;`) e sem executar fórmula vinda de nome digitado. | T |
 
 **Sugestões** (F13, 10/11)
 | ID | Requisito | Verif. |
