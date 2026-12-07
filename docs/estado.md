@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 07/12/2026 (F15o, telas da solicitação por e-mail, em revisão; fecha o F15).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 07/12/2026 (F16, spec e design do relatório de horas, em revisão para o G2).
 
 ## Em revisão
 
-- **F15o — telas da solicitação por e-mail** (#183, PR #265, último do F15, branch `feat/F15o-telas-email`; F15-02, F15-08): bloco "Recebimento por e-mail" na seção Empresa (toda a equipe vê o endereço; o interruptor fica com quem gerencia a configuração) e painel da triagem com converter, cadastrar remetente, juntar e descartar. Configurações e Empresa passam a aparecer para toda a equipe. Ajuda, Novidades e privacidade (só a impressão). Sem E2E por tela: conferir no navegador a escolha do cliente na conversão.
+- **F16 — spec e design do relatório de horas** (#209, branch `docs/F16-spec`): 59 cenários, RF-REL-01 e RF-REL-02 novos na ERS, seis perguntas de produto (spec §4) e as decisões D1 a D7; três convenções novas (consumo do contrato numa fórmula só, exportação CSV, baixar arquivo gerado pela API) e uma sobre teste de desempenho. O merge é o G2.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-Nenhum. Próximo marco pelo `/fabrica:roadmap` (G1).
+- **F16 — relatório de horas por pessoa, cliente e contrato** (#209; [spec](specs/F16-relatorio-horas/spec.md), [design](specs/F16-relatorio-horas/design.md)): G1 no chat em 07/12. Spec e design em revisão para o G2. Seis PRs em série (F16a a F16f) depois do G2.
 
 ## Marco concluído
 
@@ -26,7 +26,7 @@ Nenhum. Próximo marco pelo `/fabrica:roadmap` (G1).
 
 ## Próximos passos
 
-1. Escolher o próximo marco (`/fabrica:roadmap`, G1). Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
+1. Deploy do F15 (`/fabrica:deploy`, G4) e as conferências do primeiro deploy listadas no F15 em "Marco concluído". Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
 2. Conferências que faltam da produção:
    - deploy: F8-27 e F8-28 (rollback por migration e por health), F8-29 (jobs do Scheduler), hostname do Turnstile;
    - backup: F8-30 e F13-32 na primeira madrugada com o `BACKUP_ATIVO`; F8-31 (restore) antes do primeiro cliente;

@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Rascunho |
+| **Status** | Aprovada |
 | **Data** | 07/12/2026 |
 | **Requisitos** | RF-REL-01 e RF-REL-02 (novos, 07/12); RF-DAS-03, RF-APT-01, RF-APT-03, RF-CTR-05, RF-CTR-06, RF-CLI-06, RF-CLI-07, RF-USR-03, RF-EMP-02, RF-POR-04, RF-POR-07, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-SEG-05, RNF-DES-01, RNF-LOC-01 (já existentes, tocados) |
 | **ADRs** | 0001, 0002, 0004, 0015, 0017 |
@@ -24,7 +24,7 @@ Termos usados nos cenários:
 - **Apontamentos do período**: os da empresa com data no período que passam nos filtros. Ninguém aponta pelo relatório: ele só lê (por isso não há `If-Match` nem `409` neste marco).
 - **Agrupamento**: a dimensão escolhida para as linhas: **pessoa** (quem apontou), **cliente** ou **contrato** (o congelado no apontamento, ADR 0004). Um agrupamento por vez (pergunta 3).
 - **Linha**: um grupo, com o **total**, o **faturável** e o **não faturável**, sempre em minutos inteiros (ADR 0004); a tela formata em horas e minutos.
-- **Contratado** e **passou**: no agrupamento por contrato, a comparação com o consumo do contrato do read side §3, com os mesmos números do `GET /contratos/{id}/consumo`. MENSAL_FIXO com franquia: por mês civil (franquia + ajustes do mês × consumido do mês, pergunta 4). BANCO_HORAS: saldo acumulado até o fim do período ou até hoje, o que vier antes. O contrato **passou** quando o saldo fica negativo. AVULSO e MENSAL_FIXO sem franquia não têm contratado.
+- **Contratado** e **passou**: no agrupamento por contrato, a comparação com o consumo do contrato do read side §3, com os mesmos números do `GET /contratos/{id}/consumo`. MENSAL_FIXO com franquia: por mês civil (franquia + ajustes do mês × consumido do mês, pergunta 4). BANCO_HORAS: saldo acumulado até o `até` ou até hoje, o que vier antes; igual ao do consumo do contrato daquele mês quando o `até` é o último dia do mês. O contrato **passou** quando o saldo fica negativo. AVULSO e MENSAL_FIXO sem franquia não têm contratado.
 - **Responsável**: o responsável interno do cliente (RF-CLI-06), como no filtro da lista de clientes (pergunta 2).
 - **Só leitura**: empresa VENCIDA ou CANCELADA (RF-EMP-02).
 - "Pergunta N" aponta para a seção 4; enquanto o G2 não decide, os cenários seguem a recomendação. Rotas, nomes de campo, formato da resposta, colunas exatas do CSV e consultas ficam para o design.
@@ -45,7 +45,7 @@ Termos usados nos cenários:
 | F16-10 | `de` ou `até` que não é uma data válida (ex.: `2026-02-30`, texto) | pede o relatório | `400 validacao` com o erro no campo da data inválida (`errors.de` ou `errors.ate`) | — |
 | F16-11 | agrupamento que não é pessoa, cliente nem contrato | pede o relatório | `400 validacao` com o erro em `errors.agrupamento` | — |
 
-### Agrupamento (F16a; F16-16 a F16-18 no F16c)
+### Agrupamento (F16a; F16-16 a F16-18 no F16d)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ Termos usados nos cenários:
 | F16-17 | apontamento avulso (sem contrato, RF-APT-03) de um cliente | agrupa por contrato | as horas dele vão numa linha "Sem contrato" daquele cliente; o apontamento de tarefa sem cliente vai numa linha "Sem cliente" | — |
 | F16-18 | apontamento no período de um contrato hoje SUSPENSO ou ENCERRADO | agrupa por contrato | as horas contam na linha do contrato congelado no apontamento (ADR 0004), como as dos contratos ativos | — |
 
-### Consumido × contratado (F16c)
+### Consumido × contratado (F16d)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Termos usados nos cenários:
 | F16-20 | contrato MENSAL_FIXO cujo consumido do mês passa da franquia | agrupa por contrato | a linha vem marcada como "passou", com o saldo negativo e o percentual acima de 100 | — |
 | F16-21 | contrato MENSAL_FIXO com franquia e período que cobre dois ou mais meses | agrupa por contrato | a linha traz a comparação de cada mês civil que o período toca; ela vem marcada como "passou" se algum desses meses passou, e diz qual (pergunta 4) | — |
 | F16-22 | contrato MENSAL_FIXO com franquia e período de 10 a 20 de outubro | agrupa por contrato | as horas da linha são só as de 10 a 20; a comparação é a de outubro inteiro, igual à do contrato, e a tela diz que é do mês (pergunta 4) | — |
-| F16-23 | contrato BANCO_HORAS | agrupa por contrato | a linha traz o contratado (franquia + ajustes acumulados), o consumido acumulado e o saldo até o fim do período, ou até hoje se o período vai além, iguais aos do `GET /contratos/{id}/consumo` (read side §3.2) | — |
+| F16-23 | contrato BANCO_HORAS | agrupa por contrato | a linha traz o contratado (franquia + ajustes acumulados), o consumido acumulado e o saldo até o `até` (ou até hoje, se o período vai além), e esses números são iguais aos do `GET /contratos/{id}/consumo` daquele mês quando o `até` é o último dia do mês (read side §3.2) | — |
 | F16-24 | contrato BANCO_HORAS com uma recarga (ajuste) dentro do período | agrupa por contrato | o contratado e o saldo incluem a recarga, como no consumo do contrato | — |
 | F16-25 | contrato BANCO_HORAS com o saldo acumulado negativo | agrupa por contrato | a linha vem marcada como "passou", com o saldo negativo | — |
 | F16-26 | contrato AVULSO, ou MENSAL_FIXO sem franquia | agrupa por contrato | a linha traz só as horas, sem contratado, saldo nem percentual, e nunca vem marcada como "passou" | — |
@@ -83,7 +83,7 @@ Termos usados nos cenários:
 | F16-33 | filtros de cliente, etiqueta e responsável juntos | pede o relatório | entram só os apontamentos que passam em todos | — |
 | F16-34 | etiqueta ou responsável que nenhum cliente tem | filtra por ele | responde sem linhas e com os totais em zero, como no F16-05 | — |
 
-### Permissão, isolamento e portal (F16a; F16-36, F16-39, F16-40 e F16-42 no F16d; F16-41 no F16e)
+### Permissão, isolamento e portal (F16a; F16-36, F16-39, F16-40 e F16-42 no F16e; F16-41 no F16f)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -96,7 +96,7 @@ Termos usados nos cenários:
 | F16-41 | apontamentos não faturáveis, não visíveis ao cliente e com descrição interna | o contato abre o portal | o portal não tem relatório nem link para ele, e o extrato continua como no RF-POR-07: sem os não faturáveis e sem a descrição interna dos não visíveis (RF-POR-04, RNF-SEG-03) | — |
 | F16-42 | empresa só leitura | alguém com `apontamento.ver` pede o relatório e a exportação | os dois respondem normalmente: são leitura (RF-EMP-02) | — |
 
-### Exportação CSV (F16d)
+### Exportação CSV (F16e)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -110,7 +110,7 @@ Termos usados nos cenários:
 | F16-50 | período de 1 a 31 de outubro de 2026 | exporta em CSV | o arquivo se chama `horas-2026-10-01-a-2026-10-31.csv`; nem o nome nem o conteúdo trazem o nome do fornecedor (ADR 0017) | — |
 | F16-51 | período inválido (como no F16-08 a F16-10) ou agrupamento inválido | exporta em CSV | o mesmo `400 validacao` da tela, com `errors` no campo; nenhum arquivo | — |
 
-### Tela (F16e)
+### Tela (F16f)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -122,7 +122,7 @@ Termos usados nos cenários:
 | F16-57 | pessoa com `apontamento.ver` e `dashboard.ver` | no Panorama, usa o atalho do bloco de horas | abre o relatório com o mesmo período do Panorama (pergunta 6) | — |
 | F16-58 | período sem apontamentos | abre a tela | vê um estado vazio que explica que não há horas no período, e a exportação continua disponível com os totais em zero | — |
 
-### Desempenho (F16d)
+### Desempenho (F16e)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
