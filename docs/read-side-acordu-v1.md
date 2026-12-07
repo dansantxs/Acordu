@@ -235,6 +235,8 @@ Projeção EF das `interacoes` da solicitação, por `(registrada_em, id)`, pelo
 
 A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-entrada` do diário, no ponto revisado de `Persistence.EntradaEmail` (contrato §18).
 
+**Contagens dos limites de entrada (F15n; design do F15, D12):** `IContagensDeEntrada` (implementada em `Persistence.EntradaEmail.EmailsRecebidos`, a mesma classe do registro) conta `emails_recebidos` no tenant do contexto, pelos filtros globais (uma empresa nunca conta o que é de outra, F15-91), pelo índice `(tenant_id, recebido_em)`, a cada e-mail aceito: os que criaram algo (`SOLICITACAO`, `MENSAGEM`, `TRIAGEM`) nas últimas 24 horas (por empresa); os novos (`SOLICITACAO`, `TRIAGEM`) do mesmo `remetente_hash` na última hora (por remetente); as `MENSAGEM` da `solicitacao_id` na última hora (por solicitação); e se há `RETIDO` desde a hora cheia (o aviso no sino). Não há tela nem rota: as contagens só decidem a entrada (contrato §18).
+
 ---
 
 ## 9. Onde vive no código
