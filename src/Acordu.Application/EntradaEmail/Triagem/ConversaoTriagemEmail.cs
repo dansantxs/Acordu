@@ -107,7 +107,7 @@ public sealed class ConversaoTriagemEmail
         var contato = escolhido ?? CadastrarRemetente(cliente, item);
 
         var solicitacaoId = Guid.CreateVersion7();
-        var copias = await _anexos.CopiarDaTriagemAsync(item.TenantId, solicitacaoId, item.Anexos, cancellationToken);
+        var copias = await CopiaDosAnexosDaTriagem.CopiarAsync(_anexos, _triagem, item, solicitacaoId, cancellationToken);
         var originais = RecebimentoAnexos.Arquivos(item.Anexos);
         try
         {

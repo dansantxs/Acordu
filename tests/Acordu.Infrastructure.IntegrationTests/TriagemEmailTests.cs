@@ -77,6 +77,26 @@ public sealed class TriagemEmailTests(BancoFixture banco)
         triagemSegundo.SaiuNoMeio(falha).Should().BeTrue();
     }
 
+    [Fact] // F15-81 na conversão e na junção (F15m): lido de novo do banco, mesmo com o item na unidade de trabalho
+    public async Task ExisteAsync_ItemTratadoPorOutroContexto_FalsoMesmoComOItemCarregado()
+    {
+        var tenant = await EmpresaAsync();
+        var item = await GravarAsync(tenant.Id, Dados.Agora);
+        var deOutra = await GravarAsync((await EmpresaAsync()).Id, Dados.Agora);
+        await using var primeiro = banco.DaEquipe(tenant.Id);
+        await using var segundo = banco.DaEquipe(tenant.Id);
+        var triagemSegundo = new TriagemEmail(segundo);
+        (await triagemSegundo.ObterAsync(item.Id)).Should().NotBeNull();
+        (await triagemSegundo.ExisteAsync(item.Id)).Should().BeTrue();
+
+        var triagemPrimeiro = new TriagemEmail(primeiro);
+        triagemPrimeiro.Remover((await triagemPrimeiro.ObterAsync(item.Id))!);
+        await primeiro.SaveChangesAsync();
+
+        (await triagemSegundo.ExisteAsync(item.Id)).Should().BeFalse("o item já saiu, ainda que carregado neste contexto");
+        (await triagemSegundo.ExisteAsync(deOutra.Id)).Should().BeFalse("o de outra empresa não existe para esta");
+    }
+
     [Fact]
     public void SaiuNoMeio_OutraFalha_Falso()
     {

@@ -82,7 +82,7 @@ papel.gerenciar
 auditoria.ver
 ```
 
-- **Triagem dos e-mails (F15k; RF-SOL-15; design do F15, D10):** sem permissão nova. Ler a triagem (lista, contagem, detalhe e anexos) e descartar um item exigem `solicitacao.criar` (o Leitor, sem ela, recebe `403` e não vê o item no menu; F15-72); converter um item em solicitação exige `solicitacao.criar` com um contato que já existe e também `cliente.gerenciar` quando pede para cadastrar o remetente como contato, porque cria um contato como o `POST /clientes/{id}/contatos` (F15l; sem ela, `403` antes de qualquer outra conferência e nada muda, F15-82), e juntar a uma solicitação, também `solicitacao.comentar` (F15m). O contato do portal, conta ou link, recebe `403`, como em toda rota interna (F15-79).
+- **Triagem dos e-mails (F15k; RF-SOL-15; design do F15, D10):** sem permissão nova. Ler a triagem (lista, contagem, detalhe e anexos) e descartar um item exigem `solicitacao.criar` (o Leitor, sem ela, recebe `403` e não vê o item no menu; F15-72); converter um item em solicitação exige `solicitacao.criar` com um contato que já existe e também `cliente.gerenciar` quando pede para cadastrar o remetente como contato, porque cria um contato como o `POST /clientes/{id}/contatos` (F15l; sem ela, `403` antes de qualquer outra conferência e nada muda, F15-82), e juntar a uma solicitação, também `solicitacao.comentar`, a de quem escreve na conversa (F15m; sem ela, `403` e nada muda). O contato do portal, conta ou link, recebe `403`, como em toda rota interna (F15-79).
 
 **Do portal** (só em papel CLIENTE)
 ```
@@ -257,7 +257,7 @@ Quem, tenant, ação, alvo, quando (IP opcional). Não audita leituras. Mecanism
 - Apontamentos: edição e exclusão (com valor anterior).
 - Solicitações: mudança de status, de responsável e de contrato.
 - Empresa: carga e remoção dos dados de exemplo pelo Dono (`exemplos.carga`, `exemplos.remocao`, F14r), com quantos clientes de exemplo entraram ou saíram; recebimento por e-mail ligado ou desligado (`configuracao.recebimento-email`, F15b), com o antes e o depois, sem o endereço de entrada.
-- Triagem dos e-mails: descarte de um item (`triagem.descarte`, F15k), alvo o item, com o motivo dele; conversão em solicitação (`triagem.conversao`, F15l), alvo o item, com o motivo e o resultado (`solicitacaoId`, `contatoId`, `contatoCadastrado`); junção no F15m. Nunca o endereço nem o texto do e-mail (ADR 0008). O expurgo de 30 dias do diário não vai à trilha, como os outros expurgos.
+- Triagem dos e-mails: descarte de um item (`triagem.descarte`, F15k), alvo o item, com o motivo dele; conversão em solicitação (`triagem.conversao`, F15l), alvo o item, com o motivo e o resultado (`solicitacaoId`, `contatoId`, `contatoCadastrado`); junção a uma solicitação (`triagem.juncao`, F15m), alvo o item, com o motivo e o resultado (`solicitacaoId`, `interacaoId`, `contatoId`). Nunca o endereço nem o texto do e-mail (ADR 0008). O expurgo de 30 dias do diário não vai à trilha, como os outros expurgos.
 
 ---
 

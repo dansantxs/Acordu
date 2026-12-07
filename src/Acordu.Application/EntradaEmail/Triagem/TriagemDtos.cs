@@ -54,3 +54,12 @@ public sealed record ConversaoTriagemRequest(Guid? ClienteId, Guid? ContatoId, b
 
 /// <summary>A solicitação que nasceu da conversão (<c>201</c>, com o <c>Location</c> dela).</summary>
 public sealed record ConversaoTriagemDto(Guid SolicitacaoId);
+
+/// <summary>
+/// Juntar um item da triagem a uma solicitação aberta à conversa (contrato §18; F15-75): a solicitação da empresa e um
+/// contato ativo do cliente dela, que passa a ser o autor da mensagem. Sem um dos dois, <c>400</c>.
+/// </summary>
+public sealed record JuncaoTriagemRequest(Guid? SolicitacaoId, Guid? ContatoId);
+
+/// <summary>A mensagem que nasceu da junção (<c>201</c>, com o <c>Location</c> da conversa da solicitação).</summary>
+public sealed record JuncaoTriagemDto(Guid InteracaoId);

@@ -160,6 +160,12 @@ internal sealed class TriagemFalsa : ITriagemEmail
     public Task<ItemTriagemEmail?> ObterAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Itens.Find(i => i.Id == id));
 
+    /// <summary>Nulo: o item existe se está em <see cref="Itens"/>; senão, a resposta fixa (outra pessoa o tratou no meio).</summary>
+    public bool? Existe { get; set; }
+
+    public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Existe ?? Itens.Exists(i => i.Id == id));
+
     public void Remover(ItemTriagemEmail item) => Itens.Remove(item);
 
     public bool SaiuNoMeio(Exception excecao) => ReferenceEquals(excecao, Disputa);
