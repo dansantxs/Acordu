@@ -9,7 +9,9 @@ namespace Acordu.Application.Relatorios;
 /// Relatório de horas da equipe (contrato §11g, read side §6b; RF-REL-01). Período padrão: o mês corrente no fuso da
 /// empresa, até 366 dias, como o Panorama. Os parâmetros chegam como texto para o erro sair no campo
 /// (<c>errors.de</c>, <c>errors.ate</c>, <c>errors.agrupamento</c>): um <c>DateOnly?</c> inválido na query viraria um
-/// <c>400</c> sem campo. Só lê: nada de <c>If-Match</c>, e a empresa só leitura responde normalmente (ADR 0015).
+/// <c>400</c> sem campo. Filtros (F16b) por cliente, etiqueta e responsável interno do cliente, combinados. Ordem das
+/// conferências: permissão (<c>403</c>) → <c>clienteId</c> que não é da empresa (<c>404</c>) → parâmetros (<c>400</c>).
+/// Só lê: nada de <c>If-Match</c>, e a empresa só leitura responde normalmente (ADR 0015).
 /// </summary>
 public sealed class LeituraRelatorioHoras
 {
@@ -37,12 +39,28 @@ public sealed class LeituraRelatorioHoras
     /// <param name="de">Início (<c>yyyy-MM-dd</c>, inclusive); vazio = primeiro dia do mês corrente.</param>
     /// <param name="ate">Fim (<c>yyyy-MM-dd</c>, inclusive); vazio = último dia do mês corrente.</param>
     /// <param name="agrupamento"><c>PESSOA</c> (padrão) ou <c>CLIENTE</c>, sem diferenciar maiúsculas.</param>
-    public async Task<RelatorioHorasDto> ObterAsync(string? de, string? ate, string? agrupamento, CancellationToken cancellationToken = default)
+    /// <param name="clienteId">Só os apontamentos deste cliente; de outra empresa ou inexistente → <c>404</c>.</param>
+    /// <param name="etiqueta">Só os clientes com esta etiqueta, pela grafia exata (aparada, como a lista de clientes).</param>
+    /// <param name="responsavelId">Só os clientes de que esta pessoa é a responsável interna; sem cliente assim, vazio.</param>
+    public async Task<RelatorioHorasDto> ObterAsync(
+        string? de,
+        string? ate,
+        string? agrupamento,
+        string? clienteId = null,
+        string? etiqueta = null,
+        string? responsavelId = null,
+        CancellationToken cancellationToken = default)
     {
         _contexto.Exigir(Permissoes.ApontamentoVer);
+        var cliente = Id(clienteId, "clienteId");
+        if (cliente is { } id && !await _consultas.ClienteExisteAsync(id, cancellationToken))
+            throw new NaoEncontradoException("Cliente não encontrado.");
+
         var dataInicial = Data(de, "de");
         var dataFinal = Data(ate, "ate");
         var porGrupo = Agrupamento(agrupamento);
+        var responsavel = Id(responsavelId, "responsavelId");
+        var filtro = new FiltroRelatorioHoras(cliente, string.IsNullOrWhiteSpace(etiqueta) ? null : etiqueta.Trim(), responsavel);
 
         var hoje = await _relogio.HojeAsync(cancellationToken);
         var primeiroDoMes = new DateOnly(hoje.Year, hoje.Month, 1);
@@ -53,7 +71,7 @@ public sealed class LeituraRelatorioHoras
         if (fim.DayNumber - inicio.DayNumber + 1 > MaximoDias)
             throw ErroDeCampo.Criar("ate", $"O período vai até {MaximoDias} dias.");
 
-        var somas = await _consultas.SomarAsync(porGrupo, inicio, fim, cancellationToken);
+        var somas = await _consultas.SomarAsync(porGrupo, inicio, fim, filtro, cancellationToken);
         var linhas = somas.Select(s => Linha(porGrupo, s)).ToList();
         var total = new TotaisHorasDto(
             linhas.Sum(l => l.TotalMinutos), linhas.Sum(l => l.FaturavelMinutos), linhas.Sum(l => l.NaoFaturavelMinutos));
@@ -78,6 +96,16 @@ public sealed class LeituraRelatorioHoras
         return DateOnly.TryParseExact(valor.Trim(), FormatoData, CultureInfo.InvariantCulture, DateTimeStyles.None, out var data)
             ? data
             : throw ErroDeCampo.Criar(campo, "Data inválida.");
+    }
+
+    /// <summary>Identificador opcional; o que não é um Guid sai no campo, sem consultar nada.</summary>
+    private static Guid? Id(string? valor, string campo)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            return null;
+        return Guid.TryParse(valor.Trim(), out var id) && id != Guid.Empty
+            ? id
+            : throw ErroDeCampo.Criar(campo, "Identificador inválido.");
     }
 
     /// <summary>

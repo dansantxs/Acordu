@@ -34,5 +34,15 @@ public enum AgrupamentoHoras
     Cliente = 2,
 }
 
+/// <summary>
+/// Filtros do relatório pelo cliente do apontamento (contrato §11g, read side §6b; F16b). Os três se combinam (E). Com
+/// qualquer um deles, os apontamentos sem cliente ficam fora. <see cref="Etiqueta"/> pela grafia exata, como a lista de
+/// clientes; <see cref="ResponsavelId"/> é o responsável interno do cliente (RF-CLI-06), mesmo que tenha saído da equipe.
+/// </summary>
+public sealed record FiltroRelatorioHoras(Guid? ClienteId, string? Etiqueta, Guid? ResponsavelId)
+{
+    public static readonly FiltroRelatorioHoras Nenhum = new(null, null, null);
+}
+
 /// <summary>Soma de um grupo lida do banco, já na ordem do relatório. <see cref="Id"/> nulo: apontamentos sem cliente.</summary>
 public sealed record SomaHorasGrupo(Guid? Id, string? Nome, int FaturavelMinutos, int NaoFaturavelMinutos);
