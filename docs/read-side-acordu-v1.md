@@ -30,6 +30,8 @@
 
 ## 3. Consumo de contrato
 
+As contas deste capítulo (saldo, percentual e contratado de cada tipo, §3.1 a §3.3) estão numa função pura só, `Contratos/CalculoConsumo` da Application (F16c; design do F16, D2; convenções §1, "Consumo do contrato numa fórmula só"). A consulta (`ConsultasContrato.ConsumoAsync`) só soma apontamentos e ajustes no banco e entrega as somas (`SomasConsumo`) à função; por ela passam o `GET /contratos/{id}/consumo`, o detalhe do contrato e quem chama o `ConsumoAsync` (Panorama, saldo do portal, agenda, alertas de consumo do §3.4). Leitura nova que mostre consumo usa a mesma função, sem repetir a conta em SQL nem em outra classe.
+
 ### 3.1 MENSAL_FIXO (franquia por período)
 
 ```

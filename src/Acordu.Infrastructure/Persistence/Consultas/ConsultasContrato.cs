@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.Persistence.Consultas;
 
-/// <summary>Consumo de contrato pelas fórmulas do read side §3, somando minutos no banco (index-only scan no índice com INCLUDE).</summary>
+/// <summary>Consumo de contrato do read side §3: soma os minutos no banco (index-only scan no índice com INCLUDE) e faz a conta pelo <see cref="CalculoConsumo"/>.</summary>
 public sealed class ConsultasContrato : IConsultasContrato
 {
     private readonly AcorduDbContext _db;
@@ -56,14 +56,9 @@ public sealed class ConsultasContrato : IConsultasContrato
               AND (CAST({e.ClienteId} AS uuid) IS NULL OR cliente_id = {e.ClienteId})
             """, cancellationToken)).Single();
 
-        var franquia = contrato.Franquia?.Minutos;
-        var consumo = contrato.Tipo switch
-        {
-            TipoContrato.MensalFixo => Mensal(contratoId, periodo, franquia, horas, ajustes.NoPeriodo),
-            TipoContrato.BancoHoras => BancoDeHoras(contratoId, periodo, franquia ?? 0, horas, ajustes.Acumulado),
-            _ => new ConsumoContratoDto(
-                contratoId, contrato.Tipo, periodo, null, horas.Consumido, horas.NaoFaturavel, 0, null, null, null, false),
-        };
+        var somas = new SomasConsumo(
+            horas.Consumido, horas.NaoFaturavel, horas.ConsumidoAcumulado, ajustes.NoPeriodo, ajustes.Acumulado);
+        var consumo = CalculoConsumo.Calcular(contratoId, contrato.Tipo, periodo, contrato.Franquia?.Minutos, somas);
         return consumo with { PeriodoFechado = contrato.Fechados.Contains(periodo.PrimeiroDia) };
     }
 
@@ -136,31 +131,6 @@ public sealed class ConsultasContrato : IConsultasContrato
                 && c.Vigencia.Inicio <= hoje && (c.Vigencia.Fim == null || c.Vigencia.Fim >= hoje))
             .Select(c => c.Id)
             .ToListAsync(cancellationToken);
-
-    private static ConsumoContratoDto Mensal(Guid id, MesReferencia periodo, int? franquia, SomasApontamentos horas, int ajustes)
-    {
-        int? saldo = franquia is { } f ? f + ajustes - horas.Consumido : null;
-        int? percentual = franquia is { } g ? Percentual(horas.Consumido, g + ajustes) : null;
-        return new ConsumoContratoDto(
-            id, TipoContrato.MensalFixo, periodo, franquia, horas.Consumido, horas.NaoFaturavel, ajustes, null, saldo, percentual, false);
-    }
-
-    private static ConsumoContratoDto BancoDeHoras(Guid id, MesReferencia periodo, int franquia, SomasApontamentos horas, int ajustes) =>
-        new(
-            id,
-            TipoContrato.BancoHoras,
-            periodo,
-            franquia,
-            horas.Consumido,
-            horas.NaoFaturavel,
-            ajustes,
-            horas.ConsumidoAcumulado,
-            franquia + ajustes - horas.ConsumidoAcumulado,
-            Percentual(horas.ConsumidoAcumulado, franquia + ajustes),
-            false);
-
-    /// <summary>Arredonda para baixo; base zero ou negativa (franquia estornada) não tem percentual.</summary>
-    private static int? Percentual(int consumido, int base_) => base_ > 0 ? (int)(consumido * 100L / base_) : null;
 
     private sealed class SomasApontamentos
     {

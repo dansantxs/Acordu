@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 07/12/2026 (F16b, filtros do relatório de horas, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 08/12/2026 (F16c, conta do consumo do contrato num lugar só, em revisão).
 
 ## Em revisão
 
-- **F16b — filtros do relatório de horas** (#209, PR #268, branch `feat/F16b-filtros-relatorio`; F16-29 a F16-34): `clienteId`, `etiqueta` (grafia exata) e `responsavelId` (responsável interno do cliente) no `GET /relatorios/horas`, combinados; cliente de outra empresa ou inexistente dá `404`, etiqueta ou responsável sem cliente responde vazio; id malformado dá `400` no campo.
+- **F16c — conta do consumo do contrato num lugar só** (#209, PR #269, branch `feat/F16c-calculo-consumo`; sem cenário, refatoração do D2): saldo, percentual e contratado saem do `ConsultasContrato` para a função pura `CalculoConsumo` da Application, que o F16d também vai usar no relatório. Nenhum número, rota ou DTO muda; os testes existentes passam sem alteração.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F16 — relatório de horas por pessoa, cliente e contrato** (#209; [spec](specs/F16-relatorio-horas/spec.md), [design](specs/F16-relatorio-horas/design.md)): G1 no chat em 07/12; G2 pelo PR #266 (recomendações de todas as D e das perguntas). Seis PRs em série (F16a a F16f). Entregue: F16a (rota, período, totais e agrupamento por pessoa e por cliente, #267). Em revisão: F16b.
+- **F16 — relatório de horas por pessoa, cliente e contrato** (#209; [spec](specs/F16-relatorio-horas/spec.md), [design](specs/F16-relatorio-horas/design.md)): G1 no chat em 07/12; G2 pelo PR #266 (recomendações de todas as D e das perguntas). Seis PRs em série (F16a a F16f). Entregues: F16a (rota, período, totais e agrupamento por pessoa e por cliente, #267) e F16b (filtros, #268). Em revisão: F16c.
 
 ## Marco concluído
 
