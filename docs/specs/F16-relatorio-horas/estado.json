@@ -2,14 +2,15 @@
   "marco": "F16",
   "issue": 209,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F16b-filtros-relatorio",
+  "branch": "feat/F16c-calculo-consumo",
   "pr": {
-    "id": "F16b",
-    "numero": 268
+    "id": "F16c",
+    "numero": null
   },
   "feitos": [
     "G2 (#266)",
-    "F16a (#267)"
+    "F16a (#267)",
+    "F16b (#268)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -22,15 +23,15 @@
     "G1": "Daniel no chat em 07/12/2026: \"vamos com o #209\"",
     "G2": "PR #266 mesclado (07/12/2026), recomendações de todas as D e das 7 perguntas",
     "G3": [
-      "F16a: PR #267 mesclado (07/12/2026)"
+      "F16a: PR #267 mesclado (07/12/2026)",
+      "F16b: PR #268 mesclado (08/12/2026)"
     ]
   },
   "ressalvas": [
     "F16a: F16-36, F16-39, F16-40 e F16-42 fecham no F16e (CSV e sessão de link); o 403 do contato na rota JSON já tem teste",
     "F16a: CONTRATO responde 400 em errors.agrupamento até o F16d (contrato §11g)",
-    "F16b (testador): clienteId malformado dá 400 antes do 404 e dos demais parâmetros (premissa do desenvolvedor; o design só fixa 404 antes do 400 dos outros)",
-    "F16b (revisor): clienteId vazio é sem filtro, sem teste nem frase no contrato"
+    "F16c (testador): o ramo 'tipo desconhecido cai no AVULSO' não tem teste (o enum só tem três valores)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-07"
+  "atualizadoEm": "2026-12-08"
 }
