@@ -30,7 +30,7 @@
 
 ## 3. Consumo de contrato
 
-As contas deste capítulo (saldo, percentual e contratado de cada tipo, §3.1 a §3.3) estão numa função pura só, `Contratos/CalculoConsumo` da Application (F16c; design do F16, D2; convenções §1, "Consumo do contrato numa fórmula só"). A consulta (`ConsultasContrato.ConsumoAsync`) só soma apontamentos e ajustes no banco e entrega as somas (`SomasConsumo`) à função; por ela passam o `GET /contratos/{id}/consumo`, o detalhe do contrato e quem chama o `ConsumoAsync` (Panorama, saldo do portal, agenda, alertas de consumo do §3.4). Leitura nova que mostre consumo usa a mesma função, sem repetir a conta em SQL nem em outra classe.
+As contas deste capítulo (saldo, percentual e contratado de cada tipo, §3.1 a §3.3) estão numa função pura só, `Contratos/CalculoConsumo` da Application (F16c; design do F16, D2; convenções §1, "Consumo do contrato numa fórmula só"). A consulta (`ConsultasContrato.ConsumoAsync`) só soma apontamentos e ajustes no banco e entrega as somas (`SomasConsumo`) à função; por ela passam o `GET /contratos/{id}/consumo`, o detalhe do contrato e quem chama o `ConsumoAsync` (Panorama, saldo do portal, agenda, alertas de consumo do §3.4), e o relatório de horas por contrato (§6b, F16d), que lê as somas de vários contratos e meses de uma vez e entrega cada uma à mesma função. Leitura nova que mostre consumo usa a mesma função, sem repetir a conta em SQL nem em outra classe.
 
 ### 3.1 MENSAL_FIXO (franquia por período)
 
@@ -150,7 +150,7 @@ Volume esperado: dezenas a centenas de itens por período. Se a tarefa pesar, o 
 
 ## 6b. Relatório de horas (F16, RF-REL-01)
 
-Regras da rota no contrato §11g. `LeituraRelatorioHoras` (Application) lê e valida o período e o agrupamento, monta as linhas e soma o total; `ConsultasRelatorioHoras` (Infrastructure) faz uma consulta SQL pelo `ConsultaSql` por pedido, no índice `(tenant_id, data)` do §3.5.
+Regras da rota no contrato §11g. `LeituraRelatorioHoras` (Application) lê e valida o período e o agrupamento, monta as linhas e soma o total; `ConsultasRelatorioHoras` (Infrastructure) faz uma consulta SQL pelo `ConsultaSql` por pedido, no índice `(tenant_id, data)` do §3.5, mais as duas da comparação no agrupamento por contrato (abaixo).
 
 Com `P = [de, ate]` (datas civis, as duas inclusive) e `ap(P)` = apontamentos da empresa com `data` em `P`:
 
@@ -158,14 +158,24 @@ Com `P = [de, ate]` (datas civis, as duas inclusive) e `ap(P)` = apontamentos da
 |---|---|---|
 | Pessoa | uma por `usuario_id` em `ap(P)` | `faturavel` = `Σmin` dos faturáveis; `naoFaturavel` = `Σmin` dos não faturáveis; `total` = os dois. Nome de `usuarios` (tabela global), só para quem apontou na empresa: quem saiu da equipe continua com o nome. |
 | Cliente | uma por `cliente_id` em `ap(P)` | as mesmas somas; nome de `clientes` (join com `tenant_id`), inclusive o inativo. `cliente_id` nulo (tarefa avulsa) = linha "Sem cliente". |
+| Contrato (F16d) | uma por `contrato_id` em `ap(P)` e, sem contrato, uma por `cliente_id` | as mesmas somas; o contrato é o congelado no apontamento (ADR 0004), qualquer que seja o status hoje, com tipo, vigência e franquia de `contratos` (join com `tenant_id`) e o cliente do contrato. `contrato_id` nulo com cliente = linha "Sem contrato" daquele cliente; sem cliente = "Sem cliente". |
 
-- **Ordem:** `total` desc, depois o nome (a linha "Sem cliente" pelo rótulo), depois o Id, no `ORDER BY` (colação do banco).
+- **Ordem:** `total` desc, depois o nome (a linha "Sem cliente" pelo rótulo), depois o Id, no `ORDER BY` (colação do banco). Por contrato, o nome é o do cliente, e o empate segue pelo início da vigência (mais recente primeiro, "Sem contrato" depois).
 - **Total geral** = soma das linhas, feita na Application. Como cada apontamento cai em exatamente uma linha de qualquer agrupamento, ele é igual a `Σmin ap(P)` (§1, explicabilidade); o teste de integração confere contra a soma direta.
 - **Estado atual:** sem cache nem cópia; apontamento editado ou excluído conta como está agora.
 - **Isolamento:** `tenant_id` como parâmetro obrigatório do `ConsultaSql`, repetido no join com `clientes`; no contexto de contato (que a rota recusa antes, com `403`), a consulta também restringe ao cliente dele.
 - **Filtros** (F16b): `ap(P)` passa a ser só os apontamentos que passam em todos os filtros informados. `clienteId` → `a.cliente_id = clienteId`; `etiqueta` → existe `c` em `clientes` (mesmo `tenant_id`, `c.id = a.cliente_id`) com `etiqueta = ANY(c.etiquetas)`, grafia exata; `responsavelId` → o mesmo `c` com `c.responsavel_id = responsavelId`, sem conferir se a pessoa ainda é da equipe. Como todo filtro é pelo cliente do apontamento, os sem cliente ficam fora. O total geral continua a soma das linhas, igual a `Σmin` do `ap(P)` filtrado.
 - **Por que `clienteId` dá `404` e `etiqueta`/`responsavelId` dão vazio:** o `clienteId` aponta um registro, e id que não é da empresa segue a regra de todo recurso: `404`, igual para o de outra empresa e o inexistente (RNF-SEG-01, contrato §11g); quem chamou fica sabendo que o id está errado, em vez de ver um relatório vazio como o de um cliente sem horas; etiqueta e responsável são critérios sobre os clientes, como na lista de clientes, e "nenhum cliente tem" é só um resultado vazio, que não revela nada de outra empresa.
-- Agrupamento por contrato e comparação com o contratado entram no F16d.
+- **Comparação com o contratado** (F16d; design do F16, D2 a D4): só no agrupamento por contrato e com `contrato.ver` (sem ela, nem é lida). Para os contratos das linhas, e só para eles, `ConsultasRelatorioHoras.SomarComparacaoAsync` faz **duas consultas agrupadas** pelo `ConsultaSql` (`contrato_id = ANY(...)`, índice `(tenant_id, contrato_id, data)` de `apontamentos` e de `ajustes_saldo`, §3.5): faturáveis e ajustes por `(contrato_id, mês)`. Com `meses(P)` = os meses civis de `mes(de)` a `mes(ate)` e `corte = min(ate, hoje)` no fuso da empresa:
+
+  ```
+  MENSAL_FIXO com franquia, para cada m ∈ meses(P) com algum dia na vigência:
+      consumido(c, m), ajustes(c, m) do §3.1 (o mês inteiro, mesmo que P comece ou termine no meio dele)
+  BANCO_HORAS:
+      Σ faturáveis de c com data ≤ corte; Σ ajustes de c com data ≤ corte (§3.2, saldo(c, corte))
+  ```
+
+  Cada soma vai ao `CalculoConsumo` (a mesma conta do §3, convenções §1): contratado = franquia + ajustes, consumido, saldo e percentual. `passou` = saldo < 0 (`CalculoConsumo.Passou`); a linha passou se alguma comparação passou. Os números são os do `GET /contratos/{id}/consumo` do mês; no BANCO_HORAS, os do mês quando `ate` é o último dia dele (o consumo corta em `min(fim do mês, hoje)`). AVULSO, MENSAL_FIXO sem franquia e "Sem contrato" não têm comparação. Só faturáveis no consumido (RF-CTR-05); os não faturáveis contam no `naoFaturavel` da linha. Mês fora da vigência (antes do início ou depois do fim, contrato encerrado) não tem comparação; mês sem horas compara com zero; mês futuro dentro do período entra, com o que já houver apontado nele. MENSAL_FIXO com franquia sem nenhum mês do período na vigência: `comparacoes: []` e `passou: false`. A franquia é a de hoje, também nos meses passados, como no consumo do contrato (sem histórico de franquia).
 
 ---
 
@@ -308,4 +318,5 @@ A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-e
 - Solicitação sem contrato → SEM_SLA; fora dos indicadores de cumprimento.
 - Semelhantes: título com erro de digitação → encontrado por trigrama; solicitação de outro tenant → nunca aparece.
 - Triagem: item de outra empresa → nem na lista, nem no resumo, nem pelo id (`404`); anexo de outro item ou de item já tratado → `404`; contato do portal → `403` na rota e nada no contexto dele; item de 30 dias ou mais → apagado pelo diário com os anexos, inclusive na empresa só leitura.
+- Relatório de horas por contrato (§6b): contrato sem apontamento no período → fora das linhas, mesmo com o banco de horas negativo; mês do período fora da vigência do contrato → sem comparação daquele mês; período de 13 meses (366 dias) → até 13 comparações por MENSAL_FIXO, em duas consultas só; não faturável → nas horas da linha e fora do consumido; contrato SUSPENSO ou ENCERRADO → conta na linha dele e compara nos meses da vigência.
 - Contato com escopo PROPRIAS → extrato do contrato **continua** visível? **Não** no v1: escopo PROPRIAS vê só suas solicitações e não vê extrato (o extrato expõe trabalho pedido por colegas). Registrado aqui para validar com usuários.

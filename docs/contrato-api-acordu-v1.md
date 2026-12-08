@@ -785,15 +785,48 @@ Decidido no marco 16 (14/10):
       "totalMinutos": 300, "faturavelMinutos": 240, "naoFaturavelMinutos": 60 } ] }
 ```
 
+```json
+// GET /relatorios/horas?de=2026-09-01&ate=2026-10-31&agrupamento=CONTRATO → 200 (com contrato.ver)
+{ "de": "2026-09-01", "ate": "2026-10-31", "agrupamento": "CONTRATO",
+  "total": { "totalMinutos": 2070, "faturavelMinutos": 1890, "naoFaturavelMinutos": 180 },
+  "comparacaoVisivel": true,
+  "linhas": [
+    { "pessoa": null, "cliente": { "id": "c1a...", "nome": "Padaria Bom Grão" },
+      "contrato": { "id": "k9...", "tipo": "MENSAL_FIXO", "inicio": "2026-01-01" },
+      "totalMinutos": 1215, "faturavelMinutos": 1035, "naoFaturavelMinutos": 180,
+      "passou": true,
+      "comparacoes": [
+        { "referencia": "MES", "mes": "2026-09", "ate": null, "contratadoMinutos": 1200, "consumidoMinutos": 1260,
+          "saldoMinutos": -60, "percentual": 105, "passou": true },
+        { "referencia": "MES", "mes": "2026-10", "ate": null, "contratadoMinutos": 1200, "consumidoMinutos": 600,
+          "saldoMinutos": 600, "percentual": 50, "passou": false } ] },
+    { "pessoa": null, "cliente": { "id": "c2b...", "nome": "Contábil Silva" },
+      "contrato": { "id": "k7...", "tipo": "BANCO_HORAS", "inicio": "2026-09-01" },
+      "totalMinutos": 600, "faturavelMinutos": 600, "naoFaturavelMinutos": 0,
+      "passou": false,
+      "comparacoes": [
+        { "referencia": "ACUMULADO", "mes": null, "ate": "2026-10-06", "contratadoMinutos": 1800, "consumidoMinutos": 900,
+          "saldoMinutos": 900, "percentual": 50, "passou": false } ] },
+    { "pessoa": null, "cliente": { "id": "c1a...", "nome": "Padaria Bom Grão" }, "contrato": null,
+      "totalMinutos": 255, "faturavelMinutos": 255, "naoFaturavelMinutos": 0, "passou": null, "comparacoes": null } ] }
+// MENSAL_FIXO com franquia sem nenhum mês do período na vigência: "passou": false, "comparacoes": []
+```
+
 Decidido no F16 (design D1 e §1.2):
 - **Período:** `de` e `ate` são datas civis `yyyy-MM-dd`, as duas inclusive, comparadas com a data do apontamento. Padrão: o mês corrente no fuso da empresa (só `de` ou só `ate` completa o outro lado com o mês corrente, como o `GET /dashboard`). Até 366 dias. A resposta traz o `de` e o `ate` usados.
-- **Agrupamento:** `PESSOA` (padrão) ou `CLIENTE`, sem diferenciar maiúsculas; um por vez. `CONTRATO` entra no F16d; até lá é recusado como qualquer valor desconhecido (`400` em `errors.agrupamento`).
+- **Agrupamento:** `PESSOA` (padrão), `CLIENTE` ou `CONTRATO` (F16d), sem diferenciar maiúsculas; um por vez.
 - **Filtros** (F16b, todos opcionais e combinados, E): `clienteId` (só os apontamentos daquele cliente, ativo ou inativo), `etiqueta` (só os dos clientes com a etiqueta, pela grafia exata depois de aparada, uma por vez, como `GET /clientes?etiqueta=`, §4.1) e `responsavelId` (só os dos clientes de que a pessoa é a responsável interna, RF-CLI-06, mesmo que ela tenha saído da equipe). Com qualquer filtro, os apontamentos sem cliente (linha "Sem cliente") ficam fora. Valem em qualquer agrupamento e só pedem `apontamento.ver` (o `GET /apontamentos?clienteId=` já filtra com ela); quem esconde os filtros sem `cliente.ver` é a tela.
 - **`clienteId` de outra empresa ou inexistente** → `404 nao-encontrado` ("Cliente não encontrado."), a mesma resposta nos dois casos (RNF-SEG-01). `etiqueta` ou `responsavelId` que nenhum cliente da empresa tem (inclusive pessoa de outra empresa) não é erro: `200` sem linhas e com os totais em zero.
-- **Erros em campo** (`400 validacao`): data que não é `yyyy-MM-dd` válida → `errors.de` ou `errors.ate` ("Data inválida."); `ate` antes de `de` → `errors.ate` ("O fim do período não pode ser anterior ao início."); mais de 366 dias → `errors.ate` ("O período vai até 366 dias."); agrupamento desconhecido → `errors.agrupamento`; `clienteId` ou `responsavelId` que não é um identificador → `errors.clienteId` ou `errors.responsavelId` ("Identificador inválido."). Nada é calculado.
+- **Erros em campo** (`400 validacao`): data que não é `yyyy-MM-dd` válida → `errors.de` ou `errors.ate` ("Data inválida."); `ate` antes de `de` → `errors.ate` ("O fim do período não pode ser anterior ao início."); mais de 366 dias → `errors.ate` ("O período vai até 366 dias."); agrupamento desconhecido → `errors.agrupamento` ("Agrupe por pessoa, cliente ou contrato."); `clienteId` ou `responsavelId` que não é um identificador → `errors.clienteId` ou `errors.responsavelId` ("Identificador inválido."). Nada é calculado.
 - **Ordem das conferências:** permissão (`403 sem-permissao`) → `clienteId` malformado (`400` em `errors.clienteId`) ou que não é da empresa (`404`) → demais parâmetros (`400`). O contato do portal recebe `403`, como em toda rota interna (§1). Só lê: sem `If-Match`, e a empresa só leitura responde normalmente.
-- **Linhas:** uma por pessoa que apontou (`pessoa`, inclusive quem saiu da equipe) ou por cliente (`cliente`, inclusive o inativo); o campo que não é do agrupamento vem nulo. `cliente: null` no agrupamento por cliente é a linha "Sem cliente" (apontamentos de tarefa avulsa); o rótulo é do front. Só grupos com apontamento no período, sem paginação.
-- **Ordem das linhas:** `totalMinutos` desc; empate pelo nome (a linha "Sem cliente" pelo próprio rótulo), depois pelo Id.
+- **Linhas:** uma por pessoa que apontou (`pessoa`, inclusive quem saiu da equipe), por cliente (`cliente`, inclusive o inativo) ou por contrato (`contrato` com `id`, `tipo` e `inicio` da vigência, mais o `cliente` dele); o campo que não é do agrupamento vem nulo. `cliente: null` é a linha "Sem cliente" (apontamentos de tarefa avulsa); no agrupamento por contrato, `contrato: null` com cliente é a linha "Sem contrato" daquele cliente (apontamentos avulsos, RF-APT-03). Os rótulos são do front. O contrato é o congelado no apontamento (ADR 0004), qualquer que seja o status dele hoje (SUSPENSO e ENCERRADO contam como os ativos). Só grupos com apontamento no período, sem paginação: contrato sem apontamento no período não aparece, mesmo com o banco de horas negativo.
+- **Ordem das linhas:** `totalMinutos` desc; empate pelo nome (pessoa ou cliente; a linha "Sem cliente" pelo próprio rótulo), no agrupamento por contrato depois pelo início da vigência (mais recente primeiro, "Sem contrato" depois dos contratos do cliente), depois pelo Id.
+- **Comparação com o contratado** (F16d, read side §6b; design D2 a D4): só no agrupamento por contrato e só com `contrato.ver`. `comparacaoVisivel` diz se a resposta traz a comparação (falso em outro agrupamento e sem `contrato.ver`, para a tela não confundir "sem permissão" com "contrato sem franquia"). Por linha, `comparacoes` e `passou`:
+  - **MENSAL_FIXO com franquia:** uma comparação por mês civil que o período toca e que cai na vigência do contrato (`referencia: "MES"`, `mes` = `yyyy-MM`, `ate: null`), cada uma com os números do mês inteiro, mesmo que o período comece ou termine no meio dele (as horas da linha continuam só as do período). Contratado = franquia + ajustes do mês. A franquia é a de hoje, também nos meses passados, como no `GET /contratos/{id}/consumo` (o contrato não guarda histórico de franquia). Mês futuro dentro do período também entra, com o que já houver apontado nele. Mês sem horas compara com zero. Se nenhum mês do período cai na vigência (apontamentos fora dela), a linha vem com `comparacoes: []` e `passou: false`: o contrato tem contratado, só não há mês a comparar.
+  - **BANCO_HORAS:** uma comparação só (`referencia: "ACUMULADO"`, `mes: null`), com o saldo acumulado desde o início do contrato até o corte `ate` = o menor entre o `ate` do relatório e hoje, no fuso da empresa. Contratado = franquia + ajustes com data até o corte.
+  - Os números (`contratadoMinutos`, `consumidoMinutos`, `saldoMinutos`, `percentual`) são os do consumo do contrato (§5, `GET /contratos/{id}/consumo`): iguais aos do mês, e no BANCO_HORAS iguais aos do mês quando o `ate` é o último dia dele. Só faturáveis no consumido; os não faturáveis ficam no `naoFaturavelMinutos` da linha. `percentual` nulo com contratado zero ou negativo.
+  - `passou` da comparação = saldo negativo; `passou` da linha = algum mês passou (a comparação que passou diz qual).
+  - AVULSO, MENSAL_FIXO sem franquia, linha "Sem contrato" e pessoa sem `contrato.ver`: `comparacoes` e `passou` nulos.
 - **Totais:** em minutos inteiros; em cada linha e no `total`, `totalMinutos = faturavelMinutos + naoFaturavelMinutos`. O `total` é a soma das linhas, igual à soma das durações dos apontamentos do período (read side §6b).
 
 ---
