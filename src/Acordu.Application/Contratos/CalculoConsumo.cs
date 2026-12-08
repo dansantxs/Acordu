@@ -27,6 +27,33 @@ public static class CalculoConsumo
         };
     }
 
+    /// <summary>
+    /// Contratado do consumo: franquia + ajustes (os do mês no MENSAL_FIXO, os acumulados no BANCO_HORAS); nulo no
+    /// MENSAL_FIXO sem franquia e no AVULSO, que não têm saldo.
+    /// </summary>
+    public static int? Contratado(ConsumoContratoDto consumo)
+    {
+        ArgumentNullException.ThrowIfNull(consumo);
+        return consumo.SaldoMinutos is not null && consumo.FranquiaMinutos is { } franquia ? franquia + consumo.AjustesMinutos : null;
+    }
+
+    /// <summary>Consumido que entra no saldo: o acumulado no BANCO_HORAS, o do mês nos demais.</summary>
+    public static int ConsumidoDoSaldo(ConsumoContratoDto consumo)
+    {
+        ArgumentNullException.ThrowIfNull(consumo);
+        return consumo.ConsumidoAcumuladoMinutos ?? consumo.ConsumidoMinutos;
+    }
+
+    /// <summary>
+    /// O contrato passou do contratado: saldo negativo (franquia do mês no MENSAL_FIXO, saldo acumulado no BANCO_HORAS).
+    /// Sem saldo (AVULSO, MENSAL_FIXO sem franquia), nunca passou.
+    /// </summary>
+    public static bool Passou(ConsumoContratoDto consumo)
+    {
+        ArgumentNullException.ThrowIfNull(consumo);
+        return consumo.SaldoMinutos < 0;
+    }
+
     /// <summary>Arredonda para baixo; base zero ou negativa (franquia estornada) não tem percentual.</summary>
     public static int? Percentual(int consumido, int contratado) =>
         contratado > 0 ? (int)(consumido * 100L / contratado) : null;
