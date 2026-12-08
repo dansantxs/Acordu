@@ -9,8 +9,9 @@ internal static class RelatoriosEndpoints
 {
     public static void MapRelatorios(this RouteGroupBuilder interno) =>
         interno.MapGet("/relatorios/horas", async (
-            string? de, string? ate, string? agrupamento, LeituraRelatorioHoras leitura, CancellationToken cancellationToken) =>
-            Results.Ok(await leitura.ObterAsync(de, ate, agrupamento, cancellationToken)))
+            string? de, string? ate, string? agrupamento, string? clienteId, string? etiqueta, string? responsavelId,
+            LeituraRelatorioHoras leitura, CancellationToken cancellationToken) =>
+            Results.Ok(await leitura.ObterAsync(de, ate, agrupamento, clienteId, etiqueta, responsavelId, cancellationToken)))
             .WithTags("Relatórios")
             .RequirePermissao(Permissoes.ApontamentoVer)
             .Produces<RelatorioHorasDto>();

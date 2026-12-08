@@ -9,8 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
-/// Contrato §11g (F16a): <c>GET /relatorios/horas</c> com período, validação em campo, totais, agrupamento por pessoa e
-/// por cliente, permissão e isolamento. O relógio dos testes está em 06/10/2026.
+/// Contrato §11g (F16a, F16b): <c>GET /relatorios/horas</c> com período, validação em campo, totais, agrupamento por
+/// pessoa e por cliente, filtros, permissão e isolamento. O relógio dos testes está em 06/10/2026.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class RelatorioHorasTests(ApiFixture api)
@@ -25,6 +25,17 @@ public sealed class RelatorioHorasTests(ApiFixture api)
 
     private static async Task<Guid> UsuarioAsync(Equipe equipe, string? token = null) =>
         (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auth/eu", token: token)).GetProperty("usuarioId").GetGuid();
+
+    private static async Task<Guid> ClienteComAsync(Equipe equipe, string nome, Guid? responsavelId, params string[] etiquetas) =>
+        Cenarios.Id(await equipe.EsperarAsync(
+            HttpStatusCode.Created, HttpMethod.Post, "/api/v1/clientes", new { nome, responsavelId, etiquetas }));
+
+    private static async Task<Guid> TarefaDoClienteAsync(Equipe equipe, Guid cliente) =>
+        await Cenarios.TarefaAsync(equipe, await Cenarios.SolicitacaoAsync(equipe, cliente));
+
+    private static List<Guid?> Clientes(JsonElement relatorio) =>
+        [.. relatorio.GetProperty("linhas").EnumerateArray()
+            .Select(l => l.GetProperty("cliente").ValueKind == JsonValueKind.Null ? (Guid?)null : l.GetProperty("cliente").GetProperty("id").GetGuid())];
 
     private static (int Total, int Faturavel, int NaoFaturavel) Totais(JsonElement elemento) => (
         elemento.GetProperty("totalMinutos").GetInt32(),
@@ -275,5 +286,229 @@ public sealed class RelatorioHorasTests(ApiFixture api)
         var contato = await ContatosDoPortal.CriarAsync(api, equipe, await Cenarios.ClienteAsync(equipe));
 
         await equipe.EsperarAsync(HttpStatusCode.Forbidden, HttpMethod.Get, Rota, token: contato.Token);
+    }
+
+    [Fact] // F16-29
+    public async Task Relatorio_FiltroPorCliente_SoOsApontamentosDeleEmQualquerAgrupamento()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var padaria = await Cenarios.ClienteAsync(equipe);
+        var contabil = await Cenarios.ClienteAsync(equipe, "Contábil Silva");
+        var membro = await equipe.ComPapelAsync("Membro");
+        var daPadaria = await TarefaDoClienteAsync(equipe, padaria);
+        await ApontarAsync(equipe, daPadaria, "2026-10-02", 60);
+        await ApontarAsync(equipe, daPadaria, "2026-10-03", 20, faturavel: false, token: membro);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, contabil), "2026-10-02", 300);
+        await ApontarAsync(equipe, await Cenarios.TarefaAsync(equipe), "2026-10-02", 90);
+
+        var porPessoa = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?clienteId={padaria}");
+        var porCliente = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&clienteId={padaria}");
+
+        Totais(porPessoa.GetProperty("total")).Should().Be((80, 60, 20));
+        porPessoa.GetProperty("linhas").GetArrayLength().Should().Be(2);
+        Totais(porCliente.GetProperty("total")).Should().Be((80, 60, 20));
+        Clientes(porCliente).Should().Equal(padaria);
+    }
+
+    [Fact] // F16-30
+    public async Task Relatorio_ClienteDeOutraEmpresaOuInexistente_404IgualSemRevelar()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var outra = await Equipe.CriarAsync(api);
+        var dali = await Cenarios.ClienteAsync(outra);
+        await ApontarAsync(outra, await TarefaDoClienteAsync(outra, dali), "2026-10-02", 60);
+
+        var deOutra = await equipe.EsperarAsync(HttpStatusCode.NotFound, HttpMethod.Get, $"{Rota}?clienteId={dali}");
+        var inexistente = await equipe.EsperarAsync(HttpStatusCode.NotFound, HttpMethod.Get, $"{Rota}?clienteId={Guid.NewGuid()}");
+
+        deOutra.GetProperty("type").GetString().Should().EndWith("/nao-encontrado");
+        deOutra.GetProperty("detail").GetString().Should().Be(inexistente.GetProperty("detail").GetString());
+        deOutra.GetProperty("title").GetString().Should().Be(inexistente.GetProperty("title").GetString());
+        (await outra.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?clienteId={dali}"))
+            .GetProperty("total").GetProperty("totalMinutos").GetInt32().Should().Be(60, "na própria empresa o filtro vale");
+    }
+
+    [Fact] // F16-30: ordem das conferências, permissão → 404 do cliente → 400 dos parâmetros
+    public async Task Relatorio_ClienteDeOutraEmpresa_403Antes404Antes400()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var dali = await Cenarios.ClienteAsync(await Equipe.CriarAsync(api));
+        await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/papeis", new
+        {
+            nome = "Atendimento", permissoes = new[] { Permissoes.ClienteVer },
+        });
+        var atendimento = await equipe.ComPapelAsync("Atendimento");
+        var consulta = $"{Rota}?clienteId={dali}&de=texto&agrupamento=PROJETO&responsavelId=x";
+
+        var semPermissao = await equipe.EsperarAsync(HttpStatusCode.Forbidden, HttpMethod.Get, consulta, token: atendimento);
+        var naoEncontrado = await equipe.EsperarAsync(HttpStatusCode.NotFound, HttpMethod.Get, consulta);
+
+        semPermissao.GetProperty("type").GetString().Should().EndWith("/sem-permissao");
+        naoEncontrado.GetProperty("type").GetString().Should().EndWith("/nao-encontrado");
+    }
+
+    [Theory] // dado inválido: identificador que não é Guid sai no campo
+    [InlineData("?clienteId=abc", "clienteId")]
+    [InlineData("?responsavelId=123", "responsavelId")]
+    public async Task Relatorio_IdentificadorInvalido_400ComErroNoCampo(string consulta, string campo)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+
+        var erro = await equipe.EsperarAsync(HttpStatusCode.BadRequest, HttpMethod.Get, Rota + consulta);
+
+        erro.GetProperty("type").GetString().Should().EndWith("/validacao");
+        erro.GetProperty("errors").EnumerateObject().Select(p => p.Name).Should().Equal(campo);
+    }
+
+    [Fact] // F16-31
+    public async Task Relatorio_FiltroPorEtiqueta_GrafiaExataESemOsSemCliente()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var loja = await ClienteComAsync(equipe, "Loja Sol", null, "Varejo", "Centro");
+        var bazar = await ClienteComAsync(equipe, "Bazar Lua", null, "Varejista");
+        var semEtiqueta = await Cenarios.ClienteAsync(equipe);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, loja), "2026-10-02", 60);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, bazar), "2026-10-02", 30);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, semEtiqueta), "2026-10-02", 200);
+        await ApontarAsync(equipe, await Cenarios.TarefaAsync(equipe), "2026-10-02", 90);
+
+        var varejo = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&etiqueta=Varejo");
+        var minusculo = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&etiqueta=varejo");
+
+        Clientes(varejo).Should().Equal(loja);
+        Totais(varejo.GetProperty("total")).Total.Should().Be(60);
+        minusculo.GetProperty("linhas").GetArrayLength().Should().Be(0, "a etiqueta é comparada pela grafia exata, como na lista de clientes");
+    }
+
+    [Fact] // F16-32
+    public async Task Relatorio_FiltroPorResponsavelQueSaiuDaEquipe_SoOsClientesDeleESemOsSemCliente()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var membro = await equipe.ComPapelAsync("Membro");
+        var responsavel = await UsuarioAsync(equipe, membro);
+        var dono = await UsuarioAsync(equipe);
+        var dele = await ClienteComAsync(equipe, "Loja Sol", responsavel);
+        var doDono = await ClienteComAsync(equipe, "Mercado Bom", dono);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, dele), "2026-10-02", 60);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, dele), "2026-10-03", 15, faturavel: false);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, doDono), "2026-10-02", 200, token: membro);
+        await ApontarAsync(equipe, await Cenarios.TarefaAsync(equipe), "2026-10-02", 90, token: membro);
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/usuarios/{responsavel}");
+
+        var porCliente = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&responsavelId={responsavel}");
+        var porPessoa = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?responsavelId={responsavel}");
+
+        Clientes(porCliente).Should().Equal(dele);
+        Totais(porCliente.GetProperty("total")).Should().Be((75, 60, 15));
+        porPessoa.GetProperty("linhas").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("pessoa").GetProperty("id").GetGuid().Should().Be(dono, "o filtro é pelo responsável do cliente, não por quem apontou");
+    }
+
+    [Fact] // F16-33
+    public async Task Relatorio_FiltrosCombinados_SoOQuePassaEmTodos()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var dono = await UsuarioAsync(equipe);
+        var membro = await UsuarioAsync(equipe, await equipe.ComPapelAsync("Membro"));
+        var todos = await ClienteComAsync(equipe, "Loja Sol", dono, "Varejo");
+        var outraEtiqueta = await ClienteComAsync(equipe, "Mercado Bom", dono, "Atacado");
+        var outroResponsavel = await ClienteComAsync(equipe, "Bazar Lua", membro, "Varejo");
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, todos), "2026-10-02", 60);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, outraEtiqueta), "2026-10-02", 100);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, outroResponsavel), "2026-10-02", 200);
+        await ApontarAsync(equipe, await Cenarios.TarefaAsync(equipe), "2026-10-02", 300);
+
+        var tres = await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&clienteId={todos}&etiqueta=Varejo&responsavelId={dono}");
+        var etiquetaEResponsavel = await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&etiqueta=Varejo&responsavelId={dono}");
+        var clienteDeOutroResponsavel = await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?clienteId={outroResponsavel}&responsavelId={dono}");
+
+        Clientes(tres).Should().Equal(todos);
+        Totais(tres.GetProperty("total")).Total.Should().Be(60);
+        Clientes(etiquetaEResponsavel).Should().Equal(todos);
+        clienteDeOutroResponsavel.GetProperty("linhas").GetArrayLength().Should().Be(0);
+        Totais(clienteDeOutroResponsavel.GetProperty("total")).Should().Be((0, 0, 0));
+    }
+
+    [Theory] // F16-34: etiqueta ou responsável sem cliente (inclusive pessoa de outra empresa) responde vazio, sem 404
+    [InlineData("etiqueta=Ningu%C3%A9m%20tem")]
+    [InlineData("responsavelId={0}")]
+    [InlineData("responsavelId={1}")]
+    public async Task Relatorio_EtiquetaOuResponsavelQueNenhumClienteTem_SemLinhasETotaisZero(string filtro)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var outra = await Equipe.CriarAsync(api);
+        var deOutraEmpresa = await UsuarioAsync(outra);
+        var dali = await ClienteComAsync(outra, "Loja Sol", deOutraEmpresa, "Ninguém tem");
+        await ApontarAsync(outra, await TarefaDoClienteAsync(outra, dali), "2026-10-02", 600);
+        var loja = await ClienteComAsync(equipe, "Loja Sol", await UsuarioAsync(equipe), "Varejo");
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, loja), "2026-10-02", 60);
+        await ApontarAsync(equipe, await Cenarios.TarefaAsync(equipe), "2026-10-02", 30);
+
+        var relatorio = await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&" + string.Format(
+                System.Globalization.CultureInfo.InvariantCulture, filtro, Guid.NewGuid(), deOutraEmpresa));
+
+        relatorio.GetProperty("linhas").GetArrayLength().Should().Be(0);
+        Totais(relatorio.GetProperty("total")).Should().Be((0, 0, 0));
+    }
+
+    [Fact] // F16-30: o cliente inativo da empresa filtra normalmente
+    public async Task Relatorio_FiltroPorClienteInativo_FiltraNormalmente()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, cliente), "2026-10-02", 45);
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/clientes/{cliente}");
+
+        var relatorio = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&clienteId={cliente}");
+
+        Clientes(relatorio).Should().Equal(cliente);
+        Totais(relatorio.GetProperty("total")).Total.Should().Be(45);
+    }
+
+    [Fact] // ordem das conferências: o clienteId malformado sai no campo dele, antes dos demais parâmetros
+    public async Task Relatorio_ClienteIdMalformadoComOutrosParametrosInvalidos_400SoNoCampoDoCliente()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+
+        var erro = await equipe.EsperarAsync(
+            HttpStatusCode.BadRequest, HttpMethod.Get, $"{Rota}?clienteId=abc&de=texto&agrupamento=PROJETO&responsavelId=x");
+
+        erro.GetProperty("errors").EnumerateObject().Select(p => p.Name).Should().Equal("clienteId");
+    }
+
+    [Fact] // F16-31: acento e maiúscula contam; os espaços nas pontas da etiqueta pedida são aparados
+    public async Task Relatorio_FiltroPorEtiqueta_AcentoContaEEspacoNasPontasEAparado()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var condominio = await ClienteComAsync(equipe, "Condomínio Azul", null, "Condomínio");
+        var semAcento = await ClienteComAsync(equipe, "Condomínio Verde", null, "Condominio");
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, condominio), "2026-10-02", 60);
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, semAcento), "2026-10-02", 30);
+
+        var exata = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&etiqueta=%20Condom%C3%ADnio%20");
+        var maiuscula = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&etiqueta=CONDOM%C3%8DNIO");
+
+        Clientes(exata).Should().Equal(condominio);
+        maiuscula.GetProperty("linhas").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact] // F16-31: etiqueta igual em cliente de outra empresa não entra
+    public async Task Relatorio_FiltroPorEtiquetaIgualEmOutraEmpresa_NaoEntra()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var outra = await Equipe.CriarAsync(api);
+        var dali = await ClienteComAsync(outra, "Loja Sol", null, "Varejo");
+        await ApontarAsync(outra, await TarefaDoClienteAsync(outra, dali), "2026-10-02", 600);
+        var daqui = await ClienteComAsync(equipe, "Loja Sol", null, "Varejo");
+        await ApontarAsync(equipe, await TarefaDoClienteAsync(equipe, daqui), "2026-10-02", 60);
+
+        var relatorio = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Rota}?agrupamento=CLIENTE&etiqueta=Varejo");
+
+        Clientes(relatorio).Should().Equal(daqui);
+        Totais(relatorio.GetProperty("total")).Total.Should().Be(60);
     }
 }

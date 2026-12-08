@@ -772,7 +772,7 @@ Decidido no marco 16 (14/10):
 
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
-| GET | `/relatorios/horas?de=&ate=&agrupamento=` | Horas apontadas no período, agrupadas, com o faturável e o não faturável. | `apontamento.ver` |
+| GET | `/relatorios/horas?de=&ate=&agrupamento=&clienteId=&etiqueta=&responsavelId=` | Horas apontadas no período, agrupadas, com o faturável e o não faturável. | `apontamento.ver` |
 
 ```json
 // GET /relatorios/horas?de=2026-10-01&ate=2026-10-31&agrupamento=CLIENTE → 200
@@ -788,8 +788,10 @@ Decidido no marco 16 (14/10):
 Decidido no F16 (design D1 e §1.2):
 - **Período:** `de` e `ate` são datas civis `yyyy-MM-dd`, as duas inclusive, comparadas com a data do apontamento. Padrão: o mês corrente no fuso da empresa (só `de` ou só `ate` completa o outro lado com o mês corrente, como o `GET /dashboard`). Até 366 dias. A resposta traz o `de` e o `ate` usados.
 - **Agrupamento:** `PESSOA` (padrão) ou `CLIENTE`, sem diferenciar maiúsculas; um por vez. `CONTRATO` entra no F16d; até lá é recusado como qualquer valor desconhecido (`400` em `errors.agrupamento`).
-- **Erros em campo** (`400 validacao`): data que não é `yyyy-MM-dd` válida → `errors.de` ou `errors.ate` ("Data inválida."); `ate` antes de `de` → `errors.ate` ("O fim do período não pode ser anterior ao início."); mais de 366 dias → `errors.ate` ("O período vai até 366 dias."); agrupamento desconhecido → `errors.agrupamento`. Nada é calculado.
-- **Ordem das conferências:** permissão (`403 sem-permissao`) → parâmetros (`400`). O contato do portal recebe `403`, como em toda rota interna (§1). Só lê: sem `If-Match`, e a empresa só leitura responde normalmente.
+- **Filtros** (F16b, todos opcionais e combinados, E): `clienteId` (só os apontamentos daquele cliente, ativo ou inativo), `etiqueta` (só os dos clientes com a etiqueta, pela grafia exata depois de aparada, uma por vez, como `GET /clientes?etiqueta=`, §4.1) e `responsavelId` (só os dos clientes de que a pessoa é a responsável interna, RF-CLI-06, mesmo que ela tenha saído da equipe). Com qualquer filtro, os apontamentos sem cliente (linha "Sem cliente") ficam fora. Valem em qualquer agrupamento e só pedem `apontamento.ver` (o `GET /apontamentos?clienteId=` já filtra com ela); quem esconde os filtros sem `cliente.ver` é a tela.
+- **`clienteId` de outra empresa ou inexistente** → `404 nao-encontrado` ("Cliente não encontrado."), a mesma resposta nos dois casos (RNF-SEG-01). `etiqueta` ou `responsavelId` que nenhum cliente da empresa tem (inclusive pessoa de outra empresa) não é erro: `200` sem linhas e com os totais em zero.
+- **Erros em campo** (`400 validacao`): data que não é `yyyy-MM-dd` válida → `errors.de` ou `errors.ate` ("Data inválida."); `ate` antes de `de` → `errors.ate` ("O fim do período não pode ser anterior ao início."); mais de 366 dias → `errors.ate` ("O período vai até 366 dias."); agrupamento desconhecido → `errors.agrupamento`; `clienteId` ou `responsavelId` que não é um identificador → `errors.clienteId` ou `errors.responsavelId` ("Identificador inválido."). Nada é calculado.
+- **Ordem das conferências:** permissão (`403 sem-permissao`) → `clienteId` malformado (`400` em `errors.clienteId`) ou que não é da empresa (`404`) → demais parâmetros (`400`). O contato do portal recebe `403`, como em toda rota interna (§1). Só lê: sem `If-Match`, e a empresa só leitura responde normalmente.
 - **Linhas:** uma por pessoa que apontou (`pessoa`, inclusive quem saiu da equipe) ou por cliente (`cliente`, inclusive o inativo); o campo que não é do agrupamento vem nulo. `cliente: null` no agrupamento por cliente é a linha "Sem cliente" (apontamentos de tarefa avulsa); o rótulo é do front. Só grupos com apontamento no período, sem paginação.
 - **Ordem das linhas:** `totalMinutos` desc; empate pelo nome (a linha "Sem cliente" pelo próprio rótulo), depois pelo Id.
 - **Totais:** em minutos inteiros; em cada linha e no `total`, `totalMinutos = faturavelMinutos + naoFaturavelMinutos`. O `total` é a soma das linhas, igual à soma das durações dos apontamentos do período (read side §6b).

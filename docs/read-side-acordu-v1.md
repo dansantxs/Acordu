@@ -161,7 +161,9 @@ Com `P = [de, ate]` (datas civis, as duas inclusive) e `ap(P)` = apontamentos da
 - **Total geral** = soma das linhas, feita na Application. Como cada apontamento cai em exatamente uma linha de qualquer agrupamento, ele é igual a `Σmin ap(P)` (§1, explicabilidade); o teste de integração confere contra a soma direta.
 - **Estado atual:** sem cache nem cópia; apontamento editado ou excluído conta como está agora.
 - **Isolamento:** `tenant_id` como parâmetro obrigatório do `ConsultaSql`, repetido no join com `clientes`; no contexto de contato (que a rota recusa antes, com `403`), a consulta também restringe ao cliente dele.
-- Filtros, agrupamento por contrato e comparação com o contratado entram no F16b e no F16d.
+- **Filtros** (F16b): `ap(P)` passa a ser só os apontamentos que passam em todos os filtros informados. `clienteId` → `a.cliente_id = clienteId`; `etiqueta` → existe `c` em `clientes` (mesmo `tenant_id`, `c.id = a.cliente_id`) com `etiqueta = ANY(c.etiquetas)`, grafia exata; `responsavelId` → o mesmo `c` com `c.responsavel_id = responsavelId`, sem conferir se a pessoa ainda é da equipe. Como todo filtro é pelo cliente do apontamento, os sem cliente ficam fora. O total geral continua a soma das linhas, igual a `Σmin` do `ap(P)` filtrado.
+- **Por que `clienteId` dá `404` e `etiqueta`/`responsavelId` dão vazio:** o `clienteId` aponta um registro, e id que não é da empresa segue a regra de todo recurso: `404`, igual para o de outra empresa e o inexistente (RNF-SEG-01, contrato §11g); quem chamou fica sabendo que o id está errado, em vez de ver um relatório vazio como o de um cliente sem horas; etiqueta e responsável são critérios sobre os clientes, como na lista de clientes, e "nenhum cliente tem" é só um resultado vazio, que não revela nada de outra empresa.
+- Agrupamento por contrato e comparação com o contratado entram no F16d.
 
 ---
 

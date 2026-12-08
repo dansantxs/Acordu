@@ -2520,6 +2520,9 @@ export interface paths {
                     de?: string
                     ate?: string
                     agrupamento?: string
+                    clienteId?: string
+                    etiqueta?: string
+                    responsavelId?: string
                 }
                 header?: never
                 path?: never

@@ -7,7 +7,7 @@ using Acordu.Domain.Enums;
 
 namespace Acordu.Application.UnitTests.Relatorios;
 
-/// <summary>Contrato §11g e read side §6b: período, validação em campo, totais e linhas do relatório de horas (F16a).</summary>
+/// <summary>Contrato §11g e read side §6b: período, validação em campo, totais, linhas e filtros do relatório de horas (F16a, F16b).</summary>
 public sealed class LeituraRelatorioHorasTests
 {
     private static readonly Guid Tenant = Guid.NewGuid();
@@ -202,17 +202,115 @@ public sealed class LeituraRelatorioHorasTests
         _consultas.Pedido.Should().BeNull();
     }
 
+    [Fact] // F16-29
+    public async Task ObterAsync_FiltroPorCliente_ConfereOClienteEPassaOFiltroAConsulta()
+    {
+        _consultas.Clientes.Add(Padaria);
+
+        await Leitura().ObterAsync(null, null, "CLIENTE", Padaria.ToString());
+
+        _consultas.ClienteConferido.Should().Be(Padaria);
+        _consultas.Filtro.Should().Be(new FiltroRelatorioHoras(Padaria, null, null));
+    }
+
+    [Fact] // F16-30
+    public async Task ObterAsync_ClienteForaDaEmpresa_404SemConsultar()
+    {
+        var acao = () => Leitura().ObterAsync(null, null, null, Guid.NewGuid().ToString());
+
+        (await acao.Should().ThrowAsync<NaoEncontradoException>()).Which.Message.Should().Be("Cliente não encontrado.");
+        _consultas.Pedido.Should().BeNull();
+    }
+
+    [Fact] // F16-30: o 404 do cliente vem antes do 400 dos outros parâmetros
+    public async Task ObterAsync_ClienteForaDaEmpresaComParametroInvalido_404AntesDo400()
+    {
+        var acao = () => Leitura().ObterAsync("texto", "2026-02-30", "PROJETO", Guid.NewGuid().ToString(), null, "x");
+
+        await acao.Should().ThrowAsync<NaoEncontradoException>();
+    }
+
+    [Fact] // F16-30: a permissão vem antes do 404
+    public async Task ObterAsync_SemApontamentoVerComClienteDeFora_403SemConferirOCliente()
+    {
+        var acao = () => Leitura(null, Permissoes.ClienteVer).ObterAsync(null, null, null, Guid.NewGuid().ToString());
+
+        await acao.Should().ThrowAsync<AcessoNegadoException>();
+        _consultas.ClienteConferido.Should().BeNull();
+    }
+
+    [Theory] // dado inválido: identificador que não é Guid sai no campo, sem consultar
+    [InlineData("abc", null, "clienteId")]
+    [InlineData("00000000-0000-0000-0000-000000000000", null, "clienteId")]
+    [InlineData(null, "123", "responsavelId")]
+    public async Task ObterAsync_IdentificadorInvalido_ErroNoCampo(string? clienteId, string? responsavelId, string campo)
+    {
+        var acao = () => Leitura().ObterAsync(null, null, null, clienteId, null, responsavelId);
+
+        var erro = (await acao.Should().ThrowAsync<ArgumentException>()).Which;
+        erro.ParamName.Should().Be(campo);
+        erro.Message.Should().StartWith("Identificador inválido.");
+        _consultas.Pedido.Should().BeNull();
+        _consultas.ClienteConferido.Should().BeNull();
+    }
+
+    [Fact] // F16-31, F16-32, F16-33
+    public async Task ObterAsync_FiltrosCombinados_PassaOsTresAConsultaComAEtiquetaAparada()
+    {
+        _consultas.Clientes.Add(Padaria);
+
+        await Leitura().ObterAsync(null, null, null, Padaria.ToString(), "  Varejo ", Ana.ToString());
+
+        _consultas.Filtro.Should().Be(new FiltroRelatorioHoras(Padaria, "Varejo", Ana));
+    }
+
+    [Fact] // F16-31, F16-32
+    public async Task ObterAsync_FiltrosVazios_SemFiltro()
+    {
+        await Leitura().ObterAsync(null, null, null, " ", "  ", "");
+
+        _consultas.Filtro.Should().Be(FiltroRelatorioHoras.Nenhum);
+        _consultas.ClienteConferido.Should().BeNull();
+    }
+
+    [Fact] // F16-34
+    public async Task ObterAsync_EtiquetaOuResponsavelSemCliente_VazioSemConferirExistencia()
+    {
+        var relatorio = await Leitura().ObterAsync(null, null, null, null, "Ninguém tem", Guid.NewGuid().ToString());
+
+        relatorio.Linhas.Should().BeEmpty();
+        relatorio.Total.Should().Be(new TotaisHorasDto(0, 0, 0));
+        _consultas.ClienteConferido.Should().BeNull("só o clienteId responde 404; etiqueta e responsável filtram");
+    }
+
     private sealed class ConsultasFalsas : IConsultasRelatorioHoras
     {
         public List<SomaHorasGrupo> Somas { get; } = [];
 
+        public HashSet<Guid> Clientes { get; } = [];
+
         public (AgrupamentoHoras Agrupamento, DateOnly De, DateOnly Ate)? Pedido { get; private set; }
 
+        public FiltroRelatorioHoras? Filtro { get; private set; }
+
+        public Guid? ClienteConferido { get; private set; }
+
         public Task<IReadOnlyList<SomaHorasGrupo>> SomarAsync(
-            AgrupamentoHoras agrupamento, DateOnly de, DateOnly ate, CancellationToken cancellationToken = default)
+            AgrupamentoHoras agrupamento,
+            DateOnly de,
+            DateOnly ate,
+            FiltroRelatorioHoras? filtro = null,
+            CancellationToken cancellationToken = default)
         {
             Pedido = (agrupamento, de, ate);
+            Filtro = filtro;
             return Task.FromResult<IReadOnlyList<SomaHorasGrupo>>(Somas);
+        }
+
+        public Task<bool> ClienteExisteAsync(Guid clienteId, CancellationToken cancellationToken = default)
+        {
+            ClienteConferido = clienteId;
+            return Task.FromResult(Clientes.Contains(clienteId));
         }
     }
 
