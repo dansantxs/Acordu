@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **F16d — relatório agrupado por contrato** (#209, branch `feat/F16d-contratos-relatorio`; F16-16 a F16-28): `agrupamento=CONTRATO` passa a valer; cada contrato com franquia ou saldo traz o consumido × contratado (MENSAL_FIXO mês a mês, BANCO_HORAS acumulado até o fim do período ou hoje) com os números do consumo do contrato, e é marcado quando passou. Sem `contrato.ver`, só as horas.
+- **F16d — relatório agrupado por contrato** (#209, PR #270, branch `feat/F16d-contratos-relatorio`; F16-16 a F16-28): `agrupamento=CONTRATO` passa a valer; cada contrato com franquia ou saldo traz o consumido × contratado (MENSAL_FIXO mês a mês, BANCO_HORAS acumulado até o fim do período ou hoje) com os números do consumo do contrato, e é marcado quando passou. Sem `contrato.ver`, só as horas.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
