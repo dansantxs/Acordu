@@ -2,20 +2,21 @@
   "marco": "F16",
   "issue": 209,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F16d-contratos-relatorio",
+  "branch": "feat/F16e-csv-relatorio",
   "pr": {
-    "id": "F16d",
-    "numero": 270
+    "id": "F16e",
+    "numero": null
   },
   "feitos": [
     "G2 (#266)",
     "F16a (#267)",
     "F16b (#268)",
-    "F16c (#269)"
+    "F16c (#269)",
+    "F16d (#270)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -26,14 +27,13 @@
     "G3": [
       "F16a: PR #267 mesclado (07/12/2026)",
       "F16b: PR #268 mesclado (08/12/2026)",
-      "F16c: PR #269 mesclado (08/12/2026)"
+      "F16c: PR #269 mesclado (08/12/2026)",
+      "F16d: PR #270 mesclado (08/12/2026)"
     ]
   },
   "ressalvas": [
     "F16a: F16-36, F16-39, F16-40 e F16-42 fecham no F16e (CSV e sessão de link); o 403 do contato na rota JSON já tem teste",
-    "F16a: CONTRATO responde 400 em errors.agrupamento até o F16d (contrato §11g)",
-    "F16d: MENSAL_FIXO com franquia e nenhum mês do período na vigência → comparacoes [] e passou false (sem cenário; teste e nota)",
-    "F16d (revisor): agrupamento em memória O(chaves × linhas) no SomarComparacaoAsync, para o F16e medir"
+    "F16e: conferência manual pendente do CSV no Excel em português e no LibreOffice (F16-47, F16-48)"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-08"
