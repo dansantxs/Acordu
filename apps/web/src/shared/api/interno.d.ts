@@ -5672,7 +5672,7 @@ export interface components {
             itens: components['schemas']['ItemAgendaDto'][]
         }
         /** @enum {unknown} */
-        AgrupamentoHoras: 'PESSOA' | 'CLIENTE'
+        AgrupamentoHoras: 'PESSOA' | 'CLIENTE' | 'CONTRATO'
         AjusteSaldoDto: {
             /** Format: uuid */
             id: string
@@ -5896,6 +5896,21 @@ export interface components {
         ComentarioTarefaRequest: {
             texto: null | string
         }
+        ComparacaoContratoDto: {
+            referencia: components['schemas']['ReferenciaComparacao']
+            mes: null | string
+            /** Format: date */
+            ate: null | string
+            /** Format: int32 */
+            contratadoMinutos: number | string
+            /** Format: int32 */
+            consumidoMinutos: number | string
+            /** Format: int32 */
+            saldoMinutos: number | string
+            /** Format: int32 */
+            percentual: null | number | string
+            passou: boolean
+        }
         ConfiguracaoEmpresaDto: {
             nome: string
             responderPara: null | string
@@ -5965,6 +5980,13 @@ export interface components {
             email: string
             telefone: null | string
             cargo: null | string
+        }
+        ContratoDaLinhaDto: {
+            /** Format: uuid */
+            id: string
+            tipo: components['schemas']['TipoContrato']
+            /** Format: date */
+            inicio: string
         }
         ContratoDashboardDto: {
             /** Format: uuid */
@@ -6320,12 +6342,15 @@ export interface components {
         LinhaRelatorioHorasDto: {
             pessoa: null | components['schemas']['Referencia']
             cliente: null | components['schemas']['Referencia']
+            contrato: null | components['schemas']['ContratoDaLinhaDto']
             /** Format: int32 */
             totalMinutos: number | string
             /** Format: int32 */
             faturavelMinutos: number | string
             /** Format: int32 */
             naoFaturavelMinutos: number | string
+            passou: null | boolean
+            comparacoes: null | components['schemas']['ComparacaoContratoDto'][]
         }
         LinkAgendaDto: {
             /** Format: uri */
@@ -6676,6 +6701,8 @@ export interface components {
             id: string
             nome: string
         }
+        /** @enum {unknown} */
+        ReferenciaComparacao: 'MES' | 'ACUMULADO'
         RegistroAuditoriaDto: {
             /** Format: uuid */
             id: string
@@ -6720,6 +6747,7 @@ export interface components {
             ate: string
             agrupamento: components['schemas']['AgrupamentoHoras']
             total: components['schemas']['TotaisHorasDto']
+            comparacaoVisivel: boolean
             linhas: components['schemas']['LinhaRelatorioHorasDto'][]
         }
         ResolucaoRequest: {

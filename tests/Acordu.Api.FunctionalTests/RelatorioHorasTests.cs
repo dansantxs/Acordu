@@ -127,7 +127,6 @@ public sealed class RelatorioHorasTests(ApiFixture api)
     [InlineData("?de=2026-10-01&ate=2026-13-01", "ate")]
     [InlineData("?ate=31%2F10%2F2026", "ate")]
     [InlineData("?agrupamento=PROJETO", "agrupamento")]
-    [InlineData("?agrupamento=CONTRATO", "agrupamento")] // premissa do F16a: CONTRATO só vale a partir do F16d
     public async Task Relatorio_ParametroInvalido_400ComErroNoCampo(string consulta, string campo)
     {
         var equipe = await Equipe.CriarAsync(api);

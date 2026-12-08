@@ -2,19 +2,20 @@
   "marco": "F16",
   "issue": 209,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F16c-calculo-consumo",
+  "branch": "feat/F16d-contratos-relatorio",
   "pr": {
-    "id": "F16c",
-    "numero": 269
+    "id": "F16d",
+    "numero": 270
   },
   "feitos": [
     "G2 (#266)",
     "F16a (#267)",
-    "F16b (#268)"
+    "F16b (#268)",
+    "F16c (#269)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -24,13 +25,15 @@
     "G2": "PR #266 mesclado (07/12/2026), recomendações de todas as D e das 7 perguntas",
     "G3": [
       "F16a: PR #267 mesclado (07/12/2026)",
-      "F16b: PR #268 mesclado (08/12/2026)"
+      "F16b: PR #268 mesclado (08/12/2026)",
+      "F16c: PR #269 mesclado (08/12/2026)"
     ]
   },
   "ressalvas": [
     "F16a: F16-36, F16-39, F16-40 e F16-42 fecham no F16e (CSV e sessão de link); o 403 do contato na rota JSON já tem teste",
     "F16a: CONTRATO responde 400 em errors.agrupamento até o F16d (contrato §11g)",
-    "F16c (testador): o ramo 'tipo desconhecido cai no AVULSO' não tem teste (o enum só tem três valores)"
+    "F16d: MENSAL_FIXO com franquia e nenhum mês do período na vigência → comparacoes [] e passou false (sem cenário; teste e nota)",
+    "F16d (revisor): agrupamento em memória O(chaves × linhas) no SomarComparacaoAsync, para o F16e medir"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-08"

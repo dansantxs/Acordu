@@ -206,4 +206,50 @@ public sealed class CalculoConsumoTests
     [Fact]
     public void Percentual_ConsumidoNoLimiteDeInt_NaoEstouraComBaseUm() =>
         FluentActions.Invoking(() => CalculoConsumo.Percentual(int.MaxValue / 100, 1)).Should().NotThrow();
+
+    [Fact] // F16d: contratado e consumido da comparação do relatório, MENSAL_FIXO pelo mês
+    public void ContratadoEConsumidoDoSaldo_MensalFixo_FranquiaMaisAjustesDoMesEConsumidoDoMes()
+    {
+        var consumo = CalculoConsumo.Calcular(
+            Contrato, TipoContrato.MensalFixo, Outubro, 600, Somas(consumido: 450, ajustesNoPeriodo: 120, ajustesAcumulados: 900));
+
+        CalculoConsumo.Contratado(consumo).Should().Be(720);
+        CalculoConsumo.ConsumidoDoSaldo(consumo).Should().Be(450);
+    }
+
+    [Fact] // F16d: BANCO_HORAS pelo acumulado
+    public void ContratadoEConsumidoDoSaldo_BancoDeHoras_FranquiaMaisAjustesAcumuladosEConsumidoAcumulado()
+    {
+        var consumo = CalculoConsumo.Calcular(
+            Contrato, TipoContrato.BancoHoras, Outubro, 1200, Somas(consumido: 100, acumulado: 1500, ajustesNoPeriodo: 60, ajustesAcumulados: 600));
+
+        CalculoConsumo.Contratado(consumo).Should().Be(1800);
+        CalculoConsumo.ConsumidoDoSaldo(consumo).Should().Be(1500);
+        consumo.SaldoMinutos.Should().Be(CalculoConsumo.Contratado(consumo) - CalculoConsumo.ConsumidoDoSaldo(consumo));
+    }
+
+    [Theory] // F16-26: sem saldo, sem contratado
+    [InlineData(TipoContrato.MensalFixo, null)]
+    [InlineData(TipoContrato.Avulso, 600)]
+    public void Contratado_SemSaldo_Nulo(TipoContrato tipo, int? franquia)
+    {
+        var consumo = CalculoConsumo.Calcular(Contrato, tipo, Outubro, franquia, Somas(consumido: 100, ajustesNoPeriodo: 60));
+
+        CalculoConsumo.Contratado(consumo).Should().BeNull();
+    }
+
+    [Theory] // F16-20, F16-25, F16-26: passou = saldo negativo; sem saldo nunca passou
+    [InlineData(TipoContrato.MensalFixo, 600, 601, 0, true)]
+    [InlineData(TipoContrato.MensalFixo, 600, 600, 0, false)]
+    [InlineData(TipoContrato.BancoHoras, 600, 0, 700, true)]
+    [InlineData(TipoContrato.BancoHoras, 600, 0, 600, false)]
+    [InlineData(TipoContrato.MensalFixo, null, 9000, 0, false)]
+    [InlineData(TipoContrato.Avulso, null, 9000, 9000, false)]
+    public void Passou_SaldoNegativo_SoQuandoHaSaldoAbaixoDeZero(
+        TipoContrato tipo, int? franquia, int consumido, int acumulado, bool esperado)
+    {
+        var consumo = CalculoConsumo.Calcular(Contrato, tipo, Outubro, franquia, Somas(consumido: consumido, acumulado: acumulado));
+
+        CalculoConsumo.Passou(consumo).Should().Be(esperado);
+    }
 }
