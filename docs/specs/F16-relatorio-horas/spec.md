@@ -88,27 +88,27 @@ Termos usados nos cenários:
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
 | F16-35 | pessoa da equipe sem `apontamento.ver` (papel customizado) | pede o relatório | `403 sem-permissao` | `RelatorioHorasTests.Relatorio_SemApontamentoVer_403`; `LeituraRelatorioHorasTests.ObterAsync_SemApontamentoVer_NegaAntesDeValidar` |
-| F16-36 | pessoa da equipe sem `apontamento.ver` | pede a exportação CSV | `403 sem-permissao`; nenhum arquivo | — |
+| F16-36 | pessoa da equipe sem `apontamento.ver` | pede a exportação CSV | `403 sem-permissao`; nenhum arquivo | `RelatorioHorasCsvTests.Exportar_SemApontamentoVer_403SemArquivo` |
 | F16-37 | Membro ou Leitor (papéis padrão, com `apontamento.ver`) | pede o relatório | vê as horas de toda a equipe, como na tela Horas com "Toda a equipe" (pergunta 1) | `RelatorioHorasTests.Relatorio_PapelPadraoComApontamentoVer_VeAsHorasDeTodaAEquipe` (Membro e Leitor) |
 | F16-38 | empresas A e B, uma pessoa com vínculo nas duas | pede o relatório em cada uma | em cada empresa só entram os apontamentos, clientes, contratos e pessoas dela; a mesma consulta em A nunca soma nada de B (RNF-SEG-01) | `RelatorioHorasTests.Relatorio_PessoaNasDuasEmpresas_CadaEmpresaSoComOQueEDela`; `ConsultasRelatorioHorasTests.SomarAsync_PessoaNasDuasEmpresas_CadaEmpresaSoSomaOQueEDela`, `SomarAsync_ContextoDeContato_SoOClienteDoContato`; `ConsultasRelatorioHorasContratoTests.SomarAsyncESomarComparacaoAsync_OutraEmpresa_NaoSomamNada`, `SomarComparacaoAsync_ContextoDeContato_SoOClienteDoContato` (contrato); `RelatorioHorasContratoTests.Relatorio_PorContrato_OutraEmpresaNaoEntraNasLinhasNemNaComparacao` |
-| F16-39 | contato do portal com conta | chama o relatório ou a exportação | `403`, como em toda rota interna (contrato §1) | — |
-| F16-40 | contato numa sessão de link (RF-POR-08) | chama o relatório ou a exportação | `403`; nada é lido | — |
+| F16-39 | contato do portal com conta | chama o relatório ou a exportação | `403`, como em toda rota interna (contrato §1) | `RelatorioHorasCsvTests.RelatorioEExportacao_ContatoDoPortal_403` (as duas rotas); `RelatorioHorasTests.Relatorio_ContatoDoPortal_403` |
+| F16-40 | contato numa sessão de link (RF-POR-08) | chama o relatório ou a exportação | `403`; nada é lido | `RelatorioHorasCsvTests.RelatorioEExportacao_SessaoDeLink_403` (as duas rotas) |
 | F16-41 | apontamentos não faturáveis, não visíveis ao cliente e com descrição interna | o contato abre o portal | o portal não tem relatório nem link para ele, e o extrato continua como no RF-POR-07: sem os não faturáveis e sem a descrição interna dos não visíveis (RF-POR-04, RNF-SEG-03) | — |
-| F16-42 | empresa só leitura | alguém com `apontamento.ver` pede o relatório e a exportação | os dois respondem normalmente: são leitura (RF-EMP-02) | — |
+| F16-42 | empresa só leitura | alguém com `apontamento.ver` pede o relatório e a exportação | os dois respondem normalmente: são leitura (RF-EMP-02) | `RelatorioHorasCsvTests.RelatorioEExportacao_EmpresaSoLeitura_RespondemNormalmente` (VENCIDA e CANCELADA, as duas rotas) |
 
 ### Exportação CSV (F16e)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F16-43 | um período, um agrupamento e filtros | exporta em CSV | o arquivo tem as mesmas linhas, na mesma ordem, e o mesmo total geral da tela, numa linha de total no fim | — |
-| F16-44 | agrupamento por contrato | exporta em CSV | o arquivo traz a comparação e a marca "passou" de cada contrato, com os mesmos valores da tela (F16-19 a F16-26) | — |
-| F16-45 | pessoa sem `contrato.ver` | exporta agrupado por contrato | o arquivo não traz contratado, saldo, percentual nem a marca "passou", como no F16-28 | — |
-| F16-46 | qualquer relatório | exporta em CSV | os tempos saem em minutos inteiros e também em horas no formato `hh:mm` (pergunta 5) | — |
-| F16-47 | nomes com acentos e cedilha | abre o arquivo no Excel em português | os acentos aparecem certos e cada campo cai na sua coluna: UTF-8 com BOM, separador `;`, cabeçalho em português (pergunta 5) | — |
-| F16-48 | cliente ou pessoa cujo nome começa por `=`, `+`, `-` ou `@` | exporta e abre o arquivo numa planilha | a célula mostra o nome como texto; nenhuma fórmula é executada | — |
-| F16-49 | nome com `;`, aspas ou quebra de linha | exporta em CSV | o campo sai entre aspas, com as aspas duplicadas, e as colunas das linhas seguintes não se deslocam | — |
-| F16-50 | período de 1 a 31 de outubro de 2026 | exporta em CSV | o arquivo se chama `horas-2026-10-01-a-2026-10-31.csv`; nem o nome nem o conteúdo trazem o nome do fornecedor (ADR 0017) | — |
-| F16-51 | período inválido (como no F16-08 a F16-10) ou agrupamento inválido | exporta em CSV | o mesmo `400 validacao` da tela, com `errors` no campo; nenhum arquivo | — |
+| F16-43 | um período, um agrupamento e filtros | exporta em CSV | o arquivo tem as mesmas linhas, na mesma ordem, e o mesmo total geral da tela, numa linha de total no fim | `RelatorioHorasCsvTests.Exportar_ComFiltro_MesmasLinhasMesmaOrdemEMesmoTotalDaTela`; `CsvRelatorioHorasTests.Escrever_PorPessoa_MesmasLinhasNaMesmaOrdemETotalNoFim`, `Escrever_PorCliente_SemClienteComORotulo`, `Escrever_SemLinhas_CabecalhoETotalZero` |
+| F16-44 | agrupamento por contrato | exporta em CSV | o arquivo traz a comparação e a marca "passou" de cada contrato, com os mesmos valores da tela (F16-19 a F16-26) | `RelatorioHorasCsvTests.Exportar_PorContrato_ComparacaoEPassouIguaisAosDaTela`; `CsvRelatorioHorasTests.Escrever_PorContratoComContratoVer_ComparacaoNaLinhaOuNasSublinhasDosMeses`, `Escrever_MensalNumMesOuSemMesNaVigencia_UmaLinhaSo` |
+| F16-45 | pessoa sem `contrato.ver` | exporta agrupado por contrato | o arquivo não traz contratado, saldo, percentual nem a marca "passou", como no F16-28 | `RelatorioHorasCsvTests.Exportar_PorContratoSemContratoVer_SemContratadoSaldoPercentualNemPassou`; `CsvRelatorioHorasTests.Escrever_PorContratoSemComparacaoVisivel_SemAsColunasDaComparacao` |
+| F16-46 | qualquer relatório | exporta em CSV | os tempos saem em minutos inteiros e também em horas no formato `hh:mm` (pergunta 5) | `RelatorioHorasCsvTests.Exportar_Outubro_ArquivoUtf8ComBomNomeDoPeriodoESemCache`; `EscritorCsvTests.HorasEMinutos_Minutos_HorasSemLimiteDe24ESinalNoNegativo`; `CsvRelatorioHorasTests.Escrever_PorPessoa_MesmasLinhasNaMesmaOrdemETotalNoFim` |
+| F16-47 | nomes com acentos e cedilha | abre o arquivo no Excel em português | os acentos aparecem certos e cada campo cai na sua coluna: UTF-8 com BOM, separador `;`, cabeçalho em português (pergunta 5) | `RelatorioHorasCsvTests.Exportar_Outubro_ArquivoUtf8ComBomNomeDoPeriodoESemCache`; `EscritorCsvTests.ParaBytes_Arquivo_Utf8ComBomSeparadorPontoEVirgulaEQuebraCrLf`; `CsvRelatorioHorasTests.Gerar_Relatorio_Utf8ComBom`. Conferência manual no Excel em português (Windows) e no LibreOffice: pendente (Daniel) |
+| F16-48 | cliente ou pessoa cujo nome começa por `=`, `+`, `-` ou `@` | exporta e abre o arquivo numa planilha | a célula mostra o nome como texto; nenhuma fórmula é executada | `RelatorioHorasCsvTests.Exportar_NomesComFormulaSeparadorAspasEQuebra_TextoNeutralizadoECitadoSemDeslocarColunas`; `EscritorCsvTests.Texto_ComecaPorCaractereDeFormula_GanhaApostrofoNaFrente`, `ValorENumero_Negativos_SemApostrofo`; `CsvRelatorioHorasTests.Escrever_NomesComFormulaESeparador_TextoNeutralizadoECitado`, `Escrever_PorPessoaComNomesDeFormula_ApostrofoSoNoNome`. Conferência manual no Excel e no LibreOffice (a célula mostra o texto): pendente (Daniel) |
+| F16-49 | nome com `;`, aspas ou quebra de linha | exporta em CSV | o campo sai entre aspas, com as aspas duplicadas, e as colunas das linhas seguintes não se deslocam | `RelatorioHorasCsvTests.Exportar_NomesComFormulaSeparadorAspasEQuebra_TextoNeutralizadoECitadoSemDeslocarColunas`; `EscritorCsvTests.Texto_SeparadorAspasOuQuebra_EntreAspasComAsAspasDuplicadas`, `Campos_TextoCitadoNoMeio_ColunasSeguintesNoLugar` |
+| F16-50 | período de 1 a 31 de outubro de 2026 | exporta em CSV | o arquivo se chama `horas-2026-10-01-a-2026-10-31.csv`; nem o nome nem o conteúdo trazem o nome do fornecedor (ADR 0017) | `RelatorioHorasCsvTests.Exportar_Outubro_ArquivoUtf8ComBomNomeDoPeriodoESemCache`; `CsvRelatorioHorasTests.NomeDoArquivo_Periodo_HorasDeAAte` |
+| F16-51 | período inválido (como no F16-08 a F16-10) ou agrupamento inválido | exporta em CSV | o mesmo `400 validacao` da tela, com `errors` no campo; nenhum arquivo | `RelatorioHorasCsvTests.Exportar_ParametroInvalido_400ComErroNoCampoSemArquivo`; `RelatorioHorasCsvTests.Exportar_ClienteDeOutraEmpresa_404ENadaDeOutraEmpresaNoArquivo` (o `404` do filtro) |
 
 ### Tela (F16f)
 
@@ -126,7 +126,7 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F16-59 | empresa com ~200 mil apontamentos e período de 366 dias | pede o relatório em cada agrupamento, ou a exportação | p95 abaixo de 800 ms (RNF-DES-01) | — |
+| F16-59 | empresa com ~200 mil apontamentos e período de 366 dias | pede o relatório em cada agrupamento, ou a exportação | p95 abaixo de 800 ms (RNF-DES-01) | `DesempenhoRelatorioHorasTests.ObterAsyncEGerarCsv_200MilApontamentosEm366Dias_P95AbaixoDe800ms` (categoria `Desempenho`, à mão; D7), rodado em 08/12/2026 na sessão na nuvem (Linux, 4 vCPU Intel Xeon 2,3 GHz, 15 GB, Postgres 17 em Testcontainers; 200 mil apontamentos mais 50 mil de outra empresa, 20 medições): p95 pessoa 35 ms, CSV 35 ms; cliente 92 ms, CSV 85 ms; contrato com comparação 286 ms, CSV 235 ms. Na CI: `PlanoRelatorioHorasTests.SomarAsync_UmMesDaEmpresa_UsaOIndiceDoPeriodoSemLerAApontamentosInteira` (`EXPLAIN` nos três agrupamentos: índice `(tenant_id, data)`, sem *seq scan*) |
 
 ## 3. Fora de escopo
 

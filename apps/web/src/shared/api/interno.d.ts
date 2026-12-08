@@ -2549,6 +2549,48 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/relatorios/horas.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                    agrupamento?: string
+                    clienteId?: string
+                    etiqueta?: string
+                    responsavelId?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/agenda': {
         parameters: {
             query?: never

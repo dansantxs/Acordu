@@ -773,6 +773,7 @@ Decidido no marco 16 (14/10):
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
 | GET | `/relatorios/horas?de=&ate=&agrupamento=&clienteId=&etiqueta=&responsavelId=` | Horas apontadas no período, agrupadas, com o faturável e o não faturável. | `apontamento.ver` |
+| GET | `/relatorios/horas.csv?de=&ate=&agrupamento=&clienteId=&etiqueta=&responsavelId=` | O mesmo relatório como arquivo CSV (F16e), para planilha. | `apontamento.ver` |
 
 ```json
 // GET /relatorios/horas?de=2026-10-01&ate=2026-10-31&agrupamento=CLIENTE → 200
@@ -828,6 +829,11 @@ Decidido no F16 (design D1 e §1.2):
   - `passou` da comparação = saldo negativo; `passou` da linha = algum mês passou (a comparação que passou diz qual).
   - AVULSO, MENSAL_FIXO sem franquia, linha "Sem contrato" e pessoa sem `contrato.ver`: `comparacoes` e `passou` nulos.
 - **Totais:** em minutos inteiros; em cada linha e no `total`, `totalMinutos = faturavelMinutos + naoFaturavelMinutos`. O `total` é a soma das linhas, igual à soma das durações dos apontamentos do período (read side §6b).
+- **Exportação CSV** (F16e; design D4 e D5; convenções §3): `GET /relatorios/horas.csv` recebe os mesmos parâmetros, pede a mesma permissão e passa pela mesma leitura da rota JSON, então os erros são os mesmos (`403`, `404` do `clienteId`, `400` com `errors` no campo), em Problem Details e antes de qualquer byte do arquivo; o contato do portal e a sessão de link recebem `403`, e a empresa só leitura baixa normalmente.
+  - **Resposta:** `200 text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="horas-{de}-a-{ate}.csv"` (com o `de` e o `ate` usados, ex.: `horas-2026-10-01-a-2026-10-31.csv`) e `Cache-Control: no-store`. Nem o nome nem o conteúdo trazem o nome do fornecedor (ADR 0017).
+  - **Formato:** UTF-8 com BOM, separador `;`, linhas terminadas em `\r\n`, cabeçalho em português; campo com `;`, aspas ou quebra de linha vai entre aspas, com as aspas duplicadas (RFC 4180). Nome de pessoa ou de cliente que começa por `=`, `+`, `-`, `@`, tabulação ou `\r` sai com um apóstrofo na frente (`'=SOMA(1+1)`), para a planilha mostrar o texto e não executar uma fórmula; números, horas e rótulos gerados pela API não ganham apóstrofo.
+  - **Colunas:** o grupo (`Pessoa`; `Cliente`; ou `Cliente`, `Contrato` e `Início da vigência`, este em `dd/mm/aaaa`); depois `Total`, `Faturável` e `Não faturável`, cada um em duas colunas, minutos inteiros (`… (min)`) e `hh:mm` (`… (hh:mm)`, horas sem limite de 24, como `152:30`, e o sinal no negativo, `-01:00`). Só quando a resposta traz a comparação (`comparacaoVisivel`: agrupamento por contrato com `contrato.ver`): `Comparação` (`Mês 10/2026` ou `Até 06/10/2026`), `Contratado`, `Consumido` e `Saldo` (minutos e `hh:mm`), `Percentual` e `Passou` (`Sim`/`Não`). Sem `contrato.ver`, essas colunas não existem no arquivo.
+  - **Linhas:** as da rota JSON, na mesma ordem, com os rótulos "Sem cliente" e "Sem contrato" (o tipo do contrato em texto: `Mensal fixo`, `Banco de horas`, `Avulso`), e uma linha `Total` no fim, com o total geral e as colunas da comparação vazias. Contrato com uma comparação a traz na própria linha; com mais de uma (MENSAL_FIXO em vários meses), a linha traz só o `Passou` e cada mês vem numa sublinha logo abaixo, com o grupo repetido e as colunas de horas vazias, de modo que somar a coluna de minutos dá o total. MENSAL_FIXO sem mês na vigência (`comparacoes: []`): só o `Passou` = `Não`. Sem linhas, o arquivo traz o cabeçalho e o `Total` em zero.
 
 ---
 

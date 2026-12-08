@@ -102,7 +102,7 @@ Com `Proxy__TokenOrigem` definido, a API responde 404 a requisição sem o token
 - Na `main`, um run não cancela o anterior (no PR, sim).
 - Na `main` (merge) e no disparo manual, roda tudo.
 
-- **Backend:** restore → build → todos os testes (incluindo `ArchitectureTests`); integração com Testcontainers (`postgres:17`, mesma versão do Neon). O teste do object storage usa o emulador Adobe S3Mock (Testcontainers); os testes funcionais usam armazenamento em memória.
+- **Backend:** restore → build → todos os testes (incluindo `ArchitectureTests`); integração com Testcontainers (`postgres:17`, mesma versão do Neon). O teste do object storage usa o emulador Adobe S3Mock (Testcontainers); os testes funcionais usam armazenamento em memória. "Todos os testes" não inclui a categoria `Desempenho` (convenções §6; design do F16, D7): esses testes medem tempo real, dependem da máquina e se pulam sem `ACORDU_DESEMPENHO=1`, que a CI não define; rodam à mão com `ACORDU_DESEMPENHO=1 dotnet test --filter Categoria=Desempenho`. Na CI fica o teste que não mede tempo (o plano da consulta pelo `EXPLAIN`).
 - **Frontend:** install → lint → Vitest → build.
 - **Imagem:** build do `api.Dockerfile` e teste de fumaça (§2.3), sem push.
 - Merge em `main` só com tudo verde e PR revisado.

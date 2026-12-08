@@ -150,7 +150,7 @@ Volume esperado: dezenas a centenas de itens por período. Se a tarefa pesar, o 
 
 ## 6b. Relatório de horas (F16, RF-REL-01)
 
-Regras da rota no contrato §11g. `LeituraRelatorioHoras` (Application) lê e valida o período e o agrupamento, monta as linhas e soma o total; `ConsultasRelatorioHoras` (Infrastructure) faz uma consulta SQL pelo `ConsultaSql` por pedido, no índice `(tenant_id, data)` do §3.5, mais as duas da comparação no agrupamento por contrato (abaixo).
+Regras da rota no contrato §11g. `LeituraRelatorioHoras` (Application) lê e valida o período e o agrupamento, monta as linhas e soma o total, e serve as duas rotas: a JSON e a exportação CSV (F16e), que o `CsvRelatorioHoras` escreve do mesmo DTO, sem consulta a mais; `ConsultasRelatorioHoras` (Infrastructure) faz uma consulta SQL pelo `ConsultaSql` por pedido, no índice `(tenant_id, data)` do §3.5, mais as duas da comparação no agrupamento por contrato (abaixo).
 
 Com `P = [de, ate]` (datas civis, as duas inclusive) e `ap(P)` = apontamentos da empresa com `data` em `P`:
 
@@ -279,6 +279,7 @@ A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-e
 - Query handlers em `Acordu.Application` (namespaces `…Consultas` internos, `Acordu.Application.Portal` e `Acordu.Application.AreaOperacao` separados; §8a).
 - Projeções simples: EF Core `Select` para DTO. Somas de consumo, dashboard, relatório de horas (§6b, `ConsultasRelatorioHoras`) e semelhantes: SQL em `Acordu.Infrastructure.Persistence.Consultas`, via helper que exige `TenantId` (e `ClienteId` quando portal).
 - Índices criados nas migrations (lista consolidada abaixo).
+- **Desempenho do relatório de horas (F16e; RNF-DES-01, F16-59; design do F16, D7; convenções §6):** dois testes de integração. `PlanoRelatorioHorasTests` roda no `dotnet test` de todo PR: semeia alguns milhares de apontamentos em duas empresas e confere pelo `EXPLAIN (FORMAT JSON)` da consulta de cada agrupamento que o plano usa o índice `(tenant_id, data)` e não faz *seq scan* em `apontamentos`; não mede tempo. `DesempenhoRelatorioHorasTests` mede tempo real e fica fora da CI (`[FatoDeDesempenho]`, categoria `Desempenho`, pulado sem `ACORDU_DESEMPENHO=1`): num Postgres próprio, ~200 mil apontamentos numa empresa (13 meses, 20 pessoas, 200 clientes, 60 contratos) e 50 mil de outra, semeados por SQL, e o relatório de 366 dias em cada agrupamento (por contrato com a comparação) e a geração do CSV, 20 vezes depois do aquecimento, com p95 < 800 ms. Roda à mão: `ACORDU_DESEMPENHO=1 dotnet test --filter Categoria=Desempenho`. PR que muda a `ConsultasRelatorioHoras` ou os índices de `apontamentos` roda de novo e anota o p95 no registro do design.
 - **Implementado (marco 1):** `IConsultasContrato` (§3), `IConsultaExtratoPortal` (§4, em `Acordu.Application.Portal.Extrato`) e `IConsultasProjeto` (§7). No banco de horas, o saldo acumula até o fim do período ou até hoje, o que vier antes. No extrato, apontamento visível de tarefa sem solicitação usa o título da tarefa se ela for visível, senão "Atendimento"; a ordem é (data, número da solicitação, id do apontamento). Os índices sobre colunas do relógio (`prazo_resolucao`, `limite_risco`) são SQL acrescentado à migration `ConsultasHoras`; um teste confere que existem.
 
 | Tabela | Índice |
