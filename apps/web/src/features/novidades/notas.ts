@@ -15,6 +15,16 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-09',
+        publico: 'equipe',
+        titulo: 'Relatório de horas',
+        itens: [
+            'A tela "Relatório de horas" entrou no menu, em Acompanhamento, para quem vê as horas: escolha o período e veja as horas da equipe por pessoa, por cliente ou por contrato, com o faturável e o não faturável.',
+            'Agrupado por contrato, o relatório compara o consumido com o contratado de cada mês (ou com o saldo do banco de horas) e destaca os contratos que passaram.',
+            '"Exportar CSV" baixa o mesmo relatório para abrir numa planilha. No Panorama, "Ver relatório", no bloco de horas, abre o relatório do mesmo período.',
+        ],
+    },
+    {
         data: '2026-12-07',
         publico: 'equipe',
         titulo: 'Solicitações por e-mail',

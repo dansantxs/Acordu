@@ -374,11 +374,38 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         passos: [
             'Escolha o período: este mês, o mês passado ou um intervalo.',
             'Cada número leva à lista correspondente (por exemplo, "Sem responsável" abre a fila filtrada).',
+            'No bloco "Horas no período", "Ver relatório" abre o relatório de horas com o mesmo período, para ver as horas por pessoa, cliente ou contrato.',
         ],
         imagens: [
             {
                 captura: 'panorama',
                 legenda: 'O Panorama do mês: fila, SLA, horas por cliente e consumo dos contratos.',
+            },
+        ],
+    },
+    {
+        id: 'relatorio-horas',
+        titulo: 'Relatório de horas',
+        grupo: 'telas',
+        permissoes: ['apontamento.ver'],
+        tela: '/relatorios/horas',
+        resumo: 'As horas da equipe num período, agrupadas por pessoa, por cliente ou por contrato, com o faturável e o não faturável.',
+        passos: [
+            'Escolha o período (de um dia a um ano; o padrão é o mês corrente) e agrupe por pessoa, cliente ou contrato.',
+            'Quem vê os clientes filtra por cliente, por etiqueta ou pelo responsável interno do cliente.',
+            'Agrupado por contrato, cada contrato com franquia ou banco de horas mostra o contratado, o consumido e o saldo. O contrato que passou aparece destacado, com "Passou" e o saldo negativo.',
+            'Em "Exportar CSV", baixe o mesmo relatório para abrir numa planilha, com os tempos em minutos e em horas.',
+        ],
+        dicas: [
+            'O contrato mensal compara o mês inteiro, mesmo que o período comece ou termine no meio dele; com mais de um mês, cada mês aparece numa linha logo abaixo do contrato.',
+            'O banco de horas mostra o saldo acumulado até o fim do período (ou até hoje, se o período vai além).',
+            'Só as horas faturáveis consomem do contrato; as não faturáveis aparecem na coluna delas.',
+            'O cliente não vê o relatório: no portal, ele continua vendo só o extrato do contrato.',
+        ],
+        imagens: [
+            {
+                captura: 'relatorio-horas',
+                legenda: 'O relatório agrupado por contrato, com o contratado, o consumido e o saldo de cada um.',
             },
         ],
     },
