@@ -2,17 +2,18 @@
   "marco": "F16",
   "issue": 209,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F16e-csv-relatorio",
+  "branch": "feat/F16f-tela-relatorio",
   "pr": {
-    "id": "F16e",
-    "numero": 271
+    "id": "F16f",
+    "numero": 273
   },
   "feitos": [
     "G2 (#266)",
     "F16a (#267)",
     "F16b (#268)",
     "F16c (#269)",
-    "F16d (#270)"
+    "F16d (#270)",
+    "F16e (#271)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -28,13 +29,19 @@
       "F16a: PR #267 mesclado (07/12/2026)",
       "F16b: PR #268 mesclado (08/12/2026)",
       "F16c: PR #269 mesclado (08/12/2026)",
-      "F16d: PR #270 mesclado (08/12/2026)"
+      "F16d: PR #270 mesclado (08/12/2026)",
+      "F16e: PR #271 mesclado (08/12/2026)"
     ]
   },
   "ressalvas": [
-    "F16a: F16-36, F16-39, F16-40 e F16-42 fecham no F16e (CSV e sessão de link); o 403 do contato na rota JSON já tem teste",
-    "F16e: conferência manual pendente do CSV no Excel em português e no LibreOffice (F16-47, F16-48)"
+    "F16e: conferência manual pendente do CSV no Excel em português e no LibreOffice (F16-47, F16-48)",
+    "F16f: captura relatorio-horas pelo bot (.github/ajuda-request); até o commit do bot, capturas.test.ts e a CI do Web ficam vermelhos, como no F14q",
+    "F16f: conferência manual pendente do download do CSV no Chrome, Firefox e Safari do celular com a CSP de produção",
+    "F16f (testador): 400 com errors no download mostra o aviso genérico; o motivo aparece no campo da tela",
+    "F16f (revisor, sugestão): nenhum teste confere a revogação da URL do blob depois de 1 s",
+    "F16f (revisor, sugestão): os testes de exportação usam vi.stubGlobal('URL', Object.assign(URL, …)), que altera a URL real; preferir vi.spyOn ou restaurar no afterEach",
+    "F16f (revisor, sugestão): sem apontamento.ver a tela ainda mostra os controles de período e agrupamento"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-08"
+  "atualizadoEm": "2026-12-09"
 }

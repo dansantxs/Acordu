@@ -17,6 +17,7 @@ export const CAPTURAS = [
     'projetos',
     'recorrencias',
     'panorama',
+    'relatorio-horas',
     'configuracoes',
     // Portal do cliente (M3), com o contato da padaria.
     'portal-lista',

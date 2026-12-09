@@ -35,6 +35,7 @@ export type CaminhoNavegacao =
     | '/recorrencias'
     | '/panorama'
     | '/horas'
+    | '/relatorios/horas'
     | '/configuracoes'
     | '/novidades'
     | '/ajuda'
@@ -57,6 +58,13 @@ export const NAVEGACAO: ItemNavegacao[] = [
     { rotulo: 'Recorrências', para: '/recorrencias', permissoes: ['recorrencia.ver'], grupo: 'atendimento' },
     { rotulo: 'Horas trabalhadas', para: '/horas', permissoes: [], grupo: 'acompanhamento' },
     { rotulo: 'Panorama', para: '/panorama', permissoes: ['dashboard.ver'], grupo: 'acompanhamento' },
+    // Relatório de horas (F16-52): as horas de toda a equipe, como a tela Horas com "Toda a equipe".
+    {
+        rotulo: 'Relatório de horas',
+        para: '/relatorios/horas',
+        permissoes: ['apontamento.ver'],
+        grupo: 'acompanhamento',
+    },
     {
         rotulo: 'Configurações',
         para: '/configuracoes',

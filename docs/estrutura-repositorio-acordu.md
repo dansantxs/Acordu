@@ -145,7 +145,8 @@ acordu/
 │        ├─ features/                  # app interno: solicitacoes, tarefas, projetos, apontamentos,
 │        │                             # contratos, clientes, recorrencias, dashboard, configuracoes;
 │        │                             # legal: termos e privacidade (textos/*.md versionados, F14f);
-│        │                             # triagem: lista dos e-mails não identificados e a contagem da casca (F15k); detalhe em painel e as ações (F15o)
+│        │                             # triagem: lista dos e-mails não identificados e a contagem da casca (F15k); detalhe em painel e as ações (F15o);
+│        │                             # relatorios: relatório de horas, com a exportação CSV baixada por blob (F16f)
 │        ├─ portal/                    # portal do cliente: layout, rotas e telas próprias
 │        └─ shared/                    # api client, tipos gerados, formatadores, componentes
 ├─ tests/
@@ -230,6 +231,7 @@ Testes obrigatórios nos níveis de integração **e** API: cross-tenant (RNF-SE
 - Tipos gerados do OpenAPI em `shared/api/interno.d.ts` e `shared/api/portal.d.ts`, a partir de `openapi/*.json` na raiz (contrato versionado, convenções §4); o portal consome só os tipos das rotas `/portal`. A área de operação tem o seu `openapi/operacao.json` (F14k), com os tipos em `shared/api/operacao.d.ts` (F14m), usados só por `src/areaOperacao`.
 - **(F1)** pnpm, `pnpm dev` (proxy de `/api` para a API em `http://localhost:5080`), `pnpm test`, `pnpm build`. Rotas por arquivo em `src/routes`.
 - **(F14q)** Cadastro controlado nas telas de acesso (`features/sessao`, rotas em `src/routes/_acesso/cadastro/`): `/cadastro` (`TelaCadastro`, cadastro ou lista de espera pelo modo da API) e `/cadastro/convite/{token}` (o token sai da URL para `/cadastro/convite`, `CadastroPorConvite`).
+- **(F16f)** `features/relatorios`: a tela "Relatório de horas" (rota `src/routes/_app/relatorios/horas.tsx`, `/relatorios/horas` com período, agrupamento e filtros no endereço) e o download do CSV (`baixarRelatorioHorasCsv`, convenções §4). Só da equipe: o portal não tem relatório.
 - **(F14f)** `features/legal`: os textos legais em Markdown (`textos/termos.md`, `textos/privacidade.md`) com a versão na constante `versoes.ts` (convenções §4), e as páginas públicas `/termos` e `/privacidade` (rotas `src/routes/termos.tsx` e `privacidade.tsx`, fora das guardas de sessão).
 - Separar em dois apps só se o bundle do portal ficar pesado para o cliente final — medir antes.
 

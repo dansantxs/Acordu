@@ -49,6 +49,15 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
     projetos: { rota: () => '/projetos', pronto: texto('Novo site da Casa Verde') },
     recorrencias: { rota: () => '/recorrencias', pronto: texto('Conferir o backup dos processos') },
     panorama: { rota: () => '/panorama', pronto: titulo('Panorama') },
+    // Agrupado por contrato, nos últimos 40 dias: as horas da demonstração caem no mês corrente e no anterior.
+    'relatorio-horas': {
+        rota: () => {
+            const ate = new Date().toISOString().slice(0, 10)
+            const de = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10)
+            return `/relatorios/horas?de=${de}&ate=${ate}&agrupamento=contrato`
+        },
+        pronto: (p) => p.getByRole('table', { name: /Horas de/ }),
+    },
     configuracoes: { rota: () => '/configuracoes/empresa', pronto: titulo('Configurações') },
     'portal-lista': { rota: () => '/portal', pronto: texto('Caixa não imprime o cupom desde ontem'), portal: true },
     'portal-detalhe': {
