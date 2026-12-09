@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Tab, TabList, Tabs } from 'react-aria-components'
+import { pode } from '@/features/casca/navegacao'
 import { TIPO_CONTRATO } from '@/features/solicitacoes/rotulos'
 import type { components } from '@/shared/api/interno'
 import { mensagemDeErro } from '@/shared/api/mensagens'
@@ -116,7 +117,9 @@ export function TelaPanorama({ perfil, filtros }: { perfil: Perfil; filtros: Fil
                             </p>
                         </Bloco>
                     )}
-                    {d.horas && <Horas horas={d.horas} />}
+                    {d.horas && (
+                        <Horas horas={d.horas} relatorio={pode(perfil, 'apontamento.ver') ? { de, ate } : undefined} />
+                    )}
                     {d.contratos && (
                         <Bloco titulo="Contratos este mês">
                             {d.contratos.length === 0 ? (
@@ -280,7 +283,14 @@ function Barra({
     )
 }
 
-function Horas({ horas }: { horas: components['schemas']['HorasDashboardDto'] }) {
+/** `relatorio`: o período do Panorama, para o atalho "Ver relatório" (F16-57); some sem `apontamento.ver`. */
+function Horas({
+    horas,
+    relatorio,
+}: {
+    horas: components['schemas']['HorasDashboardDto']
+    relatorio?: { de: string; ate: string }
+}) {
     const faturavel = Number(horas.faturavelMinutos)
     const nao = Number(horas.naoFaturavelMinutos)
     const total = faturavel + nao
@@ -328,6 +338,15 @@ function Horas({ horas }: { horas: components['schemas']['HorasDashboardDto'] })
                         })}
                     </ul>
                 </div>
+            )}
+            {relatorio && (
+                <Link
+                    to="/relatorios/horas"
+                    search={relatorio}
+                    className="w-fit text-sm font-semibold text-acento-texto underline-offset-4 hover:underline"
+                >
+                    Ver relatório
+                </Link>
             )}
         </Bloco>
     )
