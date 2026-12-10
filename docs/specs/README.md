@@ -14,3 +14,4 @@ Uma pasta por marco: `docs/specs/<marco>-<nome-curto>/`, com `spec.md` (o quê) 
 | F14 | [Situação da empresa e cadastro controlado](F14-lancamento-controlado/spec.md) | [design](F14-lancamento-controlado/design.md) | Concluída |
 | F15 | [Omnichannel A: solicitação por e-mail e situação pelo canal de origem](F15-omnichannel-email/spec.md) | [design](F15-omnichannel-email/design.md) | Concluída |
 | F16 | [Relatório de horas por pessoa, cliente e contrato](F16-relatorio-horas/spec.md) | [design](F16-relatorio-horas/design.md) | Concluída |
+| F17 | [Entrega formal de documento com confirmação de leitura](F17-entrega-formal/spec.md) | — | Rascunho |

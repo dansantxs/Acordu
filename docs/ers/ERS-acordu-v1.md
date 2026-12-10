@@ -240,6 +240,7 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RF-POR-07 | **Extrato do contrato**: horas contratadas × consumidas no período (ou saldo do banco de horas) e lista de apontamentos visíveis, por data e solicitação. | T |
 | RF-POR-08 | **Link de acesso por solicitação** (sem senha, token de uso limitado e expiração) para contatos sem conta no portal, com acesso só àquela solicitação. | T |
 | RF-POR-09 | Identidade visual do tenant no portal (nome e logotipo). | D |
+| RF-POR-10 | **Entrega formal com confirmação de leitura** (#207; F17, 10/12; valores das perguntas 1 a 9 da spec do F17 até o G2): na conversa da solicitação, quem pode responder ao cliente marca um anexo EXTERNO enviado pela equipe como **entrega formal**, ao enviar ou depois, com a conversa aberta (RF-SOL-13); desmarca só enquanto ninguém o leu. Cada vez que um contato pede o arquivo pelo portal, com conta ou pelo link da solicitação (RF-POR-08), fica registrado quem (o contato da sessão; no link, o contato do link) e quando; a equipe não conta. A equipe vê de cada entrega a situação (enviada em, não lida ou lida em tal data por quem, e cada contato que leu, com a primeira e a última leitura), recebe aviso no sino e por e-mail na primeira leitura e filtra as solicitações com entrega não lida. O contato vê no portal que o arquivo é uma entrega, nunca quem leu. As leituras ficam enquanto a solicitação existir, sem IP nem navegador; marcar e desmarcar vão à trilha de auditoria. A aprovação da entrega (RF-POR-06) não depende da leitura. | T |
 
 **Conhecimento (solução reutilizável)**
 | ID | Requisito | Verif. |
@@ -653,9 +654,9 @@ Pirâmide de testes (xUnit + AwesomeAssertions, Testcontainers, WebApplicationFa
 
 ### 6.2 Testes críticos de isolamento
 - **RNF-SEG-01:** acesso cross-tenant → vazio/404 (integração e API).
-- **RNF-SEG-02:** contato do cliente A não lê, lista, comenta nem baixa anexo do cliente B do mesmo tenant; contato com escopo PROPRIAS não vê solicitações de colegas, nem depois de responder por e-mail a um aviso de uma delas (exceção do F15).
+- **RNF-SEG-02:** contato do cliente A não lê, lista, comenta nem baixa anexo do cliente B do mesmo tenant; contato com escopo PROPRIAS não vê solicitações de colegas, nem depois de responder por e-mail a um aviso de uma delas (exceção do F15); as leituras de entrega formal (RF-POR-10) ficam no tenant e no cliente da solicitação e nunca aparecem a outro cliente nem a outra empresa.
 - **RNF-SEG-03:** nenhuma resposta do portal contém interação, tarefa ou apontamento INTERNO.
-- **RNF-SEG-06:** link de acesso expirado, revogado ou de outra solicitação → negado.
+- **RNF-SEG-06:** link de acesso expirado, revogado ou de outra solicitação → negado. O pedido de um arquivo negado não registra leitura de entrega formal (RF-POR-10).
 - **RF-EMP-02:** empresa vencida ou cancelada não grava nem envia nada, na equipe, no portal e nos jobs; a mesma pessoa grava normalmente em outra empresa onde tem vínculo.
 - **RF-NEB-01:** usuário de empresa (inclusive Dono) e contato do portal nunca alcançam a área de operação (404); a área não expõe dado de negócio dos prestadores.
 - **RF-AUT-06:** empresa com criador sem e-mail confirmado não consegue convidar, emitir link do portal nem disparar aviso a terceiros; depois da confirmação, consegue.
