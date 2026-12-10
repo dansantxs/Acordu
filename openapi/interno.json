@@ -2233,6 +2233,57 @@
         }
       }
     },
+    "/api/v1/anexos/{id}/entrega": {
+      "put": {
+        "tags": [
+          "Solicitações"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntregaDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Solicitações"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/equipe": {
       "get": {
         "tags": [
@@ -7940,6 +7991,59 @@
           }
         }
       },
+      "EntregaDto": {
+        "required": [
+          "anexoId",
+          "nomeArquivo",
+          "solicitacaoId",
+          "enviadaEm",
+          "marcadaEm",
+          "marcadaPor",
+          "primeiraLeitura",
+          "leituras"
+        ],
+        "type": "object",
+        "properties": {
+          "anexoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nomeArquivo": {
+            "type": "string"
+          },
+          "solicitacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enviadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marcadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marcadaPor": {
+            "$ref": "#/components/schemas/Referencia"
+          },
+          "primeiraLeitura": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrimeiraLeituraDto"
+              }
+            ]
+          },
+          "leituras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeituraEntregaDto"
+            }
+          }
+        }
+      },
       "ErroWebRequest": {
         "required": [
           "mensagem",
@@ -8559,6 +8663,31 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "LeituraEntregaDto": {
+        "required": [
+          "contato",
+          "via",
+          "primeiraEm",
+          "ultimaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "contato": {
+            "$ref": "#/components/schemas/Referencia"
+          },
+          "via": {
+            "$ref": "#/components/schemas/ViaLeitura"
+          },
+          "primeiraEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ultimaEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -9588,6 +9717,26 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PrimeiraLeituraDto": {
+        "required": [
+          "em",
+          "contato",
+          "via"
+        ],
+        "type": "object",
+        "properties": {
+          "em": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contato": {
+            "$ref": "#/components/schemas/Referencia"
+          },
+          "via": {
+            "$ref": "#/components/schemas/ViaLeitura"
           }
         }
       },
@@ -11851,6 +12000,12 @@
             "format": "int32"
           }
         }
+      },
+      "ViaLeitura": {
+        "enum": [
+          "PORTAL",
+          "LINK"
+        ]
       },
       "Visibilidade": {
         "enum": [

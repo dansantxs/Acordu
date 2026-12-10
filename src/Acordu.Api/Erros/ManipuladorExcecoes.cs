@@ -105,6 +105,8 @@ internal static partial class ManipuladorExcecoes
         ProjetoDeOutroClienteException e => Problema(422, "projeto-de-outro-cliente", "Projeto de outro cliente", e.Message),
         ProjetoEncerradoException e => Problema(422, "projeto-encerrado", "Projeto encerrado", e.Message),
         SolicitacaoEncerradaException e => Problema(409, "solicitacao-encerrada", "Solicitação encerrada", e.Message),
+        EntregaNaoPermitidaException e => Problema(422, "entrega-nao-permitida", "Arquivo não pode ser entrega", e.Message),
+        EntregaLidaException e => Problema(409, "entrega-lida", "Entrega já aberta pelo cliente", e.Message),
         ArquivoGrandeDemaisException e => Problema(413, "anexo-grande-demais", "Anexo acima do limite", e.Message),
         BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => Problema(
             413, "anexo-grande-demais", "Anexo acima do limite", "O corpo da requisição passa do limite de anexos."),
