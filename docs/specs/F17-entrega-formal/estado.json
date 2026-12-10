@@ -2,13 +2,14 @@
   "marco": "F17",
   "issue": 207,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F17a-dominio-entregas",
+  "branch": "feat/F17b-marcar-entrega",
   "pr": {
-    "id": "F17a",
-    "numero": 275
+    "id": "F17b",
+    "numero": null
   },
   "feitos": [
-    "G2 (#274)"
+    "G2 (#274)",
+    "F17a (#275)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -20,14 +21,13 @@
   "portoes": {
     "G1": "Daniel no chat em 09/12/2026: \"vamos com o #207\"",
     "G2": "PR #274 mesclado (10/12/2026), recomendações de todas as D e das 9 perguntas",
-    "G3": []
+    "G3": [
+      "F17a: PR #275 mesclado (10/12/2026)"
+    ]
   },
   "ressalvas": [
-    "F17a (revisor, sugestão): LeituraEntrega antes de ItemTriagemEmail na ordem alfabética de ClassificacaoDoExpurgo e DadosDeExemplo",
-    "F17a (revisor, sugestão): comentário com linha de mais de 180 caracteres em ClassificacaoSomenteLeitura.cs",
-    "F17a (revisor, sugestão): GarantirDesmarcavel sem marca de estático no diagrama do modelo §2",
-    "F17a rodada 1 (revisor, sugestão): critério verificável no comentário do pin do Microsoft.Bcl.Cryptography",
-    "F17a rodada 1 (revisor, sugestão): registrar em documento a regra de fixar transitivo vulnerável"
+    "F17b (testador): o 404 de outro cliente do F17-12 só tem o teste do contato do portal; os anexos da equipe não são restritos por cliente nesta rota",
+    "F17b (revisor, sugestão): na integração, Task.Delay(500) prova a espera da trava; a asserção negativa não dá falso verde"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-10"

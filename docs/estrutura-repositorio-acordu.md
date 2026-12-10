@@ -88,6 +88,7 @@ acordu/
 │  │  ├─ Clientes/
 │  │  ├─ Contratos/
 │  │  ├─ Solicitacoes/                 # comandos/queries + handlers (CQRS-lite)
+│  │  ├─ Entregas/                     # entrega formal (F17): marcar e desmarcar (ComandosEntrega), a porta da trava (IEntregasFormais) e os DTOs
 │  │  ├─ Tarefas/
 │  │  ├─ Projetos/
 │  │  ├─ Apontamentos/
@@ -115,6 +116,7 @@ acordu/
 │  │  │  ├─ Configurations/            # IEntityTypeConfiguration por entidade
 │  │  │  ├─ Repositories/
 │  │  │  ├─ Consultas/                 # SQL do read side (helper com TenantId/ClienteId obrigatórios)
+│  │  │  ├─ Entregas/                  # entrega formal (F17): a trava da linha da entrega (SELECT … FOR UPDATE, ponto revisado do design D2)
 │  │  │  ├─ AreaOperacao/              # consultas da área de operação (ponto revisado de IgnoreQueryFilters, ADR 0014)
 │  │  │  ├─ Exemplos/                  # o que é exemplo e a remoção, no tenant do contexto (F14r)
 │  │  │  ├─ Demonstracao/              # a empresa de demonstração da área: criar, restaurar, indicar (F14s)
