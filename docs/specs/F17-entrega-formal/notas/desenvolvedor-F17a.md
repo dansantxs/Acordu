@@ -12,3 +12,13 @@ Premissas técnicas tomadas no F17a. Nenhuma muda cenário nem decisão do desig
 - **Expurgo (F17-49):** as duas em `ClassificacaoDoExpurgo.Dados`, como o design diz: uma entrega ou leitura impede o expurgo de cadastro abandonado (o que não muda nada na prática, porque uma entrega já pressupõe uma interação, que é dado).
 - **F17-48:** o teste roda os três passos de retenção do diário que apagam por idade (`ExpurgoAuditoria`, `ExpurgoNotificacoes`, `ExpurgoAtividades`) com leituras de 13 meses numa solicitação FECHADA, e confere que a trilha de 13 meses saiu (o expurgo rodou) e as leituras ficaram.
 - **Conferência manual do design (aplicar a migration num banco local com dados):** feita com os testes de integração, que aplicam todas as migrations num Postgres 17 novo (Testcontainers) e conferem que não há pendência de modelo, que os índices existem e que as duas tabelas não têm chave estrangeira. A migration só cria as duas tabelas e os cinco índices (aditiva).
+
+## Rodada 1 (CI vermelha: auditoria do NuGet)
+
+A CI falhou no restore, não pelo código do F17a: avisos novos de vulnerabilidade, tratados como erro (`TreatWarningsAsErrors`), também deixaram a `main` vermelha.
+
+- **Pacotes da linha 10.0:** EF Core (núcleo, Relational, Design), Identity.EntityFrameworkCore, OpenApi, JwtBearer e Mvc.Testing alinhados na 10.0.16 (a mais recente da linha; antes 10.0.12, e o Mvc.Testing 10.0.0). Corrige o NU1902 do Identity (GHSA-47j5-f64q-w7xc), inclusive o `Microsoft.Extensions.Identity.Core`, que vem dele. Sem subir de major; a auditoria e o `TreatWarningsAsErrors` continuam ligados.
+- **`Microsoft.Bcl.Cryptography` fixado na 10.0.16:** vem do `Microsoft.IdentityModel.Tokens` 8.19.2 (via JwtBearer), que pede a 10.0.2 vulnerável (NU1903, GHSA-jhxf-6qff-p2jg) mesmo com o JwtBearer 10.0.16. Com `CentralPackageTransitivePinningEnabled`, a entrada em `Directory.Packages.props` basta para fixar o transitivo; o comentário diz quando tirá-la.
+- **Ferramenta `dotnet-ef`** (`.config/dotnet-tools.json`) também na 10.0.16, para casar com o runtime do EF (com `rollForward: false`).
+- **Modelo:** `dotnet ef migrations has-pending-model-changes` diz que não há mudança; a migration `EntregasFormais` e o snapshot ficaram intactos. O snapshot continua com `ProductVersion` 10.0.12: a anotação só muda quando se gera uma migration nova e a conferência de pendência a ignora.
+- **Documentos:** nenhum documento de `docs/` cita as versões dos pacotes, então nada mais mudou.
