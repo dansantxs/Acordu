@@ -7,7 +7,7 @@ namespace Acordu.Infrastructure.TempoReal;
 
 /// <summary>
 /// Sinais de uma gravação, lidos do change tracker antes do <c>SaveChanges</c>: raízes incluídas, alteradas ou excluídas
-/// que alguma tela mostra. Interação e comentário sinalizam o item onde aparecem; apontamento, a tarefa.
+/// que alguma tela mostra. Interação, entrega formal e comentário sinalizam o item onde aparecem; apontamento, a tarefa.
 /// </summary>
 internal static class ColetorSinais
 {
@@ -29,6 +29,7 @@ internal static class ColetorSinais
     {
         Solicitacao s => new("solicitacao", s.Id),
         Interacao i => new("solicitacao", i.SolicitacaoId),
+        EntregaFormal e => new("solicitacao", e.SolicitacaoId),
         Tarefa t => new("tarefa", t.Id),
         ComentarioTarefa c => new("tarefa", c.TarefaId),
         Apontamento a => new("tarefa", a.TarefaId),

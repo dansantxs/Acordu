@@ -325,6 +325,8 @@ Decidido na implementação:
 | POST | `/solicitacoes/{id}/acessos-portal` | Emite link sem senha para um contato. | `portal.gerenciar_acessos` |
 | DELETE | `/solicitacoes/{id}/acessos-portal/{acessoId}` | Revoga link. | `portal.gerenciar_acessos` |
 | GET | `/anexos/{id}/download` | `200 { url }`: URL assinada (curta). Interação ou comentário de tarefa (§8.1a). | `solicitacao.ver` ou `tarefa.ver` |
+| PUT | `/anexos/{id}/entrega` | Marca o anexo como entrega formal (F17b, RF-POR-10); `200` com o detalhe da entrega. | `solicitacao.comentar` |
+| DELETE | `/anexos/{id}/entrega` | Desmarca a entrega sem leitura (F17b); `204`. | `solicitacao.comentar` |
 
 **Filtros do GET `/solicitacoes`:** `?status=ABERTA,EM_ANDAMENTO&clienteId=&responsavelId=&semResponsavel=true&prioridade=&categoriaId=&situacaoSla=EM_RISCO&busca=&abertaDe=&abertaAte=&ordem=-abertaEm`.
 
@@ -383,6 +385,20 @@ Contrato de outro cliente ou não vigente → `422`. Sem `contratoId`, a API usa
 - Interação (aqui e na linha do tempo) traz `canal` (F15a, RF-SOL-14): `ACORDU` (a equipe, pelo app), `PORTAL` (o contato, com conta ou link), `EMAIL` (o contato, pela entrada por e-mail) ou `WHATSAPP` (#184), por onde a mensagem entrou, independente da `origem` da solicitação. A interação criada por esta rota é sempre `ACORDU`; as anteriores ao F15 são `PORTAL` (do contato) ou `ACORDU` (da equipe). Linha do tempo: `[{ id, autor: { id, nome }, autorEhCliente, autorSistema, texto, visibilidade, canal, registradaEm, anexos }]`.
 - **Nota do sistema (F15g; F15-15, F15-98; design do F15, D15; ADR 0016, item 10):** `autorSistema: true` marca a interação que o próprio Acordu escreveu (hoje, a lista dos anexos recusados de um e-mail recebido): sempre `INTERNA`, `autorEhCliente: false`, o canal da entrada que a gerou (`EMAIL`, a exceção à regra "a equipe só pelo `ACORDU`") e `autor` com o Id fixo do autor do sistema e o nome fixo "Acordu (e-mail recebido)", no lugar do nome de uma pessoa. Não vem de nenhuma rota de escrita, nunca aparece no portal (§12, só EXTERNAS) e não gera aviso, sino, feed nem seguimento. Nas demais, `autorSistema: false`.
 - Interação (aqui e na linha do tempo) traz `anexos: [{ id, nomeArquivo, tipoConteudo, tamanhoBytes }]`. `GET /anexos/{id}/download` → `200 { "url": "..." }` com a URL assinada de 5 minutos, sempre como `attachment`; o navegador abre a URL. Era `302` até 19/10: com o token no cabeçalho (ADR 0007), o SPA busca por `fetch`, e um redirect seguido pelo `fetch` não vira download.
+
+**PUT / DELETE `/anexos/{id}/entrega`** — entrega formal (F17b; RF-POR-10; design do F17, D2 e D6). Sem corpo e sem `If-Match`: as rotas levam a um estado e são idempotentes. Só o anexo de uma resposta EXTERNA da equipe ao cliente vira entrega; a marca é por anexo, e a mensagem e o arquivo não mudam.
+- Ordem das conferências, igual nas duas: permissão (`403`) → anexo de interação da empresa (`404` também para anexo de comentário de tarefa, da triagem ou de outra empresa) → `422 entrega-nao-permitida` (anexo de nota INTERNA, inclusive a nota do sistema, ou enviado pelo contato) → `409 solicitacao-encerrada` (FECHADA ou CANCELADA; na RESOLVIDA as duas funcionam) → mesmo estado: marcar a marcada → `200` com o detalhe, desmarcar a desmarcada → `204`, sem gravar nem ir à trilha (vale também na empresa só leitura) → `409 entrega-lida` (só ao desmarcar: a entrega já tem ao menos uma leitura) → `422 empresa-somente-leitura` (gravação na empresa VENCIDA ou CANCELADA).
+- Marcar depois do envio: "enviada em" continua o momento da mensagem e "marcada em" é o da marcação; pedidos do arquivo anteriores à marcação não contam como leitura. Duas marcações ao mesmo tempo: a segunda responde `200` como "já marcada" (índice único), sem segunda linha na trilha.
+- Desmarcar trava a linha da entrega antes de conferir as leituras (design D2): uma leitura gravada ao mesmo tempo ou entra antes (e a desmarcação dá `409 entrega-lida`) ou não acha mais a entrega.
+- Detalhe (`200` do `PUT`; o `GET` entra no F17c):
+```json
+{ "anexoId": "an1...", "nomeArquivo": "proposta.pdf", "solicitacaoId": "s1...",
+  "enviadaEm": "2026-12-10T13:00:00Z", "marcadaEm": "2026-12-10T15:20:00Z",
+  "marcadaPor": { "id": "u2...", "nome": "Daniel" },
+  "primeiraLeitura": null,
+  "leituras": [] }
+```
+  `primeiraLeitura`: `null` (não lida) ou `{ em, contato: { id, nome }, via }`; `leituras`: `[{ contato: { id, nome }, via, primeiraEm, ultimaEm }]`, da primeira leitura para a última; `via` é `PORTAL` ou `LINK`. Nomes do cadastro atual.
 
 **GET `/solicitacoes/{id}/semelhantes`**
 ```json
@@ -679,6 +695,7 @@ Decidido no marco 15 (14/10):
 | Solicitações | `solicitacao.status` | solicitação | `de`, `para` (status interno) |
 | | `solicitacao.responsavel` | solicitação | `de`, `para` (ids) |
 | | `solicitacao.contrato` | solicitação | `de`, `para` (ids dos contratos) |
+| | `entrega.marcacao`, `entrega.desmarcacao` (F17b) | solicitação | `anexoId`, `interacaoId` (sem o nome do arquivo; as leituras da entrega não vão à trilha) |
 | Triagem | `triagem.descarte` (F15k) | `triagem-email` (o item) | `motivo` (sem o endereço nem o texto do e-mail, ADR 0008) |
 | | `triagem.conversao` (F15l) | `triagem-email` (o item) | `motivo`, `solicitacaoId`, `contatoId`, `contatoCadastrado` (sem o endereço nem o texto do e-mail) |
 | | `triagem.juncao` (F15m) | `triagem-email` (o item) | `motivo`, `solicitacaoId`, `interacaoId` (a mensagem criada), `contatoId` (sem o endereço nem o texto do e-mail) |
@@ -738,7 +755,7 @@ data: {"tipo":"tarefa","id":"t1..."}
 Decidido no marco 15 (14/10):
 - O front lê com `fetch` (que envia o `Authorization`), não com `EventSource`.
 - **Só sinais:** `tipo` ∈ `solicitacao`, `tarefa`, `projeto`, `recorrencia`, `contrato`, `cliente`, mais o `id`. O front invalida as consultas daquele item (e as listas e agenda que o contêm) e busca de novo pela API.
-- **Origem:** toda gravação de caso de uso, depois do commit. Interação e comentário chegam como o item onde aparecem, e apontamento chega como a tarefa.
+- **Origem:** toda gravação de caso de uso, depois do commit. Interação e comentário chegam como o item onde aparecem, e apontamento chega como a tarefa. A entrega formal (marcar e desmarcar, F17b) chega como a `solicitacao` dela.
 - **Não sinalizam:** sino, seguidores e preferências.
 - **Comentário `: vivo` a cada 25 s.** Conexão lenta pode perder sinal; o front revalida ao focar a janela.
 
@@ -954,7 +971,7 @@ O `tick` responde também `alertasSla` (solicitações alertadas), `tarefasRecor
 }
 ```
 
-Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao`, `cronometro-ativo`, `solicitacao-encerrada` (409), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
+Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao`, `cronometro-ativo`, `solicitacao-encerrada` (409), `entrega-nao-permitida` (422: o anexo não é de uma resposta EXTERNA da equipe e não pode ser entrega formal, §7), `entrega-lida` (409: a entrega já tem leitura e não pode ser desmarcada, §7), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
 
 ---
 
@@ -967,7 +984,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 | `401` | Sem token, token inválido, link inválido/expirado. |
 | `403` | Sem permissão; papel Cliente em rota interna; sessão de link fora do seu escopo. |
 | `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área de operação sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
-| `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`). |
+| `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); entrega formal já lida, ao desmarcar (`entrega-lida`, §7; as rotas da entrega não usam `If-Match`); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`). |
 | `413` | Anexo acima do limite; relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
 | `422` | Regra de negócio violada. |
 | `429` | Rate limit (login, portal, link, relato de erro do app, cadastro, lista de espera); limite de sugestões por hora. |

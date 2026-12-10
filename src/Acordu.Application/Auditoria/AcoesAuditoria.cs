@@ -94,6 +94,15 @@ public static class AcoesAuditoria
     public const string SolicitacaoContrato = "solicitacao.contrato";
 
     /// <summary>
+    /// Anexo marcado ou desmarcado como entrega formal (F17-13; design do F17, §1.2 "Trilha"; contrato §11a): a solicitação
+    /// no alvo e, em <c>dados</c>, o <c>anexoId</c> e a <c>interacaoId</c>, sem o nome do arquivo. Só a mudança de estado vai
+    /// à trilha; as leituras da entrega nunca (segurança §8).
+    /// </summary>
+    public const string EntregaMarcacao = "entrega.marcacao";
+
+    public const string EntregaDesmarcacao = "entrega.desmarcacao";
+
+    /// <summary>
     /// Dados de exemplo carregados ou apagados pelo Dono (RF-EMP-05, F14r): a empresa no alvo e, em <c>dados</c>, quantos
     /// clientes de exemplo entraram ou saíram.
     /// </summary>

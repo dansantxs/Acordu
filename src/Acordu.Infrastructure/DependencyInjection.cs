@@ -67,6 +67,8 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IRepositorio<>), typeof(Repositorio<>));
         services.AddScoped<IGeradorProtocolo, GeradorProtocolo>();
+        // Entrega formal (F17b): a mensagem do anexo e a trava da linha da entrega (design D2, ponto revisado).
+        services.AddScoped<Application.Entregas.IEntregasFormais, Persistence.Entregas.EntregasFormais>();
         services.AddScoped<IControleVersao, ControleVersao>();
         services.AddScoped<ICalendarios, Calendarios>();
         services.AddScoped<IMembrosDaEquipe, MembrosDaEquipe>();
@@ -133,6 +135,7 @@ public static class DependencyInjection
         services.AddScoped<IConsultasLinkPortal, ConsultasLinkPortal>();
         services.AddScoped<IConsultaSemelhantes, ConsultaSemelhantes>();
         services.AddScoped<IConsultasSolicitacao, ConsultasSolicitacao>();
+        services.AddScoped<Application.Entregas.IConsultasEntrega, ConsultasEntrega>();
         services.AddScoped<IConsultasTarefa, ConsultasTarefa>();
         services.AddScoped<IConsultasApontamento, ConsultasApontamento>();
         return services;

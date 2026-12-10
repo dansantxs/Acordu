@@ -2,6 +2,7 @@ using Acordu.Api.Seguranca;
 using Acordu.Application.AcessosPortal;
 using Acordu.Application.Anexos;
 using Acordu.Application.Common;
+using Acordu.Application.Entregas;
 using Acordu.Application.Solicitacoes;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Enums;
@@ -176,6 +177,27 @@ internal static class SolicitacoesEndpoints
             .WithTags("Solicitações")
             .RequireAlgumaPermissao(Permissoes.SolicitacaoVer, Permissoes.TarefaVer)
             .Produces<LinkDownloadDto>();
+
+        // Entrega formal (F17b; design D6): marcar e desmarcar pelo Id do anexo, sem If-Match (as rotas levam a um estado).
+        interno.MapPut("/anexos/{id:guid}/entrega", async (
+            Guid id, ComandosEntrega comandos, IConsultasEntrega consultas, CancellationToken cancellationToken) =>
+        {
+            await comandos.MarcarAsync(id, cancellationToken);
+            return Results.Ok(await consultas.DetalharAsync(id, cancellationToken)
+                ?? throw new NaoEncontradoException("Anexo não encontrado."));
+        })
+            .WithTags("Solicitações")
+            .RequirePermissao(Permissoes.SolicitacaoComentar)
+            .Produces<EntregaDto>();
+
+        interno.MapDelete("/anexos/{id:guid}/entrega", async (Guid id, ComandosEntrega comandos, CancellationToken cancellationToken) =>
+        {
+            await comandos.DesmarcarAsync(id, cancellationToken);
+            return Results.NoContent();
+        })
+            .WithTags("Solicitações")
+            .RequirePermissao(Permissoes.SolicitacaoComentar)
+            .Produces(StatusCodes.Status204NoContent);
 
         solicitacoes.MapGet("/{id:guid}/semelhantes", async (Guid id, IConsultaSemelhantes consultas, CancellationToken cancellationToken) =>
             Results.Ok(await consultas.SemelhantesAsync(id, cancellationToken) ?? throw new NaoEncontradoException("Solicitação não encontrada.")))
