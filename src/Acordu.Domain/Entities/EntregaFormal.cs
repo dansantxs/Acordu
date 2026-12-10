@@ -44,15 +44,8 @@ public sealed class EntregaFormal : RaizComCliente
     /// </summary>
     public static EntregaFormal Marcar(Guid id, Interacao interacao, Guid anexoId, Guid marcadaPorId, DateTimeOffset agora)
     {
-        ArgumentNullException.ThrowIfNull(interacao);
-        Ids.Obrigatorio(anexoId, nameof(anexoId));
         Ids.Obrigatorio(marcadaPorId, nameof(marcadaPorId));
-        if (interacao.Visibilidade != Visibilidade.Externa || AutoresDoSistema.Eh(interacao.AutorId))
-            throw new EntregaNaoPermitidaException("Nota interna não é enviada ao cliente e não pode ser entrega.");
-        if (interacao.AutorEhCliente)
-            throw new EntregaNaoPermitidaException("Arquivo enviado pelo cliente não pode ser entrega.");
-        if (!interacao.Anexos.Any(a => a.Id == anexoId))
-            throw new EntregaNaoPermitidaException("O arquivo não é desta mensagem.");
+        GarantirPermitida(interacao, anexoId);
 
         return new EntregaFormal(id, interacao.TenantId, interacao.ClienteId)
         {
@@ -63,6 +56,24 @@ public sealed class EntregaFormal : RaizComCliente
             MarcadaPorId = marcadaPorId,
             MarcadaEm = agora.ToUniversalTime(),
         };
+    }
+
+    /// <summary>
+    /// A regra de quem pode ser entrega (design D1; F17-06, F17-07), sem criar nada: o <see cref="Marcar"/> a usa, e a
+    /// desmarcação a confere antes das demais (design D6, a mesma ordem nas duas rotas). Recusa com
+    /// <see cref="EntregaNaoPermitidaException"/> a nota INTERNA (inclusive a nota do sistema), a mensagem do contato e o anexo
+    /// que não é da mensagem.
+    /// </summary>
+    public static void GarantirPermitida(Interacao interacao, Guid anexoId)
+    {
+        ArgumentNullException.ThrowIfNull(interacao);
+        Ids.Obrigatorio(anexoId, nameof(anexoId));
+        if (interacao.Visibilidade != Visibilidade.Externa || AutoresDoSistema.Eh(interacao.AutorId))
+            throw new EntregaNaoPermitidaException("Nota interna não é enviada ao cliente e não pode ser entrega.");
+        if (interacao.AutorEhCliente)
+            throw new EntregaNaoPermitidaException("Arquivo enviado pelo cliente não pode ser entrega.");
+        if (!interacao.Anexos.Any(a => a.Id == anexoId))
+            throw new EntregaNaoPermitidaException("O arquivo não é desta mensagem.");
     }
 
     /// <summary>

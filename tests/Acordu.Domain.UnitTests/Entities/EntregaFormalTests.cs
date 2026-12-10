@@ -126,6 +126,28 @@ public sealed class EntregaFormalTests
         acao.Should().Throw<ArgumentNullException>();
     }
 
+    [Fact] // design D6: a desmarcação confere a mesma regra antes das demais
+    public void GarantirPermitida_AnexoDeRespostaExternaDaEquipe_NaoLanca()
+    {
+        var mensagem = Mensagem();
+
+        var acao = () => EntregaFormal.GarantirPermitida(mensagem, mensagem.Anexos[1].Id);
+
+        acao.Should().NotThrow();
+    }
+
+    [Theory] // F17-06, F17-07 pela regra usada nas duas rotas
+    [InlineData(Visibilidade.Interna, false)]
+    [InlineData(Visibilidade.Externa, true)]
+    public void GarantirPermitida_NotaInternaOuMensagemDoContato_LancaEntregaNaoPermitida(Visibilidade visibilidade, bool doContato)
+    {
+        var mensagem = Mensagem(visibilidade, doContato);
+
+        var acao = () => EntregaFormal.GarantirPermitida(mensagem, mensagem.Anexos[0].Id);
+
+        acao.Should().Throw<EntregaNaoPermitidaException>();
+    }
+
     [Fact] // F17-03
     public void GarantirDesmarcavel_SemLeitura_NaoLanca()
     {
