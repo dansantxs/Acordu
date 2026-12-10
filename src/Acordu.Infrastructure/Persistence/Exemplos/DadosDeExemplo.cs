@@ -43,7 +43,9 @@ public sealed class DadosDeExemplo : IDadosDeExemplo
         typeof(ConvitePortal),
         typeof(Cronometro),
         typeof(EmailRecebido),
+        typeof(EntregaFormal),
         typeof(Interacao),
+        typeof(LeituraEntrega),
         typeof(ItemTriagemEmail),
         typeof(Projeto),
         typeof(RecorrenciaTarefa),
@@ -79,6 +81,8 @@ public sealed class DadosDeExemplo : IDadosDeExemplo
             || await _db.AjustesSaldo.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.Solicitacoes.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.Interacoes.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
+            || await _db.EntregasFormais.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
+            || await _db.LeiturasEntrega.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.Projetos.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.Recorrencias.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.AcessosPortal.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)

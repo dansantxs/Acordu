@@ -33,7 +33,7 @@ public sealed class DadosDeExemploTests(BancoFixture banco)
         DadosDeExemplo.TiposComCliente(db).Should().BeEquivalentTo(new[]
         {
             typeof(AcessoPortal), typeof(AjusteSaldo), typeof(Apontamento), typeof(Contrato), typeof(ConversaPorEmail), typeof(ConvitePortal),
-            typeof(Interacao), typeof(Projeto), typeof(RecorrenciaTarefa), typeof(Solicitacao), typeof(Tarefa),
+            typeof(EntregaFormal), typeof(Interacao), typeof(LeituraEntrega), typeof(Projeto), typeof(RecorrenciaTarefa), typeof(Solicitacao), typeof(Tarefa),
             typeof(Vinculo), typeof(Atividade),
         });
         DadosDeExemplo.TiposDaTarefa(db).Should().BeEquivalentTo(new[] { typeof(Cronometro), typeof(ComentarioTarefa) });
@@ -142,6 +142,51 @@ public sealed class DadosDeExemploTests(BancoFixture banco)
         {
             (await db.Clientes.Select(c => c.Id).ToListAsync()).Should().Equal(exemploDoOutro.Id);
             (await db.Solicitacoes.Select(s => s.Id).ToListAsync()).Should().Equal(solicitacaoDoOutro.Id);
+        }
+    }
+
+    [Fact] // F17-49: as marcas e as leituras saem com os exemplos; as de outro cliente e de outra empresa ficam
+    public async Task RemoverAsync_EntregasELeiturasDosExemplos_SaemEAsDeOutroClienteEEmpresaFicam()
+    {
+        var tenant = Guid.NewGuid();
+        var outro = Guid.NewGuid();
+        var exemplo = Exemplo(tenant);
+        var real = Dados.Cliente(tenant, "Cliente de verdade");
+        var solicitacao = Dados.Solicitacao(tenant, exemplo.Id);
+        var mensagem = Dados.Interacao(tenant, exemplo.Id, solicitacao.Id);
+        var entrega = Dados.Entrega(mensagem);
+        var solicitacaoReal = Dados.Solicitacao(tenant, real.Id);
+        var mensagemReal = Dados.Interacao(tenant, real.Id, solicitacaoReal.Id);
+        var entregaReal = Dados.Entrega(mensagemReal);
+        var leituraReal = Dados.Leitura(entregaReal);
+        await GravarAsync(tenant, db => db.AddRange(
+            exemplo, real, solicitacao, mensagem, entrega, Dados.Leitura(entrega), Dados.Leitura(entrega, via: Domain.Enums.ViaLeitura.Link),
+            solicitacaoReal, mensagemReal, entregaReal, leituraReal));
+        var exemploDoOutro = Exemplo(outro);
+        var solicitacaoDoOutro = Dados.Solicitacao(outro, exemploDoOutro.Id);
+        var mensagemDoOutro = Dados.Interacao(outro, exemploDoOutro.Id, solicitacaoDoOutro.Id);
+        var entregaDoOutro = Dados.Entrega(mensagemDoOutro);
+        var leituraDoOutro = Dados.Leitura(entregaDoOutro);
+        await GravarAsync(outro, db => db.AddRange(exemploDoOutro, solicitacaoDoOutro, mensagemDoOutro, entregaDoOutro, leituraDoOutro));
+
+        var quem = Quem.Equipe(tenant);
+        await using (var db = banco.Contexto(quem))
+        {
+            await new DadosDeExemplo(db, quem).RemoverAsync();
+            await db.SaveChangesAsync();
+            await db.Database.CommitTransactionAsync();
+        }
+
+        await using (var db = banco.DaEquipe(tenant))
+        {
+            (await db.EntregasFormais.Select(e => e.Id).ToListAsync()).Should().Equal(entregaReal.Id);
+            (await db.LeiturasEntrega.Select(l => l.Id).ToListAsync()).Should().Equal(leituraReal.Id);
+        }
+
+        await using (var db = banco.DaEquipe(outro))
+        {
+            (await db.EntregasFormais.Select(e => e.Id).ToListAsync()).Should().Equal(entregaDoOutro.Id);
+            (await db.LeiturasEntrega.Select(l => l.Id).ToListAsync()).Should().Equal(leituraDoOutro.Id);
         }
     }
 
