@@ -11,11 +11,14 @@ namespace Acordu.Infrastructure.Persistence.Configurations;
 /// </summary>
 internal sealed class EntregaFormalConfiguration : IEntityTypeConfiguration<EntregaFormal>
 {
+    /// <summary>Nome fixo: a marcação simultânea é reconhecida por ele (<c>EntregasFormais.MarcacaoSimultanea</c>, F17b).</summary>
+    public const string IndiceAnexo = "ix_entregas_formais_tenant_id_anexo_id";
+
     public void Configure(EntityTypeBuilder<EntregaFormal> builder)
     {
         ConfiguracaoRaiz.Aplicar(builder, "entregas_formais");
         ConfiguracaoRaiz.AplicarCliente(builder);
-        builder.HasIndex(e => new { e.TenantId, e.AnexoId }).IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.AnexoId }).IsUnique().HasDatabaseName(IndiceAnexo);
         builder.HasIndex(e => new { e.TenantId, e.SolicitacaoId });
     }
 }
