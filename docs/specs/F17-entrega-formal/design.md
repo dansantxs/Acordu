@@ -46,20 +46,20 @@ Proposto. O G2 (merge do PR de spec e design) registra a escolha de cada D; "seg
    - (b) Pelo nome do arquivo: dois arquivos com o mesmo nome na mesma mensagem ficam ambíguos.
    - (c) Só marcar depois (`PUT`, D6): mensagem e marca em duas transações, e o contato pode baixar entre uma e outra sem leitura.
 
-6. **D6 — Rotas, campos e erros** (F17-02 a F17-15, F17-29 a F17-33, F17-40).
+6. **D6 — Rotas, campos e erros** (F17-02 a F17-15, F17-29 a F17-33, F17-40, F17-51, F17-52).
    - (a) **Recomendado.** Pelo Id do anexo, como o download:
      - `PUT /anexos/{id}/entrega` (`solicitacao.comentar`) → `200` com o detalhe; já marcada → `200` sem mudar nada nem gravar trilha (F17-05);
      - `DELETE /anexos/{id}/entrega` (`solicitacao.comentar`) → `204`; já desmarcada → `204` (F17-05); com leitura → `409 entrega-lida` (F17-04);
-     - `GET /anexos/{id}/entrega` (`solicitacao.ver`) → `200` com o detalhe e as leituras; anexo que não é entrega → `404` (F17-30 a F17-32);
-     - `GET /solicitacoes?entregaNaoLida=true` (F17-40);
+     - `GET /anexos/{id}/entrega` (`solicitacao.ver`) → `200` com o detalhe e as leituras; anexo que não é entrega, nunca marcado ou desmarcado → `404` (F17-30 a F17-32, F17-52);
+     - `GET /solicitacoes?entregaNaoLida=true` (F17-40); valor que não é booleano → `400 validacao` em `errors.entregaNaoLida` (F17-51);
      - erros novos: `entrega-nao-permitida` (`422`, nota INTERNA ou anexo do contato, F17-06, F17-07) e `entrega-lida` (`409`, F17-04).
 
      Ordem (contrato §2, ADR 0015): permissão (`403`, F17-11) → anexo de interação da empresa (`404`; anexo de comentário de tarefa ou da triagem também, F17-12) → `entrega-nao-permitida` → conversa encerrada (`409 solicitacao-encerrada`, `GarantirConversaAberta`, F17-10) → mesmo estado (sucesso sem gravar) → `entrega-lida` → só leitura (`422 empresa-somente-leitura` no `SaveChanges`, F17-15). Sem `If-Match`: as rotas levam a um estado e são idempotentes, como a triagem (contrato §14).
    - (b) Sob a solicitação (`/solicitacoes/{sid}/anexos/{id}/entrega`): rota mais longa, com o Id da solicitação a conferir à toa (o anexo já diz a solicitação).
    - (c) Verbos (`POST .../marcacao-entrega`, `.../desmarcacao-entrega`): o `PUT`/`DELETE` já dá a idempotência do F17-05.
 
-7. **D7 — Aviso da primeira leitura** (F17-34 a F17-39; pergunta 5).
-   - (a) **Recomendado.** A `LeituraEntrega` com `primeiraDaEntrega` emite `EntregaLida(TenantId, EntregaId, SolicitacaoId, ContatoId)`; o manipulador pós-commit `AvisosDeEntrega` avisa, pela `AvisoInterno`, na categoria nova **`ENTREGAS`** (e-mail ligado por padrão), quem marcou e o responsável **de agora**, sem repetir, cada um só se ainda é da equipe e tem `solicitacao.ver` (F17-37). Chave do sino `entrega-lida:{entregaId}` (a reentrega da outbox não duplica). O só leitura sai de graça: a outbox descarta a mensagem (sem sino nem e-mail, F17-28); a demonstração e a empresa não liberada, pelo `PodeAvisarAsync` (sino sim, e-mail não, F17-38). Textos sem o nome do fornecedor (F17-39): sino "Entrega lida em #N: {arquivo}, por {contato}"; e-mail com o mesmo assunto, o número e o título da solicitação, o nome do arquivo, o nome do contato, a data e a hora no fuso da empresa e o link da solicitação no app.
+7. **D7 — Aviso da primeira leitura** (F17-34 a F17-39, F17-53; pergunta 5).
+   - (a) **Recomendado.** A `LeituraEntrega` com `primeiraDaEntrega` emite `EntregaLida(TenantId, EntregaId, SolicitacaoId, ContatoId)`; o manipulador pós-commit `AvisosDeEntrega` avisa, pela `AvisoInterno`, na categoria nova **`ENTREGAS`** (e-mail ligado por padrão), quem marcou e o responsável **de agora**, sem repetir, cada um só se ainda é da equipe e tem `solicitacao.ver` (F17-37). Chave do sino `entrega-lida:{entregaId}` (a reentrega da outbox não duplica). O só leitura sai de graça: a outbox descarta a mensagem (sem sino nem e-mail, F17-53); a demonstração e a empresa não liberada, pelo `PodeAvisarAsync` (sino sim, e-mail não, F17-38). Textos sem o nome do fornecedor (F17-39): sino "Entrega lida em #N: {arquivo}, por {contato}"; e-mail com o mesmo assunto, o número e o título da solicitação, o nome do arquivo, o nome do contato, a data e a hora no fuso da empresa e o link da solicitação no app.
    - (b) Aviso direto na requisição do portal, depois do commit: sem reentrega, e o só leitura e a demonstração precisariam de conferência própria.
 
 8. **D8 — Filtro "entrega não lida" e o p95** (F17-40 a F17-43).
@@ -67,21 +67,28 @@ Proposto. O G2 (merge do PR de spec e design) registra a escolha de cada D; "seg
    - (b) Coluna `lida_em` na entrega com índice parcial: consulta mais simples, mas a leitura alteraria a raiz da empresa (barrada no só leitura, contra F17-28).
 
 9. **D9 — Política de privacidade** (F17-44, F17-47; pergunta 6).
-   - (a) **Recomendado.** **Sem mudança.** A leitura é dado que o prestador registra sobre o contato dele (política §2 e §3, "como operadora": "os dados que o prestador e a equipe dele registram no Acordu"), guardado como os demais dados da empresa (§7, "Empresa ativa"), sem IP; a transparência é a frase no portal no momento da coleta (F17-44). Contato excluído pelo prestador: o nome some das leituras como some das conversas (a leitura guarda só o Id).
-   - (b) Acrescentar à §3 "e quando abrem os arquivos marcados como entrega": mais explícito, mas é versão nova da política, que pede "ciente" a todas as contas (D10 do F14) e passa pelo advogado; no F17g.
+   - (a) **Recomendado.** **Sem mudança.** A leitura é dado que o prestador registra sobre o contato dele (política §2 e §3, "como operadora": "os dados que o prestador e a equipe dele registram no Acordu"), guardado como os demais dados da empresa (§7, "Empresa ativa"), sem IP; a transparência é a frase no portal no momento da coleta (F17-44). A leitura guarda só o Id do contato, e o nome vem do cadastro na hora de mostrar (D10).
+   - (b) Acrescentar à §3 "e quando abrem os arquivos marcados como entrega": mais explícito, mas é versão nova da política, que pede "ciente" a todas as contas (D10 do F14) e passa pelo advogado; no F17h.
+
+10. **D10 — Exclusão do contato que leu (LGPD)** (F17-50, F17-27, F17-47; ponto do analista). A segurança §6 diz que a "exclusão de contato anonimiza nome/e-mail nas interações", mas essa exclusão não existe hoje: o `DELETE /clientes/{id}/contatos/{contatoId}` (contrato §4) só inativa (`ComandosCliente.InativarContatoAsync`), e nenhum código anonimiza. As interações mostram o autor pelo nome **atual** do cadastro (`Nomes.DeAutoresAsync`, lido na hora de cada resposta), não por cópia.
+    - (a) **Recomendado.** **O F17 não entrega a exclusão; garante que ela se propague.** A `LeituraEntrega` guarda só o `ContatoId` (D1, F17-47), e a conversa e o detalhe mostram o nome pelo mesmo caminho das interações (`Nomes`, §1.2 "DTOs da equipe"), nunca uma cópia. O F17-50 passa a verificar isso com o que existe hoje: o nome mostrado na leitura é o do cadastro atual do contato (muda com o `PATCH` do contato), e a primeira e a última leitura, a via, a situação e o filtro não mudam. Uma anonimização futura, que troque o nome e o e-mail do contato no cadastro, chega às leituras sem tocar nelas. A exclusão com anonimização entra no "Fora de escopo" da spec, como lacuna anterior ao F17 (vale para as interações também) e candidata a issue `marco` própria. Limite conhecido, igual ao dos demais avisos: o título do sino é texto gravado ("…, por {contato}", D7) e fica com o nome até o expurgo de 90 dias, e o e-mail que já saiu não volta; o marco da exclusão decide se apaga ou reescreve esses avisos.
+    - (b) Entregar a exclusão no F17: um PR a mais (rota ou ação nova em clientes, anonimização do contato e do e-mail, efeito na conta do portal, nos links e nos avisos já gravados), requisito novo na ERS e decisões de LGPD que não são de entrega formal. Aumenta o marco e mistura dois assuntos no G2. Com ela, o F17-50 volta ao texto do analista (exclusão real, nome anonimizado) e vai para o PR novo.
+    - (c) Copiar o nome do contato na leitura (foto do momento, como prova): a prova ficaria independente do cadastro, mas a anonimização futura não a alcançaria (contra a segurança §6), e o nome seria guardado duas vezes.
+
+    Por quê: a lacuna não nasce no F17 nem cresce com ele (a leitura não guarda nome, e-mail, IP nem navegador); o que o F17 pode garantir é não criar mais um lugar a anonimizar, e isso fica testado hoje. Não vale além do marco como regra nova: "nome de pessoa por Id, lido na hora" já é o padrão do read side (`Nomes`).
 
 ### 1.1 Perguntas da spec §4 e o que cada resposta move
 
 As perguntas são de produto e ficam com o Daniel; as D acima seguem as recomendações.
 
 1. **Quando marcar e desmarcar.** (a) Só ao enviar: some o `PUT` (o F17-02 muda). (b) Desmarcar a qualquer momento: o `DELETE` apaga as leituras na mesma transação, com a trilha guardando quantas; o `409 entrega-lida` e o F17-04 somem, e o D2 continua (a trava evita a leitura órfã). (c) Registrar todo pedido de anexo da equipe ao cliente: a leitura passa a ser por anexo (sem `EntregaId`), muito mais linhas e dado de pessoa, e o D2 vira outra regra. (d) Marcar no encerrado: tira o `GarantirConversaAberta` das rotas (F17-10 muda).
-2. **"Lida".** Só textos: tela, sino, e-mail e ajuda (F17f, F17g, D7).
-3. **Link.** (a) Só o rótulo do detalhe ("alguém com o link de {contato}"), no F17f. (b) A sessão de link não registra (D3 olha `SolicitacaoPermitida`), e a via `LINK` some.
+2. **"Lida".** Só textos: tela, sino, e-mail e ajuda (F17g, F17h, D7).
+3. **Link.** (a) Só o rótulo do detalhe ("alguém com o link de {contato}"), no F17g. (b) A sessão de link não registra (D3 olha `SolicitacaoPermitida`), e a via `LINK` some.
 4. **O que guardar.** (a) Uma linha por pedido: `LeituraEntrega` sem `UltimaEm`, sem índice único, e o detalhe agrupa. (b) IP e navegador: colunas novas, um passo de expurgo próprio no diário (convenções §1) e a política de privacidade muda (D9 vira (b)). (c) 12 meses: um passo de expurgo das leituras no diário; a entrega volta a "não lida" depois de um ano, o que precisa de regra no filtro.
 5. **Quem recebe.** (a) Os seguidores, na `SEGUIDAS`: o `AvisosDeEntrega` usa o `ISeguidores` e a categoria `ENTREGAS` some. (b) Só no sino: `AvisoInterno` sem e-mail (ou a categoria entra em `EmailDesligadoPorPadrao`). (c) Só quem marcou: uma linha a menos no D7.
-6. **O que o contato vê.** (a) Sem marca no portal: some o `entrega` do `AnexoPortalDto` e o F17-44. (b) O e-mail "Nova mensagem" lista os arquivos de entrega: `AvisosAoContato` lê as entregas da interação (F17b). (c) A própria leitura: um campo a mais no DTO do portal, só do contato da sessão (o F17-45 muda).
-7. **Onde encontrar.** (a) Contador no Panorama: bloco novo no `GET /dashboard` com a mesma consulta (F17e). (b) Tela própria: rota de lista de entregas, um PR a mais. (c) Aba de arquivos do cliente: a consulta do RF-COL-05 ganha a situação.
-8. **Aprovação.** (a) Aprovar só depois de ler: `ComandosPortal.AprovarAsync` recusa com erro novo (`422`), e o F17-46 muda. (b) A aprovação vale como leitura: a aprovação grava leituras com via nova (`APROVACAO`) e pode avisar. (c) Nada: some a lista das entregas da tela de aprovação (F17g).
+6. **O que o contato vê.** (a) Sem marca no portal: some o `entrega` do `AnexoPortalDto` e o F17-44. (b) O e-mail "Nova mensagem" lista os arquivos de entrega: `AvisosAoContato` lê as entregas da interação (F17c). (c) A própria leitura: um campo a mais no DTO do portal, só do contato da sessão (o F17-45 muda).
+7. **Onde encontrar.** (a) Contador no Panorama: bloco novo no `GET /dashboard` com a mesma consulta (F17f). (b) Tela própria: rota de lista de entregas, um PR a mais. (c) Aba de arquivos do cliente: a consulta do RF-COL-05 ganha a situação.
+8. **Aprovação.** (a) Aprovar só depois de ler: `ComandosPortal.AprovarAsync` recusa com erro novo (`422`), e o F17-46 muda. (b) A aprovação vale como leitura: a aprovação grava leituras com via nova (`APROVACAO`) e pode avisar. (c) Nada: some a lista das entregas da tela de aprovação (F17h).
 9. **Só leitura.** (a) Não registrar: a `LeituraEntrega` vira da empresa, e o download pula a gravação no só leitura. (b) Recusar: o download de entrega no só leitura dá `422 portal-indisponivel`.
 
 ### 1.2 Decisões de implementação (sem portão)
@@ -91,15 +98,15 @@ As perguntas são de produto e ficam com o Daniel; as D acima seguem as recomend
 - **Classificações** (no F17a, com os testes que já existem): só leitura, `EntregaFormal` em `DaEmpresa` e `LeituraEntrega` em `DaPessoaOuRastro` (ADR 0015, item 2); `ClassificacaoDoExpurgo.Dados` as duas; nos exemplos saem sozinhas (têm `ClienteId`, read side §8b) e no expurgo pelo `ApagadorDeEmpresa` (F17-49). O expurgo da trilha não as toca (F17-48).
 - **Marcar duas vezes ao mesmo tempo:** o segundo `PUT` esbarra no índice único `(tenant_id, anexo_id)`; a violação, reconhecida pelo nome do índice (como a idempotência da entrada por e-mail), vira o `200` de "já marcada", sem segunda linha na trilha (F17-05).
 - **Isolamento.** As duas raízes passam pelos filtros de tenant e cliente; a trava vai pelo `ConsultaSql` (no portal, com o `ClienteId`). O `404` de outra empresa e de outro cliente sai da busca do anexo, antes da trava (F17-12, F17-23 a F17-25, F17-32).
-- **Leitura no portal** (F17c). `ContatoDoPortal.SolicitacaoPermitida` preenchido → via `LINK`, senão `PORTAL`; o contato é o `ContatoId` da sessão (no link, o do `AcessoPortal`, F17-18). Anexo sem entrega: a URL sai como hoje, sem transação de gravação (F17-20). O download da equipe (`DownloadAnexos`) não muda (F17-21).
+- **Leitura no portal** (F17d). `ContatoDoPortal.SolicitacaoPermitida` preenchido → via `LINK`, senão `PORTAL`; o contato é o `ContatoId` da sessão (no link, o do `AcessoPortal`, F17-18). Anexo sem entrega: a URL sai como hoje, sem transação de gravação (F17-20). O download da equipe (`DownloadAnexos`) não muda (F17-21).
 - **Só leitura** (F17-15, F17-28). Pedido que não muda nada (F17-05) responde sucesso também no só leitura, porque não grava (a guarda está no `SaveChanges`, ADR 0015); o teste do F17-15 usa pedidos que mudam o estado.
 - **Trilha** (F17-13): `entrega.marcacao` e `entrega.desmarcacao`, alvo `solicitacao` (o Id dela), `dados` `{ anexoId, interacaoId }`, sem o nome do arquivo. Marcar ao enviar grava uma linha por entrega. Leituras nunca vão à trilha.
-- **Tempo real.** O `ColetorSinais` passa a sinalizar `solicitacao` para `EntregaFormal` e `LeituraEntrega` (contrato §11e): a conversa aberta pela equipe atualiza quando o contato lê.
-- **DTOs da equipe** (F17b). A conversa ganha `AnexoConversaDto` (o `AnexoDto` mais `entrega`), só nela: comentários de tarefa e triagem continuam com o `AnexoDto`. `entrega`: `null` ou `{ enviadaEm, marcadaEm, marcadaPor: { id, nome }, primeiraLeitura: { em, contato: { id, nome }, via } | null }`. O detalhe (`GET` e resposta do `PUT`): `{ anexoId, nomeArquivo, solicitacaoId, enviadaEm, marcadaEm, marcadaPor, primeiraLeitura, leituras: [{ contato: { id, nome }, via, primeiraEm, ultimaEm }] }`, leituras pela `primeiraEm` (F17-30). Nomes pela `Nomes` (contato inativado continua com o nome, F17-27; a pessoa que marcou e saiu, também).
-- **DTO do portal** (F17c). `AnexoPortalDto` ganha só `entrega: boolean` (F17-44); nenhuma data, quem marcou ou leitura (F17-45, DTO próprio, ADR 0002).
+- **Tempo real** (F17b; a leitura passa a sinalizar no F17d). O `ColetorSinais` passa a sinalizar `solicitacao` para `EntregaFormal` e `LeituraEntrega` (contrato §11e): a conversa aberta pela equipe atualiza quando o contato lê.
+- **DTOs da equipe** (F17c). A conversa ganha `AnexoConversaDto` (o `AnexoDto` mais `entrega`), só nela: comentários de tarefa e triagem continuam com o `AnexoDto`. `entrega`: `null` ou `{ enviadaEm, marcadaEm, marcadaPor: { id, nome }, primeiraLeitura: { em, contato: { id, nome }, via } | null }`. O detalhe (`GET` e resposta do `PUT`): `{ anexoId, nomeArquivo, solicitacaoId, enviadaEm, marcadaEm, marcadaPor, primeiraLeitura, leituras: [{ contato: { id, nome }, via, primeiraEm, ultimaEm }] }`, leituras pela `primeiraEm` (F17-30). Nomes pela `Nomes` (contato inativado continua com o nome, F17-27; a pessoa que marcou e saiu, também).
+- **DTO do portal** (F17d). `AnexoPortalDto` ganha só `entrega: boolean` (F17-44); nenhuma data, quem marcou ou leitura (F17-45, DTO próprio, ADR 0002).
 - **Fluxo BPMN:** nenhum passo, papel ou status muda (marcar é um detalhe de "Responder", e ler não muda o status); o `gerar-fluxo-bpmn.py` não muda.
-- **Front da equipe** (F17f): no envio, uma caixa "Entrega formal" por arquivo, só com "Responder ao cliente"; no anexo da conversa, o selo "Entrega" com "não lida" ou "lida em {data e hora} por {contato}" (fuso da empresa), a ação "Marcar como entrega" ou "Desmarcar" (só com `solicitacao.comentar`, sem "Desmarcar" depois de lida), e a janela do detalhe com as leituras e a explicação de "lida" (pergunta 2). Filtro "Entrega não lida" na fila (`entregaNaoLida` no endereço). Categoria "Entregas" nas preferências de aviso. Ações com `grava` (desligadas no só leitura).
-- **Portal** (F17g): selo "Entrega" no arquivo com "Ao abrir este arquivo, {prestador} fica sabendo." (nome do portal ou da empresa, nunca o do fornecedor); na tela de aprovação, a lista das entregas da solicitação com o link para abrir cada uma (lida das interações, sem rota nova). Ajuda (seção "Entrega formal"), Novidades da equipe e do portal, captura pelo bot.
+- **Front da equipe** (F17g): no envio, uma caixa "Entrega formal" por arquivo, só com "Responder ao cliente"; no anexo da conversa, o selo "Entrega" com "não lida" ou "lida em {data e hora} por {contato}" (fuso da empresa), a ação "Marcar como entrega" ou "Desmarcar" (só com `solicitacao.comentar`, sem "Desmarcar" depois de lida), e a janela do detalhe com as leituras e a explicação de "lida" (pergunta 2). Filtro "Entrega não lida" na fila (`entregaNaoLida` no endereço). Categoria "Entregas" nas preferências de aviso. Ações com `grava` (desligadas no só leitura).
+- **Portal** (F17h): selo "Entrega" no arquivo com "Ao abrir este arquivo, {prestador} fica sabendo." (nome do portal ou da empresa, nunca o do fornecedor); na tela de aprovação, a lista das entregas da solicitação com o link para abrir cada uma (lida das interações, sem rota nova). Ajuda (seção "Entrega formal"), Novidades da equipe e do portal, captura pelo bot.
 
 ## 2. Impacto nos documentos
 
@@ -107,18 +114,18 @@ Cada documento muda no PR que muda o comportamento.
 
 - **ERS:** RF-POR-10 e as notas do RNF-SEG-02 e do RNF-SEG-06 já entraram com a spec (analista). Nada mais, a não ser que o G2 escolha outra alternativa numa pergunta.
 - **Contrato da API e OpenAPI:**
-  - §7: as três rotas de `/anexos/{id}/entrega`, a ordem das conferências e os erros (F17a); o campo `entregas` do multipart, `entrega` nos anexos da conversa e o detalhe (F17b); `entregaNaoLida` nos filtros (F17e);
-  - §11: categoria `ENTREGAS` (e-mail ligado por padrão) nas notificações e preferências (F17d); §11a: `entrega.marcacao` e `entrega.desmarcacao` (F17a); §11e: os sinais das duas raízes (F17a e F17c);
-  - §12: o download do portal registra a leitura da entrega, e `entrega` no anexo do portal (F17c); §12b: a linha do aviso de entrega lida (F17d);
-  - §13: `entrega-nao-permitida` e `entrega-lida`; §14: `409` de entrega lida (F17a);
-  - `openapi/interno.json` no F17a, F17b, F17d e F17e; `openapi/portal.json` no F17c. `operacao.json`: sem mudança.
-- **Modelo de domínio:** §2 (as duas raízes no diagrama), §4.5.2 nova "EntregaFormal e LeituraEntrega" (invariantes, D1, D2), §7 (`EntregaLida` → `AvisosDeEntrega`) (F17a; o evento no F17d).
-- **Read side:** §8c (a situação na conversa, F17b), §8e nova "Entregas formais" (detalhe, primeira leitura, filtro e consulta, F17b e F17e), §9 (índices novos, F17a; o teste de desempenho, F17e), §11 (bordas: entrega desmarcada some do filtro; a lida por um contato e não por outro conta como lida; a desmarcada e remarcada começa sem leitura).
-- **Segurança:** §3.3 (só leitura: a leitura de entrega é rastro e a sessão de link passa a gravá-la, F17a e F17c); §6 (o que a leitura guarda, sem IP, e por quanto tempo, F17c); §7 (download do portal registra a leitura antes da URL, F17c); §8 (as duas ações, F17a).
+  - §7: o `PUT` e o `DELETE` de `/anexos/{id}/entrega`, a ordem das conferências e os erros (F17b); o campo `entregas` do multipart, `entrega` nos anexos da conversa e o `GET` do detalhe, com o `404` do anexo que não é entrega (F17c); `entregaNaoLida` nos filtros (F17f);
+  - §11: categoria `ENTREGAS` (e-mail ligado por padrão) nas notificações e preferências (F17e); §11a: `entrega.marcacao` e `entrega.desmarcacao` (F17b); §11e: os sinais das duas raízes (F17b e F17d);
+  - §12: o download do portal registra a leitura da entrega, e `entrega` no anexo do portal (F17d); §12b: a linha do aviso de entrega lida (F17e);
+  - §13: `entrega-nao-permitida` e `entrega-lida`; §14: `409` de entrega lida (F17b);
+  - `openapi/interno.json` no F17b, F17c, F17e e F17f (o F17a não muda a API); `openapi/portal.json` no F17d. `operacao.json`: sem mudança.
+- **Modelo de domínio:** §2 (as duas raízes no diagrama), §4.5.2 nova "EntregaFormal e LeituraEntrega" (invariantes, D1, D2), §7 (`EntregaLida` → `AvisosDeEntrega`) (F17a; o evento no F17e).
+- **Read side:** §8c (a situação na conversa, F17c), §8e nova "Entregas formais" (detalhe, primeira leitura, filtro e consulta, F17c e F17f), §9 (índices novos, F17a; o teste de desempenho, F17f), §11 (bordas: entrega desmarcada some do filtro; a lida por um contato e não por outro conta como lida; a desmarcada e remarcada começa sem leitura).
+- **Segurança:** §3.3 (só leitura: a leitura de entrega é rastro e a sessão de link passa a gravá-la, F17a e F17d); §6 (o que a leitura guarda, sem IP, e por quanto tempo; a leitura guarda só o contato, e o nome vem do cadastro, então a anonimização da exclusão de contato, quando existir, chega a ela, D10; F17d); §7 (download do portal registra a leitura antes da URL, F17d); §8 (as duas ações, F17b).
 - **Deploy e CI:** nenhum. A migration segue o deploy de sempre; nenhuma variável nova.
 - **Setup da infra:** nenhum.
-- **Estrutura do repositório:** `Application/Entregas/`, `Persistence/Entregas/` (F17a).
-- **Convenções:** §1, "Regra entre uma raiz da empresa e uma de rastro" (D2), registrada neste PR; o código vem no F17a e no F17c.
+- **Estrutura do repositório:** `Application/Entregas/`, `Persistence/Entregas/` (F17b).
+- **Convenções:** §1, "Regra entre uma raiz da empresa e uma de rastro" (D2), registrada neste PR; o código vem no F17b (desmarcar) e no F17d (leitura).
 - **Fluxo BPMN:** nenhum (§1.2).
 - **ADRs:** nenhum novo. Conferência com os aceitos (nenhuma D contradiz):
   - 0001: CQRS-lite sem MediatR, SQL só pelo `ConsultaSql` e nos pontos revisados (D2, D8);
@@ -131,7 +138,7 @@ Cada documento muda no PR que muda o comportamento.
   - 0017: aviso, portal e ajuda sem o nome do fornecedor (D7, §1.2).
 - **`CLAUDE.md`:** sem mudança.
 - **Política de privacidade:** sem mudança (D9 (a)).
-- **Manual e ajuda:** seção "Entrega formal", Novidades e captura (F17g).
+- **Manual e ajuda:** seção "Entrega formal", Novidades e captura (F17h).
 - **`README.md`, `docs/specs/README.md` e `docs/estado.md`:** a coluna Design do F17, o marco em andamento e o estado (orquestrador).
 
 ## 3. Divisão em PRs
@@ -140,33 +147,40 @@ Cada PR contra a `main`, sem empilhar, com testes e CI verde. **A cadeia é em s
 
 | PR | Entrega | Camadas | Cenários |
 |---|---|---|---|
-| F17a | Domínio (`EntregaFormal`, `LeituraEntrega`, `ViaLeitura`, exceções); migration `EntregasFormais` (a única do marco); classificações de só leitura, expurgo e exemplos; `PUT`/`DELETE /anexos/{id}/entrega` com a trava (D2), a ordem, os erros e a trilha; sinais | Domain, Application, Infrastructure (migration), Api; contrato §7, §11a, §11e, §13, §14, OpenAPI, modelo §2 e §4.5.2, read side §9, segurança §3.3 e §8, estrutura | F17-02, F17-03, F17-04, F17-05, F17-06, F17-07, F17-10, F17-11, F17-12, F17-13, F17-15, F17-48, F17-49 |
-| F17b | API da equipe: `entregas` no envio da resposta (D5); `entrega` nos anexos da conversa; `GET /anexos/{id}/entrega` com as leituras | Application, Infrastructure, Api; contrato §7, OpenAPI, read side §8c e §8e | F17-01, F17-08, F17-09, F17-31, F17-32 |
-| F17c | Leitura pelo portal e pelo link: registro no download (D3) com a trava (D2) e a chave do D4; `entrega` no anexo do portal, sem leituras | Application, Infrastructure, Api; contrato §11e e §12, OpenAPI do portal, segurança §3.3, §6 e §7, modelo §4.5.2 | F17-14, F17-16, F17-17, F17-18, F17-19, F17-20, F17-21, F17-22, F17-23, F17-24, F17-25, F17-26, F17-27, F17-45, F17-47 |
-| F17d | Aviso da primeira leitura: `EntregaLida`, `AvisosDeEntrega`, categoria `ENTREGAS` nas preferências (D7) | Domain, Application, Api; contrato §11 e §12b, OpenAPI, modelo §7 | F17-28, F17-34, F17-35, F17-36, F17-37, F17-38, F17-39 |
-| F17e | Filtro `entregaNaoLida` na lista e desempenho (D8: `EXPLAIN` na CI, medição à mão) | Application, Infrastructure, Api, testes de integração; contrato §7, OpenAPI, read side §8e, §9 e §11 | F17-40, F17-41, F17-42, F17-43 |
-| F17f | Front da equipe: marcar ao enviar e depois, desmarcar, selo e situação na conversa, detalhe com as leituras, filtro na fila, categoria nas preferências | web | F17-29, F17-30, F17-33 |
-| F17g | Portal e fechamento: selo e frase no arquivo (conta e link), entregas na tela de aprovação; ajuda, Novidades e captura; spec `Concluída` e `aoConcluirMarco` | web; ajuda, README | F17-44, F17-46 |
+| F17a | Domínio (`EntregaFormal`, `LeituraEntrega`, `ViaLeitura`, exceções, com testes de unidade das invariantes); migration `EntregasFormais` (a única do marco); classificações de só leitura, expurgo e exemplos; nenhuma rota | Domain, Infrastructure (configurações e migration); modelo §2 e §4.5.2, read side §9, segurança §3.3 | F17-48, F17-49 |
+| F17b | `PUT`/`DELETE /anexos/{id}/entrega` com a trava (D2), a ordem, os erros e a trilha; sinais da `EntregaFormal` | Application, Infrastructure, Api; contrato §7, §11a, §11e, §13, §14, OpenAPI, segurança §8, estrutura, convenções §1 (código) | F17-02, F17-03, F17-04, F17-05, F17-06, F17-07, F17-10, F17-11, F17-12, F17-13, F17-15 |
+| F17c | API da equipe: `entregas` no envio da resposta (D5); `entrega` nos anexos da conversa; `GET /anexos/{id}/entrega` com as leituras | Application, Infrastructure, Api; contrato §7, OpenAPI, read side §8c e §8e | F17-01, F17-08, F17-09, F17-31, F17-32, F17-52 |
+| F17d | Leitura pelo portal e pelo link: registro no download (D3) com a trava (D2) e a chave do D4; `entrega` no anexo do portal, sem leituras | Application, Infrastructure, Api; contrato §11e e §12, OpenAPI do portal, segurança §3.3, §6 e §7, modelo §4.5.2 | F17-14, F17-16, F17-17, F17-18, F17-19, F17-20, F17-21, F17-22, F17-23, F17-24, F17-25, F17-26, F17-27, F17-28, F17-45, F17-47, F17-50 |
+| F17e | Aviso da primeira leitura: `EntregaLida`, `AvisosDeEntrega`, categoria `ENTREGAS` nas preferências (D7) | Domain, Application, Api; contrato §11 e §12b, OpenAPI, modelo §7 | F17-34, F17-35, F17-36, F17-37, F17-38, F17-39, F17-53 |
+| F17f | Filtro `entregaNaoLida` na lista e desempenho (D8: `EXPLAIN` na CI, medição à mão) | Application, Infrastructure, Api, testes de integração; contrato §7, OpenAPI, read side §8e, §9 e §11 | F17-40, F17-41, F17-42, F17-43, F17-51 |
+| F17g | Front da equipe: marcar ao enviar e depois, desmarcar, selo e situação na conversa, detalhe com as leituras, filtro na fila, categoria nas preferências | web | F17-29, F17-30, F17-33 |
+| F17h | Portal e fechamento: selo e frase no arquivo (conta e link), entregas na tela de aprovação; ajuda, Novidades e captura; spec `Concluída` e `aoConcluirMarco` | web; ajuda, README | F17-44, F17-46 |
 
 Notas da divisão:
 
-- **F17-04 e F17-48 no F17a** sem a leitura pelo portal: o teste semeia a `LeituraEntrega` pelo domínio. O F17-14 (corrida) fica no F17c, com os dois caminhos reais.
-- **F17-02 no F17a:** o contato baixa pela rota de hoje (que ainda não registra), a equipe marca depois, e o teste confere que não há leitura; o F17-20 do F17c guarda a regra depois que o download passa a registrar.
-- **F17-28 no F17d:** a leitura no só leitura (rastro) já funciona no F17c, mas o "nenhum aviso" só tem o que verificar com o aviso existindo.
-- **F17-29, F17-30 e F17-33 no F17f:** o "então" é o que a tela mostra (rótulos, fuso). O F17b entrega os campos e já testa a API; o cenário fecha com o teste do front.
-- **F17-44 e F17-46 no F17g:** a API do F17-44 (o `entrega` do portal) vem no F17c, com o F17-45.
-- **Casos obrigatórios** sem cenário próprio: `If-Match` não se aplica (D6, sem versão); `400` com `errors` é o F17-08 e o F17-09; o resto está nos cenários.
+- **F17a sem rota:** entrega o domínio, a migration e as classificações, que já têm testes que percorrem todas as entidades (só leitura, expurgo, exemplos). Os cenários dele são os que não pedem rota: F17-48 (o expurgo da trilha roda sobre leituras semeadas pelo domínio) e F17-49 (exemplos e expurgo da empresa). Os demais comportamentos do antigo F17a pedem o `PUT`/`DELETE` e ficam no F17b. As invariantes do D1 (`Marcar` recusa nota INTERNA, mensagem do contato e anexo alheio) têm testes de unidade no F17a; o cenário F17-06/F17-07 fecha no F17b, pela rota.
+- **F17-04 no F17b** sem a leitura pelo portal: o teste semeia a `LeituraEntrega` pelo domínio. O F17-14 (corrida) fica no F17d, com os dois caminhos reais.
+- **F17-02 no F17b:** o contato baixa pela rota de hoje (que ainda não registra), a equipe marca depois, e o teste confere que não há leitura; o F17-20 do F17d guarda a regra depois que o download passa a registrar.
+- **F17-28 no F17d e F17-53 no F17e:** o F17-28 agora só diz que a leitura no só leitura é recebida e registrada (rastro), o que o F17d já verifica; o "nenhum aviso" no só leitura é o F17-53, que só tem o que verificar com o aviso existindo.
+- **F17-52 no F17c**, com o `GET /anexos/{id}/entrega`: o anexo da própria empresa que nunca foi entrega e o desmarcado dão `404` pela mesma busca do detalhe (D6).
+- **F17-51 no F17f**, com o filtro: `entregaNaoLida` que não é `true` nem `false` → `400 validacao` em `errors.entregaNaoLida`. O parâmetro é lido como texto e convertido na rota com `ErroDeCampo.Criar`: um `bool?` no binding cairia no `BadHttpRequestException`, que dá `400 validacao` sem `errors` (o cenário pede o erro no campo).
+- **F17-50 no F17d** (D10), ao lado do F17-27: os dois conferem o nome de quem leu, e o F17d é o primeiro PR com a leitura real e o detalhe já existente (F17c).
+- **F17-29, F17-30 e F17-33 no F17g:** o "então" é o que a tela mostra (rótulos, fuso). O F17c entrega os campos e já testa a API; o cenário fecha com o teste do front.
+- **F17-44 e F17-46 no F17h:** a API do F17-44 (o `entrega` do portal) vem no F17d, com o F17-45.
+- **Casos obrigatórios** sem cenário próprio: `If-Match` não se aplica (D6, sem versão); `400` com `errors` é o F17-08, o F17-09 e o F17-51; o resto está nos cenários.
 
-Dependências reais: F17b, F17c e F17e dependem do F17a; F17d do F17c (o evento nasce na leitura); F17f do F17b, F17c, F17d e F17e (campos, situação, categoria e filtro); F17g do F17c. A série a → b → c → d → e → f → g respeita todas.
+Dependências reais: F17b, F17c, F17d e F17f dependem do F17a (domínio e tabelas); F17d também do F17b (a trava do D2 é a mesma da desmarcação, e o F17-14 corre os dois caminhos); F17e do F17d (o evento nasce na leitura); F17g do F17b, F17c, F17d, F17e e F17f (rotas, campos, situação, categoria e filtro); F17h do F17d. A série a → b → c → d → e → f → g → h respeita todas.
 
 Conferências manuais:
 
-- **F17c:** baixar uma entrega pelo portal com conta e pelo link num navegador, com a CSP de produção, e conferir a leitura no detalhe.
-- **F17e:** rodar a categoria `Desempenho` (D8) e anotar o p95 na coluna Teste do F17-43.
-- **F17g:** a frase do portal com o nome do portal configurado e sem ele (nome da empresa).
+- **F17a:** aplicar a migration num banco local com dados (`dotnet ef database update`) e conferir que só cria as duas tabelas e os índices (aditiva).
+- **F17d:** baixar uma entrega pelo portal com conta e pelo link num navegador, com a CSP de produção, e conferir a leitura no detalhe.
+- **F17f:** rodar a categoria `Desempenho` (D8) e anotar o p95 na coluna Teste do F17-43.
+- **F17h:** a frase do portal com o nome do portal configurado e sem ele (nome da empresa).
 
 ## 4. Registro
 
 Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na implementação.
 
 - 10/12 — rascunho.
+- 10/12 — devolução 1 da conferência do plano: F17a dividido em F17a (domínio, migration, classificações) e F17b (rotas de marcar e desmarcar), letras seguintes deslocadas; F17-51 a F17-53 distribuídos; D10 (exclusão do contato) nova.

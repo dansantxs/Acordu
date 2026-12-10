@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 09/12/2026 (F16f, tela do relatório de horas, em revisão; fecha o F16).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 10/12/2026 (F17, spec e design da entrega formal, em revisão para o G2).
 
 ## Em revisão
 
-- **F16f — tela do relatório de horas** (#209, PR #273, branch `feat/F16f-tela-relatorio`; F16-22, F16-41, F16-52 a F16-58; último PR do F16): tela "Relatório de horas" no grupo Acompanhamento, com período, agrupamento, filtros, destaque do contrato que passou, exportação CSV e atalho no Panorama; ajuda e Novidades. A captura da ajuda é gerada pelo bot depois do push. **Para o Daniel conferir:** o download do CSV no Chrome, no Firefox e no Safari do celular com a CSP de produção, e abrir o CSV no Excel em português e no LibreOffice (acentos, colunas, apóstrofo do nome com `=`, horas acima de 24 h, saldo negativo).
+- **F17 — spec e design da entrega formal** (#207, branch `docs/F17-spec`): 53 cenários, RF-POR-10 novo na ERS, nove perguntas de produto (spec §4) e as decisões D1 a D10; uma convenção nova (regra entre uma raiz da empresa e uma de rastro). O merge é o G2.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-Nenhum. Próximo marco pelo `/fabrica:roadmap` (G1).
+- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. Spec e design em revisão para o G2. Oito PRs em série (F17a a F17h) depois do G2.
 
 ## Marco concluído
 
@@ -20,14 +20,14 @@ Nenhum. Próximo marco pelo `/fabrica:roadmap` (G1).
 
 ## Onde o produto está
 
-- Backend do v1 completo; frontend F1–F7 e marcos F8–F13 na `main`; F14, F15 e F16 (este com o F16f em revisão) na `main`.
+- Backend do v1 completo; frontend F1–F7 e marcos F8–F13 na `main`; F14, F15 e F16 inteiros na `main`.
 - **Deploy do F14** em 24/11 (`ae5f5e7`). Em 25/11 o Daniel zerou o banco de produção (schema `public` recriado e migrations aplicadas por um novo deploy) para recomeçar os testes: a migration do F14a pôs as empresas antigas em CANCELADA, e o expurgo apagaria as contas, inclusive a de operação. **Cadastro por convite aberto** (`CADASTRO_MODO=convite`); `TEXTOS_LEGAIS_PUBLICADOS` ausente (desligada). Conferidos pelo Daniel em 25/11: entrada na área de operação, lista de empresas, `/cadastro` mostrando a lista de espera e a entrada chegando à área.
 - **Deploy do pacote de melhorias** em 25/11 (`d6cb193`): fix #222 (link do convite sem sessão), #191 (só leitura nos controles), #213 (expurgo dos convites), #224 (convite para e-mail descartável recusado), #225 (marca de demonstração na área), #226 (redefinição de senha não sai para conta fictícia) e #208 ("Falar no WhatsApp"). Sem migration nem variável nova. O passo `expurgo-convites` roda no primeiro diário depois do deploy.
 - **Produção no ar** desde o primeiro deploy (12/11). Conferidos pelo Daniel em 12 e 13/11: F8-22, F8-26, F8-32 (fumaça de ponta a ponta), F9-47 (Turnstile no cadastro), F13-31 (avisos do deploy), WIF restrito, tokens do R2 separados, Resend verificado, MFA nas cinco contas, alerta de orçamento (R$ 10/mês, 50/90/100%), token de origem (404 direto, 200 pela borda), CORS só para `acordu.app.br` e `TempoReal__Sse=false`.
 
 ## Próximos passos
 
-1. Deploy do F15 (`/fabrica:deploy`, G4) e as conferências do primeiro deploy listadas no F15 em "Marco concluído". Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
+1. Deploy do F15 e do F16 (`/fabrica:deploy`, G4) e as conferências listadas no F15 e no F16 em "Marco concluído". Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
 2. Conferências que faltam da produção:
    - deploy: F8-27 e F8-28 (rollback por migration e por health), F8-29 (jobs do Scheduler), hostname do Turnstile;
    - backup: F8-30 e F13-32 na primeira madrugada com o `BACKUP_ATIVO`; F8-31 (restore) antes do primeiro cliente;
