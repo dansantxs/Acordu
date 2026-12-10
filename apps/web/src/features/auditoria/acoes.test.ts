@@ -78,3 +78,21 @@ describe('trilha da junção da triagem (F15-75, F15-104)', () => {
         expect(fraseAuditoria(juncao, new Map())).toBe('juntou um e-mail da triagem a uma solicitação')
     })
 })
+
+describe('trilha da entrega formal (F17-13)', () => {
+    it('tem rótulo no filtro', () => {
+        expect(rotuloAcao('entrega.marcacao')).toBe('Arquivo marcado como entrega formal')
+        expect(rotuloAcao('entrega.desmarcacao')).toBe('Entrega formal desmarcada')
+    })
+
+    it('diz o que mudou, sem o nome do arquivo', () => {
+        const dados = { anexoId: 'a1', interacaoId: 'i1' }
+
+        expect(fraseAuditoria(registro('entrega.marcacao', dados), new Map())).toBe(
+            'marcou um arquivo da conversa como entrega formal',
+        )
+        expect(fraseAuditoria(registro('entrega.desmarcacao', dados), new Map())).toBe(
+            'desmarcou a entrega formal de um arquivo da conversa',
+        )
+    })
+})

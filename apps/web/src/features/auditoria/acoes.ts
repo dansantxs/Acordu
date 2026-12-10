@@ -61,6 +61,8 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['solicitacao.status', 'Status da solicitação'],
             ['solicitacao.responsavel', 'Responsável da solicitação'],
             ['solicitacao.contrato', 'Contrato da solicitação'],
+            ['entrega.marcacao', 'Arquivo marcado como entrega formal'],
+            ['entrega.desmarcacao', 'Entrega formal desmarcada'],
             ['triagem.conversao', 'E-mail da triagem convertido em solicitação'],
             ['triagem.juncao', 'E-mail da triagem juntado a uma solicitação'],
             ['triagem.descarte', 'E-mail descartado da triagem'],
@@ -152,6 +154,10 @@ export function fraseAuditoria(r: Registro, nomes: ReadonlyMap<string, string>):
             return d.para ? `passou a solicitação para ${pessoa(d.para)}` : 'tirou o responsável da solicitação'
         case 'solicitacao.contrato':
             return d.para ? 'trocou o contrato da solicitação' : 'tirou a solicitação do contrato'
+        case 'entrega.marcacao':
+            return 'marcou um arquivo da conversa como entrega formal'
+        case 'entrega.desmarcacao':
+            return 'desmarcou a entrega formal de um arquivo da conversa'
         case 'triagem.conversao':
             return d.contatoCadastrado
                 ? 'converteu um e-mail da triagem em solicitação, cadastrando o remetente como contato'

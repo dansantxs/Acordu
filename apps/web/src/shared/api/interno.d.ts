@@ -2354,6 +2354,62 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/anexos/{id}/entrega': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['EntregaDto']
+                    }
+                }
+            }
+        }
+        post?: never
+        delete: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/equipe': {
         parameters: {
             query?: never
@@ -6236,6 +6292,20 @@ export interface components {
             cidade: string
             uf: string
         }
+        EntregaDto: {
+            /** Format: uuid */
+            anexoId: string
+            nomeArquivo: string
+            /** Format: uuid */
+            solicitacaoId: string
+            /** Format: date-time */
+            enviadaEm: string
+            /** Format: date-time */
+            marcadaEm: string
+            marcadaPor: components['schemas']['Referencia']
+            primeiraLeitura: null | components['schemas']['PrimeiraLeituraDto']
+            leituras: components['schemas']['LeituraEntregaDto'][]
+        }
         ErroWebRequest: {
             mensagem: null | string
             pilha: null | string
@@ -6380,6 +6450,14 @@ export interface components {
             solicitacaoId: null | string
             /** Format: uuid */
             contatoId: null | string
+        }
+        LeituraEntregaDto: {
+            contato: components['schemas']['Referencia']
+            via: components['schemas']['ViaLeitura']
+            /** Format: date-time */
+            primeiraEm: string
+            /** Format: date-time */
+            ultimaEm: string
         }
         LinhaRelatorioHorasDto: {
             pessoa: null | components['schemas']['Referencia']
@@ -6631,6 +6709,12 @@ export interface components {
             regra: null | components['schemas']['RegraRecorrenciaDto']
             /** Format: int32 */
             quantidade: null | number | string
+        }
+        PrimeiraLeituraDto: {
+            /** Format: date-time */
+            em: string
+            contato: components['schemas']['Referencia']
+            via: components['schemas']['ViaLeitura']
         }
         /** @enum {unknown} */
         Prioridade: 'BAIXA' | 'MEDIA' | 'ALTA' | 'URGENTE'
@@ -7191,6 +7275,8 @@ export interface components {
             /** Format: int32 */
             capacidadeSemanalMinutos: number | string
         }
+        /** @enum {unknown} */
+        ViaLeitura: 'PORTAL' | 'LINK'
         /** @enum {unknown} */
         Visibilidade: 'INTERNA' | 'EXTERNA'
     }
