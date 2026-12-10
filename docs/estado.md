@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 10/12/2026 (F17, spec e design da entrega formal, em revisão para o G2).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 10/12/2026 (F17a, domínio e tabelas da entrega formal, em revisão).
 
 ## Em revisão
 
-- **F17 — spec e design da entrega formal** (#207, branch `docs/F17-spec`): 53 cenários, RF-POR-10 novo na ERS, nove perguntas de produto (spec §4) e as decisões D1 a D10; uma convenção nova (regra entre uma raiz da empresa e uma de rastro). O merge é o G2.
+- **F17a — domínio e tabelas da entrega formal** (#207, branch `feat/F17a-dominio-entregas`; F17-48, F17-49): `EntregaFormal` (da empresa, barrada no só leitura) e `LeituraEntrega` (rastro, gravada no só leitura), migration `EntregasFormais` aditiva com as duas tabelas e os índices, isolamento por tenant e cliente, expurgo da empresa e remoção dos exemplos. Nenhuma rota nem tela ainda. **Para o Daniel conferir:** aplicar a migration num banco local com dados e ver que só cria as duas tabelas e os índices.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. Spec e design em revisão para o G2. Oito PRs em série (F17a a F17h) depois do G2.
+- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. G2 pelo PR #274 (recomendações de todas as D e das perguntas). Oito PRs em série (F17a a F17h). Em revisão: F17a.
 
 ## Marco concluído
 

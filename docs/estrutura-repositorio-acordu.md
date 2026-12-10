@@ -73,6 +73,7 @@ acordu/
 │  ├─ Acordu.Domain/                   # NÚCLEO — zero dependências externas
 │  │  ├─ Common/                       # EntidadeBase (Id, TenantId, eventos), RaizComCliente (ClienteId), IEventoDominio
 │  │  ├─ Entities/                     # Cliente, Contato, Contrato, AjusteSaldo, Solicitacao, Interacao,
+│  │  │                                # EntregaFormal, LeituraEntrega (F17),
 │  │  │                                # Tarefa, Projeto, Apontamento, Cronometro, RecorrenciaTarefa,
 │  │  │                                # AcessoPortal, CalendarioUtil, Categoria
 │  │  ├─ Enums/                        # StatusSolicitacao, StatusExterno, Prioridade, TipoContrato...

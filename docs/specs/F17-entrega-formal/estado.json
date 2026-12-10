@@ -1,13 +1,15 @@
 {
   "marco": "F17",
   "issue": 207,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F17-spec",
+  "etapa": "AGUARDANDO_MERGE",
+  "branch": "feat/F17a-dominio-entregas",
   "pr": {
-    "id": null,
+    "id": "F17a",
     "numero": null
   },
-  "feitos": [],
+  "feitos": [
+    "G2 (#274)"
+  ],
   "contadores": {
     "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
@@ -17,10 +19,14 @@
   ],
   "portoes": {
     "G1": "Daniel no chat em 09/12/2026: \"vamos com o #207\"",
-    "G2": null,
+    "G2": "PR #274 mesclado (10/12/2026), recomendações de todas as D e das 9 perguntas",
     "G3": []
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "F17a (revisor, sugestão): LeituraEntrega antes de ItemTriagemEmail na ordem alfabética de ClassificacaoDoExpurgo e DadosDeExemplo",
+    "F17a (revisor, sugestão): comentário com linha de mais de 180 caracteres em ClassificacaoSomenteLeitura.cs",
+    "F17a (revisor, sugestão): GarantirDesmarcavel sem marca de estático no diagrama do modelo §2"
+  ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-10"
 }

@@ -136,6 +136,25 @@ class Interacao <<aggregate root>> {
   +RegistrarNotaDoSistema(..., autorId, texto, canal, agora): Interacao
 }
 
+class EntregaFormal <<aggregate root>> {
+  +Id, TenantId, ClienteId, SolicitacaoId
+  +InteracaoId, AnexoId
+  +EnviadaEm, MarcadaPorId, MarcadaEm
+  --
+  +Marcar(id, interacao, anexoId, marcadaPorId, agora): EntregaFormal
+  +GarantirDesmarcavel(lida)
+}
+
+class LeituraEntrega <<aggregate root>> {
+  +Id, TenantId, ClienteId, SolicitacaoId
+  +EntregaId, ContatoId
+  +Via: ViaLeitura
+  +PrimeiraEm, UltimaEm
+  --
+  +Registrar(id, entrega, contatoId, via, agora): LeituraEntrega
+  +RegistrarDeNovo(agora)
+}
+
 class Tarefa <<aggregate root>> {
   +Id, TenantId, ClienteId?
   +Titulo, Descricao
@@ -285,6 +304,8 @@ Tarefa ..> RecorrenciaTarefa : ref por Id
 Apontamento ..> Tarefa : ref por Id
 Apontamento ..> Contrato : ref por Id
 Interacao ..> Solicitacao : ref por Id
+EntregaFormal ..> Interacao : ref por Id (anexo)
+LeituraEntrega ..> EntregaFormal : ref por Id
 ConversaPorEmail ..> Solicitacao : ref por Id
 Solicitacao ..> Contrato : ref por Id
 AjusteSaldo ..> Contrato : ref por Id
@@ -430,6 +451,12 @@ Regras:
 - Na interação da equipe, menção só vale em INTERNA (em EXTERNA → `ArgumentException` em `texto`: o cliente veria o nome da equipe). No texto do cliente os tokens não são lidos.
 - Interação interna e `ComentarioTarefa` com menções emitem `PessoasMencionadas(TenantId, Alvo, AlvoId, OrigemId, AutorId, Mencionados)`, com `Alvo` = SOLICITACAO ou TAREFA.
 - Quem pode ser mencionado (pessoa da equipe com permissão de ver o alvo) é regra da Application (`ValidacaoMencoes`), checada antes de enviar anexos.
+
+#### 4.5.2 EntregaFormal e LeituraEntrega (F17, RF-POR-10; design do F17, D1, D2 e D4)
+- **Por que duas raízes ao lado da `Interacao`:** a mensagem e os anexos continuam imutáveis; a marca de entrega é dado da empresa e a leitura é rastro, e a guarda de só leitura classifica por raiz (ADR 0015, item 2: a filha segue a raiz). Nenhuma chave estrangeira entre elas nem para a `Interacao` (o `ApagadorDeEmpresa` e os dados de exemplo apagam os tipos sem ordem). As duas levam `TenantId`, `ClienteId` (o da solicitação, desnormalizado, ADR 0002) e `SolicitacaoId`.
+- **`EntregaFormal`** (tabela `entregas_formais`, uma por anexo, índice único `(tenant_id, anexo_id)`): `Marcar(id, interacao, anexoId, marcadaPorId, agora)` recebe a `Interacao` só para ler (§9 e convenções §2, "agregado que precisa validar outro"), herda dela tenant, cliente e solicitação e copia o `RegistradaEm` como `EnviadaEm` (a marcação posterior não o muda; `MarcadaEm` é o momento da marcação). Recusa com `EntregaNaoPermitidaException` a nota INTERNA (inclusive a nota do sistema), a mensagem do contato (`AutorEhCliente`) e o anexo que não é da mensagem. Desmarcar é remover a raiz; antes, `GarantirDesmarcavel(lida)` recusa com `EntregaLidaException` a entrega com ao menos uma leitura (depois da primeira leitura, a marca é prova). Da empresa no só leitura.
+- **`LeituraEntrega`** (tabela `leituras_entrega`, uma por (entrega, contato, via), índice único `(tenant_id, entrega_id, contato_id, via)`): `Registrar(id, entrega, contatoId, via, agora)` herda da entrega tenant, cliente e solicitação, com `PrimeiraEm` = `UltimaEm` = `agora`; `RegistrarDeNovo(agora)` só avança a `UltimaEm` (um instante anterior, de pedidos gravados fora de ordem, não a faz voltar). `ViaLeitura`: `PORTAL` (conta do portal) ou `LINK` (sessão do link da solicitação, em nome do contato do link). Guarda só o `ContatoId`: nada de nome, e-mail, IP, navegador ou token; o nome vem do cadastro na hora de mostrar (design D10). Rastro no só leitura (a leitura grava na empresa VENCIDA ou CANCELADA). Dura enquanto a solicitação existir: não segue a retenção da trilha (ADR 0008).
+- **Regra entre as duas** ("entrega com leitura não se desmarca", e só uma "primeira leitura"): conferida depois de travar a linha da `EntregaFormal` (convenções §1, "Regra entre uma raiz da empresa e uma de rastro"; design D2), na Application e num ponto revisado da Infrastructure (F17b e F17d). O evento da primeira leitura (`EntregaLida`) entra no F17e.
 
 ### 4.6 Tarefa
 - **Transições:** A_FAZER → FAZENDO → CONCLUIDA; FAZENDO → A_FAZER (`Retornar`, decidido em 21/10 para o quadro do F3: mover de volta e desfazer o "Iniciar"); A_FAZER/FAZENDO → CANCELADA; CONCLUIDA → FAZENDO (`Reabrir`).
