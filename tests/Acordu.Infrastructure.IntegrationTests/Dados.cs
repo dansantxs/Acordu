@@ -54,6 +54,15 @@ internal static class Dados
             CanalMensagem.Acordu, [new NovoAnexo("arte.png", "image/png", 1024, $"anexos/{Guid.NewGuid()}")],
             new PoliticaAnexos(20L * 1024 * 1024, ["image/png"], 5), Agora);
 
+    /// <summary>Entrega formal do primeiro anexo de uma resposta EXTERNA da equipe (F17a).</summary>
+    public static EntregaFormal Entrega(Interacao interacao) =>
+        EntregaFormal.Marcar(Guid.NewGuid(), interacao, interacao.Anexos[0].Id, Guid.NewGuid(), interacao.RegistradaEm);
+
+    /// <summary>Leitura de uma entrega por um contato (F17a), no momento pedido (o padrão é <see cref="Agora"/>).</summary>
+    public static LeituraEntrega Leitura(
+        EntregaFormal entrega, Guid? contatoId = null, ViaLeitura via = ViaLeitura.Portal, DateTimeOffset? em = null) =>
+        LeituraEntrega.Registrar(Guid.NewGuid(), entrega, contatoId ?? Guid.NewGuid(), via, em ?? Agora);
+
     public static RecorrenciaTarefa Recorrencia(Guid tenant, Guid cliente) =>
         RecorrenciaTarefa.Criar(
             Guid.NewGuid(), tenant, cliente, null,

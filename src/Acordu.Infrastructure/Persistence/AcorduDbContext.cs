@@ -89,6 +89,10 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
 
     public DbSet<Interacao> Interacoes => Set<Interacao>();
 
+    public DbSet<EntregaFormal> EntregasFormais => Set<EntregaFormal>();
+
+    public DbSet<LeituraEntrega> LeiturasEntrega => Set<LeituraEntrega>();
+
     public DbSet<AcessoPortal> AcessosPortal => Set<AcessoPortal>();
 
     public DbSet<ConversaPorEmail> ConversasPorEmail => Set<ConversaPorEmail>();
@@ -174,6 +178,8 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
         builder.ApplyConfiguration(new AjusteSaldoConfiguration());
         builder.ApplyConfiguration(new SolicitacaoConfiguration());
         builder.ApplyConfiguration(new InteracaoConfiguration());
+        builder.ApplyConfiguration(new EntregaFormalConfiguration());
+        builder.ApplyConfiguration(new LeituraEntregaConfiguration());
         builder.ApplyConfiguration(new AcessoPortalConfiguration());
         builder.ApplyConfiguration(new ConversaPorEmailConfiguration());
         builder.ApplyConfiguration(new EmailRecebidoConfiguration());
@@ -231,6 +237,8 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
         FiltrarTenantECliente<AjusteSaldo>(modelBuilder);
         FiltrarTenantECliente<Solicitacao>(modelBuilder);
         FiltrarTenantECliente<Interacao>(modelBuilder);
+        FiltrarTenantECliente<EntregaFormal>(modelBuilder);
+        FiltrarTenantECliente<LeituraEntrega>(modelBuilder);
         FiltrarTenantECliente<AcessoPortal>(modelBuilder);
         FiltrarTenantECliente<ConversaPorEmail>(modelBuilder);
         FiltrarTenantECliente<ConvitePortal>(modelBuilder);

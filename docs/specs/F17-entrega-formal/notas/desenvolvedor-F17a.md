@@ -1,0 +1,24 @@
+# Notas do desenvolvedor (F17a, etapa 4)
+
+Premissas técnicas tomadas no F17a. Nenhuma muda cenário nem decisão do design.
+
+- **Desmarcar no domínio:** o design diz "desmarcar é remover a raiz" e lança `EntregaLidaException` quando há leitura. A regra ficou num método estático, `EntregaFormal.GarantirDesmarcavel(bool lida)`: quem sabe se há leitura é a Application, depois de travar a linha (D2, F17b), e o método não precisa de estado da entrega (o analisador CA1822 recusa um método de instância que não o usa). O F17b chama `GarantirDesmarcavel(existeLeitura)` e, sem exceção, remove a raiz.
+- **`LeituraEntrega.Registrar` sem `primeiraDaEntrega`:** o design dá a assinatura `Registrar(..., agora, primeiraDaEntrega)`, mas o parâmetro só serve para emitir `EntregaLida`, que é do F17e. Aqui fica `Registrar(id, entrega, contatoId, via, agora)`, recebendo a `EntregaFormal` só para ler (herda tenant, cliente e solicitação, como o `AjusteSaldo` com o `Contrato`). O F17e acrescenta o parâmetro e o evento.
+- **`RegistrarDeNovo` não volta a última leitura:** dois pedidos do mesmo contato podem ser gravados fora de ordem (cada um com o próprio `agora`); um instante anterior à `UltimaEm` não a muda. A trava do D2 serializa as gravações da mesma entrega, mas o `agora` é lido antes dela.
+- **Nota do sistema:** já é sempre INTERNA e sem anexos, então o `Marcar` a recusa pela visibilidade; a conferência de `AutoresDoSistema.Eh` fica junto, explícita, como o D1 lista.
+- **Índice `(tenant_id, cliente_id)` nas duas tabelas:** além dos três índices do design, a migration tem o índice de cliente que o `ConfiguracaoRaiz.AplicarCliente` põe em toda raiz ligada a cliente (ADR 0002; usado pelo filtro do contato e pela remoção dos dados de exemplo). Nenhum é prefixo de outro (convenções §1).
+- **Nomes dos índices únicos:** os do EF (`ix_entregas_formais_tenant_id_anexo_id`, `ix_leituras_entrega_tenant_id_entrega_id_contato_id_via`). O F17b reconhece a marcação simultânea pelo primeiro; os testes conferem o `ConstraintName` dos dois e o `MigrationsTests` confere que os três índices do design existem.
+- **`DbSet`s** `EntregasFormais` e `LeiturasEntrega` no `AcorduDbContext`, usados pela conferência de "dado próprio" dos exemplos (`DadosDeExemplo.SituacaoAsync`) e pelos testes. A remoção dos exemplos e o `ApagadorDeEmpresa` não precisaram de código: os dois tipos têm `ClienteId` e `TenantId` e entram pelo modelo.
+- **Expurgo (F17-49):** as duas em `ClassificacaoDoExpurgo.Dados`, como o design diz: uma entrega ou leitura impede o expurgo de cadastro abandonado (o que não muda nada na prática, porque uma entrega já pressupõe uma interação, que é dado).
+- **F17-48:** o teste roda os três passos de retenção do diário que apagam por idade (`ExpurgoAuditoria`, `ExpurgoNotificacoes`, `ExpurgoAtividades`) com leituras de 13 meses numa solicitação FECHADA, e confere que a trilha de 13 meses saiu (o expurgo rodou) e as leituras ficaram.
+- **Conferência manual do design (aplicar a migration num banco local com dados):** feita com os testes de integração, que aplicam todas as migrations num Postgres 17 novo (Testcontainers) e conferem que não há pendência de modelo, que os índices existem e que as duas tabelas não têm chave estrangeira. A migration só cria as duas tabelas e os cinco índices (aditiva).
+
+## Rodada 1 (CI vermelha: auditoria do NuGet)
+
+A CI falhou no restore, não pelo código do F17a: avisos novos de vulnerabilidade, tratados como erro (`TreatWarningsAsErrors`), também deixaram a `main` vermelha.
+
+- **Pacotes da linha 10.0:** EF Core (núcleo, Relational, Design), Identity.EntityFrameworkCore, OpenApi, JwtBearer e Mvc.Testing alinhados na 10.0.16 (a mais recente da linha; antes 10.0.12, e o Mvc.Testing 10.0.0). Corrige o NU1902 do Identity (GHSA-47j5-f64q-w7xc), inclusive o `Microsoft.Extensions.Identity.Core`, que vem dele. Sem subir de major; a auditoria e o `TreatWarningsAsErrors` continuam ligados.
+- **`Microsoft.Bcl.Cryptography` fixado na 10.0.16:** vem do `Microsoft.IdentityModel.Tokens` 8.19.2 (via JwtBearer), que pede a 10.0.2 vulnerável (NU1903, GHSA-jhxf-6qff-p2jg) mesmo com o JwtBearer 10.0.16. Com `CentralPackageTransitivePinningEnabled`, a entrada em `Directory.Packages.props` basta para fixar o transitivo; o comentário diz quando tirá-la.
+- **Ferramenta `dotnet-ef`** (`.config/dotnet-tools.json`) também na 10.0.16, para casar com o runtime do EF (com `rollForward: false`).
+- **Modelo:** `dotnet ef migrations has-pending-model-changes` diz que não há mudança; a migration `EntregasFormais` e o snapshot ficaram intactos. O snapshot continua com `ProductVersion` 10.0.12: a anotação só muda quando se gera uma migration nova e a conferência de pendência a ignora.
+- **Documentos:** nenhum documento de `docs/` cita as versões dos pacotes, então nada mais mudou.

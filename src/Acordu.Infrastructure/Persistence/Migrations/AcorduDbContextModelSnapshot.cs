@@ -970,6 +970,66 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                     b.ToTable("entradas_lista_espera", (string)null);
                 });
 
+            modelBuilder.Entity("Acordu.Domain.Entities.EntregaFormal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AnexoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("anexo_id");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<DateTimeOffset>("EnviadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviada_em");
+
+                    b.Property<Guid>("InteracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("interacao_id");
+
+                    b.Property<DateTimeOffset>("MarcadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("marcada_em");
+
+                    b.Property<Guid>("MarcadaPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marcada_por_id");
+
+                    b.Property<Guid>("SolicitacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitacao_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_entregas_formais");
+
+                    b.HasIndex("TenantId", "AnexoId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_entregas_formais_tenant_id_anexo_id");
+
+                    b.HasIndex("TenantId", "ClienteId")
+                        .HasDatabaseName("ix_entregas_formais_tenant_id_cliente_id");
+
+                    b.HasIndex("TenantId", "SolicitacaoId")
+                        .HasDatabaseName("ix_entregas_formais_tenant_id_solicitacao_id");
+
+                    b.ToTable("entregas_formais", (string)null);
+                });
+
             modelBuilder.Entity("Acordu.Domain.Entities.Interacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1099,6 +1159,65 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_itens_triagem_email_tenant_id_recebido_em");
 
                     b.ToTable("itens_triagem_email", (string)null);
+                });
+
+            modelBuilder.Entity("Acordu.Domain.Entities.LeituraEntrega", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<Guid>("ContatoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contato_id");
+
+                    b.Property<Guid>("EntregaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entrega_id");
+
+                    b.Property<DateTimeOffset>("PrimeiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("primeira_em");
+
+                    b.Property<Guid>("SolicitacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitacao_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UltimaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultima_em");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Via")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("via");
+
+                    b.HasKey("Id")
+                        .HasName("pk_leituras_entrega");
+
+                    b.HasIndex("TenantId", "ClienteId")
+                        .HasDatabaseName("ix_leituras_entrega_tenant_id_cliente_id");
+
+                    b.HasIndex("TenantId", "EntregaId", "ContatoId", "Via")
+                        .IsUnique()
+                        .HasDatabaseName("ix_leituras_entrega_tenant_id_entrega_id_contato_id_via");
+
+                    b.ToTable("leituras_entrega", (string)null);
                 });
 
             modelBuilder.Entity("Acordu.Domain.Entities.Papel", b =>

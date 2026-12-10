@@ -288,6 +288,8 @@ A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-e
 | `solicitacoes` | `(tenant_id, numero)` único; `(tenant_id, status, prazo_resolucao)`; `(tenant_id, status, limite_risco)`; `(tenant_id, cliente_id, status)`; GIN `busca_tsv`; GIN trgm `titulo` |
 | `tarefas` | `(recorrencia_id, data_referencia)` único parcial; `(tenant_id, responsavel_id, status)`; `(tenant_id, solicitacao_id)`; `(tenant_id, projeto_id)` |
 | `interacoes` | `(tenant_id, solicitacao_id, criado_em)` |
+| `entregas_formais` | `(tenant_id, anexo_id)` único — uma entrega por anexo, a busca da entrega pelo anexo e a marcação simultânea (F17); `(tenant_id, solicitacao_id)` — entregas da solicitação na conversa e o filtro "entrega não lida" (F17, design D8); `(tenant_id, cliente_id)` — filtro de cliente e dados de exemplo (migration `EntregasFormais`, F17a) |
+| `leituras_entrega` | `(tenant_id, entrega_id, contato_id, via)` único — uma leitura por (entrega, contato, via), as leituras da entrega e o `NOT EXISTS` do filtro "entrega não lida" (F17, design D4 e D8); `(tenant_id, cliente_id)` — filtro de cliente e dados de exemplo (migration `EntregasFormais`, F17a) |
 | `recorrencias` | `(status, proxima_data)` — varredura do agendador entre tenants |
 | `auditoria` | `(tenant_id, ocorrido_em)` — tela; `(ocorrido_em)` — expurgo de 12 meses |
 | `itens_triagem_email` | `(tenant_id, recebido_em)` — lista do mais novo, resumo e expurgo de 30 dias (F15h, F15k) |

@@ -27,7 +27,7 @@
   - job por tenant usa o `ExecutorPorTenant`, que percorre só as empresas graváveis. Passo que existe por causa da situação (vencimento, avisos, expurgo) tem laço próprio;
   - a outbox descarta (sem entregar nem reagendar) as mensagens de empresa só leitura, e o `EnvioATerceiros.PodeAvisarAsync` devolve falso para ela (F14d). E-mail que precisa sair de empresa só leitura (os da conta e, no F14j, os avisos de situação aos Donos) não passa pela outbox nem pelo `PodeAvisarAsync`: sai logo após o commit, como os da conta.
 - **(Acordu) Mapeamento de VOs e filhos:** VOs de uma raiz viram colunas na tabela dela (owned), com nomes fixos quando o read side depende deles (`prazo_resolucao`, `limite_risco`); `PoliticaSla` e `ModeloTarefa` viram `jsonb`; feriados viram `date[]`; entidades filhas (`Contato`, `ItemChecklist`, `Anexo`, expediente) têm tabela própria com cascade e são sempre carregadas com a raiz.
-- **(Acordu) `ClienteId` desnormalizado** em toda raiz ligada a cliente (`Solicitacao`, `Interacao`, `Tarefa`, `Apontamento`, `Projeto`, `Contrato`, `AjusteSaldo`, `AcessoPortal`), definido na criação e imutável. Alimenta o segundo filtro global (ADR 0002).
+- **(Acordu) `ClienteId` desnormalizado** em toda raiz ligada a cliente (`Solicitacao`, `Interacao`, `EntregaFormal`, `LeituraEntrega`, `Tarefa`, `Apontamento`, `Projeto`, `Contrato`, `AjusteSaldo`, `AcessoPortal`), definido na criação e imutável. Alimenta o segundo filtro global (ADR 0002).
 - **(Acordu) `Duracao`** mapeada por value converter para uma coluna `integer` com sufixo `_minutos` (`duracao_minutos`, `franquia_minutos`, `estimativa_minutos`). Nunca `interval`, nunca `numeric` de horas (ADR 0004).
 - **(Acordu) Tempo:**
   - instante → `DateTimeOffset` em UTC → coluna `timestamptz`;

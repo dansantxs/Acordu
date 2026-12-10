@@ -113,8 +113,8 @@ Termos usados nos cenários:
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
 | F17-47 | leitura de entrega | é registrada | guarda só a entrega, o contato, a primeira e a última leitura e a via (portal ou link); nem IP, nem navegador, nem token (pergunta 4); o log da API não leva nome nem e-mail do contato (RNF-OPS-01) | — |
-| F17-48 | leituras de mais de 12 meses numa solicitação FECHADA | o expurgo diário da trilha roda | as leituras ficam: duram enquanto a solicitação existir, não seguem a retenção da trilha (ADR 0008) | — |
-| F17-49 | entregas e leituras de clientes de exemplo, ou de uma empresa expurgada | os dados de exemplo são removidos (RF-EMP-05) ou a empresa é expurgada (RF-EMP-03) | as leituras e as marcas saem junto com o resto, e nada de outra empresa ou de outro cliente é tocado | — |
+| F17-48 | leituras de mais de 12 meses numa solicitação FECHADA | o expurgo diário da trilha roda | as leituras ficam: duram enquanto a solicitação existir, não seguem a retenção da trilha (ADR 0008) | `EntregasFormaisTests.ExpurgosDoDiario_LeiturasDeMaisDeDozeMesesEmSolicitacaoFechada_Ficam` |
+| F17-49 | entregas e leituras de clientes de exemplo, ou de uma empresa expurgada | os dados de exemplo são removidos (RF-EMP-05) ou a empresa é expurgada (RF-EMP-03) | as leituras e as marcas saem junto com o resto, e nada de outra empresa ou de outro cliente é tocado | `DadosDeExemploTests.RemoverAsync_EntregasELeiturasDosExemplos_SaemEAsDeOutroClienteEEmpresaFicam`; `EntregasFormaisTests.ApagarDados_EmpresaExpurgada_EntregasELeiturasSaem_OutraEmpresaFica` |
 | F17-50 | entrega lida por um contato e também por um colega dele | o nome do contato que leu muda no cadastro do cliente (hoje pela edição do contato; quando existir, pela anonimização da exclusão a pedido do titular, segurança §6) | a conversa e o detalhe da entrega mostram o nome atual do cadastro, como nas interações, porque a leitura guarda só o contato (F17-47); a primeira e a última leitura dele, a via e a situação "lida" não mudam, a entrega não volta ao filtro "entrega não lida" (F17-40), e as leituras do colega não mudam | — |
 
 ## 3. Fora de escopo

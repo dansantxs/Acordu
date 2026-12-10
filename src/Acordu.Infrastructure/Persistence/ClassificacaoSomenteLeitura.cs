@@ -39,6 +39,7 @@ public static class ClassificacaoSomenteLeitura
         typeof(ConvitePortal),
         typeof(Cronometro),
         typeof(EmailRecebido),
+        typeof(EntregaFormal),
         typeof(Interacao),
         typeof(ItemTriagemEmail),
         typeof(MarcadorAviso),
@@ -52,8 +53,8 @@ public static class ClassificacaoSomenteLeitura
 
     /// <summary>
     /// Da pessoa ou rastro: passa no só leitura (decisão 10 do G2 do F14; F14-18, F14-100). Sino e preferências de aviso,
-    /// link da agenda, seguidores e sessões são da pessoa; trilha de auditoria e feed de atividade são rastro do que já
-    /// aconteceu. Na outbox, "rastro" só quer dizer que a guarda não bloqueia a tabela: o <c>ProcessadorOutbox</c> grava o
+    /// link da agenda, seguidores e sessões são da pessoa; trilha de auditoria, feed de atividade e leitura de entrega formal
+    /// (F17, design D1 e D3: a prova da entrega não tem buraco no só leitura, F17-28) são rastro do que já aconteceu. Na outbox, "rastro" só quer dizer que a guarda não bloqueia a tabela: o <c>ProcessadorOutbox</c> grava o
     /// estado das mensagens. Uma mensagem enfileirada fora de uma gravação da empresa passaria pela guarda; o descarte dos
     /// e-mails de empresa só leitura é do F14d (ADR 0015, item 5).
     /// </summary>
@@ -61,6 +62,7 @@ public static class ClassificacaoSomenteLeitura
     {
         typeof(AssinaturaAgendaRegistro),
         typeof(Atividade),
+        typeof(LeituraEntrega),
         typeof(MensagemOutbox),
         typeof(Notificacao),
         typeof(PreferenciaNotificacao),

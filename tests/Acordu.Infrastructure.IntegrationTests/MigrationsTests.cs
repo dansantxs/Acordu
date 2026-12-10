@@ -34,6 +34,9 @@ public sealed class MigrationsTests(BancoFixture banco)
     [InlineData("ix_solicitacoes_tenant_id_status_prazo_resolucao")]
     [InlineData("ix_solicitacoes_tenant_id_status_limite_risco")]
     [InlineData("ix_apontamentos_tenant_id_contrato_id_data")]
+    [InlineData("ix_entregas_formais_tenant_id_anexo_id")] // F17a: uma entrega por anexo
+    [InlineData("ix_entregas_formais_tenant_id_solicitacao_id")] // F17a: filtro "entrega não lida" (D8)
+    [InlineData("ix_leituras_entrega_tenant_id_entrega_id_contato_id_via")] // F17a: uma leitura por (entrega, contato, via)
     public async Task IndicesDoReadSide_Existem(string indice)
     {
         await using var db = banco.Contexto(Quem.Sistema());
