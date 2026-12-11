@@ -255,7 +255,7 @@ A remoção usa os mesmos critérios: lê os ids dos clientes de exemplo, das ta
 
 Projeção EF das `interacoes` da solicitação, por `(registrada_em, id)`, pelo índice `(tenant_id, solicitacao_id, registrada_em)`; o nome do autor sai de `Nomes.DeAutoresAsync` (conta da equipe ou, na sessão de link e na entrada por e-mail, o contato do cliente).
 
-- **Equipe** (`IConsultasSolicitacao.InteracoesAsync`): todas, internas e externas, cada uma com `canal` e `autorSistema`. A nota do sistema (F15g; design do F15, D15) é reconhecida pelo `autor_id` de `AutoresDoSistema`, que fica fora do `Nomes.DeAutoresAsync` (não é pessoa) e sai com o nome fixo do autor do sistema ("Acordu (e-mail recebido)").
+- **Equipe** (`IConsultasSolicitacao.InteracoesAsync`): todas, internas e externas, cada uma com `canal` e `autorSistema`. A nota do sistema (F15g; design do F15, D15) é reconhecida pelo `autor_id` de `AutoresDoSistema`, que fica fora do `Nomes.DeAutoresAsync` (não é pessoa) e sai com o nome fixo do autor do sistema ("Acordu (e-mail recebido)"). Cada anexo sai como `AnexoConversaDto`, com a situação de entrega formal (`entrega`, F17c), lida como na §8e.
 - **Portal** (`IConsultasPortal.InteracoesAsync`): só `visibilidade = EXTERNA` de solicitação visível ao contato (escopo e link; senão nulo → `404`), cada uma com `canal` (pergunta 11 do F15). A nota do sistema, sempre INTERNA, nunca sai aqui (F15-98).
 - `canal` é a coluna `interacoes.canal` (texto, como os demais enums), gravada na criação; nenhuma regra deriva o canal na leitura. As linhas anteriores ao F15 foram preenchidas pela migration (`ScriptsDeDados.PreencherCanalDasInteracoes`: do contato → `PORTAL`, da equipe → `ACORDU`; F15-62).
 
@@ -273,6 +273,14 @@ A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-e
 **Contagens dos limites de entrada (F15n; design do F15, D12):** `IContagensDeEntrada` (implementada em `Persistence.EntradaEmail.EmailsRecebidos`, a mesma classe do registro) conta `emails_recebidos` no tenant do contexto, pelos filtros globais (uma empresa nunca conta o que é de outra, F15-91), pelo índice `(tenant_id, recebido_em)`, a cada e-mail aceito: os que criaram algo (`SOLICITACAO`, `MENSAGEM`, `TRIAGEM`) nas últimas 24 horas (por empresa); os novos (`SOLICITACAO`, `TRIAGEM`) do mesmo `remetente_hash` na última hora (por remetente); as `MENSAGEM` da `solicitacao_id` na última hora (por solicitação); e se há `RETIDO` desde a hora cheia (o aviso no sino). Não há tela nem rota: as contagens só decidem a entrada (contrato §18).
 
 ---
+
+## 8e. Entregas formais (F17c; RF-POR-10; design do F17, D6 e §1.2 "DTOs da equipe")
+
+Leituras da equipe pelos filtros globais (tenant; nenhum `IgnoreQueryFilters`), sem SQL próprio. Os nomes de quem marcou e de quem leu saem do `Nomes.DeAutoresAsync` (conta da equipe ou contato do cliente da solicitação), lidos na hora: a leitura guarda só o `contato_id` (D10), então o contato inativado continua com o nome e uma mudança no cadastro aparece na próxima leitura.
+
+- **Na conversa** (`IConsultasSolicitacao.InteracoesAsync`, §8c): as `entregas_formais` da solicitação pelo índice `(tenant_id, solicitacao_id)`, e as `leituras_entrega` dessas entregas (`entrega_id = ANY(...)`, pelo índice único `(tenant_id, entrega_id, contato_id, via)`), numa consulta cada, só quando há entrega. Para cada anexo: `entrega` nula se não há linha em `entregas_formais` com o `anexo_id` (nunca foi entrega ou foi desmarcada: a desmarcação apaga a linha); senão `enviadaEm`, `marcadaEm`, `marcadaPor` e a primeira leitura, a de menor `(primeira_em, id)` entre todas as leituras da entrega (qualquer contato e via), ou nula (não lida).
+- **Detalhe** (`IConsultasEntrega.DetalharAsync`, `GET /anexos/{id}/entrega` e resposta do `PUT`): a entrega pelo índice único `(tenant_id, anexo_id)`; sem linha → nulo → `404` (F17-52), o mesmo para outra empresa (filtro de tenant, F17-32). O nome do arquivo vem do anexo da interação (`interacao_id` da entrega); as leituras, uma por (contato, via), em ordem de `(primeira_em, id)`, cada uma com a primeira e a última; a primeira leitura é a primeira dessa lista.
+- **Filtro "entrega não lida"** na lista de solicitações: F17f.
 
 ## 9. Onde vive no código
 
@@ -322,4 +330,5 @@ A retenção (30 dias, `EmailEntrada__DiasTriagem`) é do passo `expurgo-email-e
 - Semelhantes: título com erro de digitação → encontrado por trigrama; solicitação de outro tenant → nunca aparece.
 - Triagem: item de outra empresa → nem na lista, nem no resumo, nem pelo id (`404`); anexo de outro item ou de item já tratado → `404`; contato do portal → `403` na rota e nada no contexto dele; item de 30 dias ou mais → apagado pelo diário com os anexos, inclusive na empresa só leitura.
 - Relatório de horas por contrato (§6b): contrato sem apontamento no período → fora das linhas, mesmo com o banco de horas negativo; mês do período fora da vigência do contrato → sem comparação daquele mês; período de 13 meses (366 dias) → até 13 comparações por MENSAL_FIXO, em duas consultas só; não faturável → nas horas da linha e fora do consumido; contrato SUSPENSO ou ENCERRADO → conta na linha dele e compara nos meses da vigência.
+- Entrega formal (§8e): desmarcada → o anexo volta a `entrega: null` na conversa e o detalhe dá `404`; desmarcada e marcada de novo → começa sem leitura (a linha é nova); lida por um contato e não por outro → conta como lida, com a primeira leitura de quem leu antes; contato que leu e foi inativado → as leituras continuam, com o nome; anexo de comentário de tarefa ou da triagem → sem `entrega` (outro DTO).
 - Contato com escopo PROPRIAS → extrato do contrato **continua** visível? **Não** no v1: escopo PROPRIAS vê só suas solicitações e não vê extrato (o extrato expõe trabalho pedido por colegas). Registrado aqui para validar com usuários.

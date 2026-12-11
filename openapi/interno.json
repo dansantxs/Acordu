@@ -2262,6 +2262,34 @@
           }
         }
       },
+      "get": {
+        "tags": [
+          "Solicitações"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntregaDto"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Solicitações"
@@ -5840,6 +5868,46 @@
           "TAREFA"
         ]
       },
+      "AnexoConversaDto": {
+        "required": [
+          "id",
+          "nomeArquivo",
+          "tipoConteudo",
+          "tamanhoBytes",
+          "entrega"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nomeArquivo": {
+            "type": "string"
+          },
+          "tipoConteudo": {
+            "type": "string"
+          },
+          "tamanhoBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "entrega": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EntregaNaConversaDto"
+              }
+            ]
+          }
+        }
+      },
       "AnexoDto": {
         "required": [
           "id",
@@ -8044,6 +8112,38 @@
           }
         }
       },
+      "EntregaNaConversaDto": {
+        "required": [
+          "enviadaEm",
+          "marcadaEm",
+          "marcadaPor",
+          "primeiraLeitura"
+        ],
+        "type": "object",
+        "properties": {
+          "enviadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marcadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "marcadaPor": {
+            "$ref": "#/components/schemas/Referencia"
+          },
+          "primeiraLeitura": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrimeiraLeituraDto"
+              }
+            ]
+          }
+        }
+      },
       "ErroWebRequest": {
         "required": [
           "mensagem",
@@ -8282,7 +8382,7 @@
           "anexos": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AnexoDto"
+              "$ref": "#/components/schemas/AnexoConversaDto"
             }
           }
         }

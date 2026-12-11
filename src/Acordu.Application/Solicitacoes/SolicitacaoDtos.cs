@@ -1,5 +1,6 @@
 using Acordu.Application.Anexos;
 using Acordu.Application.Common;
+using Acordu.Application.Entregas;
 using Acordu.Application.Tarefas;
 using Acordu.Domain.Enums;
 
@@ -76,7 +77,14 @@ public sealed record InteracaoDto(
     Visibilidade Visibilidade,
     CanalMensagem Canal,
     DateTimeOffset RegistradaEm,
-    IReadOnlyList<AnexoDto> Anexos);
+    IReadOnlyList<AnexoConversaDto> Anexos);
+
+/// <summary>
+/// Anexo na conversa da solicitação para a equipe: o <see cref="AnexoDto"/> mais a situação de entrega formal (F17c;
+/// design §1.2 "DTOs da equipe"). <see cref="Entrega"/> nulo: anexo comum (nunca foi entrega ou foi desmarcado). Só aqui:
+/// comentários de tarefa e triagem continuam com o <see cref="AnexoDto"/>, e o portal tem DTO próprio (ADR 0002).
+/// </summary>
+public sealed record AnexoConversaDto(Guid Id, string NomeArquivo, string TipoConteudo, long TamanhoBytes, EntregaNaConversaDto? Entrega);
 
 /// <summary>Corpo do <c>POST /solicitacoes</c> (origem INTERNA).</summary>
 public sealed record NovaSolicitacaoRequest(

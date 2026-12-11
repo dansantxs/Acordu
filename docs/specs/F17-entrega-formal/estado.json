@@ -2,14 +2,15 @@
   "marco": "F17",
   "issue": 207,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F17b-marcar-entrega",
+  "branch": "feat/F17c-entregas-na-conversa",
   "pr": {
-    "id": "F17b",
-    "numero": 276
+    "id": "F17c",
+    "numero": 277
   },
   "feitos": [
     "G2 (#274)",
-    "F17a (#275)"
+    "F17a (#275)",
+    "F17b (#276)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -22,13 +23,15 @@
     "G1": "Daniel no chat em 09/12/2026: \"vamos com o #207\"",
     "G2": "PR #274 mesclado (10/12/2026), recomendações de todas as D e das 9 perguntas",
     "G3": [
-      "F17a: PR #275 mesclado (10/12/2026)"
+      "F17a: PR #275 mesclado (10/12/2026)",
+      "F17b: PR #276 mesclado (10/12/2026)"
     ]
   },
   "ressalvas": [
-    "F17b (testador): o 404 de outro cliente do F17-12 só tem o teste do contato do portal; os anexos da equipe não são restritos por cliente nesta rota",
-    "F17b (revisor, sugestão): na integração, Task.Delay(500) prova a espera da trava; a asserção negativa não dá falso verde"
+    "F17b: o 404 de outro cliente na trava filtrada por cliente fica testado no F17d",
+    "F17c (testador): sem teste de falha no meio da transação; mensagem, entregas e trilha na mesma unidade de trabalho, verificadas pelo caminho feliz e pelos 400 antes do upload",
+    "F17c (revisor, sugestão): leituras da conversa agrupadas em memória; trocar por projeção da primeira leitura por entrega se o volume crescer"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-10"
+  "atualizadoEm": "2026-12-11"
 }

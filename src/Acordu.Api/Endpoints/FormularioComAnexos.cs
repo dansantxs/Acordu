@@ -28,6 +28,10 @@ internal sealed class FormularioComAnexos
     public string? Campo(string nome) =>
         Formulario is not null && Formulario.TryGetValue(nome, out var valor) && !string.IsNullOrWhiteSpace(valor) ? valor.ToString() : null;
 
+    /// <summary>Todos os valores de um campo repetido (vazio se ausente), sem descartar os em branco.</summary>
+    public IReadOnlyList<string?> Valores(string nome) =>
+        Formulario is not null && Formulario.TryGetValue(nome, out var valores) ? [.. valores] : [];
+
     public static Task<FormularioComAnexos?> LerAsync(HttpRequest requisicao, CancellationToken cancellationToken) =>
         LerAsync(requisicao, CampoAnexos, TamanhoMaximoCorpo, cancellationToken);
 
