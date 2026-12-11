@@ -88,7 +88,7 @@ acordu/
 │  │  ├─ Clientes/
 │  │  ├─ Contratos/
 │  │  ├─ Solicitacoes/                 # comandos/queries + handlers (CQRS-lite)
-│  │  ├─ Entregas/                     # entrega formal (F17): marcar e desmarcar (ComandosEntrega), a porta da trava (IEntregasFormais) e os DTOs
+│  │  ├─ Entregas/                     # entrega formal (F17): marcar e desmarcar (ComandosEntrega), registrar a leitura (RegistroDeLeitura), a porta da trava (IEntregasFormais) e os DTOs
 │  │  ├─ Tarefas/
 │  │  ├─ Projetos/
 │  │  ├─ Apontamentos/

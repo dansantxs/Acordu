@@ -2,19 +2,20 @@
   "marco": "F17",
   "issue": 207,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F17c-entregas-na-conversa",
+  "branch": "feat/F17d-leitura-portal",
   "pr": {
-    "id": "F17c",
-    "numero": 277
+    "id": "F17d",
+    "numero": 278
   },
   "feitos": [
     "G2 (#274)",
     "F17a (#275)",
-    "F17b (#276)"
+    "F17b (#276)",
+    "F17c (#277)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -24,13 +25,16 @@
     "G2": "PR #274 mesclado (10/12/2026), recomendações de todas as D e das 9 perguntas",
     "G3": [
       "F17a: PR #275 mesclado (10/12/2026)",
-      "F17b: PR #276 mesclado (10/12/2026)"
+      "F17b: PR #276 mesclado (10/12/2026)",
+      "F17c: PR #277 mesclado (11/12/2026)"
     ]
   },
   "ressalvas": [
-    "F17b: o 404 de outro cliente na trava filtrada por cliente fica testado no F17d",
-    "F17c (testador): sem teste de falha no meio da transação; mensagem, entregas e trilha na mesma unidade de trabalho, verificadas pelo caminho feliz e pelos 400 antes do upload",
-    "F17c (revisor, sugestão): leituras da conversa agrupadas em memória; trocar por projeção da primeira leitura por entrega se o volume crescer"
+    "F17d: o 'não sai aviso' do F17-17 fica no F17e e o 'não volta ao filtro' do F17-50 fica no F17f, pela divisão",
+    "F17d (testador): no F17-22 a sessão de link expirada só é provada pelo 401, sem separar de token vencido",
+    "F17d: conferência manual pendente do download de uma entrega pela conta e pelo link num navegador, com a CSP de produção",
+    "F17d (revisor, sugestão): trocar a espera de 500 ms dos testes de corrida por um sinal de que o outro lado chegou à trava, se aparecer instabilidade",
+    "F17d (revisor): ConsultasPortal.InteracoesAsync traz os Ids de todas as entregas da solicitação, não só das interações EXTERNAS; só Guid, sem vazamento"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-11"

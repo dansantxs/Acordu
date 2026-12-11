@@ -1,5 +1,4 @@
 using Acordu.Application.Abstractions;
-using Acordu.Application.Anexos;
 using Acordu.Application.Common;
 using Acordu.Application.Configuracoes;
 using Acordu.Application.Portal.Extrato;
@@ -11,7 +10,8 @@ namespace Acordu.Application.Portal;
 
 /// <summary>
 /// Leituras do portal com as regras de acesso do contato (contrato §12, segurança §3.2): permissão do papel Cliente,
-/// escopo (PROPRIAS sem contratos e extrato) e o contato atual lido do banco.
+/// escopo (PROPRIAS sem contratos e extrato) e o contato atual lido do banco. O download do anexo, que grava a leitura de
+/// entrega, é do <see cref="DownloadPortal"/>.
 /// </summary>
 public sealed class LeituraPortal
 {
@@ -20,8 +20,6 @@ public sealed class LeituraPortal
     private readonly IConsultasPortal _consultas;
     private readonly IConsultaExtratoPortal _extrato;
     private readonly RelogioDoTenant _relogio;
-
-    private readonly RecebimentoAnexos _anexos;
     private readonly LogotipoPortal _logotipo;
 
     public LeituraPortal(
@@ -30,13 +28,10 @@ public sealed class LeituraPortal
         IConsultasPortal consultas,
         IConsultaExtratoPortal extrato,
         RelogioDoTenant relogio,
-        RecebimentoAnexos anexos,
         LogotipoPortal logotipo)
     {
         ArgumentNullException.ThrowIfNull(logotipo);
         _logotipo = logotipo;
-        ArgumentNullException.ThrowIfNull(anexos);
-        _anexos = anexos;
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(portal);
         ArgumentNullException.ThrowIfNull(consultas);
@@ -80,16 +75,6 @@ public sealed class LeituraPortal
         var contato = await _portal.ContatoAsync(cancellationToken);
         return await _consultas.InteracoesAsync(contato, id, cancellationToken)
             ?? throw new NaoEncontradoException("Solicitação não encontrada.");
-    }
-
-    /// <summary>URL assinada de um anexo de interação EXTERNA de solicitação visível ao contato (✓L); senão 404.</summary>
-    public async Task<Uri> UrlDoAnexoAsync(Guid anexoId, CancellationToken cancellationToken = default)
-    {
-        _contexto.Exigir(Permissoes.PortalSolicitacaoVer);
-        var contato = await _portal.ContatoAsync(cancellationToken);
-        var anexo = await _consultas.AnexoAsync(contato, anexoId, cancellationToken)
-            ?? throw new NaoEncontradoException("Anexo não encontrado.");
-        return _anexos.UrlDeDownload(anexo);
     }
 
     public async Task<IReadOnlyList<ContratoPortalDto>> ContratosAsync(CancellationToken cancellationToken = default)

@@ -402,6 +402,7 @@ export interface components {
             tipoConteudo: string
             /** Format: int64 */
             tamanhoBytes: number | string
+            entrega: boolean
         }
         /** @enum {unknown} */
         CanalMensagem: 'ACORDU' | 'PORTAL' | 'EMAIL' | 'WHATSAPP'

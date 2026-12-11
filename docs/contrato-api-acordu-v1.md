@@ -758,7 +758,7 @@ data: {"tipo":"tarefa","id":"t1..."}
 Decidido no marco 15 (14/10):
 - O front lê com `fetch` (que envia o `Authorization`), não com `EventSource`.
 - **Só sinais:** `tipo` ∈ `solicitacao`, `tarefa`, `projeto`, `recorrencia`, `contrato`, `cliente`, mais o `id`. O front invalida as consultas daquele item (e as listas e agenda que o contêm) e busca de novo pela API.
-- **Origem:** toda gravação de caso de uso, depois do commit. Interação e comentário chegam como o item onde aparecem, e apontamento chega como a tarefa. A entrega formal (marcar e desmarcar, F17b) chega como a `solicitacao` dela.
+- **Origem:** toda gravação de caso de uso, depois do commit. Interação e comentário chegam como o item onde aparecem, e apontamento chega como a tarefa. A entrega formal (marcar e desmarcar, F17b) e a leitura dela pelo contato (F17d) chegam como a `solicitacao` da entrega: a conversa aberta pela equipe atualiza quando o contato lê (o contato não recebe sinais).
 - **Não sinalizam:** sino, seguidores e preferências.
 - **Comentário `: vivo` a cada 25 s.** Conexão lenta pode perder sinal; o front revalida ao focar a janela.
 
@@ -873,7 +873,7 @@ Todas as rotas aplicam o filtro por `ClienteId` (e `ContatoId` se `escopoPortal 
 | POST | `/portal/solicitacoes/{id}/reprovacao` | Reprova com motivo (→ EM_ANDAMENTO). | ✓L |
 | GET | `/portal/contratos` | Contratos ativos do cliente. | |
 | GET | `/portal/contratos/{id}/extrato` | Extrato do período (`?periodo=2026-09`). | |
-| GET | `/portal/anexos/{id}/download` | `200 { url }` (URL assinada), só de interações externas. | ✓L |
+| GET | `/portal/anexos/{id}/download` | `200 { url }` (URL assinada), só de interações externas; registra a leitura da entrega formal (F17d). | ✓L |
 
 **GET `/portal/solicitacoes/{id}`** — nada de status interno, responsável completo ou tempo não visível:
 ```json
@@ -913,7 +913,8 @@ Decidido na implementação (6d2):
 - `POST /portal/solicitacoes` `{ titulo, descricao?, prioridade? }` em JSON, ou multipart com os mesmos campos e `anexos` → `201` com o detalhe. Os anexos viram a primeira interação EXTERNA, do contato, sem texto; anexo inválido → nada é criado. Origem PORTAL, prioridade padrão MEDIA, contrato = o único ATIVO vigente do cliente (senão sem SLA).
 - Detalhe: inclui `descricao`; `sla` nulo sem contrato; `podeAprovar` só em RESOLVIDA e com a permissão.
 - **Entrega esperando aprovação (23/10):** para quem tem `portal.solicitacao.aprovar`, a RESOLVIDA sai como `statusExterno: AGUARDANDO_VOCE` na lista, no filtro `?statusExterno=` e no detalhe (`StatusNoPortal`), porque espera a aprovação do contato. Sem a permissão, segue `CONCLUIDA` (modelo de domínio, status externo).
-- `GET .../interacoes` → `[{ id, texto, autorNome, daEquipe, canal, registradaEm, anexos }]` (só EXTERNAS). `canal` como na conversa da equipe (§7; F15-61, pergunta 11 do F15): o contato vê por onde cada mensagem entrou (`ACORDU` nas da equipe). `POST` `{ texto }` → `201` com a interação, de canal `PORTAL`; em AGUARDANDO_CLIENTE retoma a solicitação.
+- `GET .../interacoes` → `[{ id, texto, autorNome, daEquipe, canal, registradaEm, anexos }]` (só EXTERNAS). Cada anexo: `{ id, nomeArquivo, tipoConteudo, tamanhoBytes, entrega }`; `entrega` (F17d; F17-44) diz só se o arquivo é entrega formal. Nenhuma resposta do portal traz leituras (nem as do próprio contato), quem marcou nem quando (F17-45; DTO próprio, ADR 0002). `canal` como na conversa da equipe (§7; F15-61, pergunta 11 do F15): o contato vê por onde cada mensagem entrou (`ACORDU` nas da equipe). `POST` `{ texto }` → `201` com a interação, de canal `PORTAL`; em AGUARDANDO_CLIENTE retoma a solicitação.
+- **Leitura da entrega formal no download (F17d; design do F17, D2, D3 e D4; RF-POR-10):** o `GET /portal/anexos/{id}/download` confere a visibilidade (escopo, cliente e link; senão `404` e nada é gravado) e, se o anexo é entrega, trava a linha da entrega (a mesma trava da desmarcação, convenções §1) e grava a leitura antes de devolver a URL: uma por (entrega, contato, via), com a primeira e a última vez (o mesmo contato pedindo de novo pela mesma via só muda a última). O contato é o da sessão (no link, o do acesso, mesmo que outra pessoa tenha aberto o link); a via é `LINK` na sessão de link e `PORTAL` na conta. Falha na gravação → `500` sem URL. Entrega desmarcada enquanto a trava esperava → o arquivo sai como anexo comum, sem leitura. Anexo que não é entrega → URL como antes, sem nada gravado. Registra também na solicitação FECHADA ou CANCELADA (ler não é responder) e na empresa só leitura (a leitura é rastro, segurança §3.3). A URL vale 5 minutos e pode ser aberta de novo sem novo registro; a "última leitura" é o último pedido à API. Nada vai à trilha. O download da equipe (`GET /anexos/{id}/download`) nunca registra leitura.
 - `aprovacao` e `reprovacao` `{ motivo }` → `200` com o detalhe; fora de RESOLVIDA → `422 transicao-invalida`; motivo vazio → `400`.
 - `GET /portal/contratos` → contratos ATIVOS vigentes hoje `[{ id, tipo, inicio, fim, franquiaMinutos }]`. Extrato sem `periodo` usa o mês corrente no fuso do tenant; `saldoMinutos` e `percentual` seguem o read side §3 (nulos sem franquia).
 
