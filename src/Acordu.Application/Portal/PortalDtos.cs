@@ -66,8 +66,11 @@ public sealed record InteracaoPortalDto(
     DateTimeOffset RegistradaEm,
     IReadOnlyList<AnexoPortalDto> Anexos);
 
-/// <summary>Anexo visto pelo contato (download em <c>/portal/anexos/{id}/download</c>).</summary>
-public sealed record AnexoPortalDto(Guid Id, string NomeArquivo, string TipoConteudo, long TamanhoBytes);
+/// <summary>
+/// Anexo visto pelo contato (download em <c>/portal/anexos/{id}/download</c>). <see cref="Entrega"/> diz só se o arquivo é
+/// entrega formal (F17-44); nenhuma data, quem marcou nem leitura, nem as do próprio contato (F17-45; ADR 0002).
+/// </summary>
+public sealed record AnexoPortalDto(Guid Id, string NomeArquivo, string TipoConteudo, long TamanhoBytes, bool Entrega);
 
 public sealed record ContratoPortalDto(Guid Id, TipoContrato Tipo, DateOnly Inicio, DateOnly? Fim, int? FranquiaMinutos);
 

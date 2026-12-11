@@ -272,43 +272,6 @@ public sealed class ComandosEntregaTests
         await acao.Should().ThrowAsync<EmpresaSomenteLeituraException>();
     }
 
-    /// <summary>As entregas e as mensagens em memória, com a trava anotada e a leitura marcada à mão.</summary>
-    private sealed class EntregasEmMemoria : IEntregasFormais
-    {
-        public List<Interacao> Interacoes { get; } = [];
-
-        public List<EntregaFormal> Itens { get; } = [];
-
-        public HashSet<Guid> Lidas { get; } = [];
-
-        /// <summary>Os anexos travados, na ordem.</summary>
-        public List<Guid> Travadas { get; } = [];
-
-        /// <summary>A exceção que conta como marcação simultânea.</summary>
-        public Exception? Disputa { get; set; }
-
-        public Task<Interacao?> InteracaoDoAnexoAsync(Guid anexoId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Interacoes.Find(i => i.Anexos.Any(a => a.Id == anexoId)));
-
-        public Task<bool> MarcadoAsync(Guid anexoId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Itens.Exists(e => e.AnexoId == anexoId));
-
-        public Task<EntregaFormal?> TravarAsync(Guid anexoId, CancellationToken cancellationToken = default)
-        {
-            Travadas.Add(anexoId);
-            return Task.FromResult(Itens.Find(e => e.AnexoId == anexoId));
-        }
-
-        public Task<bool> LidaAsync(Guid entregaId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Lidas.Contains(entregaId));
-
-        public void Adicionar(EntregaFormal entrega) => Itens.Add(entrega);
-
-        public void Remover(EntregaFormal entrega) => Itens.Remove(entrega);
-
-        public bool MarcacaoSimultanea(Exception excecao) => ReferenceEquals(excecao, Disputa);
-    }
-
     private sealed class UnidadeQueFalha(Exception falha) : IUnitOfWork
     {
         public Task SalvarAsync(CancellationToken cancellationToken = default) => Task.FromException(falha);
