@@ -107,7 +107,12 @@ public sealed class ComandosEntrega
         return interacao;
     }
 
-    /// <summary>A linha da trilha (F17-13): alvo a solicitação, sem o nome do arquivo.</summary>
-    private void Trilha(string acao, EntregaFormal entrega) =>
-        _auditoria.Registrar(acao, AlvoTrilha, entrega.SolicitacaoId, new { anexoId = entrega.AnexoId, interacaoId = entrega.InteracaoId });
+    /// <summary>
+    /// A linha da trilha (F17-13): alvo a solicitação, sem o nome do arquivo. Também a da marcação no envio da resposta
+    /// (F17c; design §1.2 "Trilha": uma linha por entrega).
+    /// </summary>
+    internal static void Trilha(IAuditoria auditoria, string acao, EntregaFormal entrega) =>
+        auditoria.Registrar(acao, AlvoTrilha, entrega.SolicitacaoId, new { anexoId = entrega.AnexoId, interacaoId = entrega.InteracaoId });
+
+    private void Trilha(string acao, EntregaFormal entrega) => Trilha(_auditoria, acao, entrega);
 }

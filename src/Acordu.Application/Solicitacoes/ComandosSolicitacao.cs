@@ -1,8 +1,10 @@
 using Acordu.Application.Abstractions;
 using Acordu.Application.Anexos;
+using Acordu.Application.Auditoria;
 using Acordu.Application.Colaboracao;
 using Acordu.Application.Common;
 using Acordu.Application.Contratos;
+using Acordu.Application.Entregas;
 using Acordu.Application.Tarefas;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Entities;
@@ -37,6 +39,8 @@ public sealed class ComandosSolicitacao
     private readonly RecebimentoAnexos _anexos;
     private readonly ValidacaoMencoes _mencoes;
     private readonly TarefasAbertas _tarefasAbertas;
+    private readonly IEntregasFormais _entregas;
+    private readonly IAuditoria _auditoria;
 
     public ComandosSolicitacao(
         ITenantContext contexto,
@@ -54,8 +58,14 @@ public sealed class ComandosSolicitacao
         IControleVersao versoes,
         RecebimentoAnexos anexos,
         ValidacaoMencoes mencoes,
-        TarefasAbertas tarefasAbertas)
+        TarefasAbertas tarefasAbertas,
+        IEntregasFormais entregas,
+        IAuditoria auditoria)
     {
+        ArgumentNullException.ThrowIfNull(entregas);
+        ArgumentNullException.ThrowIfNull(auditoria);
+        _entregas = entregas;
+        _auditoria = auditoria;
         ArgumentNullException.ThrowIfNull(anexos);
         ArgumentNullException.ThrowIfNull(mencoes);
         _anexos = anexos;
@@ -221,9 +231,14 @@ public sealed class ComandosSolicitacao
     /// Comentário da equipe, com anexos opcionais (enviados ao storage antes; descartados se a gravação falhar).
     /// Interação EXTERNA registra a primeira resposta (§3.1), na mesma transação.
     /// </summary>
+    /// <param name="entregas">
+    /// Posições (a partir de 0, na ordem de <paramref name="arquivos"/>) dos arquivos que nascem como entrega formal (F17c;
+    /// design D5). Conferidas antes de qualquer arquivo subir (F17-08, F17-09); cada entrega nasce na transação da mensagem,
+    /// com "marcada em" igual a "enviada em" e uma linha <c>entrega.marcacao</c> na trilha (F17-01).
+    /// </param>
     public async Task<Guid> ComentarAsync(
         Guid solicitacaoId, InteracaoRequest dados, IReadOnlyList<ArquivoRecebido>? arquivos = null,
-        CancellationToken cancellationToken = default)
+        IReadOnlyList<int>? entregas = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dados);
         var solicitacao = await CarregarAsync(solicitacaoId, Permissoes.SolicitacaoComentar, null, cancellationToken);
@@ -233,6 +248,7 @@ public sealed class ComandosSolicitacao
             if (dados.Visibilidade != Visibilidade.Externa)
                 throw ErroDeCampo.Criar("aguardarCliente", "Só a resposta ao cliente pode pôr a solicitação aguardando o cliente.");
         }
+        EntregasNoEnvio.Validar(entregas, dados.Visibilidade ?? Visibilidade.Interna, arquivos?.Count ?? 0);
         solicitacao.GarantirConversaAberta(
             doCliente: false, dados.Visibilidade ?? Visibilidade.Interna, comAnexos: arquivos is { Count: > 0 });
         if ((dados.Visibilidade ?? Visibilidade.Interna) == Visibilidade.Interna)
@@ -240,7 +256,7 @@ public sealed class ComandosSolicitacao
         var anexos = await _anexos.EnviarAsync(solicitacao.TenantId, solicitacao.Id, arquivos, cancellationToken);
         try
         {
-            return await RegistrarComentarioAsync(solicitacao, dados, anexos, cancellationToken);
+            return await RegistrarComentarioAsync(solicitacao, dados, anexos, entregas ?? [], cancellationToken);
         }
         catch
         {
@@ -250,7 +266,8 @@ public sealed class ComandosSolicitacao
     }
 
     private async Task<Guid> RegistrarComentarioAsync(
-        Solicitacao solicitacao, InteracaoRequest dados, IReadOnlyList<NovoAnexo> anexos, CancellationToken cancellationToken)
+        Solicitacao solicitacao, InteracaoRequest dados, IReadOnlyList<NovoAnexo> anexos, IReadOnlyList<int> entregas,
+        CancellationToken cancellationToken)
     {
         var interacao = Interacao.Registrar(
             Guid.CreateVersion7(),
@@ -267,6 +284,15 @@ public sealed class ComandosSolicitacao
             _relogio.Agora,
             pedeRetorno: dados.AguardarCliente == true);
         _interacoes.Adicionar(interacao);
+        foreach (var posicao in entregas)
+        {
+            // Os anexos da interação ficam na ordem dos arquivos enviados; "marcada em" = "enviada em" (F17-01).
+            var entrega = EntregaFormal.Marcar(
+                Guid.CreateVersion7(), interacao, interacao.Anexos[posicao].Id, interacao.AutorId, interacao.RegistradaEm);
+            _entregas.Adicionar(entrega);
+            ComandosEntrega.Trilha(_auditoria, AcoesAuditoria.EntregaMarcacao, entrega);
+        }
+
         if (dados.AguardarCliente == true)
         {
             // "Enviar e aguardar" (F11-04): de AGUARDANDO_TERCEIRO passa por EM_ANDAMENTO; na mesma transação da
