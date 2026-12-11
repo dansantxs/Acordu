@@ -2361,7 +2361,28 @@ export interface paths {
             path?: never
             cookie?: never
         }
-        get?: never
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['EntregaDto']
+                    }
+                }
+            }
+        }
         put: {
             parameters: {
                 query?: never
@@ -5801,6 +5822,15 @@ export interface components {
         }
         /** @enum {unknown} */
         AlvoColaboracao: 'SOLICITACAO' | 'TAREFA'
+        AnexoConversaDto: {
+            /** Format: uuid */
+            id: string
+            nomeArquivo: string
+            tipoConteudo: string
+            /** Format: int64 */
+            tamanhoBytes: number | string
+            entrega: null | components['schemas']['EntregaNaConversaDto']
+        }
         AnexoDto: {
             /** Format: uuid */
             id: string
@@ -6306,6 +6336,14 @@ export interface components {
             primeiraLeitura: null | components['schemas']['PrimeiraLeituraDto']
             leituras: components['schemas']['LeituraEntregaDto'][]
         }
+        EntregaNaConversaDto: {
+            /** Format: date-time */
+            enviadaEm: string
+            /** Format: date-time */
+            marcadaEm: string
+            marcadaPor: components['schemas']['Referencia']
+            primeiraLeitura: null | components['schemas']['PrimeiraLeituraDto']
+        }
         ErroWebRequest: {
             mensagem: null | string
             pilha: null | string
@@ -6363,7 +6401,7 @@ export interface components {
             canal: components['schemas']['CanalMensagem']
             /** Format: date-time */
             registradaEm: string
-            anexos: components['schemas']['AnexoDto'][]
+            anexos: components['schemas']['AnexoConversaDto'][]
         }
         InteracaoRequest: {
             texto: null | string
