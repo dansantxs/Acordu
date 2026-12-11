@@ -1,5 +1,6 @@
 using Acordu.Domain.Common;
 using Acordu.Domain.Enums;
+using Acordu.Domain.Events;
 
 namespace Acordu.Domain.Entities;
 
@@ -37,9 +38,12 @@ public sealed class LeituraEntrega : RaizComCliente
     /// <summary>
     /// A primeira leitura da <paramref name="entrega"/> (só leitura) pelo <paramref name="contatoId"/> pela
     /// <paramref name="via"/>: herda tenant, cliente e solicitação da entrega; a primeira e a última são o
-    /// <paramref name="agora"/>.
+    /// <paramref name="agora"/>. Com <paramref name="primeiraDaEntrega"/> (a entrega não tinha nenhuma leitura, conferido
+    /// com a trava dela; design D2 e D7), emite <see cref="EntregaLida"/>: só a primeira leitura da entrega avisa (F17-34 a
+    /// F17-36).
     /// </summary>
-    public static LeituraEntrega Registrar(Guid id, EntregaFormal entrega, Guid contatoId, ViaLeitura via, DateTimeOffset agora)
+    public static LeituraEntrega Registrar(
+        Guid id, EntregaFormal entrega, Guid contatoId, ViaLeitura via, DateTimeOffset agora, bool primeiraDaEntrega = false)
     {
         ArgumentNullException.ThrowIfNull(entrega);
         Ids.Obrigatorio(contatoId, nameof(contatoId));
@@ -47,7 +51,7 @@ public sealed class LeituraEntrega : RaizComCliente
             throw new ArgumentOutOfRangeException(nameof(via), via, "Via de leitura inválida.");
 
         var momento = agora.ToUniversalTime();
-        return new LeituraEntrega(id, entrega.TenantId, entrega.ClienteId)
+        var leitura = new LeituraEntrega(id, entrega.TenantId, entrega.ClienteId)
         {
             SolicitacaoId = entrega.SolicitacaoId,
             EntregaId = entrega.Id,
@@ -56,6 +60,9 @@ public sealed class LeituraEntrega : RaizComCliente
             PrimeiraEm = momento,
             UltimaEm = momento,
         };
+        if (primeiraDaEntrega)
+            leitura.Registrar(new EntregaLida(entrega.TenantId, entrega.Id, entrega.SolicitacaoId, contatoId, momento));
+        return leitura;
     }
 
     /// <summary>

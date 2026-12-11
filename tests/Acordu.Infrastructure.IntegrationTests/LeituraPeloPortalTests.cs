@@ -7,9 +7,11 @@ using Acordu.Application.Portal;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
+using Acordu.Domain.Events;
 using Acordu.Domain.Exceptions;
 using Acordu.Infrastructure.MultiTenancy;
 using Acordu.Infrastructure.Persistence.Auditoria;
+using Acordu.Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -71,12 +73,12 @@ public sealed class LeituraPeloPortalTests(BancoFixture banco)
     }
 
     /// <summary>O caso de uso da rota do portal, com o contato da sessão fixo (a sessão em si é coberta nos funcionais).</summary>
-    private DownloadPortal Download(AsyncServiceScope escopo, Servicos servicos, Guid cliente, IUnitOfWork unidade)
+    private DownloadPortal Download(AsyncServiceScope escopo, Servicos servicos, Guid cliente, IUnitOfWork unidade, Guid? contato = null)
     {
         var sp = escopo.ServiceProvider;
         return new DownloadPortal(
             sp.GetRequiredService<ITenantContext>(),
-            new PortalFixo(new ContatoDoPortal(_contato, cliente, EscopoPortal.TodasDoCliente)),
+            new PortalFixo(new ContatoDoPortal(contato ?? _contato, cliente, EscopoPortal.TodasDoCliente)),
             sp.GetRequiredService<IConsultasPortal>(),
             new RegistroDeLeitura(sp.GetRequiredService<IEntregasFormais>(), unidade, servicos.Relogio),
             new RecebimentoAnexos(new ArmazenamentoDeUrl()));
@@ -160,6 +162,35 @@ public sealed class LeituraPeloPortalTests(BancoFixture banco)
         var leitura = (await db.LeiturasEntrega.ToListAsync()).Should().ContainSingle().Subject;
         leitura.ContatoId.Should().Be(_contato);
         leitura.UltimaEm.Should().BeOnOrAfter(leitura.PrimeiraEm);
+    }
+
+    [Fact] // F17-36: dois contatos leem juntos; a trava põe em fila e só a primeira leitura gravada emite o aviso
+    public async Task UrlAsync_DoisContatosJuntosNaPrimeiraLeitura_UmEventoEntregaLidaSoDoPrimeiro()
+    {
+        await using var servicos = new Servicos(banco);
+        var (tenant, cliente, mensagem) = await ConversaAsync();
+        var anexo = mensagem.Anexos[0].Id;
+        var colega = Guid.NewGuid();
+
+        await using var primeiro = DoContato(servicos, tenant, cliente);
+        var segura = new UnidadeComPortao(Unidade(primeiro));
+        var baixarPrimeiro = Download(primeiro, servicos, cliente, segura).UrlAsync(anexo);
+        await segura.Chegou.Task.WaitAsync(TimeSpan.FromSeconds(15));
+
+        await using var segundo = DoContato(servicos, tenant, cliente);
+        var baixarSegundo = Download(segundo, servicos, cliente, Unidade(segundo), colega).UrlAsync(anexo);
+        await Task.Delay(Espera);
+        baixarSegundo.IsCompleted.Should().BeFalse("a segunda leitura espera a trava da primeira");
+
+        segura.Soltar();
+
+        (await baixarPrimeiro).Should().NotBeNull();
+        (await baixarSegundo).Should().NotBeNull();
+        await using var db = banco.DaEquipe(tenant);
+        (await db.LeiturasEntrega.Select(l => l.ContatoId).ToListAsync()).Should().BeEquivalentTo([_contato, colega]);
+        var eventos = await db.Set<MensagemOutbox>().Where(m => m.TenantId == tenant && m.Tipo == nameof(EntregaLida)).ToListAsync();
+        var evento = (EntregaLida)SerializadorEventos.Desserializar(eventos.Should().ContainSingle().Subject.Tipo, eventos[0].Conteudo);
+        evento.ContatoId.Should().Be(_contato, "o aviso é da primeira leitura gravada");
     }
 
     [Fact] // F17-23 (pendência do F17b): a trava no contexto do contato só acha a entrega do cliente dele

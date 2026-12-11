@@ -3,6 +3,7 @@ using Acordu.Application.Entregas;
 using Acordu.Application.UnitTests.Exemplos;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
+using Acordu.Domain.Events;
 using Acordu.Domain.ValueObjects;
 
 namespace Acordu.Application.UnitTests.Entregas;
@@ -70,6 +71,47 @@ public sealed class RegistroDeLeituraTests
         leitura.PrimeiraEm.Should().Be(Agora);
         leitura.UltimaEm.Should().Be(Agora.AddHours(2));
         _unidade.Gravacoes.Should().Be(2);
+        leitura.Eventos.OfType<EntregaLida>().Should().ContainSingle("só o da primeira leitura; a releitura não avisa (F17-35)")
+            .Which.Em.Should().Be(Agora);
+    }
+
+    [Fact] // F17-34: a primeira leitura da entrega emite o evento do aviso, com a entrega, a solicitação, o contato e o momento
+    public async Task RegistrarAsync_PrimeiraLeituraDaEntrega_EmiteEntregaLida()
+    {
+        var mensagem = Mensagem();
+        var contato = Guid.NewGuid();
+
+        await Registro().RegistrarAsync(mensagem.Anexos[0].Id, contato, ViaLeitura.Link);
+
+        var entrega = _entregas.Itens[0];
+        _entregas.Leituras.Should().ContainSingle().Which.Eventos.Should().ContainSingle().Which.Should().Be(
+            new EntregaLida(Empresa, entrega.Id, mensagem.SolicitacaoId, contato, Agora));
+    }
+
+    [Fact] // F17-35: outro contato, ou o mesmo pela outra via, numa entrega já lida: leitura nova, sem evento
+    public async Task RegistrarAsync_EntregaJaLidaPorOutroOuPelaOutraVia_SemEvento()
+    {
+        var mensagem = Mensagem();
+        var contato = Guid.NewGuid();
+        await Registro().RegistrarAsync(mensagem.Anexos[0].Id, contato, ViaLeitura.Portal);
+
+        await Registro(Agora.AddHours(1)).RegistrarAsync(mensagem.Anexos[0].Id, Guid.NewGuid(), ViaLeitura.Portal);
+        await Registro(Agora.AddHours(2)).RegistrarAsync(mensagem.Anexos[0].Id, contato, ViaLeitura.Link);
+
+        _entregas.Leituras.Should().HaveCount(3);
+        _entregas.Leituras.SelectMany(l => l.Eventos).Should().ContainSingle().Which.Should().BeOfType<EntregaLida>()
+            .Which.ContatoId.Should().Be(contato);
+    }
+
+    [Fact] // F17-35: a leitura marcada antes (sem evento, como a semeada) também conta: a primeira desta via não avisa
+    public async Task RegistrarAsync_EntregaComLeituraAnterior_SemEvento()
+    {
+        var mensagem = Mensagem();
+        _entregas.Lidas.Add(_entregas.Itens[0].Id);
+
+        await Registro().RegistrarAsync(mensagem.Anexos[0].Id, Guid.NewGuid(), ViaLeitura.Portal);
+
+        _entregas.Leituras.Should().ContainSingle().Which.Eventos.Should().BeEmpty();
     }
 
     [Fact] // F17-19 e design D4: outro contato do cliente, ou o mesmo pela outra via, é outra leitura

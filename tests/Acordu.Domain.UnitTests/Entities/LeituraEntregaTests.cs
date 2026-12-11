@@ -1,5 +1,6 @@
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
+using Acordu.Domain.Events;
 using Acordu.Domain.ValueObjects;
 using static Acordu.Domain.UnitTests.Calendarios;
 
@@ -52,6 +53,36 @@ public sealed class LeituraEntregaTests
             nameof(LeituraEntrega.Via), nameof(LeituraEntrega.PrimeiraEm), nameof(LeituraEntrega.UltimaEm),
             nameof(LeituraEntrega.Eventos),
         ]);
+    }
+
+    [Fact] // F17-34: a primeira leitura da entrega emite o evento do aviso, com o contato e o momento
+    public void Registrar_PrimeiraDaEntrega_EmiteEntregaLida()
+    {
+        var entrega = Entrega();
+
+        var leitura = LeituraEntrega.Registrar(Guid.NewGuid(), entrega, Contato, ViaLeitura.Link, Brasilia(7, 15), primeiraDaEntrega: true);
+
+        leitura.Eventos.Should().ContainSingle().Which.Should().Be(
+            new EntregaLida(entrega.TenantId, entrega.Id, entrega.SolicitacaoId, Contato, Brasilia(7, 15).ToUniversalTime()));
+    }
+
+    [Fact] // F17-35: a leitura de outro contato (ou pela outra via) numa entrega já lida não emite nada
+    public void Registrar_EntregaJaLida_SemEvento()
+    {
+        var leitura = LeituraEntrega.Registrar(Guid.NewGuid(), Entrega(), Contato, ViaLeitura.Portal, Brasilia(7, 15), primeiraDaEntrega: false);
+
+        leitura.Eventos.Should().BeEmpty();
+    }
+
+    [Fact] // F17-17 e F17-35: o mesmo contato de novo só muda a última, sem evento
+    public void RegistrarDeNovo_PrimeiraJaFoiAvisada_SemEvento()
+    {
+        var leitura = LeituraEntrega.Registrar(Guid.NewGuid(), Entrega(), Contato, ViaLeitura.Portal, Brasilia(7, 15), primeiraDaEntrega: true);
+        leitura.LimparEventos();
+
+        leitura.RegistrarDeNovo(Brasilia(9, 10));
+
+        leitura.Eventos.Should().BeEmpty();
     }
 
     [Fact]

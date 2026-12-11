@@ -6434,7 +6434,8 @@
           "CONSUMO",
           "MENCAO",
           "SEGUIDAS",
-          "CRONOMETRO"
+          "CRONOMETRO",
+          "ENTREGAS"
         ]
       },
       "CategoriaDto": {

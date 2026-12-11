@@ -141,6 +141,8 @@ internal static class CasosDeUso
         services.AddScoped<IManipuladorPosCommit<SolicitacaoAberta>>(sp => sp.GetRequiredService<AvisosAEquipe>());
         services.AddScoped<IManipuladorPosCommit<SolicitacaoAtribuida>>(sp => sp.GetRequiredService<AvisosAEquipe>());
         services.AddScoped<IManipuladorPosCommit<PessoasMencionadas>, AvisosDeMencao>();
+        // Aviso da primeira leitura de uma entrega formal (F17e, design D7): quem marcou e o responsável, na ENTREGAS.
+        services.AddScoped<IManipuladorPosCommit<EntregaLida>, AvisosDeEntrega>();
         // Aviso no sino dos e-mails retidos pelos limites de entrada (F15n, design do F15 D12): uma vez por hora na empresa.
         services.AddScoped<IManipuladorPosCommit<EmailsRetidosPeloLimite>, AvisoDeEmailsRetidos>();
 

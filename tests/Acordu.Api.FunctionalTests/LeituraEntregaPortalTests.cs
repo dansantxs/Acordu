@@ -159,6 +159,10 @@ public sealed partial class LeituraEntregaPortalTests(ApiFixture api)
         var detalhe = await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, Detalhe(c.Entrega));
         detalhe.GetProperty("leituras").GetArrayLength().Should().Be(1);
         detalhe.GetProperty("leituras")[0].GetProperty("ultimaEm").GetDateTimeOffset().Should().Be(primeira.AddMinutes(10));
+        var sino = await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/notificacoes");
+        sino.GetProperty("itens").EnumerateArray().Count(n => n.GetProperty("categoria").GetString() == "ENTREGAS")
+            .Should().Be(1, "só a primeira leitura avisa quem marcou (F17-35)");
+        api.Emails.Para(c.Equipe.EmailDono).Count(m => m.Categoria == "aviso-entrega-lida").Should().Be(1);
     }
 
     [Fact] // F17-18

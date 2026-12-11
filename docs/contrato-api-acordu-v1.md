@@ -581,10 +581,10 @@ Decidido na implementação (6c3):
 | POST | `/notificacoes/{id}/leitura` · `/notificacoes/leitura` | Marca uma / todas como lidas. | autenticado |
 | GET/PUT | `/notificacoes/preferencias` | Quais e-mails receber (RF-NOT-04). | autenticado |
 
-**Notificações (11b).** O sino recebe os mesmos avisos internos dos e-mails (§12b): nova solicitação, atribuição, SLA em risco/violado e consumo de contrato. Só a equipe (contato → 403); cada pessoa vê as suas.
-- `GET /notificacoes` → `{ itens: [{ id, categoria, titulo, link, criadaEm, lidaEm }], pagina, tamanhoPagina, total, naoLidas }`, mais recentes primeiro; `categoria`: `NOVA_SOLICITACAO`, `ATRIBUICAO`, `SLA`, `CONSUMO`, `MENCAO`, `SEGUIDAS`, `CRONOMETRO` (F12e); `link` aponta para a solicitação, a tarefa ou o contrato no app.
+**Notificações (11b).** O sino recebe os mesmos avisos internos dos e-mails (§12b): nova solicitação, atribuição, SLA em risco/violado, consumo de contrato e a primeira leitura de uma entrega formal. Só a equipe (contato → 403); cada pessoa vê as suas.
+- `GET /notificacoes` → `{ itens: [{ id, categoria, titulo, link, criadaEm, lidaEm }], pagina, tamanhoPagina, total, naoLidas }`, mais recentes primeiro; `categoria`: `NOVA_SOLICITACAO`, `ATRIBUICAO`, `SLA`, `CONSUMO`, `MENCAO`, `SEGUIDAS`, `CRONOMETRO` (F12e), `ENTREGAS` (F17e, primeira leitura de uma entrega formal); `link` aponta para a solicitação, a tarefa ou o contrato no app.
 - `POST /notificacoes/{id}/leitura` e `POST /notificacoes/leitura` (todas) → `204`; de outra pessoa → `404`. Notificações com mais de 90 dias são apagadas pelo job diário.
-- `GET/PUT /notificacoes/preferencias` `{ categorias: [{ categoria, email }] }`: liga ou desliga o **e-mail** de uma categoria (no PUT, categoria ausente volta ao padrão: ligada, exceto `SEGUIDAS`, que nasce desligada); o sino continua. E-mails de conta e os enviados ao contato não entram.
+- `GET/PUT /notificacoes/preferencias` `{ categorias: [{ categoria, email }] }`: liga ou desliga o **e-mail** de uma categoria (no PUT, categoria ausente volta ao padrão: ligada, exceto `SEGUIDAS`, que nasce desligada; `ENTREGAS` nasce ligada); o sino continua. E-mails de conta e os enviados ao contato não entram.
 
 **GET `/dashboard`** (`?de=&ate=`, datas no fuso do tenant; padrão: o mês corrente; até 366 dias, senão `400` em `errors.ate`)
 ```json
@@ -873,7 +873,7 @@ Todas as rotas aplicam o filtro por `ClienteId` (e `ContatoId` se `escopoPortal 
 | POST | `/portal/solicitacoes/{id}/reprovacao` | Reprova com motivo (→ EM_ANDAMENTO). | ✓L |
 | GET | `/portal/contratos` | Contratos ativos do cliente. | |
 | GET | `/portal/contratos/{id}/extrato` | Extrato do período (`?periodo=2026-09`). | |
-| GET | `/portal/anexos/{id}/download` | `200 { url }` (URL assinada), só de interações externas; registra a leitura da entrega formal (F17d). | ✓L |
+| GET | `/portal/anexos/{id}/download` | `200 { url }` (URL assinada), só de interações externas; registra a leitura da entrega formal (F17d); a primeira leitura da entrega avisa a equipe (§12b, F17e). | ✓L |
 
 **GET `/portal/solicitacoes/{id}`** — nada de status interno, responsável completo ou tempo não visível:
 ```json
@@ -955,6 +955,7 @@ Empresa não liberada (RF-AUT-06, F9b): o sino recebe tudo como sempre; o e-mail
 | Solicitação aberta (equipe, portal ou e-mail) | Responsável; sem ele, quem tem `solicitacao.editar`. Nunca quem abriu. O e-mail diz por onde ela chegou ("pela equipe", "pelo cliente, no portal", "pelo cliente, por e-mail"; F15-17). |
 | Responsável alterado | O novo responsável, se não atribuiu a si mesmo. |
 | Menção (`MENCAO`, 14b) em interação interna ou comentário de tarefa | Cada pessoa mencionada que ainda é da equipe (nunca o autor). Sino com "{autor} mencionou você na solicitação #N …" ou "na tarefa …"; e-mail com um trecho de até 280 caracteres em que as menções viram `@Nome`. Um aviso por (interação ou comentário, pessoa). |
+| Primeira leitura de uma entrega formal (`ENTREGAS`, F17e; RF-POR-10): o contato abre pela primeira vez, pelo portal ou pelo link, um arquivo marcado como entrega (§12) | Quem marcou a entrega e o responsável **de agora** da solicitação, uma vez só se forem a mesma pessoa, cada um só se ainda é da equipe e tem `solicitacao.ver`; o contato nunca. Só a primeira leitura da entrega avisa: a releitura, a de outro contato e a pela outra via não (duas leituras juntas geram um aviso só, pela trava da entrega). Sino "Entrega lida em #N: {arquivo}, por {contato}" (chave `entrega-lida:{entregaId}`), com o link da solicitação; e-mail com o mesmo assunto, o número e o título da solicitação, o arquivo, o contato, a data e a hora no fuso da empresa e o link. E-mail ligado por padrão. Empresa só leitura: nada sai (a outbox descarta, RF-EMP-02); demonstração: só o sino (RF-NEB-02). |
 | Cronômetro esquecido (`CRONOMETRO`, F12e): 30 min depois do fim do expediente do dia do início, ou 10 h rodando | Só o dono do cronômetro, uma vez por cronômetro, pelo tick. E-mail ligado por padrão. |
 | Novidade no que a pessoa segue (`SEGUIDAS`, 14c): interação na solicitação, comentário na tarefa, mudança de status | Quem segue o item e ainda pode vê-lo, menos quem causou o evento e quem foi mencionado no mesmo texto (recebe a `MENCAO`). E-mail desligado por padrão; o sino sempre. |
 | SLA em risco (75% do prazo útil) ou violado | Responsável; sem ele, quem tem `solicitacao.editar`. Verificado no `tick`; situação = a pior entre primeira resposta e resolução (read side §5); um alerta por (solicitação, ciclo do SLA, situação); reabrir inicia novo ciclo. As solicitações dos clientes de exemplo (F14r) não alertam. |
