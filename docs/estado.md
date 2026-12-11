@@ -10,7 +10,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Marco em andamento
 
-- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. G2 pelo PR #274 (recomendações de todas as D e das perguntas). Oito PRs em série (F17a a F17h). Entregues: F17a (domínio e tabelas, #275), F17b (marcar e desmarcar, #276) e F17c (entregas na conversa, #277). Em revisão: F17d.
+- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. G2 pelo PR #274 (recomendações de todas as D e das perguntas). Oito PRs em série (F17a a F17h). Entregues: F17a (domínio e tabelas, #275), F17b (marcar e desmarcar, #276) e F17c (entregas na conversa, #277). Em revisão: F17d (#278).
 
 ## Marco concluído
 
