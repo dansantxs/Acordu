@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 10/12/2026 (F17b, marcar e desmarcar entrega, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 11/12/2026 (F17c, entregas na conversa, em revisão).
 
 ## Em revisão
 
-- **F17b — marcar e desmarcar entrega** (#207, PR #276, branch `feat/F17b-marcar-entrega`; F17-02 a F17-07, F17-10 a F17-13, F17-15): `PUT` e `DELETE /anexos/{id}/entrega` com `solicitacao.comentar`, erros `entrega-nao-permitida` (422) e `entrega-lida` (409), conversa encerrada recusada, trava contra a leitura simultânea, trilha das duas ações e atualização em tempo real. Ainda sem tela.
+- **F17c — entregas na conversa** (#207, branch `feat/F17c-entregas-na-conversa`; F17-01, F17-08, F17-09, F17-31, F17-32, F17-52): marcar a entrega já ao enviar a resposta (campo `entregas`, validado antes de qualquer arquivo subir), situação de cada entrega nos anexos da conversa e `GET /anexos/{id}/entrega` com quem leu. Ainda sem tela.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. G2 pelo PR #274 (recomendações de todas as D e das perguntas). Oito PRs em série (F17a a F17h). Entregue: F17a (domínio e tabelas, #275). Em revisão: F17b.
+- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. G2 pelo PR #274 (recomendações de todas as D e das perguntas). Oito PRs em série (F17a a F17h). Entregues: F17a (domínio e tabelas, #275) e F17b (marcar e desmarcar, #276). Em revisão: F17c.
 
 ## Marco concluído
 
