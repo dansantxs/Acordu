@@ -1696,6 +1696,7 @@ export interface paths {
                     ordem?: string
                     pagina?: number | string
                     tamanhoPagina?: number | string
+                    entregaNaoLida?: string
                 }
                 header?: never
                 path?: never
