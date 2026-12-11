@@ -2,6 +2,7 @@ using System.Globalization;
 using Acordu.Application.Abstractions;
 using Acordu.Application.Anexos;
 using Acordu.Application.Common;
+using Acordu.Application.Entregas;
 using Acordu.Application.Solicitacoes;
 using Acordu.Domain.Common;
 using Acordu.Domain.Entities;
@@ -136,6 +137,10 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
             s.MotivoCancelamento);
     }
 
+    /// <summary>
+    /// A conversa da equipe (read side §8c): cada anexo com a situação de entrega formal (F17c; read side §8e), lida das
+    /// entregas da solicitação e da primeira leitura de cada uma; nomes de quem marcou e de quem leu do cadastro na hora.
+    /// </summary>
     public async Task<IReadOnlyList<InteracaoDto>?> InteracoesAsync(Guid solicitacaoId, CancellationToken cancellationToken = default)
     {
         var clienteId = await _db.Solicitacoes
@@ -149,8 +154,33 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
             .Where(i => i.SolicitacaoId == solicitacaoId)
             .OrderBy(i => i.RegistradaEm).ThenBy(i => i.Id)
             .ToListAsync(cancellationToken);
+        var entregas = await _db.EntregasFormais.AsNoTracking()
+            .Where(e => e.SolicitacaoId == solicitacaoId)
+            .ToListAsync(cancellationToken);
+        var idsEntregas = entregas.Select(e => e.Id).ToList();
+        var primeiras = idsEntregas.Count == 0
+            ? new Dictionary<Guid, LeituraEntrega>()
+            : (await _db.LeiturasEntrega.AsNoTracking()
+                .Where(l => idsEntregas.Contains(l.EntregaId))
+                .ToListAsync(cancellationToken))
+                .GroupBy(l => l.EntregaId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(l => l.PrimeiraEm).ThenBy(l => l.Id).First());
         var pessoas = await Nomes.DeAutoresAsync(
-            _db, clienteId.Value, interacoes.Where(i => !AutoresDoSistema.Eh(i.AutorId)).Select(i => i.AutorId), cancellationToken);
+            _db,
+            clienteId.Value,
+            interacoes.Where(i => !AutoresDoSistema.Eh(i.AutorId)).Select(i => i.AutorId)
+                .Concat(entregas.Select(e => e.MarcadaPorId))
+                .Concat(primeiras.Values.Select(l => l.ContatoId)),
+            cancellationToken);
+        var entregaDoAnexo = entregas.ToDictionary(
+            e => e.AnexoId,
+            e => new EntregaNaConversaDto(
+                e.EnviadaEm,
+                e.MarcadaEm,
+                Nomes.Pessoa(e.MarcadaPorId, pessoas)!,
+                primeiras.TryGetValue(e.Id, out var primeira)
+                    ? new PrimeiraLeituraDto(primeira.PrimeiraEm, Nomes.Pessoa(primeira.ContatoId, pessoas)!, primeira.Via)
+                    : null));
         // A nota do sistema (design do F15, D15) leva o nome fixo do autor do sistema, que não é pessoa.
         return [.. interacoes.Select(i => new InteracaoDto(
             i.Id,
@@ -161,7 +191,8 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
             i.Visibilidade,
             i.Canal,
             i.RegistradaEm,
-            [.. i.Anexos.OrderBy(a => a.NomeArquivo, StringComparer.Ordinal).Select(a => new AnexoDto(a.Id, a.NomeArquivo, a.TipoConteudo, a.TamanhoBytes))]))];
+            [.. i.Anexos.OrderBy(a => a.NomeArquivo, StringComparer.Ordinal).Select(a => new AnexoConversaDto(
+                a.Id, a.NomeArquivo, a.TipoConteudo, a.TamanhoBytes, entregaDoAnexo.GetValueOrDefault(a.Id)))]))];
     }
 
     public async Task<AnexoArmazenado?> AnexoAsync(Guid anexoId, CancellationToken cancellationToken = default) =>
