@@ -49,6 +49,11 @@ const CATEGORIAS: Record<CategoriaAviso, { rotulo: string; descricao: string }> 
         rotulo: 'Cronômetro esquecido',
         descricao: 'Quando o seu cronômetro fica ligado depois do expediente ou por mais de 10 horas.',
     },
+    ENTREGAS: {
+        rotulo: 'Entregas',
+        descricao:
+            'Quando o cliente abre pela primeira vez um arquivo que você marcou como entrega ou de uma solicitação sua.',
+    },
 }
 
 /** Permissões que dão acesso à agenda e, por isso, ao link ICS (contrato §11b e §11d). */

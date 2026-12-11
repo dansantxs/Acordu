@@ -5954,7 +5954,8 @@ export interface components {
             porDia: components['schemas']['CargaDiaDto'][]
         }
         /** @enum {unknown} */
-        CategoriaAviso: 'NOVA_SOLICITACAO' | 'ATRIBUICAO' | 'SLA' | 'CONSUMO' | 'MENCAO' | 'SEGUIDAS' | 'CRONOMETRO'
+        CategoriaAviso:
+            'NOVA_SOLICITACAO' | 'ATRIBUICAO' | 'SLA' | 'CONSUMO' | 'MENCAO' | 'SEGUIDAS' | 'CRONOMETRO' | 'ENTREGAS'
         CategoriaDto: {
             /** Format: uuid */
             id: string
