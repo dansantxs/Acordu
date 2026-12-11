@@ -9,6 +9,7 @@ import { useBloqueioDeGravacao } from '../sessao/gravacao'
 import { Alerta } from '../ui/Alerta'
 import { Botao } from '../ui/Botao'
 import { Icone } from '../ui/Icone'
+import { Marcador } from '../ui/Marcador'
 
 /**
  * Peças de mensagem com @menções e anexos (convenções §4), usadas na conversa da solicitação e nos comentários de
@@ -88,6 +89,13 @@ export interface Pessoa {
     nome: string
 }
 
+/** O que a caixa entrega a quem envia. `entregas`: as posições dos arquivos marcados como entrega formal (F17). */
+export interface DadosMensagem {
+    texto: string | null
+    anexos: File[]
+    entregas: number[]
+}
+
 /**
  * Caixa de escrever: texto simples, @ abre a lista da equipe (quando `comMencoes`), anexos pelo botão ou arrastando
  * (5 × 20 MB conferidos antes), Ctrl+Enter envia. `enviar` recebe o texto já com os tokens `@{id}`; a caixa limpa
@@ -105,6 +113,7 @@ export function CaixaMensagem({
     enviar,
     outraAcao,
     semAnexos = false,
+    comEntregas = false,
 }: {
     /** Nome acessível do campo (o tipo da mensagem). */
     rotulo: string
@@ -117,11 +126,16 @@ export function CaixaMensagem({
     rotuloEnviar: string
     /** Acima do campo (a escolha entre nota interna e resposta, na solicitação). */
     topo?: ReactNode
-    enviar: (dados: { texto: string | null; anexos: File[] }) => Promise<unknown>
+    enviar: (dados: DadosMensagem) => Promise<unknown>
     /** Segundo botão, antes do principal, com o mesmo texto e anexos (ex.: "Enviar e aguardar o cliente"). */
-    outraAcao?: { rotulo: string; enviar: (dados: { texto: string | null; anexos: File[] }) => Promise<unknown> }
+    outraAcao?: { rotulo: string; enviar: (dados: DadosMensagem) => Promise<unknown> }
     /** Sem anexos (ex.: solicitação encerrada, F11-09): some o botão, e soltar arquivo não faz nada. */
     semAnexos?: boolean
+    /**
+     * Cada arquivo ganha a caixa "Entrega formal" (F17, resposta ao cliente). Desligado, a marca não aparece nem vai no
+     * envio, mas fica guardada: voltar à resposta antes de enviar mostra os arquivos marcados como estavam.
+     */
+    comEntregas?: boolean
 }) {
     const idLista = useId()
     const campo = useRef<HTMLTextAreaElement>(null)
@@ -130,6 +144,8 @@ export function CaixaMensagem({
     const cursorPendente = useRef<number | null>(null)
     const [texto, setTexto] = useState('')
     const [anexos, setAnexos] = useState<File[]>([])
+    // Pelo próprio arquivo (e não pela posição): tirar um arquivo da lista não passa a marca para o seguinte.
+    const [marcados, setMarcados] = useState<ReadonlySet<File>>(() => new Set())
     const [mencionados, setMencionados] = useState<Mencionado[]>([])
     const [busca, setBusca] = useState<string | null>(null)
     const [ativa, setAtiva] = useState(0)
@@ -187,9 +203,14 @@ export function CaixaMensagem({
         setEnviando(true)
         setErro(null)
         try {
-            await acao({ texto: textoComTokens(texto, comMencoes ? mencionados : []).trim() || null, anexos })
+            await acao({
+                texto: textoComTokens(texto, comMencoes ? mencionados : []).trim() || null,
+                anexos,
+                entregas: comEntregas ? anexos.flatMap((a, n) => (marcados.has(a) ? [n] : [])) : [],
+            })
             setTexto('')
             setAnexos([])
+            setMarcados(new Set())
             setMencionados([])
             setBusca(null)
         } catch (e) {
@@ -294,6 +315,23 @@ export function CaixaMensagem({
                         >
                             <span className="max-w-48 truncate">{a.name}</span>
                             <span className="text-suave">{tamanhoLegivel(a.size)}</span>
+                            {comEntregas && (
+                                <Marcador
+                                    valor={marcados.has(a)}
+                                    aoMudar={(v) =>
+                                        setMarcados((atuais) => {
+                                            const novos = new Set(atuais)
+                                            if (v) novos.add(a)
+                                            else novos.delete(a)
+                                            return novos
+                                        })
+                                    }
+                                >
+                                    <span className="text-xs">
+                                        Entrega formal<span className="sr-only">: {a.name}</span>
+                                    </span>
+                                </Marcador>
+                            )}
                             <Button
                                 aria-label={`Tirar ${a.name}`}
                                 onPress={() => setAnexos((atuais) => atuais.filter((_, i) => i !== n))}
@@ -304,6 +342,12 @@ export function CaixaMensagem({
                         </li>
                     ))}
                 </ul>
+            )}
+            {comEntregas && anexos.length > 0 && (
+                <p className="text-xs text-suave">
+                    Entrega formal: você fica sabendo quando o cliente abrir o arquivo pelo portal ou pelo link da
+                    solicitação.
+                </p>
             )}
             {problemaAnexo && <Alerta tom="aviso">{problemaAnexo}</Alerta>}
             {erro !== null && <Alerta>{mensagemDeErro(erro) ?? 'Confira o texto.'}</Alerta>}

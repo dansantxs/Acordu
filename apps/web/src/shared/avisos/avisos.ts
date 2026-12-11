@@ -33,3 +33,8 @@ export function avisar(
 export function avisarErro(erro: unknown): string {
     return filaDeAvisos.add({ texto: mensagemDeErro(erro) ?? 'Não deu para concluir.', tom: 'erro' })
 }
+
+/** Como o {@link avisarErro}, com o texto que a tela escreveu para o erro (ex.: a entrega que já foi lida, F17). */
+export function avisarFalha(texto: string): string {
+    return filaDeAvisos.add({ texto, tom: 'erro' })
+}

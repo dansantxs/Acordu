@@ -17,13 +17,26 @@ export function prazoRelativo(instante: string, fuso: string, agora = new Date()
 }
 
 export function dataHora(instante: string, fuso: string): string {
+    const { dia, mes, hora, minuto } = partesNoFuso(instante, fuso)
+    return `${dia}/${mes} ${hora}:${minuto}`
+}
+
+/** Com o ano ("05/12/2026 14:30"), para o que é registro e pode ser consultado meses depois (leituras de entrega, F17). */
+export function dataHoraComAno(instante: string, fuso: string): string {
+    const { dia, mes, ano, hora, minuto } = partesNoFuso(instante, fuso)
+    return `${dia}/${mes}/${ano} ${hora}:${minuto}`
+}
+
+function partesNoFuso(instante: string, fuso: string) {
     const partes = new Intl.DateTimeFormat('pt-BR', {
         timeZone: fuso,
         day: '2-digit',
         month: '2-digit',
+        year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
+        hourCycle: 'h23',
     }).formatToParts(new Date(instante))
     const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? ''
-    return `${valor('day')}/${valor('month')} ${valor('hour')}:${valor('minute')}`
+    return { dia: valor('day'), mes: valor('month'), ano: valor('year'), hora: valor('hour'), minuto: valor('minute') }
 }
