@@ -1,5 +1,6 @@
 using Acordu.Application.Entregas;
 using Acordu.Domain.Entities;
+using Acordu.Domain.Enums;
 using Acordu.Infrastructure.Persistence.Configurations;
 using Acordu.Infrastructure.Persistence.Consultas;
 using Microsoft.EntityFrameworkCore;
@@ -64,7 +65,12 @@ public sealed class EntregasFormais : IEntregasFormais
     public Task<bool> LidaAsync(Guid entregaId, CancellationToken cancellationToken = default) =>
         _db.LeiturasEntrega.AnyAsync(l => l.EntregaId == entregaId, cancellationToken);
 
+    public Task<LeituraEntrega?> LeituraAsync(Guid entregaId, Guid contatoId, ViaLeitura via, CancellationToken cancellationToken = default) =>
+        _db.LeiturasEntrega.SingleOrDefaultAsync(l => l.EntregaId == entregaId && l.ContatoId == contatoId && l.Via == via, cancellationToken);
+
     public void Adicionar(EntregaFormal entrega) => _db.EntregasFormais.Add(entrega);
+
+    public void AdicionarLeitura(LeituraEntrega leitura) => _db.LeiturasEntrega.Add(leitura);
 
     public void Remover(EntregaFormal entrega) => _db.EntregasFormais.Remove(entrega);
 

@@ -134,6 +134,11 @@ public sealed class ConsultasPortal : IConsultasPortal
             .OrderBy(i => i.RegistradaEm).ThenBy(i => i.Id)
             .ToListAsync(cancellationToken);
         var nomes = await Nomes.DeAutoresAsync(_db, contato.ClienteId, interacoes.Select(i => i.AutorId), cancellationToken);
+        // Só o Id do anexo de cada entrega (F17-44): nada da marca nem das leituras sai no portal (F17-45).
+        var entregas = (await _db.EntregasFormais.AsNoTracking()
+            .Where(e => e.SolicitacaoId == solicitacaoId)
+            .Select(e => e.AnexoId)
+            .ToListAsync(cancellationToken)).ToHashSet();
         return [.. interacoes.Select(i => new InteracaoPortalDto(
             i.Id,
             i.Texto,
@@ -141,7 +146,7 @@ public sealed class ConsultasPortal : IConsultasPortal
             !i.AutorEhCliente,
             i.Canal,
             i.RegistradaEm,
-            [.. i.Anexos.OrderBy(a => a.NomeArquivo, StringComparer.Ordinal).Select(a => new AnexoPortalDto(a.Id, a.NomeArquivo, a.TipoConteudo, a.TamanhoBytes))]))];
+            [.. i.Anexos.OrderBy(a => a.NomeArquivo, StringComparer.Ordinal).Select(a => new AnexoPortalDto(a.Id, a.NomeArquivo, a.TipoConteudo, a.TamanhoBytes, entregas.Contains(a.Id)))]))];
     }
 
     public async Task<AnexoArmazenado?> AnexoAsync(ContatoDoPortal contato, Guid anexoId, CancellationToken cancellationToken = default)
