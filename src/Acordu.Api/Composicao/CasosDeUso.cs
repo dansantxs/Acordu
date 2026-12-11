@@ -56,6 +56,7 @@ internal static class CasosDeUso
         services.AddScoped<ComandosContrato>();
         services.AddScoped<ComandosSolicitacao>();
         services.AddScoped<Application.Entregas.ComandosEntrega>();
+        services.AddScoped<Application.Entregas.RegistroDeLeitura>();
         services.AddScoped<ComandosTarefa>();
         services.AddScoped<ComandosProjeto>();
         services.AddScoped<ComandosRecorrencia>();
@@ -107,6 +108,7 @@ internal static class CasosDeUso
         services.AddScoped<ComandosPortal>();
         services.AddScoped<TarefasAbertas>();
         services.AddScoped<LeituraPortal>();
+        services.AddScoped<DownloadPortal>();
 
         // Reações de estado na mesma transação (modelo §7).
         services.AddScoped<IManipuladorEvento<InteracaoRegistrada>, PrimeiraRespostaERetomada>();

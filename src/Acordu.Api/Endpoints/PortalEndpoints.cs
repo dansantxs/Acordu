@@ -86,9 +86,10 @@ internal static class PortalEndpoints
             .Accepts<RespostaPortalRequest>("application/json", "multipart/form-data")
             .Produces<InteracaoPortalDto>(StatusCodes.Status201Created);
 
-        // Só anexos de interações EXTERNAS de solicitações visíveis ao contato; 302 para a URL assinada (5 min).
-        portal.MapGet("/anexos/{id:guid}/download", async (Guid id, LeituraPortal leitura, CancellationToken cancellationToken) =>
-            Results.Ok(new LinkDownloadDto(await leitura.UrlDoAnexoAsync(id, cancellationToken))))
+        // Só anexos de interações EXTERNAS de solicitações visíveis ao contato; 200 com a URL assinada (5 min). Anexo que é
+        // entrega formal grava a leitura antes da URL (F17, design D3).
+        portal.MapGet("/anexos/{id:guid}/download", async (Guid id, DownloadPortal download, CancellationToken cancellationToken) =>
+            Results.Ok(new LinkDownloadDto(await download.UrlAsync(id, cancellationToken))))
             .PermitirLink()
             .RequirePermissao(Permissoes.PortalSolicitacaoVer)
             .Produces<LinkDownloadDto>();

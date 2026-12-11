@@ -381,7 +381,8 @@
           "id",
           "nomeArquivo",
           "tipoConteudo",
-          "tamanhoBytes"
+          "tamanhoBytes",
+          "entrega"
         ],
         "type": "object",
         "properties": {
@@ -402,6 +403,9 @@
               "string"
             ],
             "format": "int64"
+          },
+          "entrega": {
+            "type": "boolean"
           }
         }
       },
