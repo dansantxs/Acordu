@@ -19,4 +19,7 @@ public enum CategoriaAviso
 
     /// <summary>Cronômetro que ficou ligado além do expediente ou de 10 h (F12-18).</summary>
     Cronometro = 7,
+
+    /// <summary>Primeira leitura de uma entrega formal pelo contato (RF-POR-10; F17, design D7). E-mail ligado por padrão.</summary>
+    Entregas = 8,
 }
