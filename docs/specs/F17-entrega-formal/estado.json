@@ -2,17 +2,18 @@
   "marco": "F17",
   "issue": 207,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F17e-aviso-leitura",
+  "branch": "feat/F17f-filtro-nao-lidas",
   "pr": {
-    "id": "F17e",
-    "numero": 279
+    "id": "F17f",
+    "numero": null
   },
   "feitos": [
     "G2 (#274)",
     "F17a (#275)",
     "F17b (#276)",
     "F17c (#277)",
-    "F17d (#278)"
+    "F17d (#278)",
+    "F17e (#279)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
@@ -28,14 +29,14 @@
       "F17a: PR #275 mesclado (10/12/2026)",
       "F17b: PR #276 mesclado (10/12/2026)",
       "F17c: PR #277 mesclado (11/12/2026)",
-      "F17d: PR #278 mesclado (11/12/2026)"
+      "F17d: PR #278 mesclado (11/12/2026)",
+      "F17e: PR #279 mesclado (11/12/2026)"
     ]
   },
   "ressalvas": [
-    "F17f: o 'não volta ao filtro' do F17-50, adiado do F17d, entra lá",
-    "F17e (testador): o F17-39 confere a ausência do nome padrão do fornecedor; não há teste com outro nome configurado (o aviso não resolve marcador)",
     "F17e (revisor, sugestão): o texto da categoria na tela da conta ('um arquivo que você marcou como entrega ou de uma solicitação sua') ficou ambíguo; melhorar no F17g, que mexe nas telas da equipe",
-    "F17e (revisor): o campo Em do EntregaLida não estava na D7; registrado no §4 do design"
+    "F17f (revisor, sugestão): bool.TryParse aceita ' true ' e TRUE; o contrato diz 'outro valor → 400'. Inofensivo",
+    "F17f (revisor): o teste de plano exige índice do F17a nas duas tabelas; depende do planejador, a mensagem traz o plano se quebrar"
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-11"

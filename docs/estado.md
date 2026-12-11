@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 11/12/2026 (F17e, aviso da primeira leitura, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 11/12/2026 (F17f, filtro de entregas não lidas, em revisão).
 
 ## Em revisão
 
-- **F17e — aviso da primeira leitura** (#207, PR #279, branch `feat/F17e-aviso-leitura`; F17-34 a F17-39, F17-53 e o "não sai aviso" do F17-17): a primeira leitura de uma entrega gera o evento `EntregaLida` com a trava tomada, e o `AvisosDeEntrega` avisa quem marcou e o responsável da solicitação (um aviso só se for a mesma pessoa, só quem ainda tem `solicitacao.ver`), no sino e por e-mail, na categoria nova `ENTREGAS` (e-mail ligado por padrão; a tela da conta ganhou só a linha "Entregas"). Releitura e leitura de outro contato não avisam; duas leituras ao mesmo tempo dão um aviso só. Empresa só leitura não avisa; demonstração não manda e-mail.
+- **F17f — filtro "entrega não lida"** (#207, branch `feat/F17f-filtro-nao-lidas`; F17-40 a F17-43, F17-51 e o "não volta ao filtro" do F17-50): `GET /solicitacoes?entregaNaoLida=true` lista só as solicitações com ao menos uma entrega sem nenhuma leitura, combinável com os outros filtros; `false` ou vazio não filtram, outro valor dá `400` em `errors.entregaNaoLida`. Sem índice novo: o plano é conferido na CI (`PlanoFiltroEntregaNaoLidaTests`) e a medição à mão de 11/12 deu p95 de 45 ms com 50 mil solicitações (meta 800 ms). Ainda sem tela (F17g).
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. G2 pelo PR #274 (recomendações de todas as D e das perguntas). Oito PRs em série (F17a a F17h). Entregues: F17a (domínio e tabelas, #275), F17b (marcar e desmarcar, #276) e F17c (entregas na conversa, #277) e F17d (leitura pelo portal e pelo link, #278). Em revisão: F17e (#279).
+- **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12. G2 pelo PR #274 (recomendações de todas as D e das perguntas). Oito PRs em série (F17a a F17h). Entregues: F17a (domínio e tabelas, #275), F17b (marcar e desmarcar, #276), F17c (entregas na conversa, #277), F17d (leitura pelo portal e pelo link, #278) e F17e (aviso da primeira leitura, #279). Em revisão: F17f.
 
 ## Marco concluído
 
