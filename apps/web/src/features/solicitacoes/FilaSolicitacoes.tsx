@@ -15,6 +15,7 @@ import { Botao } from '@/shared/ui/Botao'
 import { CampoSelecao } from '@/shared/ui/CampoSelecao'
 import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Icone } from '@/shared/ui/Icone'
+import { Marcador } from '@/shared/ui/Marcador'
 import { Pagina } from '@/shared/ui/Pagina'
 import { Paginacao } from '@/shared/ui/Paginacao'
 import {
@@ -78,7 +79,8 @@ export function FilaSolicitacoes({ perfil, filtros }: { perfil: Perfil; filtros:
         filtros.responsavel ||
         filtros.prioridade ||
         filtros.categoria ||
-        filtros.sla,
+        filtros.sla ||
+        filtros.entregaNaoLida,
     )
     const pessoas = [
         { id: 'eu', rotulo: 'Comigo' },
@@ -187,6 +189,15 @@ export function FilaSolicitacoes({ perfil, filtros }: { perfil: Perfil; filtros:
                     dica="Prazo"
                     className="sm:w-40"
                 />
+                {/* F17g: entrega formal que nenhum contato abriu ainda (design do F17, D8 e pergunta 7). */}
+                <div className="col-span-2 flex items-center py-2 sm:col-span-1">
+                    <Marcador
+                        valor={Boolean(filtros.entregaNaoLida)}
+                        aoMudar={(v) => filtrar({ entregaNaoLida: v || undefined })}
+                    >
+                        Entrega não lida
+                    </Marcador>
+                </div>
                 <CampoSelecao
                     rotulo="Ordem"
                     rotuloOculto

@@ -5,10 +5,10 @@ import { mensagemDeErro } from '@/shared/api/mensagens'
 import { consultaEquipe } from '@/shared/equipe/consultaEquipe'
 import { dataHora } from '@/shared/format/prazo'
 import {
-    AnexosParaBaixar,
     CaixaMensagem,
     CanalDaMensagem,
     TextoComMencoes,
+    type DadosMensagem,
     type Pessoa,
 } from '@/shared/mensagens/Mensagens'
 import { Alerta } from '@/shared/ui/Alerta'
@@ -19,6 +19,7 @@ import {
     type Solicitacao,
     type Visibilidade,
 } from './consultas'
+import { AnexosDaConversa } from './EntregasDaConversa'
 import { consultaHistorico, type Atividade } from './historico'
 import { STATUS, type Status } from './rotulos'
 
@@ -43,6 +44,8 @@ export function Conversa({
     const historico = useQuery(consultaHistorico(solicitacao.id))
     const equipe = useQuery(consultaEquipe)
     const nomes = useMemo(() => new Map((equipe.data ?? []).map((p) => [p.id.toLowerCase(), p.nome])), [equipe.data])
+    // Marcar e desmarcar entrega: só com a conversa aberta (a API dá 409 na FECHADA e na CANCELADA, F17-10).
+    const podeMarcarEntrega = podeComentar && !['FECHADA', 'CANCELADA'].includes(solicitacao.status)
 
     return (
         <section aria-labelledby="conversa" className="flex flex-col gap-3">
@@ -59,7 +62,14 @@ export function Conversa({
                 <ol className="flex flex-col gap-3">
                     {linhaDoTempo(interacoes.data, historico.data ?? []).map((item) =>
                         item.tipo === 'mensagem' ? (
-                            <Mensagem key={item.valor.id} interacao={item.valor} fuso={fuso} nomes={nomes} />
+                            <Mensagem
+                                key={item.valor.id}
+                                interacao={item.valor}
+                                solicitacaoId={solicitacao.id}
+                                fuso={fuso}
+                                nomes={nomes}
+                                podeMarcarEntrega={podeMarcarEntrega}
+                            />
                         ) : (
                             <Evento key={item.valor.id} atividade={item.valor} fuso={fuso} />
                         ),
@@ -120,12 +130,16 @@ function Evento({ atividade: a, fuso }: { atividade: Atividade; fuso: string }) 
 
 function Mensagem({
     interacao: i,
+    solicitacaoId,
     fuso,
     nomes,
+    podeMarcarEntrega,
 }: {
     interacao: Interacao
+    solicitacaoId: string
     fuso: string
     nomes: ReadonlyMap<string, string>
+    podeMarcarEntrega: boolean
 }) {
     const interna = i.visibilidade === 'INTERNA'
     return (
@@ -159,7 +173,13 @@ function Mensagem({
                 ) : (
                     <TextoComMencoes texto={i.texto} nomes={nomes} />
                 ))}
-            <AnexosParaBaixar anexos={i.anexos} />
+            <AnexosDaConversa
+                anexos={i.anexos}
+                solicitacaoId={solicitacaoId}
+                fuso={fuso}
+                // Só o anexo de uma resposta da equipe ao cliente vira entrega (F17, D1).
+                podeMarcar={podeMarcarEntrega && !interna && !i.autorEhCliente && !i.autorSistema}
+            />
         </li>
     )
 }
@@ -185,8 +205,14 @@ function Composicao({
     const [visibilidade, setVisibilidade] = useState<Visibilidade>(padrao)
     const interna = visibilidade === 'INTERNA'
     const destinatario = solicitacao.contato?.nome
-    async function enviar(dados: { texto: string | null; anexos: File[] }, aguardarCliente = false) {
-        await registrarInteracao(solicitacao.id, { ...dados, visibilidade, aguardarCliente })
+    async function enviar(dados: DadosMensagem, aguardarCliente = false) {
+        // A entrega formal só existe na resposta ao cliente (F17c); a caixa já não manda marca na nota interna.
+        await registrarInteracao(solicitacao.id, {
+            ...dados,
+            entregas: interna ? [] : dados.entregas,
+            visibilidade,
+            aguardarCliente,
+        })
         setVisibilidade(padrao)
         // A resposta ao cliente marca a primeira resposta do SLA e pode mudar o status; a do contato pode retomar.
         await consultas.invalidateQueries({ queryKey: ['solicitacoes'] })
@@ -201,6 +227,7 @@ function Composicao({
                 interna ? 'Só a equipe vê. Use @ para chamar alguém.' : `Mensagem para ${destinatario ?? 'o cliente'}`
             }
             semAnexos={encerrada}
+            comEntregas={!interna && !encerrada}
             dica={
                 encerrada
                     ? 'Solicitação encerrada: a conversa com o cliente acabou. A nota interna fica só na equipe.'

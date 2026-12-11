@@ -37,6 +37,8 @@ export interface FiltrosFila {
     prioridade?: Prioridade
     categoria?: string
     sla?: 'EM_RISCO' | 'VIOLADO'
+    /** Só as que têm ao menos uma entrega formal sem nenhuma leitura (F17f; design do F17, D8). */
+    entregaNaoLida?: boolean
     ordem?: Ordem
     pagina?: number
     /** Abre a janela de nova solicitação (Ctrl+K, botão); não filtra. */
@@ -67,6 +69,7 @@ export function consultaFila({ nova, ...filtros }: FiltrosFila, usuarioId: strin
                             prioridade: filtros.prioridade,
                             categoriaId: filtros.categoria,
                             situacaoSla: filtros.sla,
+                            entregaNaoLida: filtros.entregaNaoLida ? 'true' : undefined,
                             ordem: filtros.ordem,
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
@@ -188,12 +191,21 @@ export function consultaInteracoes(id: string) {
     })
 }
 
-/** Sem anexos vai em JSON; com anexos, multipart (`anexos` repetido, contrato §7). */
+/**
+ * Sem anexos vai em JSON; com anexos, multipart (`anexos` repetido, contrato §7). `entregas`: as posições, a partir de
+ * 0, dos arquivos que nascem como entrega formal (F17c; só na resposta ao cliente, a API recusa na nota interna).
+ */
 export async function registrarInteracao(
     id: string,
-    dados: { texto: string | null; visibilidade: Visibilidade; anexos: File[]; aguardarCliente?: boolean },
+    dados: {
+        texto: string | null
+        visibilidade: Visibilidade
+        anexos: File[]
+        aguardarCliente?: boolean
+        entregas?: number[]
+    },
 ): Promise<Interacao> {
-    const { texto, visibilidade, anexos, aguardarCliente = false } = dados
+    const { texto, visibilidade, anexos, aguardarCliente = false, entregas = [] } = dados
     if (anexos.length === 0) {
         return (
             await api.POST('/api/v1/solicitacoes/{id}/interacoes', {
@@ -207,6 +219,7 @@ export async function registrarInteracao(
     formulario.append('visibilidade', visibilidade)
     if (aguardarCliente) formulario.append('aguardarCliente', 'true')
     anexos.forEach((arquivo) => formulario.append('anexos', arquivo, arquivo.name))
+    entregas.forEach((posicao) => formulario.append('entregas', String(posicao)))
     return (
         await api.POST('/api/v1/solicitacoes/{id}/interacoes', {
             params: { path: { id } },
@@ -264,4 +277,28 @@ export async function trocarContrato(s: Solicitacao, contratoId: string | null):
             ...seVersao(s.versao),
         })
     ).data!
+}
+
+export type AnexoConversa = components['schemas']['AnexoConversaDto']
+export type EntregaNaConversa = components['schemas']['EntregaNaConversaDto']
+export type Entrega = components['schemas']['EntregaDto']
+export type ViaLeitura = components['schemas']['ViaLeitura']
+
+/** Detalhe da entrega formal com as leituras (F17c); a chave começa pelo recurso, para o sinal da leitura atualizar. */
+export function consultaEntrega(anexoId: string) {
+    return queryOptions({
+        queryKey: ['solicitacoes', 'entrega', anexoId],
+        queryFn: async () =>
+            (await api.GET('/api/v1/anexos/{id}/entrega', { params: { path: { id: anexoId } } })).data!,
+    })
+}
+
+/** Marca o anexo como entrega formal (F17b): idempotente, sem `If-Match`. */
+export async function marcarEntrega(anexoId: string): Promise<Entrega> {
+    return (await api.PUT('/api/v1/anexos/{id}/entrega', { params: { path: { id: anexoId } } })).data!
+}
+
+/** Desmarca a entrega sem leitura (F17b); com leitura, `409 entrega-lida`. */
+export async function desmarcarEntrega(anexoId: string): Promise<void> {
+    await api.DELETE('/api/v1/anexos/{id}/entrega', { params: { path: { id: anexoId } } })
 }

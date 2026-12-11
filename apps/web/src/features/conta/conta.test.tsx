@@ -45,6 +45,31 @@ describe('minha conta', () => {
         })
     })
 
+    it('a categoria "Entregas" explica quando avisa e salva o e-mail desligado (F17g)', async () => {
+        const chamadas = app(['solicitacao.ver'], {
+            'GET /api/v1/notificacoes/preferencias': () =>
+                json({ categorias: [{ categoria: 'ENTREGAS', email: true }] }),
+            'PUT /api/v1/notificacoes/preferencias': (corpo) => json(corpo),
+        })
+        await abrir('/conta')
+        const usuario = userEvent.setup()
+
+        const entregas = await screen.findByRole('checkbox', { name: 'Entregas' })
+        expect(entregas).toBeChecked()
+        expect(
+            screen.getByText(
+                'Quando um contato do cliente abre pela primeira vez uma entrega formal que você marcou ou que está numa solicitação sua.',
+            ),
+        ).toBeInTheDocument()
+        await usuario.click(entregas)
+        await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+        await vi.waitFor(() =>
+            expect(chamadas.find((c) => c.metodo === 'PUT')?.corpo).toEqual({
+                categorias: [{ categoria: 'ENTREGAS', email: false }],
+            }),
+        )
+    })
+
     it('gera o link da agenda, mostra uma vez e troca para o modo discreto', async () => {
         let assinatura = { ativa: false, discreta: false, criadaEm: null as string | null }
         const chamadas = app(['tarefa.ver'], {
