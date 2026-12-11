@@ -71,11 +71,11 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F17-29 | pessoa com `solicitacao.ver` (inclusive o Leitor) | abre a conversa da solicitação | cada entrega aparece marcada, com "enviada em", quem marcou e a situação: "não lida" ou "lida em <data e hora> por <contato>" (a primeira leitura); datas no fuso da empresa (RNF-LOC-01) | — |
-| F17-30 | entrega lida por mais de um contato, pelo portal e pelo link | a pessoa abre o detalhe da entrega | vê cada contato que leu, com a primeira e a última leitura e se foi pelo portal ou pelo link, da primeira leitura para a última | — |
+| F17-29 | pessoa com `solicitacao.ver` (inclusive o Leitor) | abre a conversa da solicitação | cada entrega aparece marcada, com "enviada em", quem marcou e a situação: "não lida" ou "lida em <data e hora> por <contato>" (a primeira leitura); datas no fuso da empresa (RNF-LOC-01) | `apps/web/src/features/solicitacoes/entregas.test.tsx › Conversa_LeitorComEntregasLidaENaoLida_SeloEnviadaQuemMarcouESituacaoNoFusoDaEmpresa` (fuso da empresa America/Manaus, diferente do da máquina e de São Paulo) |
+| F17-30 | entrega lida por mais de um contato, pelo portal e pelo link | a pessoa abre o detalhe da entrega | vê cada contato que leu, com a primeira e a última leitura e se foi pelo portal ou pelo link, da primeira leitura para a última | `apps/web/src/features/solicitacoes/entregas.test.tsx › Detalhe_LidaPorDoisContatosPeloPortalEPeloLink_CadaLeituraComViaEDatasDaPrimeiraParaAUltima`; `apps/web/src/features/solicitacoes/entregas.test.tsx › Detalhe_EntregaSemLeitura_NaoLidaSemTabela` |
 | F17-31 | pessoa sem `solicitacao.ver` | pede a conversa ou as leituras de uma entrega | `403`, como hoje | `Api.FunctionalTests/EntregasNaConversaTests.ConversaEDetalhe_SemSolicitacaoVer_403` |
 | F17-32 | pessoa de outra empresa | pede as leituras de uma entrega pelo id | `404` | `Api.FunctionalTests/EntregasNaConversaTests.Detalhar_EntregaDeOutraEmpresa_404` |
-| F17-33 | entrega desmarcada sem leitura (F17-03) | a pessoa abre a conversa | o anexo aparece como comum, sem situação | — |
+| F17-33 | entrega desmarcada sem leitura (F17-03) | a pessoa abre a conversa | o anexo aparece como comum, sem situação | `apps/web/src/features/solicitacoes/entregas.test.tsx › Conversa_EntregaDesmarcadaSemLeitura_AnexoComumSemSituacao`; `apps/web/src/features/solicitacoes/entregas.test.tsx › Desmarcar_EntregaSemLeitura_DeleteEVoltaAAnexoComum` |
 | F17-52 | anexo da equipe enviado ao cliente, da própria empresa, que nunca foi entrega ou foi desmarcado (F17-03) | a pessoa pede o detalhe ou as leituras dele como entrega | `404`, sem revelar leitura nem marca | `Api.FunctionalTests/EntregasNaConversaTests.Detalhar_AnexoQueNaoEEntrega_404` |
 
 ### Aviso na primeira leitura (F17e)
