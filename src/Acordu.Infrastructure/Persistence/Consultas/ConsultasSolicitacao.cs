@@ -218,7 +218,7 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
             .Select(s => s.Id)
             .ToListAsync(cancellationToken);
 
-    private static IQueryable<Solicitacao> Filtrar(
+    private IQueryable<Solicitacao> Filtrar(
         IQueryable<Solicitacao> consulta, FiltroSolicitacoes filtro, DateTimeOffset agora, CalendarioUtil calendario)
     {
         if (filtro.Status is { Count: > 0 } status)
@@ -233,6 +233,16 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
             consulta = consulta.Where(s => s.Prioridade == prioridade);
         if (filtro.CategoriaId is { } categoriaId)
             consulta = consulta.Where(s => s.CategoriaId == categoriaId);
+
+        // F17-40 (design do F17, D8): ao menos uma entrega da solicitação sem nenhuma leitura. A desmarcada não existe mais
+        // (a marca é removida); a lida por qualquer contato, por qualquer via, conta como lida. Os filtros globais põem a
+        // empresa nas duas subconsultas, lidas pelos índices do F17a, que começam por ela (read side §8e e §9).
+        if (filtro.EntregaNaoLida)
+        {
+            consulta = consulta.Where(s => _db.EntregasFormais.Any(e => e.SolicitacaoId == s.Id
+                && !_db.LeiturasEntrega.Any(l => l.EntregaId == e.Id)));
+        }
+
         if (filtro.AbertaDe is { } de)
         {
             var desde = Inicio(de, calendario);

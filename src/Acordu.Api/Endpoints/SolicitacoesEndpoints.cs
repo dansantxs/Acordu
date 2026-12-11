@@ -22,7 +22,7 @@ internal static class SolicitacoesEndpoints
         solicitacoes.MapGet(string.Empty, async (
             string? status, Guid? clienteId, Guid? responsavelId, bool? semResponsavel, string? prioridade, Guid? categoriaId,
             string? situacaoSla, string? busca, DateOnly? abertaDe, DateOnly? abertaAte, string? ordem, int? pagina,
-            int? tamanhoPagina, IConsultasSolicitacao consultas, CancellationToken cancellationToken) =>
+            int? tamanhoPagina, string? entregaNaoLida, IConsultasSolicitacao consultas, CancellationToken cancellationToken) =>
         {
             if (semResponsavel == true && responsavelId is not null)
                 throw ErroDeCampo.Criar(nameof(semResponsavel), "Use semResponsavel ou responsavelId, não os dois.");
@@ -39,7 +39,8 @@ internal static class SolicitacoesEndpoints
                 AbertaDe: abertaDe,
                 AbertaAte: abertaAte,
                 Ordem: ordem,
-                SemResponsavel: semResponsavel == true);
+                SemResponsavel: semResponsavel == true,
+                EntregaNaoLida: FiltroEntregaNaoLida(entregaNaoLida));
             return Results.Ok(await consultas.ListarAsync(filtro, new Paginacao(pagina, tamanhoPagina), cancellationToken));
         })
             .RequirePermissao(Permissoes.SolicitacaoVer)
@@ -226,6 +227,17 @@ internal static class SolicitacoesEndpoints
         })
             .RequirePermissao(Permissoes.SolicitacaoEditar)
             .Produces<SolicitacaoDto>();
+
+    /// <summary>
+    /// <c>entregaNaoLida</c> (F17-40, F17-51; design do F17, notas da divisão): lido como texto, para o valor inválido dar
+    /// <c>400 validacao</c> com o erro no campo; um <c>bool?</c> no binding daria o <c>400</c> sem <c>errors</c>.
+    /// </summary>
+    private static bool FiltroEntregaNaoLida(string? valor) => valor switch
+    {
+        null or "" => false,
+        _ when bool.TryParse(valor, out var naoLida) => naoLida,
+        _ => throw ErroDeCampo.Criar("entregaNaoLida", "Use true ou false."),
+    };
 
     private static async Task<SolicitacaoDto> DetalheAsync(IConsultasSolicitacao consultas, Guid id, CancellationToken cancellationToken) =>
         await consultas.DetalharAsync(id, cancellationToken) ?? throw new NaoEncontradoException("Solicitação não encontrada.");

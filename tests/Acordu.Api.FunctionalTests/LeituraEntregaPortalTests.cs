@@ -484,6 +484,9 @@ public sealed partial class LeituraEntregaPortalTests(ApiFixture api)
             .Single(a => a.GetProperty("id").GetGuid() == c.Entrega).GetProperty("entrega").GetProperty("primeiraLeitura");
         naConversa.GetProperty("contato").GetProperty("nome").GetString().Should().Be("Marina Souza Prado");
         naConversa.GetProperty("via").GetString().Should().Be("PORTAL");
+        var naoLidas = await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/solicitacoes?entregaNaoLida=true");
+        naoLidas.GetProperty("itens").EnumerateArray().Select(Id).Should()
+            .NotContain(c.Solicitacao, "a entrega continua lida e não volta ao filtro \"entrega não lida\" (F17-40)");
     }
 
     [Fact] // design §1.2 "Tempo real"; contrato §11e: a leitura sinaliza a solicitação para a equipe

@@ -329,11 +329,12 @@ Decidido na implementação:
 | DELETE | `/anexos/{id}/entrega` | Desmarca a entrega sem leitura (F17b); `204`. | `solicitacao.comentar` |
 | GET | `/anexos/{id}/entrega` | Detalhe da entrega com as leituras (F17c); anexo que não é entrega → `404`. | `solicitacao.ver` |
 
-**Filtros do GET `/solicitacoes`:** `?status=ABERTA,EM_ANDAMENTO&clienteId=&responsavelId=&semResponsavel=true&prioridade=&categoriaId=&situacaoSla=EM_RISCO&busca=&abertaDe=&abertaAte=&ordem=-abertaEm`.
+**Filtros do GET `/solicitacoes`:** `?status=ABERTA,EM_ANDAMENTO&clienteId=&responsavelId=&semResponsavel=true&prioridade=&categoriaId=&situacaoSla=EM_RISCO&busca=&abertaDe=&abertaAte=&entregaNaoLida=true&ordem=-abertaEm`.
 
 Decidido na implementação (6c2):
 - `situacaoSla` no filtro aceita `EM_RISCO` e `VIOLADO`, resolvidos no banco pelos instantes persistidos (read side §5); solicitação pausada (AGUARDANDO_CLIENTE) não entra em nenhum dos dois. `ordem`: `abertaEm` (padrão `-abertaEm`), `numero`, `prioridade`, `prazoResolucao`. `busca`: trecho do título ou número (`#1042`).
 - `semResponsavel=true` (19/10, F2d3): só as sem responsável, a fila "de ninguém"; junto com `responsavelId` → `400` em `errors.semResponsavel`.
+- `entregaNaoLida=true` (F17f; design do F17, D8): só as solicitações com ao menos uma entrega formal sem nenhuma leitura (read side §8e); a entrega desmarcada não conta, e a lida por qualquer contato, por qualquer via, conta como lida. Combina com os demais filtros e vale para o `total`. `false` ou ausente não filtra; outro valor → `400 validacao` em `errors.entregaNaoLida` (F17-51). No OpenAPI o parâmetro é `string`: é lido como texto para o valor inválido dar o erro no campo.
 - `PATCH` recebe título, descrição, prioridade, categoria e responsável (formulário inteiro). Responsável precisa ser da equipe (`400` no campo).
 - `PUT /solicitacoes/{id}/contrato` `{ "contratoId": "k9..." | null }` (`solicitacao.editar`, `If-Match` opcional) → `200` com a solicitação. O contrato precisa ser do mesmo cliente e vigente hoje (`422 contrato-incoerente`); resolvida ou final → `422 transicao-invalida`. SLA: com prazo correndo, recalcula pelo início do ciclo com os prazos do novo contrato (mantém pausas); sem SLA antes, começa agora; `null` remove contrato e SLA. Apontamentos já feitos não mudam. Fora do `PATCH` de propósito: o formulário inteiro sem o campo removeria o contrato.
 - Transições respondem `200` com a solicitação. `POST /interacoes` aceita JSON `{ "texto": "...", "visibilidade": "EXTERNA", "aguardarCliente": false }` (sem anexos) ou multipart (abaixo). Interação EXTERNA da equipe registra a primeira resposta e, com a solicitação ABERTA, a põe EM_ANDAMENTO (F11-05).

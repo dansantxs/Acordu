@@ -125,7 +125,10 @@ public sealed record InteracaoRequest(string? Texto, Visibilidade? Visibilidade,
 /// <summary>Corpo do <c>PUT /solicitacoes/{id}/contrato</c>; nulo remove o contrato (e o SLA).</summary>
 public sealed record TrocaContratoRequest(Guid? ContratoId);
 
-/// <summary>Filtros do <c>GET /solicitacoes</c> (contrato §7).</summary>
+/// <summary>
+/// Filtros do <c>GET /solicitacoes</c> (contrato §7). <see cref="EntregaNaoLida"/> (F17-40; design do F17, D8): só as
+/// solicitações com ao menos uma entrega formal sem nenhuma leitura; <c>false</c> não filtra.
+/// </summary>
 public sealed record FiltroSolicitacoes(
     IReadOnlyList<StatusSolicitacao>? Status = null,
     Guid? ClienteId = null,
@@ -137,4 +140,5 @@ public sealed record FiltroSolicitacoes(
     DateOnly? AbertaDe = null,
     DateOnly? AbertaAte = null,
     string? Ordem = null,
-    bool SemResponsavel = false);
+    bool SemResponsavel = false,
+    bool EntregaNaoLida = false);
