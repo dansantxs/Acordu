@@ -154,6 +154,7 @@ public sealed class RotasTriagemEmailTests(ApiFixture api)
         var anexo = item.GetProperty("anexos").EnumerateArray().Should().ContainSingle().Subject;
         anexo.GetProperty("id").GetGuid().Should().Be(duplo.Anexos[0].Id);
         anexo.GetProperty("nomeArquivo").GetString().Should().Be("foto-0.png");
+        anexo.TryGetProperty("entrega", out _).Should().BeFalse("a triagem continua com o AnexoDto, sem entrega (F17c)");
         var recusado = item.GetProperty("recusados").EnumerateArray().Should().ContainSingle().Subject;
         recusado.GetProperty("nomeArquivo").GetString().Should().Be("programa.exe");
         recusado.GetProperty("motivo").GetString().Should().Be("TIPO_NAO_PERMITIDO");

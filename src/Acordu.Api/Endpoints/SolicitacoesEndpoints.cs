@@ -120,7 +120,8 @@ internal static class SolicitacoesEndpoints
             .RequirePermissao(Permissoes.SolicitacaoVer)
             .Produces<IReadOnlyList<InteracaoDto>>();
 
-        // JSON { texto, visibilidade, aguardarCliente } ou multipart (texto, visibilidade, aguardarCliente, anexos[]) — contrato §7.
+        // JSON { texto, visibilidade, aguardarCliente } ou multipart (texto, visibilidade, aguardarCliente, anexos[], entregas[])
+        // — contrato §7. entregas: a posição de cada arquivo marcado como entrega formal (F17c; design D5), só no multipart.
         solicitacoes.MapPost("/{id:guid}/interacoes", async (
             Guid id, HttpRequest requisicao, ComandosSolicitacao comandos, IConsultasSolicitacao consultas,
             CancellationToken cancellationToken) =>
@@ -138,7 +139,8 @@ internal static class SolicitacoesEndpoints
                         var valor when bool.TryParse(valor, out var aguardar) => aguardar,
                         _ => throw ErroDeCampo.Criar("aguardarCliente", "Use true ou false."),
                     });
-            var interacaoId = await comandos.ComentarAsync(id, corpo, formulario?.Arquivos, cancellationToken);
+            var entregas = EntregasNoEnvio.Ler(formulario?.Valores(EntregasNoEnvio.Campo));
+            var interacaoId = await comandos.ComentarAsync(id, corpo, formulario?.Arquivos, entregas, cancellationToken);
             var linha = await consultas.InteracoesAsync(id, cancellationToken);
             return Results.Created($"/api/v1/solicitacoes/{id}/interacoes", linha!.Single(i => i.Id == interacaoId));
         })
@@ -188,6 +190,14 @@ internal static class SolicitacoesEndpoints
         })
             .WithTags("Solicitações")
             .RequirePermissao(Permissoes.SolicitacaoComentar)
+            .Produces<EntregaDto>();
+
+        // Detalhe da entrega com as leituras (F17c; design D6): anexo que não é entrega (nunca foi ou foi desmarcado), de
+        // outra empresa ou que não existe → 404, sem revelar leitura nem marca (F17-32, F17-52).
+        interno.MapGet("/anexos/{id:guid}/entrega", async (Guid id, IConsultasEntrega consultas, CancellationToken cancellationToken) =>
+            Results.Ok(await consultas.DetalharAsync(id, cancellationToken) ?? throw new NaoEncontradoException("Entrega não encontrada.")))
+            .WithTags("Solicitações")
+            .RequirePermissao(Permissoes.SolicitacaoVer)
             .Produces<EntregaDto>();
 
         interno.MapDelete("/anexos/{id:guid}/entrega", async (Guid id, ComandosEntrega comandos, CancellationToken cancellationToken) =>
