@@ -40,6 +40,13 @@ jobs:
       mailpit:
         image: axllent/mailpit:v1.31.5
         ports: ["1025:1025", "8025:8025"]
+      # Armazenamento dos anexos (os PDFs de entrega da demonstração, F17h): o mesmo emulador S3 do
+      # docker-compose.dev.yml, na porta 9090 que o appsettings.Development da API já usa (bucket criado na subida).
+      s3:
+        image: adobe/s3mock:5.2.2
+        env:
+          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: acordu-anexos
+        ports: ["9090:9090"]
     steps:
       - name: Recusar a main
         if: github.ref == 'refs/heads/main'

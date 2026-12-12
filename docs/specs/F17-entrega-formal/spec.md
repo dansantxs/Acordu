@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Aprovada |
+| **Status** | Concluída |
 | **Data** | 10/12/2026 |
 | **Requisitos** | RF-POR-10 (novo, 10/12); RF-SOL-06, RF-SOL-13, RF-POR-04, RF-POR-06, RF-POR-08, RF-NOT-03, RF-NOT-04, RF-USR-03, RF-EMP-02, RF-EMP-03, RF-EMP-05, RF-NEB-02, RF-COL-03, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-SEG-05, RNF-SEG-06, RNF-SEG-07, RNF-AUD-01, RNF-PRIV-01, RNF-DES-01, RNF-LOC-01, RNF-OPS-01 (já existentes, tocados) |
 | **ADRs** | 0002, 0007, 0008, 0015, 0017 |
@@ -104,9 +104,9 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F17-44 | entrega numa solicitação que o contato vê | ele abre a conversa no portal (conta ou link) | o arquivo aparece marcado como entrega, com o aviso de que a abertura dele fica registrada para o prestador (nome do portal ou da empresa), sem o nome do fornecedor (ADR 0017; pergunta 6) | — |
+| F17-44 | entrega numa solicitação que o contato vê | ele abre a conversa no portal (conta ou link) | o arquivo aparece marcado como entrega, com o aviso de que a abertura dele fica registrada para o prestador (nome do portal ou da empresa), sem o nome do fornecedor (ADR 0017; pergunta 6) | `apps/web/src/features/portal/entregas.test.tsx › Conversa_EntregaPelaConta_SeloEntregaEAvisoComONomeDoPrestadorSemQuemLeu`; pelo link: `Conversa_EntregaPeloLink_SeloEntregaEAvisoComONomeDoPrestador`; o nome que o portal mostra: `Conversa_PrestadorComOutroNome_AvisoComONomeQueOPortalMostra` (o nome do portal ou, sem ele, o da empresa sai do `GET /portal/eu`, `ConsultasPortal`); a frase com e sem o nome do portal configurado, à mão (design §3) |
 | F17-45 | entregas lidas pelo contato e por colegas | o contato pede a conversa, o detalhe ou o arquivo pelo portal | nenhuma resposta do portal traz leituras (nem as dele), quem marcou ou quando; anexos de nota INTERNA continuam sem aparecer (RNF-SEG-03) | `Api.FunctionalTests/LeituraEntregaPortalTests.Portal_ConversaDetalheEDownload_SoDizSeEEntregaSemLeiturasNemQuemMarcou` |
-| F17-46 | solicitação RESOLVIDA com entregas não lidas | o contato aprova a entrega sem abrir os arquivos | a aprovação vale como hoje (RF-POR-06) e as entregas continuam não lidas; a tela de aprovação lista as entregas da solicitação para ele abrir (pergunta 8) | — |
+| F17-46 | solicitação RESOLVIDA com entregas não lidas | o contato aprova a entrega sem abrir os arquivos | a aprovação vale como hoje (RF-POR-06) e as entregas continuam não lidas; a tela de aprovação lista as entregas da solicitação para ele abrir (pergunta 8) | `apps/web/src/features/portal/entregas.test.tsx › Aprovacao_ResolvidaComEntregasNaoLidas_ListaSoAsEntregasComOLinkParaAbrirCada`; `apps/web/src/features/portal/entregas.test.tsx › Aprovar_SemAbrirAsEntregas_AprovaSemPedirNenhumArquivo`; a aprovação não lê: `Acordu.Api.FunctionalTests/LeituraEntregaPortalTests › Aprovar_ComEntregasNaoLidas_AprovaEEntregasContinuamNaoLidas` |
 
 ### Retenção e dados guardados (F17a; F17-47 e F17-50 no F17d)
 

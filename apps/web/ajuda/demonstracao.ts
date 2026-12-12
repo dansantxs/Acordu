@@ -2,7 +2,8 @@
  * Empresa de demonstração das capturas do manual (M2). Tudo é fictício e vem do conjunto único de dados fictícios do
  * Acordu, `src/Acordu.Application/Exemplos/demonstracao.json` (design do F14, D13; convenções §4), o mesmo que a API
  * usa nos dados de exemplo: aqui ele é lido e criado pela API pública, como faria um usuário (conta, equipe com os
- * convites aceitos pelo e-mail do Mailpit, clientes, contratos, solicitações, tarefas, projeto, recorrências e horas).
+ * convites aceitos pelo e-mail do Mailpit, clientes, contratos, solicitações com os arquivos de entrega, tarefas,
+ * projeto, recorrências e horas).
  * As datas saem do dia da execução (fuso de São Paulo), com a mesma conta da API (`DiasRelativos`), para a Agenda e o
  * Hoje terem o que mostrar em qualquer semana.
  */
@@ -48,6 +49,8 @@ interface DadosFicticios {
             visibilidade?: string
             texto?: string
             solucao?: { texto: string; problema: string | null; causa: string | null }
+            /** Arquivos da resposta ao cliente (F17h): `entrega` marca como entrega formal; `lida`, o contato abre. */
+            anexos?: { arquivo: string; entrega: boolean; lida?: boolean }[]
         }[]
     }[]
     projetos: {
@@ -102,7 +105,7 @@ export interface Demonstracao {
     /** Contato da padaria com acesso ao portal (vê todas as solicitações e os contratos). */
     contato: { email: string; senha: string }
     tenantId: string
-    /** Solicitação resolvida esperando a aprovação do contato. */
+    /** Solicitação resolvida esperando a aprovação do contato, com uma entrega formal lida e outra não (F17h). */
     entregaId: string
 }
 
@@ -131,6 +134,21 @@ async function chamar<T = Record<string, unknown>>(
     if (!resposta.ok) throw new Error(`${metodo} ${rota} → ${resposta.status}: ${texto}`)
     return (texto ? JSON.parse(texto) : {}) as T
 }
+
+/** Multipart (resposta com arquivos), com as mesmas regras de erro do `chamar`. */
+async function enviarFormulario<T>(token: string, rota: string, corpo: FormData): Promise<T> {
+    const resposta = await fetch(`${API}/api/v1${rota}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: corpo,
+    })
+    const texto = await resposta.text()
+    if (!resposta.ok) throw new Error(`POST ${rota} → ${resposta.status}: ${texto}`)
+    return JSON.parse(texto) as T
+}
+
+/** Um PDF mínimo com o nome do arquivo: a API confere o tipo pelo conteúdo (segurança §7). */
+const pdf = (nome: string) => new Blob([`%PDF-1.4\n% ${nome}\n%%EOF\n`], { type: 'application/pdf' })
 
 const id = (r: Record<string, unknown>) => r.id as string
 /** As contas são globais: cada execução usa e-mails novos (o banco local fica entre uma execução e outra). */
@@ -282,6 +300,8 @@ export async function criarDemonstracao(): Promise<Demonstracao> {
 
     // Solicitações em vários estados, cada passo feito por quem o arquivo diz.
     const solicitacoes = new Map<string, string>()
+    // Entregas que o contato do portal abre depois de entrar (F17h): uma lida e outra não, na mesma conversa.
+    const entregasALer: string[] = []
     for (const s of DADOS.solicitacoes) {
         const cliente = daChave(clientes, s.cliente)
         const solicitacao = id(
@@ -300,7 +320,21 @@ export async function criarDemonstracao(): Promise<Demonstracao> {
         for (const passo of s.passos ?? []) {
             const quem = pessoa(passo.por).token
             const rota = `/solicitacoes/${solicitacao}/${passo.acao === 'interacao' ? 'interacoes' : passo.acao}`
-            if (passo.acao === 'interacao')
+            if (passo.acao === 'interacao' && passo.anexos?.length) {
+                const anexos = passo.anexos
+                const corpo = new FormData()
+                corpo.append('texto', mencoes(passo.texto!))
+                corpo.append('visibilidade', passo.visibilidade ?? 'INTERNA')
+                for (const a of anexos) corpo.append('anexos', pdf(a.arquivo), a.arquivo)
+                anexos.forEach((a, n) => a.entrega && corpo.append('entregas', String(n)))
+                const criada = await enviarFormulario<{ anexos: { id: string; nomeArquivo: string }[] }>(
+                    quem,
+                    rota,
+                    corpo,
+                )
+                for (const a of anexos.filter((x) => x.lida))
+                    entregasALer.push(criada.anexos.find((x) => x.nomeArquivo === a.arquivo)!.id)
+            } else if (passo.acao === 'interacao')
                 await chamar(quem, 'POST', rota, { texto: mencoes(passo.texto!), visibilidade: passo.visibilidade })
             else if (passo.acao === 'resolucao') await chamar(quem, 'POST', rota, { solucao: passo.solucao })
             else await chamar(quem, 'POST', rota)
@@ -410,11 +444,13 @@ export async function criarDemonstracao(): Promise<Demonstracao> {
         await chamar(dono, 'POST', `/clientes/${portal.id}/contatos/${portal.contato}/acesso-portal`, {
             escopoPortal: DADOS.portal.escopo,
         })
-        await chamar(null, 'POST', '/auth/portal/convite', {
+        const { accessToken: contato } = await chamar<{ accessToken: string }>(null, 'POST', '/auth/portal/convite', {
             token: await tokenDoEmail(portal.email, 'portal/convite'),
             nome: DADOS.clientes.find((c) => c.chave === DADOS.portal!.cliente)!.contato.nome,
             senha: SENHA,
         })
+        // Abrir pelo portal é pedir o arquivo: a API registra a leitura (F17d) e a entrega aparece lida.
+        for (const anexo of entregasALer) await chamar(contato, 'GET', `/portal/anexos/${anexo}/download`)
     }
 
     // O que as receitas das capturas abrem: a padaria, o chamado do caixa e a entrega esperando aprovação.

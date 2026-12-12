@@ -398,6 +398,34 @@ public sealed partial class LeituraEntregaPortalTests(ApiFixture api)
         detalhe.GetProperty("primeiraLeitura").GetProperty("contato").GetProperty("id").GetGuid().Should().Be(contato.Id);
     }
 
+    [Fact] // F17-46: a aprovação vale sem abrir os arquivos e a entrega continua não lida (pergunta 8: sem ligação entre as duas)
+    public async Task Aprovar_ComEntregasNaoLidas_AprovaEEntregasContinuamNaoLidas()
+    {
+        var c = await CenarioAsync();
+        var contato = await ContatosDoPortal.CriarAsync(api, c.Equipe, c.Cliente);
+        await c.Equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{c.Solicitacao}/resolucao", new { solucao = new { texto = "Feito" } });
+
+        var aprovada = await c.Equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Post, $"{Portal}/solicitacoes/{c.Solicitacao}/aprovacao", token: contato.Token);
+
+        aprovada.GetProperty("encerrada").GetBoolean().Should().BeTrue("a aprovação vale como sempre (RF-POR-06)");
+        var solicitacao = await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/solicitacoes/{c.Solicitacao}");
+        solicitacao.GetProperty("status").GetString().Should().Be("FECHADA");
+        (await LeiturasAsync(c.Equipe.TenantId)).Should().BeEmpty("aprovar não conta como abrir a entrega");
+        var detalhe = await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, Detalhe(c.Entrega));
+        detalhe.GetProperty("primeiraLeitura").ValueKind.Should().Be(JsonValueKind.Null);
+        var naoLidas = await c.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/solicitacoes?entregaNaoLida=true");
+        naoLidas.GetProperty("itens").EnumerateArray().Select(Id).Should().Contain(c.Solicitacao);
+
+        // A tela de aprovação lê as entregas da conversa; depois de aprovar, o contato ainda as abre e só então fica lida.
+        var conversa = await c.Equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Portal}/solicitacoes/{c.Solicitacao}/interacoes", token: contato.Token);
+        conversa.EnumerateArray().SelectMany(i => i.GetProperty("anexos").EnumerateArray())
+            .Where(a => a.GetProperty("entrega").GetBoolean()).Select(a => a.GetProperty("id").GetGuid())
+            .Should().Equal(c.Entrega);
+    }
+
     [Fact] // F17-45: nenhuma resposta do portal traz leitura, quem marcou ou quando; nota INTERNA continua fora
     public async Task Portal_ConversaDetalheEDownload_SoDizSeEEntregaSemLeiturasNemQuemMarcou()
     {

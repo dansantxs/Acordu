@@ -2,10 +2,10 @@
   "marco": "F17",
   "issue": 207,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F17g-telas-equipe",
+  "branch": "feat/F17h-portal-fechamento",
   "pr": {
-    "id": "F17g",
-    "numero": 281
+    "id": "F17h",
+    "numero": 282
   },
   "feitos": [
     "G2 (#274)",
@@ -14,11 +14,12 @@
     "F17c (#277)",
     "F17d (#278)",
     "F17e (#279)",
-    "F17f (#280)"
+    "F17f (#280)",
+    "F17g (#281)"
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -32,13 +33,17 @@
       "F17c: PR #277 mesclado (11/12/2026)",
       "F17d: PR #278 mesclado (11/12/2026)",
       "F17e: PR #279 mesclado (11/12/2026)",
-      "F17f: PR #280 mesclado (11/12/2026)"
+      "F17f: PR #280 mesclado (11/12/2026)",
+      "F17g: PR #281 mesclado (12/12/2026)"
     ]
   },
   "ressalvas": [
-    "F17g (revisor): a dataHora ganhou hourCycle h23, o que muda a meia-noite para 00:xx em todas as telas que a usam",
-    "F17g (revisor, sugestão): o Set de arquivos marcados guarda o arquivo retirado até o envio; inofensivo, as posições vêm da lista atual"
+    "F17h: a captura entregas.webp (e a portal-detalhe refeita) só o bot gera; até lá capturas.test.ts falha, como no F16f",
+    "F17h: conferência manual da frase do portal com e sem nome do portal configurado, pela conta e pelo link",
+    "F17h (testador, sugestão): não há teste da regra NomePortal ?? Nome do GET /portal/eu; o front só confere que mostra o campo",
+    "F17h: o seed de demonstração ganhou dois PDFs marcados como entrega (um lido) para a captura; só o bot cria os arquivos",
+    "F17h (revisor, sugestão): na aprovação, a frase do portal aparece na lista e de novo na conversa abaixo; o leitor de tela a lê duas vezes"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-11"
+  "atualizadoEm": "2026-12-12"
 }

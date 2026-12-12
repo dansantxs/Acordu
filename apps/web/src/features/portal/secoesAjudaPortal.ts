@@ -50,6 +50,7 @@ export const SECOES_AJUDA_PORTAL: SecaoAjudaPortal[] = [
         dicas: [
             'As respostas da equipe também chegam por e-mail.',
             'Cada mensagem mostra por onde chegou: "Acordu", quando é da equipe, ou "Portal", quando você escreveu por aqui.',
+            'Um arquivo com o selo "Entrega" é uma entrega formal da equipe: quando você o abre, a empresa que atende você fica sabendo.',
             'Se aparecer "No momento não é possível enviar por aqui", fale direto com a empresa que atende você. O que já foi enviado continua aparecendo aqui.',
         ],
     },
@@ -61,7 +62,10 @@ export const SECOES_AJUDA_PORTAL: SecaoAjudaPortal[] = [
             'Se ficou como combinado, use "Aprovar entrega": a solicitação é encerrada.',
             'Se faltou algo, use "Pedir ajuste" e conte o que precisa mudar. A equipe retoma o atendimento.',
         ],
-        dicas: ['Sem resposta, a solicitação é encerrada sozinha depois de alguns dias.'],
+        dicas: [
+            'Se a equipe mandou arquivos de entrega, eles aparecem logo abaixo, para você abrir e conferir. Não é preciso abri-los para aprovar.',
+            'Sem resposta, a solicitação é encerrada sozinha depois de alguns dias.',
+        ],
         imagens: [
             {
                 captura: 'portal-detalhe',
@@ -87,6 +91,7 @@ export const SECOES_AJUDA_PORTAL: SecaoAjudaPortal[] = [
         resumo: 'Quem cuida dos dados que você manda por aqui é a empresa que atende você.',
         dicas: [
             'O link "Política de privacidade", no pé do portal, explica como o Acordu trata os dados.',
+            'Quando você abre um arquivo marcado como entrega, a empresa que atende você fica sabendo o dia e a hora em que você abriu.',
             'Para ver, corrigir ou pedir a exclusão dos seus dados, fale com a empresa que atende você.',
         ],
     },

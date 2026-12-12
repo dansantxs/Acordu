@@ -60,7 +60,12 @@ export function TelaLink() {
     if (eu.isError) return <Alerta>{mensagemDeErro(eu.error)}</Alerta>
     return (
         <CascaPortal eu={eu.data} link>
-            <DetalhePortal id={atual.solicitacaoId} fuso={fusoDoNavegador()} voltar={false} />
+            <DetalhePortal
+                id={atual.solicitacaoId}
+                fuso={fusoDoNavegador()}
+                prestador={eu.data.prestador.nome}
+                voltar={false}
+            />
             <p className="text-xs text-suave">
                 Você está vendo esta solicitação por um link pessoal: não o encaminhe. Ele vale só nesta aba.
             </p>

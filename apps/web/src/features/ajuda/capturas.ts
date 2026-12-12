@@ -10,6 +10,7 @@ export const CAPTURAS = [
     'agenda-plano',
     'solicitacoes',
     'solicitacao',
+    'entregas',
     'tarefas-quadro',
     'horas',
     'cliente',

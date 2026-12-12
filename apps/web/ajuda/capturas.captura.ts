@@ -42,6 +42,8 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
     'agenda-plano': { rota: () => '/agenda?vista=plano', pronto: texto('Trocar a impressora do caixa 2') },
     solicitacoes: { rota: () => '/solicitacoes', pronto: texto('Caixa não imprime o cupom desde ontem') },
     solicitacao: { rota: (d) => `/solicitacoes/${d.solicitacaoId}`, pronto: texto('Parece a cabeça térmica') },
+    // A conversa da solicitação resolvida: uma entrega lida pelo contato e outra ainda não (F17h).
+    entregas: { rota: (d) => `/solicitacoes/${d.entregaId}`, pronto: texto('não lida') },
     'tarefas-quadro': { rota: () => '/tarefas?modo=quadro', pronto: texto('Catálogo de produtos') },
     horas: { rota: () => '/horas', pronto: texto('Caixa de e-mail criada') },
     cliente: { rota: (d) => `/clientes/${d.clienteId}`, pronto: titulo('Padaria Grão Dourado') },
