@@ -224,9 +224,10 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 |---|---|---|
 | RF-REC-01 | Configurar modelo de tarefa recorrente: título, descrição, cliente, contrato, responsável, checklist, estimativa. | T |
 | RF-REC-02 | Regra de recorrência: SEMANAL (dia da semana), MENSAL (dia do mês), TRIMESTRAL, ANUAL; antecedência de geração em dias; fim opcional. | T |
-| RF-REC-03 | Agendador gera a tarefa na data devida, **idempotente** (no máximo uma tarefa por recorrência e data de referência). | T |
+| RF-REC-03 | Agendador gera a tarefa na data devida, **idempotente** (no máximo uma tarefa por recorrência e data de referência; na recorrência por etiqueta, RF-REC-06, por recorrência, cliente e data de referência). | T |
 | RF-REC-04 | Dia inexistente no mês (29–31) → **último dia do mês**. | T |
 | RF-REC-05 | Pausar, retomar e encerrar a recorrência; pausar não gera tarefas retroativas ao retomar. | T |
+| RF-REC-06 | **Recorrência por etiqueta** (#210; F18, 12/12; valores das perguntas 1 a 8 da spec do F18 até o G2): o alvo da recorrência pode ser uma **etiqueta de cliente** (RF-CLI-07) em vez de um cliente. Em cada ocorrência, o agendador gera uma tarefa para cada cliente **ativo** da empresa que tem a etiqueta no momento da geração, cada uma com o cliente dela; cliente que ganha a etiqueta ou é reativado entra a partir da próxima ocorrência gerada, sem retroativas, e cliente que a perde ou é inativado sai, com as tarefas já geradas intactas. As horas de cada tarefa consomem o contrato do cliente dela do tipo escolhido na recorrência, vigente na data do apontamento (RF-CTR-02, RF-APT-03); sem ele, avulso. O responsável de cada tarefa é o responsável interno do cliente (RF-CLI-06) e, sem ele, o da recorrência. Pausar, retomar, editar e encerrar valem para o grupo todo; o tipo do alvo não muda depois de criada. A equipe vê os clientes no alvo hoje e as ocorrências geradas por cliente. | T |
 
 **Portal do cliente**
 | ID | Requisito | Verif. |
