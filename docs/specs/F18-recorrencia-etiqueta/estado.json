@@ -1,0 +1,24 @@
+{
+  "marco": "F18",
+  "issue": 210,
+  "etapa": "AGUARDANDO_G2",
+  "branch": "docs/F18-spec",
+  "pr": {
+    "id": "spec",
+    "numero": 285
+  },
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 1,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Daniel no chat em 12/12/2026: \"vamos com o #210\""
+  },
+  "ressalvas": [],
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-12"
+}

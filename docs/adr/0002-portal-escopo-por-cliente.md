@@ -3,6 +3,7 @@
 - **Status:** Aceito
 - **Data:** 30/09/2026
 - **Contexto do projeto:** Acordu (v1)
+- **Nota (12/12/2026, F18; a decisão não muda):** uma raiz que não é ligada a um cliente (a `Tarefa` sem cliente, a `RecorrenciaTarefa` por etiqueta) tem `ClienteId` nulo, fixado na criação e imutável, e um filtro de cliente próprio que a esconde do contato, com a guarda de gravação que a recusa a ele. As regras estão na convenção "Raiz com cliente opcional" (`docs/convencoes-codigo-acordu.md` §1). O texto abaixo fica como foi aceito.
 
 ## Contexto
 
