@@ -8,14 +8,14 @@ import { avisar, avisarErro } from '@/shared/avisos/avisos'
 import { formatarDuracao } from '@/shared/format/duracao'
 import { dataHora } from '@/shared/format/prazo'
 import { quando } from '@/shared/format/quando'
-import { AnexosParaBaixar, CaixaMensagem, CanalDaMensagem } from '@/shared/mensagens/Mensagens'
+import { CaixaMensagem, CanalDaMensagem } from '@/shared/mensagens/Mensagens'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
+import { AnexosDoPortal } from './AnexosDoPortal'
 import {
     aprovarEntrega,
-    baixarAnexoPortal,
     consultaInteracoesPortal,
     consultaSolicitacaoPortal,
     ESTILO_STATUS_EXTERNO,
@@ -37,16 +37,20 @@ const STATUS_TAREFA = {
 /**
  * Detalhe da solicitação no portal (F7b): a entrega para aprovar em destaque, o andamento (prazo, responsável, tempo e
  * tarefas que a equipe deixou visíveis) e a conversa só com as mensagens externas. Responder em "Esperando você"
- * retoma o atendimento (contrato §12).
+ * retoma o atendimento (contrato §12). Os arquivos de entrega formal levam o selo e o aviso (F17-44), e a aprovação
+ * lista as entregas da solicitação (F17-46).
  */
 export function DetalhePortal({
     id,
     fuso,
+    prestador,
     voltar = true,
     podeAbrirNova = false,
 }: {
     id: string
     fuso: string
+    /** O nome do prestador no portal (`GET /portal/eu`: o do portal configurado ou o da empresa), para o aviso da entrega. */
+    prestador: string
     voltar?: boolean
     /** `portal.solicitacao.criar`, e só na sessão com conta (o link vê uma solicitação só). */
     podeAbrirNova?: boolean
@@ -81,7 +85,7 @@ export function DetalhePortal({
                     </span>
                 }
             />
-            {s.podeAprovar && <Aprovacao solicitacao={s} />}
+            {s.podeAprovar && <Aprovacao solicitacao={s} prestador={prestador} />}
             <Andamento solicitacao={s} fuso={fuso} />
             {s.descricao && (
                 <section aria-labelledby="portal-descricao" className="flex flex-col gap-1">
@@ -91,14 +95,24 @@ export function DetalhePortal({
                     <p className="text-sm whitespace-pre-line">{s.descricao}</p>
                 </section>
             )}
-            <Conversa solicitacao={s} fuso={fuso} encerrada={encerrada} podeAbrirNova={podeAbrirNova} />
+            <Conversa
+                solicitacao={s}
+                fuso={fuso}
+                prestador={prestador}
+                encerrada={encerrada}
+                podeAbrirNova={podeAbrirNova}
+            />
         </>
     )
 }
 
-function Aprovacao({ solicitacao: s }: { solicitacao: SolicitacaoPortal }) {
+function Aprovacao({ solicitacao: s, prestador }: { solicitacao: SolicitacaoPortal; prestador: string }) {
     const consultas = useQueryClient()
     const [ajuste, setAjuste] = useState(false)
+    // As entregas vêm da mesma consulta da conversa, sem rota nova (design do F17, §1.2). Aprovar não depende de
+    // abrir os arquivos (pergunta 8): a lista só os deixa à mão.
+    const interacoes = useQuery(consultaInteracoesPortal(s.id))
+    const entregas = interacoes.data?.flatMap((i) => i.anexos.filter((a) => a.entrega)) ?? []
     const atualizar = async (nova: SolicitacaoPortal) => {
         consultas.setQueryData(consultaSolicitacaoPortal(s.id).queryKey, nova)
         await consultas.invalidateQueries({ queryKey: ['portal'] })
@@ -122,6 +136,13 @@ function Aprovacao({ solicitacao: s }: { solicitacao: SolicitacaoPortal }) {
             <p className="text-sm">
                 Aprovar encerra a solicitação. Se algo não ficou como combinado, peça um ajuste e conte o que falta.
             </p>
+            {entregas.length > 0 && (
+                <div className="flex flex-col gap-2">
+                    <h3 className="text-sm font-semibold">Entregas desta solicitação</h3>
+                    <p className="text-sm">Abra para conferir. Não é preciso abrir os arquivos para aprovar.</p>
+                    <AnexosDoPortal anexos={entregas} prestador={prestador} rotulo="Entregas desta solicitação" />
+                </div>
+            )}
             <div className="flex flex-wrap gap-2">
                 <Botao grava isPending={aprovacao.isPending} onPress={() => aprovacao.mutate()}>
                     Aprovar entrega
@@ -231,11 +252,13 @@ function Andamento({ solicitacao: s, fuso }: { solicitacao: SolicitacaoPortal; f
 function Conversa({
     solicitacao: s,
     fuso,
+    prestador,
     encerrada,
     podeAbrirNova,
 }: {
     solicitacao: SolicitacaoPortal
     fuso: string
+    prestador: string
     encerrada: boolean
     /** Sessão com conta (no link, o contato só vê esta solicitação). */
     podeAbrirNova: boolean
@@ -267,7 +290,7 @@ function Conversa({
                                 <CanalDaMensagem canal={i.canal} />
                             </p>
                             {i.texto && <p className="break-words whitespace-pre-line">{i.texto}</p>}
-                            <AnexosParaBaixar anexos={i.anexos} baixar={baixarAnexoPortal} />
+                            <AnexosDoPortal anexos={i.anexos} prestador={prestador} />
                         </li>
                     ))}
                 </ol>
