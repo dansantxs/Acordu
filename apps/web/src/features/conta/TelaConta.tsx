@@ -52,7 +52,7 @@ const CATEGORIAS: Record<CategoriaAviso, { rotulo: string; descricao: string }> 
     ENTREGAS: {
         rotulo: 'Entregas',
         descricao:
-            'Quando o cliente abre pela primeira vez um arquivo que você marcou como entrega ou de uma solicitação sua.',
+            'Quando um contato do cliente abre pela primeira vez uma entrega formal que você marcou ou que está numa solicitação sua.',
     },
 }
 

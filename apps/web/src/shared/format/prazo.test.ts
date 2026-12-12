@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dataHora, prazoRelativo } from './prazo'
+import { dataHora, dataHoraComAno, prazoRelativo } from './prazo'
 
 const agora = new Date('2026-10-16T15:00:00Z')
 const fuso = 'America/Sao_Paulo'
@@ -16,4 +16,8 @@ describe('prazo relativo', () => {
     ])('%s → %s', (instante, esperado) => expect(prazoRelativo(instante, fuso, agora)).toBe(esperado))
 
     it('data e hora no fuso do tenant', () => expect(dataHora('2026-10-17T02:30:00Z', fuso)).toBe('16/10 23:30'))
+    it('com o ano, também no fuso do tenant: a virada do ano é a do fuso', () => {
+        expect(dataHoraComAno('2027-01-01T02:30:00Z', fuso)).toBe('31/12/2026 23:30')
+        expect(dataHoraComAno('2026-12-05T03:00:00Z', fuso)).toBe('05/12/2026 00:00')
+    })
 })

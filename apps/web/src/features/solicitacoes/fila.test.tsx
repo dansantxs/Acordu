@@ -162,4 +162,43 @@ describe('fila de solicitações', () => {
         await userEvent.setup().click(screen.getByRole('button', { name: 'Limpar filtros' }))
         await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ visao: 'todas' }))
     })
+
+    it('"Entrega não lida" vai para o endereço e para a API, e desmarcar tira dos dois (F17g)', async () => {
+        const chamadas = app({ 'GET /api/v1/solicitacoes': () => pagina([]) })
+        const roteador = await abrir('/solicitacoes')
+        await screen.findByText('Nada em aberto')
+        expect(ultimaFila(chamadas)?.consulta.has('entregaNaoLida')).toBe(false)
+        const usuario = userEvent.setup()
+        const filtro = screen.getByRole('checkbox', { name: 'Entrega não lida' })
+        expect(filtro).not.toBeChecked()
+
+        await usuario.click(filtro)
+        await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ entregaNaoLida: true }))
+        await vi.waitFor(() => expect(ultimaFila(chamadas)?.consulta.get('entregaNaoLida')).toBe('true'))
+        // Combina com a visão: a API recebe os dois.
+        expect(ultimaFila(chamadas)?.consulta.get('status')).toBe(
+            'ABERTA,EM_ANDAMENTO,AGUARDANDO_CLIENTE,AGUARDANDO_TERCEIRO',
+        )
+        expect(await screen.findByText('Nenhuma solicitação com esses filtros')).toBeInTheDocument()
+
+        await usuario.click(screen.getByRole('checkbox', { name: 'Entrega não lida' }))
+        await vi.waitFor(() => expect(roteador.state.location.search).toEqual({}))
+        await vi.waitFor(() => expect(ultimaFila(chamadas)?.consulta.has('entregaNaoLida')).toBe(false))
+    })
+
+    it('"Entrega não lida" no endereço chega marcado (F17g)', async () => {
+        const chamadas = app({ 'GET /api/v1/solicitacoes': () => pagina([]) })
+        await abrir('/solicitacoes?entregaNaoLida=true')
+        expect(await screen.findByRole('checkbox', { name: 'Entrega não lida' })).toBeChecked()
+        await vi.waitFor(() => expect(ultimaFila(chamadas)?.consulta.get('entregaNaoLida')).toBe('true'))
+    })
+
+    it('"Entrega não lida" com valor estranho no endereço não filtra', async () => {
+        const chamadas = app({ 'GET /api/v1/solicitacoes': () => pagina([]) })
+        const roteador = await abrir('/solicitacoes?entregaNaoLida=talvez')
+        await screen.findByText('Nada em aberto')
+        expect(roteador.state.location.search).toEqual({})
+        expect(screen.getByRole('checkbox', { name: 'Entrega não lida' })).not.toBeChecked()
+        expect(ultimaFila(chamadas)?.consulta.has('entregaNaoLida')).toBe(false)
+    })
 })
