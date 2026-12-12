@@ -9,10 +9,15 @@ import { sair, trocarEmpresa } from '@/shared/sessao/acoes'
 import type { Perfil } from '@/shared/sessao/perfil'
 import { COUROS, couroAtual, escolherCouro, escolherTema, temaAtual, type Couro, type Tema } from '@/shared/tema/tema'
 
+const titulo = 'px-3 pt-2 pb-1 text-xs font-semibold text-suave'
+const separador = 'my-1 border-t border-linha'
 const item =
     'flex cursor-default items-center justify-between gap-3 rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[disabled]:text-suave'
 
-/** Pé da capa: quem está usando e em qual empresa; troca de empresa, Minha conta, sugerir melhoria, tema, couro e saída. */
+/**
+ * Pé da capa: quem está usando e em qual empresa. Blocos por tipo: troca de empresa; conta (Minha conta, sugerir
+ * melhoria); aparência (tema como interruptor, couro como bolinhas numa linha); instalar e sair.
+ */
 export function MenuUsuario({ perfil }: { perfil: Perfil }) {
     const navegar = useNavigate()
     const [tema, setTema] = useState<Tema>(temaAtual)
@@ -52,9 +57,7 @@ export function MenuUsuario({ perfil }: { perfil: Perfil }) {
                         {outras.length > 0 && (
                             <>
                                 <MenuSection>
-                                    <Header className="px-3 pt-2 pb-1 text-xs font-semibold text-suave">
-                                        Trocar de empresa
-                                    </Header>
+                                    <Header className={titulo}>Trocar de empresa</Header>
                                     {outras.map((t) => (
                                         <MenuItem key={t.id} id={`empresa:${t.id}`} textValue={t.nome} className={item}>
                                             <span>{t.nome}</span>
@@ -62,43 +65,60 @@ export function MenuUsuario({ perfil }: { perfil: Perfil }) {
                                         </MenuItem>
                                     ))}
                                 </MenuSection>
-                                <Separator className="my-1 border-t border-linha" />
+                                <Separator className={separador} />
                             </>
                         )}
                         <MenuItem id="conta" className={item}>
                             Minha conta
                         </MenuItem>
-                        <MenuItem id="tema" className={item}>
-                            {tema === 'escuro' ? 'Tema claro' : 'Tema escuro'}
-                        </MenuItem>
                         <MenuItem id="sugerir" className={item}>
                             Sugerir melhoria
                         </MenuItem>
-                        {instalacao.disponivel && (
-                            <MenuItem id="instalar" className={item}>
-                                Instalar o Acordu
-                            </MenuItem>
-                        )}
-                        <Separator className="my-1 border-t border-linha" />
+                        <Separator className={separador} />
                         <MenuSection>
-                            <Header className="px-3 pt-2 pb-1 text-xs font-semibold text-suave">Couro</Header>
+                            <Header className={titulo}>Aparência</Header>
+                            <MenuItem id="tema" textValue="Tema escuro" className={item}>
+                                <span>
+                                    Tema escuro
+                                    <span className="sr-only">{tema === 'escuro' ? ' (ligado)' : ' (desligado)'}</span>
+                                </span>
+                                <span
+                                    aria-hidden
+                                    data-ligado={tema === 'escuro' || undefined}
+                                    className="relative h-4 w-7 shrink-0 rounded-full bg-linha transition-colors data-[ligado]:bg-acento"
+                                >
+                                    <span className="absolute top-0.5 left-0.5 h-3 w-3 rounded-full bg-superficie transition-transform in-data-[ligado]:translate-x-3" />
+                                </span>
+                            </MenuItem>
+                        </MenuSection>
+                        <MenuSection aria-label="Couro" className="flex items-center gap-1 px-3 py-1">
+                            <Header className="flex-1 text-sm">Couro</Header>
                             {COUROS.map((c) => (
                                 <MenuItem
                                     key={c.id}
                                     id={`couro:${c.id}`}
                                     textValue={`Couro ${c.nome}`}
-                                    className={item}
+                                    aria-label={`Couro ${c.nome}`}
+                                    className="flex h-7 w-7 cursor-default items-center justify-center rounded-full outline-none data-[focused]:bg-trilho"
                                 >
-                                    <span>{c.nome}</span>
-                                    {c.id === couro && (
-                                        <span aria-label="escolhido" className="text-xs text-acento-texto">
-                                            ✓
-                                        </span>
-                                    )}
+                                    <span
+                                        title={c.nome}
+                                        style={{ backgroundColor: c.amostra }}
+                                        className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] text-white ${
+                                            c.id === couro ? 'ring-2 ring-acento ring-offset-1 ring-offset-superficie' : ''
+                                        }`}
+                                    >
+                                        {c.id === couro && <span aria-label="escolhido">✓</span>}
+                                    </span>
                                 </MenuItem>
                             ))}
                         </MenuSection>
-                        <Separator className="my-1 border-t border-linha" />
+                        <Separator className={separador} />
+                        {instalacao.disponivel && (
+                            <MenuItem id="instalar" className={item}>
+                                Instalar o Acordu
+                            </MenuItem>
+                        )}
                         <MenuItem id="sair" className={item}>
                             Sair
                         </MenuItem>
