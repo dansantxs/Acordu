@@ -98,14 +98,16 @@ export function MenuUsuario({ perfil }: { perfil: Perfil }) {
                                     key={c.id}
                                     id={`couro:${c.id}`}
                                     textValue={`Couro ${c.nome}`}
-                                    aria-label={`Couro ${c.nome}`}
+                                    aria-label={`Couro ${c.nome}${c.id === couro ? ' (escolhido)' : ''}`}
                                     className="flex h-7 w-7 cursor-default items-center justify-center rounded-full outline-none data-[focused]:bg-trilho"
                                 >
                                     <span
                                         title={c.nome}
                                         style={{ backgroundColor: c.amostra }}
                                         className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] text-white ${
-                                            c.id === couro ? 'ring-2 ring-acento ring-offset-1 ring-offset-superficie' : ''
+                                            c.id === couro
+                                                ? 'ring-2 ring-acento ring-offset-1 ring-offset-superficie'
+                                                : ''
                                         }`}
                                     >
                                         {c.id === couro && <span aria-label="escolhido">✓</span>}
