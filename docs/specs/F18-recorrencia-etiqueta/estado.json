@@ -1,7 +1,7 @@
 {
   "marco": "F18",
   "issue": 210,
-  "etapa": "PROJETANDO",
+  "etapa": "AGUARDANDO_G2",
   "branch": "docs/F18-spec",
   "pr": {
     "id": "spec",
@@ -9,7 +9,7 @@
   },
   "feitos": [],
   "contadores": {
-    "devolucoesNaEtapa": 0,
+    "devolucoesNaEtapa": 1,
     "rodadasNoPr": 0
   },
   "verificacao": [

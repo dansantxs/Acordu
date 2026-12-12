@@ -1,12 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 12/12/2026 (ajuste da captura da entrega formal, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 12/12/2026 (F18, spec e design da recorrência por etiqueta, em revisão para o G2).
 
 ## Em revisão
 
-- **F17h — portal e fechamento do F17** (#207, PR #282, branch `feat/F17h-portal-fechamento`; F17-44, F17-46): no portal (conta e link), o arquivo de entrega aparece com o selo "Entrega" e a frase "Ao abrir este arquivo, {prestador} fica sabendo." (nome do portal ou da empresa); a tela de aprovação lista as entregas da solicitação, e aprovar continua sem exigir abrir. Ajuda da equipe com a seção "Entrega formal", dicas no guia do portal e Novidades de 12/12. A demonstração ganhou dois PDFs de entrega (um lido), criados só pelo bot da ajuda, para a captura `entregas`. A captura `entregas` foi gerada pelo bot e, no ajuste seguinte (`fix/captura-entregas`), passou a rolar até a conversa para mostrar as duas entregas. **Para o Daniel conferir:** a frase do portal com e sem nome do portal configurado, pela conta e pelo link.
+- **F18 — spec e design da recorrência por etiqueta** (#210, branch `docs/F18-spec`): 75 cenários, RF-REC-06 novo e RF-REC-03 ajustado na ERS, oito perguntas de produto (spec §4) e as decisões D1 a D7; uma convenção nova (raiz com cliente opcional), com nota no ADR 0002 sem mudar a decisão. O merge é o G2.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
+
+## Marco em andamento
+
+- **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12. Spec e design em revisão para o G2. Nove PRs em série (F18a a F18i) depois do G2.
 
 ## Marco concluído
 

@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Rascunho |
+| **Status** | Aprovada |
 | **Data** | 12/12/2026 |
 | **Requisitos** | RF-REC-06 (novo, 12/12); RF-REC-01, RF-REC-02, RF-REC-03 (ajustado, 12/12), RF-REC-04, RF-REC-05, RF-CLI-06, RF-CLI-07, RF-CTR-02, RF-APT-03, RF-APT-04, RF-PLN-03, RF-DAS-05, RF-COL-04, RF-EMP-02, RF-EMP-05, RF-NEB-02, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-DES-03 (já existentes, tocados) |
 | **ADRs** | 0002, 0004, 0005, 0009, 0010, 0015, 0017 |
@@ -49,17 +49,23 @@ Termos usados nos cenários:
 | F18-16 | empresa só leitura | a pessoa cria, edita, pausa, retoma ou encerra uma recorrência por etiqueta | `422 empresa-somente-leitura`, depois da permissão, do `404` e da validação do corpo, e nada muda (RF-EMP-02) | — |
 | F18-17 | recorrência por cliente, já existente ou nova | é criada, editada, pausada, retomada, encerrada ou gerada | tudo funciona como antes do marco, com o contrato escolhido pelo id e a idempotência por recorrência e data (regressão) | — |
 
-### Clientes no alvo hoje (F18f)
+### Clientes no alvo hoje e prévia do alvo (F18f)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F18-18 | recorrência por etiqueta "condomínio"; três clientes ativos com a etiqueta | pessoa com `recorrencia.ver` pede os clientes no alvo | recebe os três, por nome, com, para cada um, o contrato que as horas consumiriam hoje e o responsável que a tarefa teria hoje; e a quantidade | — |
+| F18-18 | recorrência por etiqueta "condomínio"; três clientes ativos com a etiqueta | pessoa com `recorrencia.ver` pede os clientes no alvo | recebe os três, por nome, com, para cada um, o contrato que as horas consumiriam hoje (só para quem tem `contrato.ver`; sem ela, F18-75) e o responsável que a tarefa teria hoje; e a quantidade | — |
 | F18-19 | cliente inativo com a etiqueta | os clientes no alvo são pedidos | ele não aparece nem conta na quantidade | — |
 | F18-20 | cliente ativo com "Condomínio" e a recorrência com "condomínio" | os clientes no alvo são pedidos | ele não aparece: a comparação é pela grafia exata, como o filtro da lista de clientes (pergunta 3) | — |
-| F18-21 | cliente no alvo sem contrato ATIVO vigente do tipo da recorrência | os clientes no alvo são pedidos | ele aparece, marcado como "horas avulsas" (sem contrato), e continua recebendo as tarefas (F18-36) | — |
+| F18-21 | cliente no alvo sem contrato ATIVO vigente do tipo da recorrência | os clientes no alvo são pedidos | ele aparece, marcado como "horas avulsas" (sem contrato), com ou sem `contrato.ver`, e continua recebendo as tarefas (F18-36) | — |
 | F18-22 | cliente de outra empresa com a mesma etiqueta "condomínio" | os clientes no alvo são pedidos | ele nunca aparece nem conta (RNF-SEG-01) | — |
 | F18-23 | pessoa com `recorrencia.ver` e sem `cliente.ver` | pede os clientes no alvo | recebe os nomes, como hoje o nome do cliente no detalhe da recorrência, e a tela não os liga à ficha do cliente | — |
 | F18-24 | pessoa sem `recorrencia.ver` | pede os clientes no alvo | `403` | — |
+| F18-70 | recorrência de outra empresa, ou id que não existe | pessoa com `recorrencia.ver` (e `tarefa.ver`, no histórico) pede os clientes no alvo ou o histórico das ocorrências (F18-52) | `404`, a mesma resposta nos dois casos (RNF-SEG-01), sem nada da outra empresa | — |
+| F18-71 | pessoa com `recorrencia.ver`, no formulário com a etiqueta "condomínio" ainda não salva | pede a prévia do alvo | recebe os clientes no alvo hoje como no F18-18 a F18-21 (nome, contrato conforme F18-75, responsável e quantidade); nada é gravado | — |
+| F18-72 | prévia do alvo | a etiqueta vem vazia, só com espaços ou com mais de 30 caracteres | `400 validacao` com o erro no campo da etiqueta, como no F18-03 | — |
+| F18-73 | cliente de outra empresa com a etiqueta "condomínio" | a prévia do alvo de "condomínio" é pedida | ele nunca aparece nem conta na quantidade (RNF-SEG-01) | — |
+| F18-74 | pessoa sem `recorrencia.ver` | pede a prévia do alvo | `403` | — |
+| F18-75 | pessoa com `recorrencia.ver` e sem `contrato.ver` (papel customizado) | pede os clientes no alvo ou a prévia, ou abre o detalhe | vê, para cada cliente, só se ele tem contrato do tipo da recorrência ou "horas avulsas", sem o contrato (id, datas), como a comparação de contrato do F16 (F16-28) | — |
 
 ### Geração (F18b; F18-37, F18-39, F18-40, F18-42, F18-43 e F18-46 no F18c; F18-44 e F18-45 no F18a)
 
@@ -77,7 +83,7 @@ Termos usados nos cenários:
 | F18-34 | cliente no alvo com responsável interno da equipe | a tarefa dele é gerada | o responsável da tarefa é o responsável interno do cliente (pergunta 2) | — |
 | F18-35 | cliente no alvo sem responsável interno, ou com um responsável interno que saiu da equipe | a tarefa dele é gerada | o responsável é o da recorrência; se a recorrência não tem responsável ou ele saiu da equipe, a tarefa nasce sem responsável (pergunta 2) | — |
 | F18-36 | cliente no alvo sem contrato ATIVO do tipo da recorrência | a tarefa dele é gerada | a tarefa é gerada assim mesmo (pergunta 1) | — |
-| F18-37 | recorrência por etiqueta com algumas ocorrências atrasadas (agendador parado por dias) | o agendador volta | gera todas as ocorrências devidas para os clientes no alvo naquela execução, com o mesmo teto de ocorrências por execução de hoje, e o resto sai nas execuções seguintes, sem duplicar | — |
+| F18-37 | recorrências por etiqueta com ocorrências devidas que somam mais tarefas do que o teto de tarefas por execução (muitos clientes no alvo, ou agendador parado por dias) | o agendador roda | gera até o teto de tarefas por execução, na ordem das datas de referência; o resto sai nas execuções seguintes, sem duplicar nem pular cliente nem data, até pôr em dia | — |
 | F18-38 | regra MENSAL dia 31, ocorrência em fevereiro | a ocorrência é gerada | todas as tarefas da ocorrência têm prazo no último dia de fevereiro (RF-REC-04) | — |
 | F18-39 | recorrência por etiqueta PAUSADA | o agendador roda | nenhum cliente recebe tarefa; retomada, a próxima ocorrência é a primeira ≥ hoje, para todos, sem retroativas (RF-REC-05; pergunta 4) | — |
 | F18-40 | recorrência por etiqueta ENCERRADA, ou cuja regra chegou ao fim | o agendador roda | nenhum cliente recebe tarefa; a regra que termina encerra a recorrência sozinha; as tarefas já geradas continuam | — |
@@ -86,7 +92,7 @@ Termos usados nos cenários:
 | F18-43 | empresa de demonstração com uma recorrência por etiqueta | o agendador roda | gera as tarefas como numa empresa ativa, e nada sai dela (RF-NEB-02) | — |
 | F18-44 | empresa com os dados de exemplo e uma recorrência por etiqueta que alcançou um cliente de exemplo | a pessoa apaga os dados de exemplo | as tarefas geradas para o cliente de exemplo saem com ele; a recorrência e as tarefas dos outros clientes ficam (RF-EMP-05, F14-94) | — |
 | F18-45 | empresa em teste só com os dados de exemplo e uma recorrência por etiqueta criada pela equipe | a empresa confere se tem dado próprio (carga dos exemplos, expurgo do cadastro) | a recorrência por etiqueta conta como dado próprio, como a recorrência de cliente que não é de exemplo | — |
-| F18-46 | empresa no volume do RNF-DES-01 com recorrências por etiqueta cujo alvo soma o volume da pergunta 8 | o agendador roda em todas as empresas | termina em menos de 1 min por execução (RNF-DES-03; pergunta 8) | — |
+| F18-46 | empresa no volume do RNF-DES-01 com recorrências por etiqueta cujo alvo soma o volume da pergunta 8, (a) com uma ocorrência devida e (b) atrasada, com o agendador parado por dias | o agendador roda em todas as empresas | cada execução termina em menos de 1 min (RNF-DES-03; pergunta 8); no caso atrasado, as execuções seguintes põem em dia sem duplicar nem pular (F18-37) | — |
 
 ### Horas das tarefas geradas (F18d)
 
@@ -98,11 +104,13 @@ Termos usados nos cenários:
 | F18-50 | tarefa gerada em novembro; o MENSAL_FIXO do cliente terminou em 30/11 e outro MENSAL_FIXO dele começou em 01/12 | alguém aponta horas com data de dezembro | o apontamento consome o contrato novo, vigente na data do apontamento (pergunta 1) | — |
 | F18-51 | apontamento feito numa tarefa gerada | a recorrência muda de tipo de contrato ou o contrato do cliente muda depois | o apontamento já feito mantém o contrato que consumiu (congelado, ADR 0004) | — |
 
-### Histórico, portal e onde a recorrência aparece (F18-52 e F18-55 no F18f; F18-53 e F18-54 no F18d; F18-56 no F18i; F18-57 a F18-59 no F18g)
+### Histórico, portal e onde a recorrência aparece (F18-52, F18-55, F18-68 e F18-69 no F18f; F18-53 e F18-54 no F18d; F18-56 no F18i; F18-57 a F18-59 no F18g)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
 | F18-52 | recorrência por etiqueta com ocorrências já geradas | pessoa com `recorrencia.ver` e `tarefa.ver` abre o detalhe | vê as ocorrências geradas, da mais recente, cada uma com a data de referência e, para cada cliente, a tarefa (com ligação) e a situação dela; pode filtrar por cliente para ver o histórico de um cliente só (pergunta 6) | — |
+| F18-68 | pessoa sem `tarefa.ver` (com ou sem `recorrencia.ver`) | pede o histórico das ocorrências | `403` | — |
+| F18-69 | pessoa com `recorrencia.ver` e `tarefa.ver` | pede o histórico filtrado por um cliente de outra empresa ou que não existe | `404`, a mesma resposta nos dois casos (RNF-SEG-01), sem nada da outra empresa | — |
 | F18-53 | tarefa gerada por recorrência por etiqueta, com o modelo visível ao cliente | o contato do cliente A abre o portal (conta ou link) | vê a tarefa dele como vê hoje uma tarefa de recorrência, e as horas dela no extrato conforme RF-APT-04; nunca a tarefa de outro cliente, a etiqueta, a recorrência nem os outros clientes do alvo (RNF-SEG-02) | — |
 | F18-54 | tarefa gerada com o modelo não visível ao cliente | o contato do cliente abre o portal | não a vê (RNF-SEG-03) | — |
 | F18-55 | lista de recorrências | pessoa com `recorrencia.ver` a abre, ou a filtra por um cliente | cada recorrência por etiqueta aparece com a etiqueta e a quantidade de clientes no alvo no lugar do cliente; o filtro por cliente traz as recorrências dele e as por etiqueta que o alcançam hoje (pergunta 7) | — |
@@ -116,10 +124,10 @@ Termos usados nos cenários:
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
 | F18-60 | pessoa com `recorrencia.gerenciar` | abre "Nova recorrência" | escolhe o alvo, "Um cliente" (o formulário de hoje) ou "Clientes com uma etiqueta"; com etiqueta, o campo sugere as etiquetas em uso, pede o tipo de contrato no lugar do contrato e explica que o responsável de cada tarefa é o responsável do cliente e, sem ele, o escolhido ali | — |
-| F18-61 | formulário com alvo etiqueta preenchido | a pessoa escolhe ou digita a etiqueta, antes de salvar | vê quantos clientes ativos estão no alvo hoje e pode abrir a lista deles | — |
+| F18-61 | formulário com alvo etiqueta preenchido | a pessoa escolhe ou digita a etiqueta, antes de salvar | vê quantos clientes ativos estão no alvo hoje e pode abrir a lista deles (prévia do alvo, F18-71) | — |
 | F18-62 | pessoa com `recorrencia.gerenciar` e sem `cliente.ver` | abre o formulário com alvo etiqueta | digita a etiqueta sem sugestões; o resto do formulário funciona | — |
 | F18-63 | recorrência por etiqueta | a pessoa abre "Editar" | o tipo do alvo aparece como texto, sem troca (pergunta 5); a etiqueta, o modelo, a regra e o tipo de contrato podem ser editados | — |
-| F18-64 | recorrência por etiqueta | a pessoa abre o detalhe | vê o alvo (a etiqueta), o tipo de contrato, as próximas datas como hoje e os clientes no alvo hoje (F18-18), cada um com o contrato e o responsável, com a ligação para a ficha do cliente quando tem `cliente.ver` | — |
+| F18-64 | recorrência por etiqueta | a pessoa abre o detalhe | vê o alvo (a etiqueta), o tipo de contrato, as próximas datas como hoje e os clientes no alvo hoje (F18-18), cada um com o contrato (sem `contrato.ver`, só "tem contrato do tipo" ou "horas avulsas", F18-75) e o responsável, com a ligação para a ficha do cliente quando tem `cliente.ver` | — |
 | F18-65 | pessoa com `recorrencia.ver` e sem `recorrencia.gerenciar` | abre o detalhe | vê tudo, sem os botões de editar, pausar, retomar e encerrar (como hoje) | — |
 | F18-66 | encerrar uma recorrência por etiqueta | a pessoa pede para encerrar | a confirmação diz que nenhum cliente da etiqueta recebe mais tarefas dela e que as tarefas já criadas continuam | — |
 | F18-67 | qualquer texto novo deste marco (tela, erro, aviso) | é mostrado | não escreve o nome do fornecedor fixo (marcadores, ADR 0017) | — |
@@ -132,6 +140,7 @@ Termos usados nos cenários:
 - Gerar retroativamente para o cliente que ganha a etiqueta ou é reativado; cancelar ou apagar as tarefas abertas do cliente que perde a etiqueta ou é inativado.
 - Renomear uma etiqueta em todos os clientes de uma vez (cadastro de etiquetas): as etiquetas continuam texto livre em cada cliente (RF-CLI-07).
 - Aviso por e-mail ou no sino a cada tarefa gerada: a recorrência continua sem aviso, como hoje.
+- Agrupar o volume na outbox e no feed (limitação aceita): uma ocorrência de 500 clientes gera 500 eventos de tarefa criada; como o tick processa até 1.000 mensagens da outbox por execução, o seguimento automático do responsável pode levar mais de um tick, e o feed de atividade recebe uma linha por tarefa, sem agrupar.
 - Converter recorrências por cliente que já existem numa recorrência por etiqueta.
 - Recorrência por etiqueta nos dados fictícios da demonstração, dos exemplos e das capturas do manual.
 - Mudança na recorrência por cliente (contrato pelo id, responsável fixo), além do necessário para a idempotência por cliente.
@@ -145,4 +154,4 @@ Termos usados nos cenários:
 5. **Trocar o alvo de cliente para etiqueta (ou o contrário) numa recorrência existente.** Recomendo **não**: o tipo do alvo fica fixo, como o cliente hoje (F18-10, F18-63); para mudar, encerra-se uma e cria-se outra. Trocar de um cliente para uma etiqueta muda o contrato (id → tipo), o responsável e o histórico de quem recebeu o quê. A etiqueta de uma recorrência por etiqueta pode ser editada (F18-09). Opções: (a) permitir a troca, valendo a partir da próxima ocorrência, com o contrato e o responsável pedidos de novo; (b) etiqueta também fixa depois de criada.
 6. **Histórico das ocorrências.** Recomendo **no detalhe da recorrência**, as ocorrências geradas por data, com cada cliente, a tarefa e a situação, e filtro por cliente (F18-52). Opções: (a) também na ficha do cliente, uma seção "Tarefas recorrentes" com as recorrências que o alcançam e as tarefas geradas para ele; (b) sem histórico novo: as tarefas geradas já aparecem na lista de tarefas, filtrada pelo cliente, com a marca "recorrente".
 7. **Lista, agenda, Panorama e calendário.** Recomendo **um item por recorrência e por data**, com a etiqueta e a quantidade de clientes no lugar do cliente, entrando no filtro por cliente se ele está no alvo hoje e no filtro por responsável se a pessoa seria responsável por ao menos uma tarefa (F18-55, F18-57 a F18-59). Opções: (a) um item por cliente do alvo em cada data (a agenda e o calendário mostram cada tarefa prevista, mas uma etiqueta com 40 clientes enche o dia); (b) a recorrência por etiqueta fica fora da agenda e do calendário, que mostram só as tarefas já geradas.
-8. **Volume.** O RNF-DES-03 pede o agendador em menos de 1 min por execução, sem falar em quantos clientes uma etiqueta alcança. Recomendo **sem limite de clientes por etiqueta** e o RNF-DES-03 medido com **500 clientes ativos no alvo, somando as recorrências por etiqueta de uma empresa, com uma ocorrência devida para todas** (F18-46), além do volume de hoje. Opções: (a) limite de clientes por recorrência (ex.: 200), com `400` ao criar e aviso quando a etiqueta passa dele; (b) outro número de referência para a medida.
+8. **Volume.** O RNF-DES-03 pede o agendador em menos de 1 min por execução, sem falar em quantos clientes uma etiqueta alcança. Recomendo **sem limite de clientes por etiqueta** e o RNF-DES-03 medido com **500 clientes ativos no alvo, somando as recorrências por etiqueta de uma empresa, com uma ocorrência devida para todas e também com o agendador parado por dias** (F18-46), além do volume de hoje; cada execução gera até **um teto de tarefas** (o número fica para o design) e o resto sai nas seguintes, na ordem das datas, sem duplicar nem pular (F18-37). Opções: (a) limite de clientes por recorrência (ex.: 200), com `400` ao criar e aviso quando a etiqueta passa dele; (b) outro número de referência para a medida.
