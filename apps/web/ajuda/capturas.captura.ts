@@ -28,6 +28,8 @@ interface Receita {
      * e o convite das telas de cadastro (F14q) vêm daqui, só para a foto.
      */
     simular?: (p: Page) => Promise<void>
+    /** O que a foto precisa mostrar abaixo da dobra: rolado até o centro da tela antes da foto. */
+    rolarAte?: (p: Page) => Locator
 }
 
 /** E-mail fictício do convite na foto do cadastro por convite. */
@@ -43,7 +45,12 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
     solicitacoes: { rota: () => '/solicitacoes', pronto: texto('Caixa não imprime o cupom desde ontem') },
     solicitacao: { rota: (d) => `/solicitacoes/${d.solicitacaoId}`, pronto: texto('Parece a cabeça térmica') },
     // A conversa da solicitação resolvida: uma entrega lida pelo contato e outra ainda não (F17h).
-    entregas: { rota: (d) => `/solicitacoes/${d.entregaId}`, pronto: texto('não lida') },
+    // O painel abre no topo; a conversa fica abaixo, então a foto rola até os anexos.
+    entregas: {
+        rota: (d) => `/solicitacoes/${d.entregaId}`,
+        pronto: texto('não lida'),
+        rolarAte: (p) => p.getByRole('list', { name: 'Anexos' }).filter({ hasText: 'não lida' }),
+    },
     'tarefas-quadro': { rota: () => '/tarefas?modo=quadro', pronto: texto('Catálogo de produtos') },
     horas: { rota: () => '/horas', pronto: texto('Caixa de e-mail criada') },
     cliente: { rota: (d) => `/clientes/${d.clienteId}`, pronto: titulo('Padaria Grão Dourado') },
@@ -198,6 +205,11 @@ test('captura as telas do manual', async ({ browser, context }) => {
             await page.goto(receita.rota(demo))
             await expect(receita.pronto(page)).toBeVisible({ timeout: 15_000 })
             await esperarSossego(page, emVoo)
+            const alvo = receita.rolarAte?.(page)
+            if (alvo) {
+                await alvo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+                await page.waitForTimeout(200)
+            }
             const png = await page.screenshot({ animations: 'disabled', caret: 'hide' })
             writeFileSync(`${PASTA}${nome}.webp`, await paraWebp(png))
             if (receita.anonimo) await page.close()
