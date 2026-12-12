@@ -79,6 +79,24 @@ public sealed partial class DadosFicticiosTests
     }
 
     [Fact]
+    public void Arquivo_Anexos_SoEmRespostaAoClienteELidaSoNaEntregaQueOContatoDoPortalVe()
+    {
+        var comAnexos = Dados.Solicitacoes
+            .SelectMany(s => (s.Passos ?? []).Where(p => p.Anexos is { Count: > 0 }).Select(p => (s, p)))
+            .ToList();
+
+        // O bot do manual mostra uma entrega lida e uma não lida (F17h).
+        comAnexos.SelectMany(x => x.p.Anexos!).Should().Contain(a => a.Entrega && a.Lida)
+            .And.Contain(a => a.Entrega && !a.Lida);
+        comAnexos.Should().OnlyContain(x => x.p.Acao == PassoFicticio.Interacao && x.p.Visibilidade == Visibilidade.Externa,
+            "só a resposta da equipe ao cliente leva arquivo de entrega");
+        comAnexos.Should().OnlyContain(x => x.p.Anexos!.Count <= 5 && x.p.Anexos.All(a => a.Arquivo.EndsWith(".pdf", StringComparison.Ordinal)));
+        comAnexos.SelectMany(x => x.p.Anexos!).Should().OnlyContain(a => !a.Lida || a.Entrega, "só a entrega tem leitura");
+        comAnexos.Where(x => x.p.Anexos!.Any(a => a.Lida))
+            .Should().OnlyContain(x => Dados.Portal != null && x.s.Cliente == Dados.Portal.Cliente, "quem lê é o contato do portal");
+    }
+
+    [Fact]
     public void Arquivo_Mencoes_SoDePessoasDosDados()
     {
         var pessoas = Dados.Pessoas.Select(p => p.Chave).ToHashSet(StringComparer.Ordinal);

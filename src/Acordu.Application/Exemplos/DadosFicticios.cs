@@ -106,7 +106,18 @@ public sealed record SolicitacaoFicticia(
 /// <c>resolucao</c> (com <see cref="Solucao"/>): o nome da ação na rota da API.
 /// </param>
 /// <param name="Por">Quem faz (chave da pessoa).</param>
-public sealed record PassoFicticio(string Acao, string? Por, Visibilidade? Visibilidade, string? Texto, SolucaoFicticia? Solucao)
+/// <param name="Anexos">
+/// Arquivos da <c>interacao</c> EXTERNA (F17h). Só o bot do manual os cria (sobe o arquivo e marca as entregas pela API);
+/// a carga da API (<see cref="CargaDosDadosFicticios"/>) registra a mensagem sem eles, porque os exemplos não guardam
+/// arquivo no armazenamento.
+/// </param>
+public sealed record PassoFicticio(
+    string Acao,
+    string? Por,
+    Visibilidade? Visibilidade,
+    string? Texto,
+    SolucaoFicticia? Solucao,
+    IReadOnlyList<AnexoFicticio>? Anexos = null)
 {
     public const string Inicio = "inicio";
     public const string Interacao = "interacao";
@@ -115,6 +126,13 @@ public sealed record PassoFicticio(string Acao, string? Por, Visibilidade? Visib
 }
 
 public sealed record SolucaoFicticia(string Texto, string? Problema, string? Causa);
+
+/// <summary>
+/// Arquivo de uma resposta ao cliente (F17h): um PDF mínimo com este nome. <see cref="Entrega"/> o envia marcado como
+/// entrega formal (RF-POR-10); <see cref="Lida"/> faz o contato do portal abri-lo pelo portal, para a demonstração
+/// mostrar uma entrega lida ao lado de uma não lida.
+/// </summary>
+public sealed record AnexoFicticio(string Arquivo, bool Entrega, bool Lida);
 
 /// <param name="Inicio">Dias úteis a partir de hoje.</param>
 /// <param name="Prazo">Dias úteis a partir de hoje.</param>

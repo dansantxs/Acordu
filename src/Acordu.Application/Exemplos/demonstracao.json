@@ -133,7 +133,11 @@
           "acao": "interacao",
           "por": "clara",
           "visibilidade": "EXTERNA",
-          "texto": "Sérgio, os QR codes estão prontos: mandei o arquivo para a gráfica imprimir os adesivos. Confere se o cardápio abre certinho no seu celular?"
+          "texto": "Sérgio, os QR codes estão prontos: mandei o arquivo para a gráfica imprimir os adesivos. Confere se o cardápio abre certinho no seu celular?",
+          "anexos": [
+            { "arquivo": "qrcodes-das-mesas.pdf", "entrega": true, "lida": true },
+            { "arquivo": "adesivos-para-a-grafica.pdf", "entrega": true }
+          ]
         },
         {
           "acao": "resolucao",
