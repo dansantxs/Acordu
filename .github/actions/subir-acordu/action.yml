@@ -1,7 +1,8 @@
 name: Subir o Acordu
 description: >
   Compila e sobe a API (migrations aplicadas, porta 5080) e compila o front com o Chromium do Playwright, para a fumaça
-  (CI) e o bot das capturas do manual (Ajuda). O job precisa dos serviços postgres (5434) e mailpit (1025/8025).
+  (CI) e o bot das capturas do manual (Ajuda). O job precisa dos serviços postgres (5434) e mailpit (1025/8025);
+  com anexos (o bot da Ajuda), também do s3mock (9090), como no docker-compose.dev.yml.
 
 runs:
   using: composite
