@@ -121,6 +121,20 @@ describe('casca do app', () => {
         expect(document.documentElement.dataset.couro).toBeUndefined()
     })
 
+    it('o menu da pessoa agrupa por tipo e o tema é um interruptor (escuro ligado/desligado)', async () => {
+        localStorage.setItem('acordu.tema', 'claro')
+        app([])
+        await abrir('/')
+        const usuario = userEvent.setup()
+        await usuario.click(await screen.findByRole('button', { name: /Ana Prado/ }))
+        expect(screen.getByText('Aparência')).toBeInTheDocument()
+        await usuario.click(screen.getByRole('menuitem', { name: /Tema escuro\s*\(desligado\)/ }))
+        expect(document.documentElement.dataset.tema).toBe('escuro')
+        await usuario.click(screen.getByRole('button', { name: /Ana Prado/ }))
+        expect(screen.getByRole('menuitem', { name: /Tema escuro\s*\(ligado\)/ })).toBeInTheDocument()
+        localStorage.removeItem('acordu.tema')
+    })
+
     it('o manifesto entra com a casca, e "Instalar o Acordu" aparece quando o navegador oferece (F12-26)', async () => {
         prepararInstalacao(false)
         app([])

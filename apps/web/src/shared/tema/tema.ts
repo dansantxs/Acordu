@@ -45,10 +45,11 @@ export function escolherTema(tema: Tema | null): Tema {
  */
 export type Couro = 'cafe' | 'conhaque' | 'bordo'
 
-export const COUROS: { id: Couro; nome: string }[] = [
-    { id: 'cafe', nome: 'Café' },
-    { id: 'conhaque', nome: 'Conhaque' },
-    { id: 'bordo', nome: 'Bordô' },
+/** `amostra`: a cor da capa (`--lateral` do tema claro em tokens.css), para a bolinha de escolha no menu. */
+export const COUROS: { id: Couro; nome: string; amostra: string }[] = [
+    { id: 'cafe', nome: 'Café', amostra: '#3b2a20' },
+    { id: 'conhaque', nome: 'Conhaque', amostra: '#6b3f22' },
+    { id: 'bordo', nome: 'Bordô', amostra: '#5a1e27' },
 ]
 
 const CHAVE_COURO = 'acordu.couro'
