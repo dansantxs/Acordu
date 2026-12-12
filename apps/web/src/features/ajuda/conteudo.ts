@@ -271,6 +271,34 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         ],
     },
     {
+        id: 'entregas',
+        titulo: 'Entrega formal',
+        grupo: 'telas',
+        permissoes: ['solicitacao.ver'],
+        tela: '/solicitacoes',
+        resumo: 'Marque um arquivo enviado ao cliente como entrega e saiba se e quando cada contato o abriu, pelo portal ou pelo link da solicitação.',
+        passos: [
+            'Ao responder ao cliente, marque "Entrega formal" no arquivo que é a entrega. Numa mesma mensagem, um arquivo pode ser entrega e outro não.',
+            'Um arquivo já enviado também vira entrega: na conversa, use "Marcar como entrega" ao lado dele. Só os arquivos que a equipe mandou numa resposta ao cliente; os de nota interna e os que o cliente mandou, não.',
+            'O arquivo marcado ganha o selo "Entrega", com "não lida" ou "lida em", a data e quem abriu. "Leituras" mostra cada contato que abriu, a primeira e a última vez e por onde: pelo portal ou pelo link da solicitação.',
+            'Na fila de solicitações, o filtro "Entrega não lida" mostra as que ainda têm uma entrega que nenhum contato abriu.',
+            'Quando um contato abre uma entrega pela primeira vez, quem marcou e o responsável da solicitação recebem um aviso no sino e por e-mail. Para não receber o e-mail, desligue "Entregas" em Minha conta.',
+        ],
+        dicas: [
+            '"Lida" quer dizer que o contato abriu ou baixou o arquivo pelo portal ou pelo link da solicitação. Não dá para saber se ele leu o conteúdo, e a equipe baixando o arquivo não conta.',
+            'Quem abre pelo link aparece com o nome do contato para quem o link foi gerado.',
+            '"Desmarcar" só existe enquanto ninguém abriu: depois da primeira leitura, a entrega fica como prova.',
+            'Marcar e desmarcar pedem a mesma permissão de responder ao cliente, e só com a solicitação ainda aberta. Quem só vê a solicitação vê a situação de cada entrega.',
+            'No portal, o cliente vê o selo "Entrega" e o aviso de que, ao abrir o arquivo, a sua empresa fica sabendo. Ele nunca vê quem abriu nem quando, e a aprovação da entrega não depende de abrir os arquivos.',
+        ],
+        imagens: [
+            {
+                captura: 'entregas',
+                legenda: 'A conversa com duas entregas: uma lida pelo contato, outra ainda não lida.',
+            },
+        ],
+    },
+    {
         id: 'triagem',
         titulo: 'Triagem',
         grupo: 'telas',
@@ -528,6 +556,7 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Status para o cliente: Recebida, Em andamento, Esperando você, Concluída ou Cancelada.',
             'Ele vê as respostas ao cliente, nunca as notas internas.',
             'Vê as tarefas marcadas como visíveis (como etapas) e o tempo dos apontamentos visíveis.',
+            'Nos arquivos marcados como entrega formal, vê o selo "Entrega" e o aviso de que a abertura fica registrada, mas nunca quem abriu nem quando.',
             'No extrato do contrato, o total soma as horas faturáveis; o que não foi detalhado aparece como "Atendimento".',
         ],
     },

@@ -15,6 +15,25 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-12',
+        publico: 'equipe',
+        titulo: 'Entrega formal',
+        itens: [
+            'Ao responder ao cliente, marque "Entrega formal" no arquivo que é a entrega, ou use "Marcar como entrega" num arquivo já enviado. O selo "Entrega" mostra se o cliente já abriu o arquivo pelo portal ou pelo link da solicitação, quando e quem; "Leituras" mostra cada contato que abriu.',
+            'Quando um contato abre uma entrega pela primeira vez, quem marcou e o responsável recebem um aviso no sino e por e-mail (categoria "Entregas" em Minha conta).',
+            'Na fila de solicitações, o filtro "Entrega não lida" mostra as que ainda têm uma entrega que nenhum contato abriu.',
+        ],
+    },
+    {
+        data: '2026-12-12',
+        publico: 'cliente',
+        titulo: 'Entregas da equipe',
+        itens: [
+            'Na conversa, os arquivos de entrega da equipe têm o selo "Entrega": quando você abre um deles, a empresa que atende você fica sabendo.',
+            'Na hora de aprovar, as entregas da solicitação aparecem juntas, para você abrir e conferir. Não é preciso abri-las para aprovar.',
+        ],
+    },
+    {
         data: '2026-12-09',
         publico: 'equipe',
         titulo: 'Relatório de horas',

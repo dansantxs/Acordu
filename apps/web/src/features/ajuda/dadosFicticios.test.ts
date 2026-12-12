@@ -9,7 +9,11 @@ const [dados] = Object.values(
     import.meta.glob<{
         pessoas: { chave: string; papel: string }[]
         clientes: { chave: string; nome: string }[]
-        solicitacoes: { chave: string; titulo: string; passos?: { texto?: string }[] }[]
+        solicitacoes: {
+            chave: string
+            titulo: string
+            passos?: { texto?: string; anexos?: { arquivo: string; entrega: boolean; lida?: boolean }[] }[]
+        }[]
         projetos: { nome: string }[]
         tarefas: { titulo: string }[]
         apontamentos: { descricao: string }[]
@@ -26,6 +30,13 @@ describe('dados fictícios do bot do manual', () => {
     it('tem as chaves que o bot devolve às receitas (padaria, chamado do caixa, entrega)', () => {
         expect(dados!.clientes.map((c) => c.chave)).toContain('padaria')
         expect(dados!.solicitacoes.map((s) => s.chave)).toEqual(expect.arrayContaining(['pdv', 'qrcode']))
+    })
+
+    it('a entrega esperando aprovação tem uma entrega formal lida e outra não (captura "entregas", F17h)', () => {
+        const qrcode = dados!.solicitacoes.find((s) => s.chave === 'qrcode')
+        const anexos = (qrcode?.passos ?? []).flatMap((p) => p.anexos ?? [])
+        expect(anexos.filter((a) => a.entrega && a.lida)).toHaveLength(1)
+        expect(anexos.filter((a) => a.entrega && !a.lida)).toHaveLength(1)
     })
 
     it('tem os textos que as receitas esperam na tela', () => {
