@@ -7,7 +7,7 @@ namespace Acordu.Application.Recorrencias;
 /// <summary>
 /// Agendador das tarefas recorrentes (RF-REC-03), no tenant do contexto, chamado pelo job <c>tick</c>. Cada recorrência
 /// devida é gravada com as tarefas dela num commit próprio: a próxima data avança junto, e o índice único
-/// (RecorrenciaId, DataReferencia) barra duplicata numa corrida. Uma falha interrompe o tenant; o que já foi gravado
+/// (RecorrenciaId, DataReferencia, ClienteId) barra duplicata numa corrida. Uma falha interrompe o tenant; o que já foi gravado
 /// fica, e o próximo tick continua dali.
 /// </summary>
 public sealed class GeracaoRecorrencias
@@ -63,7 +63,8 @@ public sealed class GeracaoRecorrencias
         foreach (var id in await _consultas.DevidasAsync(hoje, cancellationToken))
         {
             var recorrencia = await _recorrencias.ObterPorIdAsync(id, cancellationToken);
-            if (recorrencia is null)
+            // Recorrência por etiqueta: a geração dela entra no F18b; até lá nenhuma é criada pela API.
+            if (recorrencia?.ClienteId is not { } clienteId)
                 continue;
             var datas = recorrencia.GerarDevidas(hoje);
             if (datas.Count == 0)
@@ -72,14 +73,15 @@ public sealed class GeracaoRecorrencias
                 datas = [.. datas.Where(d => d >= desde)];
 
             // Cliente inativo: as datas passam sem gerar e sem acumular (reativar não traz tarefas atrasadas).
-            if (await ClienteAtivoAsync(recorrencia.ClienteId, clientesAtivos, cancellationToken))
+            if (await ClienteAtivoAsync(clienteId, clientesAtivos, cancellationToken))
             {
                 // Responsável que saiu da equipe: a tarefa nasce sem responsável, visível para alguém assumir.
                 var semResponsavel = recorrencia.Modelo.ResponsavelId is { } responsavel
                     && !await _equipe.EhDaEquipeAsync(responsavel, cancellationToken);
                 foreach (var data in datas)
                 {
-                    var tarefa = Tarefa.CriarDeRecorrencia(Guid.CreateVersion7(), recorrencia, data);
+                    var tarefa = Tarefa.CriarDeRecorrencia(
+                        Guid.CreateVersion7(), recorrencia, data, clienteId, recorrencia.Modelo.ResponsavelId);
                     if (semResponsavel)
                         tarefa.Atribuir(null);
                     _tarefas.Adicionar(tarefa);
