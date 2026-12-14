@@ -1,24 +1,34 @@
 {
   "marco": "F18",
   "issue": 210,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F18-spec",
+  "etapa": "AGUARDANDO_MERGE",
+  "branch": "feat/F18a-dominio-recorrencia",
   "pr": {
-    "id": "spec",
-    "numero": 285
+    "id": "F18a",
+    "numero": null
   },
-  "feitos": [],
+  "feitos": [
+    {
+      "id": "spec",
+      "numero": 285
+    }
+  ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
   ],
   "portoes": {
-    "G1": "Daniel no chat em 12/12/2026: \"vamos com o #210\""
+    "G1": "Daniel no chat em 12/12/2026: \"vamos com o #210\"",
+    "G2": "PR #285 mesclado em 12/12/2026"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "Testador F18a: o CHECK não tem teste de etiqueta vazia gravada direto no banco (o domínio recusa antes).",
+    "Revisor F18a: o Down da migration foi editado à mão, fora da exceção da convenção de migrations (registrado no design §4).",
+    "Revisor F18a: sem teste de que a geração pula a recorrência por etiqueta sem avançar a data (o F18b reescreve o laço)."
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-12"
+  "atualizadoEm": "2026-12-14"
 }

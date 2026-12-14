@@ -295,11 +295,11 @@ Leituras da equipe pelos filtros globais (tenant; nenhum `IgnoreQueryFilters`), 
 |---|---|
 | `apontamentos` | `(tenant_id, contrato_id, data) INCLUDE (duracao_minutos, faturavel)`; `(tenant_id, cliente_id, data)`; `(tenant_id, usuario_id, data)`; `(tenant_id, data) INCLUDE (usuario_id, cliente_id, contrato_id, duracao_minutos, faturavel)` — relatório de horas (§6b, migration `IndiceDoRelatorioDeHoras`, F16a) |
 | `solicitacoes` | `(tenant_id, numero)` único; `(tenant_id, status, prazo_resolucao)`; `(tenant_id, status, limite_risco)`; `(tenant_id, cliente_id, status)`; GIN `busca_tsv`; GIN trgm `titulo` |
-| `tarefas` | `(recorrencia_id, data_referencia)` único parcial; `(tenant_id, responsavel_id, status)`; `(tenant_id, solicitacao_id)`; `(tenant_id, projeto_id)` |
+| `tarefas` | `(recorrencia_id, data_referencia, cliente_id)` único parcial (`recorrencia_id IS NOT NULL`) — uma tarefa por recorrência, data e cliente (RF-REC-03; migration `RecorrenciaPorEtiqueta`, F18a, no lugar do `(recorrencia_id, data_referencia)`); o prefixo serve as tarefas de uma ocorrência e o histórico da recorrência (F18, design D2); `(tenant_id, responsavel_id, status)`; `(tenant_id, solicitacao_id)`; `(tenant_id, projeto_id)` |
 | `interacoes` | `(tenant_id, solicitacao_id, criado_em)` |
 | `entregas_formais` | `(tenant_id, anexo_id)` único — uma entrega por anexo, a busca da entrega pelo anexo e a marcação simultânea (F17); `(tenant_id, solicitacao_id)` — entregas da solicitação na conversa e o filtro "entrega não lida" (F17, design D8); `(tenant_id, cliente_id)` — filtro de cliente e dados de exemplo (migration `EntregasFormais`, F17a) |
 | `leituras_entrega` | `(tenant_id, entrega_id, contato_id, via)` único — uma leitura por (entrega, contato, via), as leituras da entrega e o `NOT EXISTS` do filtro "entrega não lida" (F17, design D4 e D8); `(tenant_id, cliente_id)` — filtro de cliente e dados de exemplo (migration `EntregasFormais`, F17a) |
-| `recorrencias` | `(status, proxima_data)` — varredura do agendador entre tenants |
+| `recorrencias` | `(status, proxima_data)` — varredura do agendador entre tenants; `(tenant_id, cliente_id)` — filtro de cliente, agora declarado à mão (`cliente_id` anulável na recorrência por etiqueta, F18a); `CHECK` `ck_recorrencias_alvo` (um e só um de `cliente_id` e `etiqueta`, `contrato_id` só com cliente, `tipo_contrato` só com etiqueta; migration `RecorrenciaPorEtiqueta`) |
 | `auditoria` | `(tenant_id, ocorrido_em)` — tela; `(ocorrido_em)` — expurgo de 12 meses |
 | `itens_triagem_email` | `(tenant_id, recebido_em)` — lista do mais novo, resumo e expurgo de 30 dias (F15h, F15k) |
 | `ajustes_saldo` | `(tenant_id, contrato_id, data)` |

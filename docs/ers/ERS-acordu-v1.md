@@ -470,8 +470,10 @@ class Apontamento {
 class RecorrenciaTarefa {
   +id: Guid
   +tenantId: Guid
-  +clienteId: Guid
+  +clienteId: Guid?
+  +etiqueta: string?
   +contratoId: Guid?
+  +tipoContrato: TipoContrato?
   +modelo: ModeloTarefa
   +periodicidade: Periodicidade
   +diaReferencia: int
@@ -550,7 +552,7 @@ enum EscopoPortal { PROPRIAS\nTODAS_DO_CLIENTE }
 Observações de modelagem:
 - Toda entidade de negócio carrega `TenantId` (indexado). Entidades ligadas a um cliente carregam `ClienteId` para permitir o filtro do RNF-SEG-02 sem joins.
 - **Tempo em minutos inteiros** (`int`), nunca `float` (ADR 0004). Conversão para horas só na apresentação.
-- `(TenantId, Numero)` único em `Solicitacao`; `(RecorrenciaId, DataReferencia)` único em `Tarefa` (idempotência do RF-REC-03).
+- `(TenantId, Numero)` único em `Solicitacao`; `(RecorrenciaId, DataReferencia, ClienteId)` único em `Tarefa` (idempotência do RF-REC-03: uma tarefa por recorrência, data e cliente; F18). A `RecorrenciaTarefa` tem exatamente um alvo, `clienteId` (com `contratoId?`) ou `etiqueta` (com `tipoContrato?`), fixado na criação (`CHECK` `ck_recorrencias_alvo`).
 - O **consumo do contrato não é estado persistido**: é read model (soma de apontamentos faturáveis + ajustes no período).
 - `OrigemSolicitacao` já prevê EMAIL e WHATSAPP para não exigir migration de enum depois; EMAIL passa a ser usada no F15 (RF-SOL-11), WHATSAPP no #184.
 - **Convites** (RF-USR-01 e RF-CLI-03): `ConviteEquipe` convida um e-mail para um papel **interno**; `ConvitePortal` convida um **contato** para o portal, com o escopo do vínculo (é raiz com `ClienteId`, sob o filtro do ADR 0002). Os dois guardam só o **hash** do token, valem 7 dias a partir do envio, são de uso único e ficam pendentes até serem aceitos ou revogados (`aceitoEm`/`revogadoEm`). Reenviar gera token novo e invalida o anterior. O aceite cria o `Vinculo` (e o `Usuario`, se a conta não existe) e registra o `usuarioId`. Papel Cliente nunca entra por `ConviteEquipe`, nem papel interno por `ConvitePortal`.
