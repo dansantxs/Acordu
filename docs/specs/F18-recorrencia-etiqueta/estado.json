@@ -2,10 +2,10 @@
   "marco": "F18",
   "issue": 210,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F18d-contrato-portal",
+  "branch": "feat/F18e-api-recorrencia",
   "pr": {
-    "id": "F18d",
-    "numero": 289
+    "id": "F18e",
+    "numero": 290
   },
   "feitos": [
     {
@@ -23,6 +23,10 @@
     {
       "id": "F18c",
       "numero": 288
+    },
+    {
+      "id": "F18d",
+      "numero": 289
     }
   ],
   "contadores": {
@@ -37,9 +41,9 @@
     "G2": "PR #285 mesclado em 12/12/2026"
   },
   "ressalvas": [
-    "Testador F18d: o cronômetro só tem o caso feliz; contrato suspenso ou fora da vigência passa pelo mesmo caminho e está coberto no apontamento manual.",
-    "Desenvolvedor F18d, fora do escopo: apontamento faturável nasce visível ao cliente mesmo em tarefa não visível, e o cronômetro sem descrição usa o título da tarefa; sugerir issue à parte.",
-    "Revisor F18d: o 'então' do F18-53 fala em ver a tarefa 'como hoje' e em 'conta ou link', mas o portal não lista tarefas e o link recebe 403 no extrato; o que se prova é só as horas dele no extrato."
+    "Para o F18i: ajustar o 'então' do F18-53 para 'só as horas dele no extrato, com o título, sem etiqueta' (recomendação do PR #289, mesclado sem comentário).",
+    "Testador F18e: tipoContrato enviado como número no JSON dá 400 do binding, sem errors.tipoContrato; só afeta valor fora do contrato (string).",
+    "Revisor F18e: a JanelaRecorrencia ainda assume por cliente; editar uma por etiqueta pelo link direto dá 400 em errors.etiqueta. O F18h refaz a janela."
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-14"

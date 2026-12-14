@@ -8,8 +8,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Acordu.Infrastructure.Persistence.Consultas;
 
 /// <summary>
-/// Recorrências pelos filtros globais. O modelo é jsonb com conversor: projetado em memória, depois da página. A lista e o
-/// detalhe juntam o cliente: a recorrência por etiqueta (sem cliente) entra neles no F18f.
+/// Recorrências pelos filtros globais. O modelo é jsonb com conversor: projetado em memória, depois da página. O detalhe
+/// junta o cliente à esquerda (a recorrência por etiqueta não tem cliente, F18e); a lista ainda junta o cliente e só traz
+/// a recorrência por etiqueta no F18f.
 /// </summary>
 public sealed class ConsultasRecorrencia : IConsultasRecorrencia
 {
@@ -80,10 +81,17 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
 
     public async Task<RecorrenciaDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        // Junção à esquerda: a recorrência por etiqueta não tem cliente (F18e).
         var linha = await (from r in _db.Recorrencias.AsNoTracking()
-                           join cl in _db.Clientes on r.ClienteId equals (Guid?)cl.Id
+                           join cl in _db.Clientes on r.ClienteId equals (Guid?)cl.Id into doCliente
+                           from cl in doCliente.DefaultIfEmpty()
                            where r.Id == id
-                           select new { r, ClienteNome = cl.Nome, Versao = EF.Property<uint>(r, ConfiguracaoRaiz.Versao) })
+                           select new
+                           {
+                               r,
+                               ClienteNome = cl == null ? null : cl.Nome,
+                               Versao = EF.Property<uint>(r, ConfiguracaoRaiz.Versao),
+                           })
             .SingleOrDefaultAsync(cancellationToken);
         if (linha is null)
             return null;
@@ -93,9 +101,12 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
         var regra = recorrencia.Regra;
         return new RecorrenciaDto(
             recorrencia.Id,
-            recorrencia.ClienteId!.Value,
+            recorrencia.PorEtiqueta ? TipoAlvoRecorrencia.Etiqueta : TipoAlvoRecorrencia.Cliente,
+            recorrencia.ClienteId,
             linha.ClienteNome,
+            recorrencia.Etiqueta,
             recorrencia.ContratoId,
+            recorrencia.TipoContrato,
             new ModeloTarefaDto(
                 modelo.Titulo, modelo.Descricao, modelo.ResponsavelId, modelo.Estimativa?.Minutos, modelo.VisivelCliente,
                 [.. modelo.Checklist]),

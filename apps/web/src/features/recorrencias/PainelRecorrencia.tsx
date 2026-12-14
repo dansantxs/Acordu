@@ -148,7 +148,7 @@ function Detalhe({
                     )}
                 </div>
                 <p className="text-sm text-suave">
-                    {pode(perfil, 'cliente.ver') ? (
+                    {pode(perfil, 'cliente.ver') && r.clienteId ? (
                         <Link to="/clientes/$id" params={{ id: r.clienteId }} className="hover:underline">
                             {r.clienteNome}
                         </Link>

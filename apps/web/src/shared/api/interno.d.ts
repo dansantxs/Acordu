@@ -6278,10 +6278,14 @@ export interface components {
             inicio?: null | string
         }
         EdicaoRecorrenciaRequest: {
-            /** Format: uuid */
-            contratoId: null | string
             modelo: components['schemas']['ModeloTarefaDto']
             regra: components['schemas']['RegraRecorrenciaDto']
+            /** Format: uuid */
+            contratoId?: null | string
+            etiqueta?: null | string
+            tipoContrato?: null | string
+            /** Format: uuid */
+            clienteId?: null | string
         }
         EdicaoSolicitacaoRequest: {
             titulo: string
@@ -6606,12 +6610,14 @@ export interface components {
             naoLidas: number | string
         }
         NovaRecorrenciaRequest: {
-            /** Format: uuid */
-            clienteId: string
-            /** Format: uuid */
-            contratoId: null | string
             modelo: components['schemas']['ModeloTarefaDto']
             regra: components['schemas']['RegraRecorrenciaDto']
+            /** Format: uuid */
+            clienteId?: null | string
+            /** Format: uuid */
+            contratoId?: null | string
+            etiqueta?: null | string
+            tipoContrato?: null | string
         }
         NovaSolicitacaoRequest: {
             /** Format: uuid */
@@ -6830,11 +6836,14 @@ export interface components {
         RecorrenciaDto: {
             /** Format: uuid */
             id: string
+            tipoAlvo: components['schemas']['TipoAlvoRecorrencia']
             /** Format: uuid */
-            clienteId: string
-            clienteNome: string
+            clienteId: null | string
+            clienteNome: null | string
+            etiqueta: null | string
             /** Format: uuid */
             contratoId: null | string
+            tipoContrato: null | components['schemas']['TipoContrato']
             modelo: components['schemas']['ModeloTarefaDto']
             regra: components['schemas']['RegraRecorrenciaDto']
             /** Format: date */
@@ -7251,6 +7260,8 @@ export interface components {
             texto: components['schemas']['TipoTextoLegal']
             versao: string
         }
+        /** @enum {unknown} */
+        TipoAlvoRecorrencia: 'CLIENTE' | 'ETIQUETA'
         /** @enum {unknown} */
         TipoAtividade:
             | 'SOLICITACAO_ABERTA'
