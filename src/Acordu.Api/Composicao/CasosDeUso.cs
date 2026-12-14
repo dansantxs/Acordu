@@ -61,6 +61,8 @@ internal static class CasosDeUso
         services.AddScoped<ComandosProjeto>();
         services.AddScoped<ComandosRecorrencia>();
         services.AddScoped<GeracaoRecorrencias>();
+        // Tetos da geração (F18, design D3): constantes, sem variável de ambiente; os testes trocam por números pequenos.
+        services.AddSingleton(OpcoesGeracaoRecorrencias.Padrao);
         services.AddScoped<ComandosApontamento>();
         services.AddScoped<ComandosConfiguracao>();
         // Recebimento por e-mail (F15b): depende do domínio de entrada, que a ComposicaoApi lê da configuração.

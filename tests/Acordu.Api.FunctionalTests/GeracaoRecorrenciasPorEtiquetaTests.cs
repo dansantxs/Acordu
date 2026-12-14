@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Api.Jobs;
+using Acordu.Application.Exemplos;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Acordu.Domain.ValueObjects;
@@ -11,8 +12,9 @@ namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
 /// F18b pelo job <c>tick</c>: a recorrência por etiqueta gera uma tarefa por cliente ativo com a etiqueta, sem duplicar,
-/// retomando a ocorrência pela metade, com o responsável da pergunta 2 e só na empresa dela. Até o F18e a recorrência por
-/// etiqueta é semeada pelo domínio (design §3, notas da divisão).
+/// retomando a ocorrência pela metade, com o responsável da pergunta 2 e só na empresa dela. F18c: pausa, encerramento,
+/// empresa só leitura e demonstração. Até o F18e a recorrência por etiqueta é semeada pelo domínio (design §3, notas da
+/// divisão).
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class GeracaoRecorrenciasPorEtiquetaTests(ApiFixture api)
@@ -23,15 +25,19 @@ public sealed class GeracaoRecorrenciasPorEtiquetaTests(ApiFixture api)
     private DateOnly Hoje() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(api.Relogio.Agora, TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo")).DateTime);
 
-    /// <summary>Semanal no dia da semana de hoje, sem antecedência, a partir de hoje: uma ocorrência devida, hoje.</summary>
-    private async Task<RecorrenciaTarefa> RecorrenciaAsync(Guid tenantId, string etiqueta = Condominio, Guid? responsavelId = null)
+    /// <summary>
+    /// Semanal no dia da semana de hoje, sem antecedência, a partir de hoje: uma ocorrência devida, hoje. Com
+    /// <paramref name="fim"/>, a regra termina nele.
+    /// </summary>
+    private async Task<RecorrenciaTarefa> RecorrenciaAsync(
+        Guid tenantId, string etiqueta = Condominio, Guid? responsavelId = null, DateOnly? fim = null)
     {
         var hoje = Hoje();
         var dia = hoje.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)hoje.DayOfWeek;
         var recorrencia = RecorrenciaTarefa.CriarPorEtiqueta(
             Guid.NewGuid(), tenantId, etiqueta, TipoContrato.MensalFixo,
             new ModeloTarefa("Conferir caixa", "Fechamento do dia", responsavelId, ["Somar entradas", "Somar saídas"], Duracao.FromMinutos(30), true),
-            new RegraRecorrencia(Periodicidade.Semanal, dia, 0, hoje), hoje);
+            new RegraRecorrencia(Periodicidade.Semanal, dia, 0, hoje, fim), hoje);
         await using var db = api.DaEquipe(tenantId);
         db.Add(recorrencia);
         await db.SaveChangesAsync();
@@ -57,6 +63,31 @@ public sealed class GeracaoRecorrenciasPorEtiquetaTests(ApiFixture api)
     {
         await using var db = api.DaEquipe(tenantId);
         return (await db.Recorrencias.AsNoTracking().SingleAsync(r => r.Id == recorrenciaId)).ProximaData;
+    }
+
+    /// <summary>Muda a recorrência pelo domínio (pausa, retomada, encerramento): as rotas da por etiqueta são do F18e.</summary>
+    private async Task<RecorrenciaTarefa> AlterarAsync(Guid tenantId, Guid recorrenciaId, Action<RecorrenciaTarefa> alterar)
+    {
+        await using var db = api.DaEquipe(tenantId);
+        var recorrencia = await db.Recorrencias.SingleAsync(r => r.Id == recorrenciaId);
+        alterar(recorrencia);
+        await db.SaveChangesAsync();
+        return recorrencia;
+    }
+
+    /// <summary>Roda o tick com o relógio <paramref name="adiante"/> e o devolve ao lugar.</summary>
+    private async Task<JsonElement> TickAdianteAsync(TimeSpan adiante)
+    {
+        var inicio = api.Relogio.Agora;
+        api.Relogio.Agora = inicio + adiante;
+        try
+        {
+            return await TickAsync();
+        }
+        finally
+        {
+            api.Relogio.Agora = inicio;
+        }
     }
 
     [Fact] // F18-25
@@ -256,6 +287,143 @@ public sealed class GeracaoRecorrenciasPorEtiquetaTests(ApiFixture api)
         (await empresaB.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/tarefas?clienteId={daB}"))
             .GetProperty("itens").GetArrayLength().Should().Be(0);
     }
+
+    // ---------- F18c: pausa, encerramento, só leitura e demonstração ----------
+
+    [Fact] // F18-39 (RF-REC-05)
+    public async Task Tick_PorEtiquetaPausadaDepoisRetomada_NenhumRecebeNaPausaEDepoisSoAPrimeiraDesdeAVoltaParaTodos()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        Guid[] clientes = [await ClienteAsync(equipe, "Condomínio Azul"), await ClienteAsync(equipe, "Condomínio Verde")];
+        var recorrencia = await RecorrenciaAsync(equipe.TenantId);
+        await AlterarAsync(equipe.TenantId, recorrencia.Id, r => r.Pausar());
+
+        await TickAsync();
+        await TickAdianteAsync(TimeSpan.FromDays(7));
+        var naPausa = await TarefasAsync(equipe.TenantId, recorrencia.Id);
+        var volta = Hoje().AddDays(14);
+        await AlterarAsync(equipe.TenantId, recorrencia.Id, r => r.Retomar(volta));
+        await TickAdianteAsync(TimeSpan.FromDays(14));
+
+        naPausa.Should().BeEmpty();
+        var tarefas = await TarefasAsync(equipe.TenantId, recorrencia.Id);
+        tarefas.Should().OnlyContain(t => t.DataReferencia == volta, "hoje e hoje + 7 passaram na pausa e não são geradas");
+        tarefas.Select(t => t.ClienteId).Should().BeEquivalentTo(clientes.Select(c => (Guid?)c));
+        (await ProximaDataAsync(equipe.TenantId, recorrencia.Id)).Should().Be(volta.AddDays(7));
+    }
+
+    [Fact] // F18-40
+    public async Task Tick_PorEtiquetaEncerrada_NenhumRecebeEAsJaGeradasContinuam()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        await ClienteAsync(equipe, "Condomínio Azul");
+        await ClienteAsync(equipe, "Condomínio Verde");
+        var recorrencia = await RecorrenciaAsync(equipe.TenantId);
+        await TickAsync();
+        var geradas = await TarefasAsync(equipe.TenantId, recorrencia.Id);
+
+        await AlterarAsync(equipe.TenantId, recorrencia.Id, r => r.Encerrar());
+        await TickAdianteAsync(TimeSpan.FromDays(7));
+
+        geradas.Should().HaveCount(2);
+        (await TarefasAsync(equipe.TenantId, recorrencia.Id)).Select(t => (t.Id, t.Status))
+            .Should().BeEquivalentTo(geradas.Select(t => (t.Id, StatusTarefa.AFazer)));
+    }
+
+    [Fact] // F18-40
+    public async Task Tick_RegraChegaAoFim_GeraAUltimaParaTodosEEncerraSozinha()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        await ClienteAsync(equipe, "Condomínio Azul");
+        await ClienteAsync(equipe, "Condomínio Verde");
+        var recorrencia = await RecorrenciaAsync(equipe.TenantId, fim: Hoje());
+
+        await TickAsync();
+        await TickAdianteAsync(TimeSpan.FromDays(7));
+
+        (await TarefasAsync(equipe.TenantId, recorrencia.Id)).Should().HaveCount(2).And.OnlyContain(t => t.DataReferencia == Hoje());
+        await using var db = api.DaEquipe(equipe.TenantId);
+        var depois = await db.Recorrencias.AsNoTracking().SingleAsync(r => r.Id == recorrencia.Id);
+        depois.Status.Should().Be(StatusRecorrencia.Encerrada);
+        depois.ProximaData.Should().BeNull();
+    }
+
+    [Fact] // F18-42 (RF-EMP-02, F14-24)
+    public async Task Tick_EmpresaSoLeituraEDepoisAVolta_NadaNoSoLeituraEAsDatasAntesDaVoltaPassamParaTodos()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        Guid[] clientes = [await ClienteAsync(equipe, "Condomínio Azul"), await ClienteAsync(equipe, "Condomínio Verde")];
+        var recorrencia = await RecorrenciaAsync(equipe.TenantId);
+        var hoje = Hoje();
+        var agora = api.Relogio.Agora.ToUniversalTime();
+        await using (var db = api.DaEquipe(equipe.TenantId))
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE tenants SET situacao = 'VENCIDA', somente_leitura_desde = {agora} WHERE id = {equipe.TenantId}");
+        }
+
+        await TickAsync();
+        await TickAdianteAsync(TimeSpan.FromDays(7));
+        var noSoLeitura = await TarefasAsync(equipe.TenantId, recorrencia.Id);
+        var volta = agora + TimeSpan.FromDays(14);
+        await using (var db = api.DaEquipe(equipe.TenantId))
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE tenants SET situacao = 'ATIVA', somente_leitura_desde = NULL, fim_do_teste = NULL, gravavel_desde = {volta} WHERE id = {equipe.TenantId}");
+        }
+
+        await TickAdianteAsync(TimeSpan.FromDays(14));
+
+        noSoLeitura.Should().BeEmpty();
+        var tarefas = await TarefasAsync(equipe.TenantId, recorrencia.Id);
+        tarefas.Should().OnlyContain(t => t.DataReferencia == hoje.AddDays(14), "hoje e hoje + 7 passaram no só leitura");
+        tarefas.Select(t => t.ClienteId).Should().BeEquivalentTo(clientes.Select(c => (Guid?)c));
+        (await ProximaDataAsync(equipe.TenantId, recorrencia.Id)).Should().Be(hoje.AddDays(21));
+    }
+
+    [Fact] // F18-43 (RF-NEB-02)
+    public async Task Tick_DemonstracaoComRecorrenciaPorEtiqueta_GeraComoNumaEmpresaAtivaENadaSaiDela()
+    {
+        var token = await OperadorDaOperacao.TokenAsync(api);
+        var demonstracao = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
+        try
+        {
+            List<Guid> clientes;
+            await using (var db = api.DaEquipe(demonstracao))
+            {
+                // Dois clientes fictícios (com contato e e-mail fictícios) ganham a etiqueta; a pessoa fictícia é a responsável.
+                var ficticios = await db.Clientes.Where(c => c.Ativo).OrderBy(c => c.Nome).Take(2).ToListAsync();
+                foreach (var cliente in ficticios)
+                    cliente.DefinirEtiquetas([.. cliente.Etiquetas, Condominio]);
+                await db.SaveChangesAsync();
+                clientes = [.. ficticios.Select(c => c.Id)];
+            }
+
+            Guid responsavel;
+            await using (var db = api.DaEquipe(demonstracao))
+                responsavel = await db.Vinculos.Where(v => v.ClienteId == null).Select(v => v.UsuarioId).FirstAsync();
+            var recorrencia = await RecorrenciaAsync(demonstracao, responsavelId: responsavel);
+            var antes = ContagemDeEmails();
+
+            await TickAsync();
+
+            var tarefas = await TarefasAsync(demonstracao, recorrencia.Id);
+            tarefas.Select(t => t.ClienteId).Should().BeEquivalentTo(clientes.Select(c => (Guid?)c));
+            tarefas.Should().OnlyContain(t => t.DataReferencia == Hoje());
+            (await ProximaDataAsync(demonstracao, recorrencia.Id)).Should().Be(Hoje().AddDays(7));
+            ContagemDeEmails().Should().Be(antes, "nada sai da demonstração (RF-NEB-02)");
+        }
+        finally
+        {
+            await Demonstracoes.ApagarAsync(api);
+        }
+    }
+
+    /// <summary>E-mails já entregues aos endereços fictícios da demonstração (equipe e contatos).</summary>
+    private int ContagemDeEmails() =>
+        DadosFicticios.Arquivo.Pessoas.Select(p => p.Email)
+            .Concat(DadosFicticios.Arquivo.Clientes.Select(c => c.Contato.Email))
+            .Sum(e => api.Emails.Para(e).Count);
 
     private async Task<JsonElement> TickAsync()
     {

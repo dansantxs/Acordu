@@ -9,16 +9,16 @@ namespace Acordu.Application.Recorrencias;
 /// design D3). As ocorrências devidas entram numa fila pela data de referência (e pelo Id da recorrência), de todas as
 /// recorrências do tenant: a primeira é sempre a mais antiga. Cada ocorrência cria a tarefa só dos clientes no alvo
 /// <b>agora</b> que ainda não a têm, e as tarefas pendentes, de uma ou mais ocorrências, vão ao banco em lotes de
-/// <see cref="TarefasPorLote"/>. A próxima data só avança depois da última tarefa da ocorrência, então entra no commit que a
-/// leva (ou no seguinte, sem tarefa): interrompida no meio (falha, deploy), a ocorrência fica com a data parada e a
-/// execução seguinte cria só as que faltam. O índice único (RecorrenciaId, DataReferencia, ClienteId) barra duplicata numa
-/// corrida; a falha interrompe o tenant, e o que já foi gravado fica.
+/// <see cref="OpcoesGeracaoRecorrencias.TarefasPorLote"/>. A próxima data só avança depois da última tarefa da ocorrência,
+/// então entra no commit que a leva (ou no seguinte, sem tarefa): interrompida no meio (falha, deploy, teto), a ocorrência
+/// fica com a data parada e a execução seguinte cria só as que faltam. Dois tetos de tarefas criadas por execução (F18c,
+/// F18-37): o da empresa (<see cref="OpcoesGeracaoRecorrencias.TarefasPorEmpresa"/>) e o que resta do tick
+/// (<see cref="OrcamentoGeracao"/>); o primeiro que acaba para a empresa ali, no meio da ocorrência se preciso. O índice
+/// único (RecorrenciaId, DataReferencia, ClienteId) barra duplicata numa corrida; a falha interrompe o tenant, e o que já
+/// foi gravado fica.
 /// </summary>
 public sealed class GeracaoRecorrencias
 {
-    /// <summary>Tarefas por commit (D3): transações curtas no pooler, e uma falha não desfaz os lotes anteriores.</summary>
-    public const int TarefasPorLote = 100;
-
     private readonly IConsultasRecorrencia _consultas;
     private readonly IRepositorio<RecorrenciaTarefa> _recorrencias;
     private readonly IRepositorio<Tarefa> _tarefas;
@@ -27,6 +27,7 @@ public sealed class GeracaoRecorrencias
     private readonly RelogioDoTenant _relogio;
     private readonly IUnitOfWork _unidade;
     private readonly ITenantAtual _tenant;
+    private readonly OpcoesGeracaoRecorrencias _opcoes;
 
     public GeracaoRecorrencias(
         IConsultasRecorrencia consultas,
@@ -36,7 +37,8 @@ public sealed class GeracaoRecorrencias
         IMembrosDaEquipe equipe,
         RelogioDoTenant relogio,
         IUnitOfWork unidade,
-        ITenantAtual tenant)
+        ITenantAtual tenant,
+        OpcoesGeracaoRecorrencias opcoes)
     {
         ArgumentNullException.ThrowIfNull(consultas);
         ArgumentNullException.ThrowIfNull(recorrencias);
@@ -46,6 +48,7 @@ public sealed class GeracaoRecorrencias
         ArgumentNullException.ThrowIfNull(relogio);
         ArgumentNullException.ThrowIfNull(unidade);
         ArgumentNullException.ThrowIfNull(tenant);
+        ArgumentNullException.ThrowIfNull(opcoes);
         _consultas = consultas;
         _recorrencias = recorrencias;
         _tarefas = tarefas;
@@ -54,11 +57,23 @@ public sealed class GeracaoRecorrencias
         _relogio = relogio;
         _unidade = unidade;
         _tenant = tenant;
+        _opcoes = opcoes;
     }
 
-    /// <summary>Gera as tarefas devidas e devolve quantas criou.</summary>
-    public async Task<int> ExecutarAsync(CancellationToken cancellationToken = default)
+    /// <summary>Gera as tarefas devidas só neste tenant, com um orçamento de tick próprio, e devolve quantas criou.</summary>
+    public Task<int> ExecutarAsync(CancellationToken cancellationToken = default) =>
+        ExecutarAsync(new OrcamentoGeracao(_opcoes.TarefasPorExecucao), cancellationToken);
+
+    /// <summary>
+    /// Gera as tarefas devidas até o teto da empresa e o que resta de <paramref name="orcamento"/> (o do tick, repartido
+    /// entre as empresas), e devolve quantas criou. Com o orçamento zerado, sai sem ler nada.
+    /// </summary>
+    public async Task<int> ExecutarAsync(OrcamentoGeracao orcamento, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(orcamento);
+        if (orcamento.Restantes == 0)
+            return 0;
+
         var hoje = await _relogio.HojeAsync(cancellationToken);
         // Volta do só leitura (F14-24): as datas anteriores ao dia da volta passam sem gerar, como as de cliente inativo.
         DateOnly? gravavelDesde = (await _tenant.ObterAsync(cancellationToken)).GravavelDesde is { } volta
@@ -78,26 +93,33 @@ public sealed class GeracaoRecorrencias
         if (fila.Count == 0)
             return 0;
 
-        var execucao = new Execucao();
-        while (fila.TryDequeue(out var recorrencia, out var ocorrencia))
+        var execucao = new Execucao(_opcoes.TarefasPorEmpresa, orcamento);
+        // Repete até a fila esvaziar ou um teto acabar (D3, passo 6).
+        while (execucao.Cabem > 0 && fila.TryDequeue(out var recorrencia, out var ocorrencia))
         {
             var data = ocorrencia.Data;
             if (gravavelDesde is not { } desde || data >= desde)
             {
-                // Ponto de extensão do F18c: os tetos de tarefas por execução cortam aqui, antes de concluir a ocorrência.
-                foreach (var (clienteId, responsavelId) in await FaltamAsync(recorrencia, data, execucao, cancellationToken))
+                var faltam = await FaltamAsync(recorrencia, data, execucao, cancellationToken);
+                var cabem = Math.Min(faltam.Count, execucao.Cabem);
+                foreach (var cliente in faltam.Take(cabem))
                 {
-                    if (execucao.Pendentes == TarefasPorLote)
+                    if (execucao.Pendentes == _opcoes.TarefasPorLote)
                     {
                         await _unidade.SalvarAsync(cancellationToken);
                         execucao.Pendentes = 0;
                     }
 
+                    var doCliente = recorrencia.PorEtiqueta ? cliente.ResponsavelId : null;
+                    var responsavelId = await ResponsavelAsync(doCliente, recorrencia.Modelo.ResponsavelId, execucao, cancellationToken);
                     _tarefas.Adicionar(Tarefa.CriarDeRecorrencia(
-                        Guid.CreateVersion7(), recorrencia, data, clienteId, responsavelId));
-                    execucao.Pendentes++;
-                    execucao.Geradas++;
+                        Guid.CreateVersion7(), recorrencia, data, cliente.Id, responsavelId));
+                    execucao.Criou();
                 }
+
+                // Teto no meio da ocorrência (F18-37): a data fica parada nela e a execução seguinte cria só as que faltam.
+                if (cabem < faltam.Count)
+                    break;
             }
 
             // Depois da última tarefa da ocorrência: vai no commit que a leva, ou no próximo (sem cliente faltando, F18-32).
@@ -112,11 +134,11 @@ public sealed class GeracaoRecorrencias
     }
 
     /// <summary>
-    /// Clientes no alvo agora que ainda não têm a tarefa da ocorrência, com o responsável de cada tarefa (pergunta 2). Por
-    /// cliente: o cliente, se ativo (inativo passa a data sem gerar e sem acumular), com o responsável da recorrência. Por
-    /// etiqueta: os ativos do tenant com a etiqueta, com o responsável interno de cada um.
+    /// Clientes no alvo agora que ainda não têm a tarefa da ocorrência, pelo Id. Por cliente: o cliente, se ativo (inativo
+    /// passa a data sem gerar e sem acumular). Por etiqueta: os ativos do tenant com a etiqueta, com o responsável interno
+    /// de cada um (pergunta 2).
     /// </summary>
-    private async Task<IReadOnlyList<(Guid ClienteId, Guid? ResponsavelId)>> FaltamAsync(
+    private async Task<IReadOnlyList<ClienteNoAlvo>> FaltamAsync(
         RecorrenciaTarefa recorrencia, DateOnly data, Execucao execucao, CancellationToken cancellationToken)
     {
         IReadOnlyList<ClienteNoAlvo> alvo = recorrencia.ClienteId is { } clienteId
@@ -126,14 +148,7 @@ public sealed class GeracaoRecorrencias
             return [];
 
         var jaTem = await _consultas.ClientesComTarefaAsync(recorrencia.Id, data, cancellationToken);
-        var faltam = new List<(Guid, Guid?)>();
-        foreach (var cliente in alvo.Where(c => !jaTem.Contains(c.Id)))
-        {
-            var doCliente = recorrencia.PorEtiqueta ? cliente.ResponsavelId : null;
-            faltam.Add((cliente.Id, await ResponsavelAsync(doCliente, recorrencia.Modelo.ResponsavelId, execucao, cancellationToken)));
-        }
-
-        return faltam;
+        return [.. alvo.Where(c => !jaTem.Contains(c.Id))];
     }
 
     private async Task<Guid?> ResponsavelAsync(
@@ -159,17 +174,27 @@ public sealed class GeracaoRecorrencias
         return ativo;
     }
 
-    /// <summary>Estado de uma execução: contagens e os caches da equipe e dos clientes por cliente.</summary>
-    private sealed class Execucao
+    /// <summary>Estado de uma execução: contagens, os tetos e os caches da equipe e dos clientes por cliente.</summary>
+    private sealed class Execucao(int tetoDaEmpresa, OrcamentoGeracao orcamento)
     {
         public int Pendentes { get; set; }
 
-        public int Geradas { get; set; }
+        public int Geradas { get; private set; }
+
+        /// <summary>Tarefas que ainda cabem nesta execução: o menor entre o que resta do teto da empresa e do tick.</summary>
+        public int Cabem => Math.Min(tetoDaEmpresa - Geradas, orcamento.Restantes);
 
         public Dictionary<Guid, int> Ocorrencias { get; } = [];
 
         public Dictionary<Guid, bool> DaEquipe { get; } = [];
 
         public Dictionary<Guid, bool> ClientesAtivos { get; } = [];
+
+        public void Criou()
+        {
+            orcamento.ConsumirUma();
+            Pendentes++;
+            Geradas++;
+        }
     }
 }

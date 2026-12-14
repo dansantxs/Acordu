@@ -11,7 +11,8 @@ namespace Acordu.Application.UnitTests.Recorrencias;
 
 /// <summary>
 /// F18b (design D3): a fila de ocorrências na ordem das datas, os lotes de 100 tarefas com a data avançando no commit da
-/// última, a retomada pelo que falta, o alvo do momento da geração e o responsável pela regra da pergunta 2.
+/// última, a retomada pelo que falta, o alvo do momento da geração e o responsável pela regra da pergunta 2. F18c: os tetos
+/// de tarefas por empresa e o orçamento do tick repartido entre as empresas, a pausa, o encerramento e a volta do só leitura.
 /// </summary>
 public sealed class GeracaoRecorrenciasTests
 {
@@ -25,22 +26,35 @@ public sealed class GeracaoRecorrenciasTests
     private readonly Repositorio<Cliente> _clientes = new();
     private readonly HashSet<Guid> _equipe = [];
     private readonly List<(int Tarefas, Dictionary<Guid, DateOnly?> Proximas)> _commits = [];
+    private readonly ConsultasEmMemoria _consultas;
+
+    public GeracaoRecorrenciasTests()
+    {
+        _consultas = new ConsultasEmMemoria(_recorrencias, _clientes, _tarefas);
+    }
 
     private Guid TenantId => _tenant.Id;
 
-    /// <summary>Roda a geração com "hoje" em <paramref name="hoje"/> (10h em São Paulo).</summary>
-    private Task<int> GerarAsync(DateOnly hoje, IUnitOfWork? unidade = null)
+    /// <summary>
+    /// Roda a geração com "hoje" em <paramref name="hoje"/> (10h em São Paulo), com os tetos de produção salvo
+    /// <paramref name="opcoes"/>, e o orçamento do tick próprio salvo <paramref name="orcamento"/>.
+    /// </summary>
+    private Task<int> GerarAsync(
+        DateOnly hoje, IUnitOfWork? unidade = null, OpcoesGeracaoRecorrencias? opcoes = null, OrcamentoGeracao? orcamento = null)
     {
         var agora = new DateTimeOffset(hoje.ToDateTime(new TimeOnly(13, 0)), TimeSpan.Zero);
         var calendarios = new CalendariosFixos(TenantId);
         var geracao = new GeracaoRecorrencias(
-            new ConsultasEmMemoria(_recorrencias, _clientes, _tarefas), _recorrencias, _tarefas, _clientes,
+            _consultas, _recorrencias, _tarefas, _clientes,
             new EquipeFixa(_equipe), new RelogioDoTenant(calendarios, new RelogioFixo(agora)),
             unidade ?? new UnidadeAnotada(() => _commits.Add((
                 _tarefas.Itens.Count, _recorrencias.Itens.ToDictionary(r => r.Id, r => r.ProximaData)))),
-            new TenantFixo(_tenant));
-        return geracao.ExecutarAsync();
+            new TenantFixo(_tenant), opcoes ?? OpcoesGeracaoRecorrencias.Padrao);
+        return orcamento is null ? geracao.ExecutarAsync() : geracao.ExecutarAsync(orcamento);
     }
+
+    /// <summary>Tetos pequenos para o transbordo (F18-37): lote de 100, como em produção.</summary>
+    private static OpcoesGeracaoRecorrencias Tetos(int porEmpresa, int porExecucao = 5_000) => new(100, porEmpresa, porExecucao);
 
     private static ModeloTarefa Modelo(Guid? responsavelId = null) =>
         new("Fechamento mensal", "Rotina do mês", responsavelId, ["Conciliar extratos", "Emitir guias"], Duracao.FromMinutos(90), true);
@@ -398,6 +412,262 @@ public sealed class GeracaoRecorrenciasTests
         tarefa.Eventos.Should().ContainSingle().Which.Should().BeOfType<TarefaCriada>().Which.ResponsavelId.Should().BeNull();
     }
 
+    // ---------- F18c: tetos de tarefas por execução (D3) ----------
+
+    /// <summary>Semanal no <paramref name="dia"/> ISO, sem antecedência, desde 05/10/2026 (segunda).</summary>
+    private RecorrenciaTarefa Semanal(int dia, string etiqueta = Condominio)
+    {
+        var inicio = new DateOnly(2026, 10, 5);
+        return PorEtiqueta(etiqueta, criadaEm: inicio, regra: new RegraRecorrencia(Periodicidade.Semanal, dia, 0, inicio));
+    }
+
+    [Fact] // F18-37
+    public async Task ExecutarAsync_OcorrenciasAlemDoTetoDaEmpresa_GeraAteOTetoNaOrdemDasDatasEOrestoNasSeguintesSemDuplicar()
+    {
+        // Agendador parado: segundas (05, 12, 19/10) e terças (06, 13, 20/10) devidas em 20/10, três clientes cada.
+        var segunda = Semanal(1);
+        var terca = Semanal(2);
+        Cliente[] clientes = [Cliente("Condomínio Azul"), Cliente("Condomínio Verde"), Cliente("Condomínio Sol")];
+        var hoje = new DateOnly(2026, 10, 20);
+
+        var primeira = await GerarAsync(hoje, opcoes: Tetos(5));
+
+        primeira.Should().Be(5);
+        _tarefas.Itens.Select(t => (t.RecorrenciaId, t.DataReferencia)).Should().Equal(
+            (segunda.Id, new DateOnly(2026, 10, 5)), (segunda.Id, new DateOnly(2026, 10, 5)), (segunda.Id, new DateOnly(2026, 10, 5)),
+            (terca.Id, new DateOnly(2026, 10, 6)), (terca.Id, new DateOnly(2026, 10, 6)));
+        segunda.ProximaData.Should().Be(new DateOnly(2026, 10, 12));
+        terca.ProximaData.Should().Be(new DateOnly(2026, 10, 6), "a ocorrência cortada pelo teto fica com a data parada");
+        _commits.Should().ContainSingle().Which.Proximas[terca.Id].Should().Be(new DateOnly(2026, 10, 6));
+
+        var seguintes = new List<int>();
+        while (segunda.ProximaDevida(hoje) is not null || terca.ProximaDevida(hoje) is not null)
+            seguintes.Add(await GerarAsync(hoje, opcoes: Tetos(5)));
+
+        seguintes.Should().Equal(5, 5, 3);
+        _tarefas.Itens.Select(t => (t.RecorrenciaId, t.DataReferencia, t.ClienteId)).Should().OnlyHaveUniqueItems().And.HaveCount(18);
+        foreach (var recorrencia in new[] { segunda, terca })
+        {
+            _tarefas.Itens.Where(t => t.RecorrenciaId == recorrencia.Id).GroupBy(t => t.DataReferencia)
+                .Should().HaveCount(3).And.OnlyContain(g => g.Select(t => t.ClienteId).Order()
+                    .SequenceEqual(clientes.Select(c => (Guid?)c.Id).Order()));
+        }
+
+        _tarefas.Itens.Select(t => t.DataReferencia).Should().BeInAscendingOrder("as datas saem na ordem, de uma execução para a outra");
+        segunda.ProximaData.Should().Be(new DateOnly(2026, 10, 26));
+        terca.ProximaData.Should().Be(new DateOnly(2026, 10, 27));
+    }
+
+    [Fact] // F18-37 (D3): o teto no meio de uma ocorrência maior que um lote grava os lotes e deixa a data parada
+    public async Task ExecutarAsync_TetoNoMeioDeOcorrenciaMaiorQueUmLote_GravaOsLotesSemAvancarAData()
+    {
+        var recorrencia = PorEtiqueta();
+        for (var i = 0; i < 300; i++)
+            Cliente($"Condomínio {i:000}");
+
+        var geradas = await GerarAsync(new DateOnly(2026, 10, 28), opcoes: Tetos(250));
+
+        geradas.Should().Be(250);
+        _commits.Select(c => c.Tarefas).Should().Equal(100, 200, 250);
+        _commits.Should().OnlyContain(c => c.Proximas[recorrencia.Id] == Outubro31);
+
+        var resto = await GerarAsync(new DateOnly(2026, 10, 28), opcoes: Tetos(250));
+
+        resto.Should().Be(50);
+        TarefasDe(recorrencia, Outubro31).Select(t => t.ClienteId).Should().OnlyHaveUniqueItems().And.HaveCount(300);
+        recorrencia.ProximaData.Should().Be(new DateOnly(2026, 11, 30));
+    }
+
+    [Fact] // F18-37 (D3): o teto que acaba junto com a ocorrência a conclui e para antes da seguinte
+    public async Task ExecutarAsync_TetoAcabaNoFimDaOcorrencia_ConcluiElaEParaAntesDaSeguinte()
+    {
+        var segunda = Semanal(1);
+        var terca = Semanal(2);
+        Cliente("Condomínio Azul");
+        Cliente("Condomínio Verde");
+
+        var geradas = await GerarAsync(new DateOnly(2026, 10, 6), opcoes: Tetos(2));
+
+        geradas.Should().Be(2);
+        segunda.ProximaData.Should().Be(new DateOnly(2026, 10, 12));
+        terca.ProximaData.Should().Be(new DateOnly(2026, 10, 6));
+        _tarefas.Itens.Should().OnlyContain(t => t.RecorrenciaId == segunda.Id);
+    }
+
+    [Fact] // F18-37 (D3): a ocorrência sem cliente que falta não consome o teto
+    public async Task ExecutarAsync_OcorrenciasSemClienteNoAlvo_NaoConsomemOTeto()
+    {
+        var vazia = Semanal(1, "varejo");
+        var cheia = Semanal(2);
+        Cliente("Condomínio Azul");
+
+        var geradas = await GerarAsync(new DateOnly(2026, 10, 13), opcoes: Tetos(2));
+
+        geradas.Should().Be(2);
+        vazia.ProximaData.Should().Be(new DateOnly(2026, 10, 19));
+        cheia.ProximaData.Should().Be(new DateOnly(2026, 10, 20));
+    }
+
+    [Fact] // F18-37 (D3): o orçamento do tick passa de uma empresa à outra, cada uma até o teto dela
+    public async Task ExecutarAsync_OrcamentoDoTickRepartido_CadaEmpresaAteOTetoDelaEASeguinteComOResto()
+    {
+        var empresaB = new GeracaoRecorrenciasTests();
+        var empresaC = new GeracaoRecorrenciasTests();
+        foreach (var empresa in new[] { this, empresaB, empresaC })
+        {
+            empresa.PorEtiqueta();
+            for (var i = 0; i < 5; i++)
+                empresa.Cliente($"Condomínio {i}");
+        }
+
+        var orcamento = new OrcamentoGeracao(6);
+        var hoje = new DateOnly(2026, 10, 28);
+        var opcoes = Tetos(porEmpresa: 4, porExecucao: 6);
+
+        var daA = await GerarAsync(hoje, opcoes: opcoes, orcamento: orcamento);
+        var daB = await empresaB.GerarAsync(hoje, opcoes: opcoes, orcamento: orcamento);
+        var daC = await empresaC.GerarAsync(hoje, opcoes: opcoes, orcamento: orcamento);
+
+        (daA, daB, daC).Should().Be((4, 2, 0));
+        orcamento.Restantes.Should().Be(0);
+        empresaC._consultas.LeiturasDevidas.Should().Be(0, "a empresa que encontra o orçamento zerado sai sem ler nada");
+        empresaC._commits.Should().BeEmpty();
+        empresaB._recorrencias.Itens.Single().ProximaData.Should().Be(Outubro31, "a ocorrência cortada fica para o tick seguinte");
+    }
+
+    [Fact] // F18-37 (D3): o orçamento zerado vale para todas as seguintes, e a ocorrência cortada continua no tick seguinte sem duplicar
+    public async Task ExecutarAsync_OrcamentoZeradoPelaPrimeira_SeguintesNaoGeramENoTickSeguinteACortadaContinuaSemDuplicar()
+    {
+        var empresaB = new GeracaoRecorrenciasTests();
+        var empresaC = new GeracaoRecorrenciasTests();
+        foreach (var empresa in new[] { this, empresaB, empresaC })
+        {
+            empresa.PorEtiqueta();
+            for (var i = 0; i < 5; i++)
+                empresa.Cliente($"Condomínio {i}");
+        }
+
+        var hoje = new DateOnly(2026, 10, 28);
+        var opcoes = Tetos(porEmpresa: 10, porExecucao: 3);
+        var primeiroTick = new OrcamentoGeracao(3);
+
+        var daA = await GerarAsync(hoje, opcoes: opcoes, orcamento: primeiroTick);
+        var daB = await empresaB.GerarAsync(hoje, opcoes: opcoes, orcamento: primeiroTick);
+        var daC = await empresaC.GerarAsync(hoje, opcoes: opcoes, orcamento: primeiroTick);
+
+        (daA, daB, daC).Should().Be((3, 0, 0));
+        empresaB._consultas.LeiturasDevidas.Should().Be(0);
+        empresaC._consultas.LeiturasDevidas.Should().Be(0);
+        empresaB._tarefas.Itens.Should().BeEmpty();
+        _recorrencias.Itens.Single().ProximaData.Should().Be(Outubro31, "a cortada pelo orçamento fica com a data parada");
+
+        var segundoTick = new OrcamentoGeracao(3);
+        var restoA = await GerarAsync(hoje, opcoes: opcoes, orcamento: segundoTick);
+        var restoB = await empresaB.GerarAsync(hoje, opcoes: opcoes, orcamento: segundoTick);
+
+        (restoA, restoB).Should().Be((2, 1));
+        _tarefas.Itens.Select(t => t.ClienteId).Should().HaveCount(5).And.OnlyHaveUniqueItems();
+        _recorrencias.Itens.Single().ProximaData.Should().Be(new DateOnly(2026, 11, 30));
+        empresaB._tarefas.Itens.Should().HaveCount(1);
+    }
+
+    [Fact] // F18-37 (D3): sem orçamento passado, a empresa sozinha tem o teto do tick inteiro
+    public async Task ExecutarAsync_SemOrcamentoDoTick_UsaOTetoDaEmpresa()
+    {
+        PorEtiqueta();
+        for (var i = 0; i < 5; i++)
+            Cliente($"Condomínio {i}");
+
+        var geradas = await GerarAsync(new DateOnly(2026, 10, 28), opcoes: Tetos(porEmpresa: 3, porExecucao: 10));
+
+        geradas.Should().Be(3);
+    }
+
+    // ---------- F18c: pausa, encerramento e só leitura ----------
+
+    [Fact] // F18-39
+    public async Task ExecutarAsync_PorEtiquetaPausada_NenhumClienteRecebe()
+    {
+        var recorrencia = PorEtiqueta();
+        Cliente("Condomínio Azul");
+        Cliente("Condomínio Verde");
+        recorrencia.Pausar();
+
+        var geradas = await GerarAsync(new DateOnly(2026, 12, 28));
+
+        geradas.Should().Be(0);
+        _tarefas.Itens.Should().BeEmpty();
+        recorrencia.ProximaData.Should().Be(Outubro31);
+    }
+
+    [Fact] // F18-39 (RF-REC-05)
+    public async Task ExecutarAsync_PorEtiquetaRetomada_PrimeiraOcorrenciaDesdeHojeParaTodosSemRetroativas()
+    {
+        var recorrencia = PorEtiqueta();
+        Cliente[] clientes = [Cliente("Condomínio Azul"), Cliente("Condomínio Verde")];
+        recorrencia.Pausar();
+        await GerarAsync(new DateOnly(2026, 11, 27));
+
+        recorrencia.Retomar(new DateOnly(2026, 12, 1));
+        await GerarAsync(new DateOnly(2026, 12, 28));
+
+        _tarefas.Itens.Should().HaveCount(2).And.OnlyContain(t => t.DataReferencia == new DateOnly(2026, 12, 31),
+            "31/10 e 30/11 passaram na pausa e não são geradas");
+        _tarefas.Itens.Select(t => t.ClienteId).Should().BeEquivalentTo(clientes.Select(c => (Guid?)c.Id));
+    }
+
+    [Fact] // F18-40
+    public async Task ExecutarAsync_PorEtiquetaEncerrada_NenhumClienteRecebeEAsGeradasFicam()
+    {
+        var recorrencia = PorEtiqueta();
+        Cliente("Condomínio Azul");
+        Cliente("Condomínio Verde");
+        await GerarAsync(new DateOnly(2026, 10, 28));
+        var geradas = _tarefas.Itens.ToList();
+
+        recorrencia.Encerrar();
+        var depois = await GerarAsync(new DateOnly(2026, 11, 27));
+
+        depois.Should().Be(0);
+        _tarefas.Itens.Should().Equal(geradas);
+        geradas.Should().OnlyContain(t => t.Status == StatusTarefa.AFazer);
+    }
+
+    [Fact] // F18-40
+    public async Task ExecutarAsync_RegraChegaAoFim_GeraAUltimaParaTodosEEncerraSozinha()
+    {
+        var recorrencia = PorEtiqueta(regra: new RegraRecorrencia(
+            Periodicidade.Mensal, 31, 3, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 30)));
+        Cliente("Condomínio Azul");
+        Cliente("Condomínio Verde");
+        await GerarAsync(new DateOnly(2026, 10, 28));
+
+        await GerarAsync(new DateOnly(2026, 11, 27));
+        var depoisDoFim = await GerarAsync(new DateOnly(2026, 12, 28));
+
+        depoisDoFim.Should().Be(0);
+        recorrencia.Status.Should().Be(StatusRecorrencia.Encerrada);
+        recorrencia.ProximaData.Should().BeNull();
+        _tarefas.Itens.GroupBy(t => t.DataReferencia).Select(g => (g.Key, g.Count()))
+            .Should().BeEquivalentTo([(Outubro31, 2), (new DateOnly(2026, 11, 30), 2)]);
+    }
+
+    [Fact] // F18-42 (F14-24): na volta do só leitura, as ocorrências antes do dia da volta passam sem gerar para nenhum cliente
+    public async Task ExecutarAsync_VoltaDoSoLeitura_OcorrenciasAntesDaVoltaPassamSemGerarParaNenhumCliente()
+    {
+        var recorrencia = Semanal(2);
+        Cliente("Condomínio Azul");
+        Cliente("Condomínio Verde");
+        _tenant.Vencer(new DateTimeOffset(2026, 11, 5, 13, 0, 0, TimeSpan.Zero));
+        _tenant.Ativar(new DateTimeOffset(2026, 11, 10, 13, 0, 0, TimeSpan.Zero));
+
+        var geradas = await GerarAsync(new DateOnly(2026, 11, 10));
+
+        geradas.Should().Be(2);
+        _tarefas.Itens.Should().OnlyContain(t => t.DataReferencia == new DateOnly(2026, 11, 10),
+            "06/10 a 03/11 passaram no só leitura");
+        recorrencia.ProximaData.Should().Be(new DateOnly(2026, 11, 17));
+    }
 
     /// <summary>As leituras da geração sobre os repositórios em memória, com a etiqueta pela grafia exata.</summary>
     private sealed class ConsultasEmMemoria(
@@ -410,11 +680,17 @@ public sealed class GeracaoRecorrenciasTests
         public Task<RecorrenciaDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<IReadOnlyList<Guid>> DevidasAsync(DateOnly hoje, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Guid>>([.. recorrencias.Itens
+        /// <summary>Quantas vezes a geração leu as recorrências devidas.</summary>
+        public int LeiturasDevidas { get; private set; }
+
+        public Task<IReadOnlyList<Guid>> DevidasAsync(DateOnly hoje, CancellationToken cancellationToken = default)
+        {
+            LeiturasDevidas++;
+            return Task.FromResult<IReadOnlyList<Guid>>([.. recorrencias.Itens
                 .Where(r => r.ProximaDevida(hoje) is not null)
                 .OrderBy(r => r.ProximaData).ThenBy(r => r.Id)
                 .Select(r => r.Id)]);
+        }
 
         public Task<IReadOnlyList<ClienteNoAlvo>> ClientesNoAlvoAsync(string etiqueta, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ClienteNoAlvo>>([.. clientes.Itens
