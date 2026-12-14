@@ -61,6 +61,7 @@ internal static class CasosDeUso
         services.AddScoped<ComandosProjeto>();
         services.AddScoped<ComandosRecorrencia>();
         services.AddScoped<GeracaoRecorrencias>();
+        services.AddScoped<LeituraRecorrencias>();
         // Tetos da geração (F18, design D3): constantes, sem variável de ambiente; os testes trocam por números pequenos.
         services.AddSingleton(OpcoesGeracaoRecorrencias.Padrao);
         services.AddScoped<ComandosApontamento>();

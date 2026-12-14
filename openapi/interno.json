@@ -3844,6 +3844,139 @@
         }
       }
     },
+    "/api/v1/recorrencias/{id}/clientes": {
+      "get": {
+        "tags": [
+          "Recorrências"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientesNoAlvoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recorrencias/alvo": {
+      "get": {
+        "tags": [
+          "Recorrências"
+        ],
+        "parameters": [
+          {
+            "name": "etiqueta",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tipoContrato",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "responsavelId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientesNoAlvoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recorrencias/{id}/tarefas": {
+      "get": {
+        "tags": [
+          "Recorrências"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "clienteId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamanhoPagina",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPaginadoOfTarefaDaRecorrenciaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/recorrencias/previa": {
       "post": {
         "tags": [
@@ -6589,6 +6722,43 @@
           }
         }
       },
+      "ClienteNoAlvoDto": {
+        "required": [
+          "cliente",
+          "temContrato",
+          "contrato",
+          "responsavel"
+        ],
+        "type": "object",
+        "properties": {
+          "cliente": {
+            "$ref": "#/components/schemas/Referencia"
+          },
+          "temContrato": {
+            "type": "boolean"
+          },
+          "contrato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContratoNoAlvoDto"
+              }
+            ]
+          },
+          "responsavel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Referencia"
+              }
+            ]
+          }
+        }
+      },
       "ClientePossivelDto": {
         "required": [
           "id",
@@ -6733,6 +6903,29 @@
           },
           "exemplo": {
             "type": "boolean"
+          }
+        }
+      },
+      "ClientesNoAlvoDto": {
+        "required": [
+          "quantidade",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClienteNoAlvoDto"
+            }
           }
         }
       },
@@ -7317,6 +7510,35 @@
           },
           "consumoAtual": {
             "$ref": "#/components/schemas/ConsumoContratoDto"
+          }
+        }
+      },
+      "ContratoNoAlvoDto": {
+        "required": [
+          "id",
+          "tipo",
+          "inicio",
+          "fim"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoContrato"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date"
+          },
+          "fim": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -10172,6 +10394,7 @@
           "clienteId",
           "clienteNome",
           "etiqueta",
+          "quantidadeClientes",
           "contratoId",
           "tipoContrato",
           "modelo",
@@ -10207,6 +10430,15 @@
               "null",
               "string"
             ]
+          },
+          "quantidadeClientes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "contratoId": {
             "type": [
@@ -10249,9 +10481,13 @@
       "RecorrenciaResumoDto": {
         "required": [
           "id",
+          "tipoAlvo",
           "clienteId",
           "clienteNome",
+          "etiqueta",
+          "quantidadeClientes",
           "contratoId",
+          "tipoContrato",
           "titulo",
           "responsavelId",
           "periodicidade",
@@ -10264,12 +10500,36 @@
             "type": "string",
             "format": "uuid"
           },
+          "tipoAlvo": {
+            "$ref": "#/components/schemas/TipoAlvoRecorrencia"
+          },
           "clienteId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "clienteNome": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantidadeClientes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "contratoId": {
             "type": [
@@ -10277,6 +10537,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "tipoContrato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoContrato"
+              }
+            ]
           },
           "titulo": {
             "type": "string"
@@ -10940,6 +11210,47 @@
           }
         }
       },
+      "ResultadoPaginadoOfTarefaDaRecorrenciaDto": {
+        "required": [
+          "itens",
+          "pagina",
+          "tamanhoPagina",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TarefaDaRecorrenciaDto"
+            }
+          },
+          "pagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tamanhoPagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ResultadoPaginadoOfTarefaResumoDto": {
         "required": [
           "itens",
@@ -11531,6 +11842,35 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TarefaDaRecorrenciaDto": {
+        "required": [
+          "tarefaId",
+          "dataReferencia",
+          "titulo",
+          "status",
+          "cliente"
+        ],
+        "type": "object",
+        "properties": {
+          "tarefaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataReferencia": {
+            "type": "string",
+            "format": "date"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusTarefa"
+          },
+          "cliente": {
+            "$ref": "#/components/schemas/Referencia"
           }
         }
       },

@@ -680,6 +680,30 @@ public sealed class GeracaoRecorrenciasTests
         public Task<RecorrenciaDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        // Leituras do F18f: a geração não as usa.
+        public Task<IReadOnlyList<ClienteDoAlvo>> ClientesDoAlvoAsync(
+            string? etiqueta, Guid? clienteId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ContratoDoAlvo>> ContratosDoTipoAsync(
+            IReadOnlyCollection<Guid> clienteIds, TipoContrato tipo, DateOnly data, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<ContratoDoAlvo?> ContratoAsync(Guid contratoId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Referencia>> EquipeAsync(CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<bool> ExisteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<bool> ClienteExisteAsync(Guid clienteId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<ResultadoPaginado<TarefaDaRecorrenciaDto>> TarefasAsync(
+            Guid recorrenciaId, Guid? clienteId, Paginacao paginacao, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         /// <summary>Quantas vezes a geração leu as recorrências devidas.</summary>
         public int LeiturasDevidas { get; private set; }
 

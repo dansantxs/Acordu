@@ -3751,6 +3751,123 @@ export interface paths {
         }
         trace?: never
     }
+    '/api/v1/recorrencias/{id}/clientes': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ClientesNoAlvoDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/recorrencias/alvo': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    etiqueta?: string
+                    tipoContrato?: string
+                    responsavelId?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ClientesNoAlvoDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/recorrencias/{id}/tarefas': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    clienteId?: string
+                    pagina?: number | string
+                    tamanhoPagina?: number | string
+                }
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ResultadoPaginadoOfTarefaDaRecorrenciaDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/recorrencias/previa': {
         parameters: {
             query?: never
@@ -5985,6 +6102,12 @@ export interface components {
             etiquetas: string[]
             exemplo: boolean
         }
+        ClienteNoAlvoDto: {
+            cliente: components['schemas']['Referencia']
+            temContrato: boolean
+            contrato: null | components['schemas']['ContratoNoAlvoDto']
+            responsavel: null | components['schemas']['Referencia']
+        }
         ClientePossivelDto: {
             /** Format: uuid */
             id: string
@@ -6013,6 +6136,11 @@ export interface components {
             responsavel: null | components['schemas']['Referencia']
             etiquetas: string[]
             exemplo: boolean
+        }
+        ClientesNoAlvoDto: {
+            /** Format: int32 */
+            quantidade: number | string
+            itens: components['schemas']['ClienteNoAlvoDto'][]
         }
         ComentarioTarefaDto: {
             /** Format: uuid */
@@ -6148,6 +6276,15 @@ export interface components {
             periodosFechados: string[]
             versao: string
             consumoAtual: components['schemas']['ConsumoContratoDto']
+        }
+        ContratoNoAlvoDto: {
+            /** Format: uuid */
+            id: string
+            tipo: components['schemas']['TipoContrato']
+            /** Format: date */
+            inicio: string
+            /** Format: date */
+            fim: null | string
         }
         ContratoResumoDto: {
             /** Format: uuid */
@@ -6841,6 +6978,8 @@ export interface components {
             clienteId: null | string
             clienteNome: null | string
             etiqueta: null | string
+            /** Format: int32 */
+            quantidadeClientes: null | number | string
             /** Format: uuid */
             contratoId: null | string
             tipoContrato: null | components['schemas']['TipoContrato']
@@ -6854,11 +6993,16 @@ export interface components {
         RecorrenciaResumoDto: {
             /** Format: uuid */
             id: string
+            tipoAlvo: components['schemas']['TipoAlvoRecorrencia']
             /** Format: uuid */
-            clienteId: string
-            clienteNome: string
+            clienteId: null | string
+            clienteNome: null | string
+            etiqueta: null | string
+            /** Format: int32 */
+            quantidadeClientes: null | number | string
             /** Format: uuid */
             contratoId: null | string
+            tipoContrato: null | components['schemas']['TipoContrato']
             titulo: string
             /** Format: uuid */
             responsavelId: null | string
@@ -7003,6 +7147,15 @@ export interface components {
         }
         ResultadoPaginadoOfSolicitacaoResumoDto: {
             itens: components['schemas']['SolicitacaoResumoDto'][]
+            /** Format: int32 */
+            pagina: number | string
+            /** Format: int32 */
+            tamanhoPagina: number | string
+            /** Format: int32 */
+            total: number | string
+        }
+        ResultadoPaginadoOfTarefaDaRecorrenciaDto: {
+            itens: components['schemas']['TarefaDaRecorrenciaDto'][]
             /** Format: int32 */
             pagina: number | string
             /** Format: int32 */
@@ -7156,6 +7309,15 @@ export interface components {
         SugestaoRequest: {
             texto: string
             tela: null | string
+        }
+        TarefaDaRecorrenciaDto: {
+            /** Format: uuid */
+            tarefaId: string
+            /** Format: date */
+            dataReferencia: string
+            titulo: string
+            status: components['schemas']['StatusTarefa']
+            cliente: components['schemas']['Referencia']
         }
         TarefaDaSolicitacaoDto: {
             /** Format: uuid */

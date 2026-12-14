@@ -27,6 +27,28 @@ internal static class RecorrenciasEndpoints
             .RequirePermissao(Permissoes.RecorrenciaVer)
             .Produces<RecorrenciaDto>();
 
+        // Leituras da recorrência por etiqueta (F18f, design D5): clientes no alvo, prévia do alvo e histórico.
+        recorrencias.MapGet("/{id:guid}/clientes", async (Guid id, LeituraRecorrencias leitura, CancellationToken cancellationToken) =>
+            Results.Ok(await leitura.ClientesNoAlvoAsync(id, cancellationToken)))
+            .RequirePermissao(Permissoes.RecorrenciaVer)
+            .Produces<ClientesNoAlvoDto>();
+
+        // Prévia do alvo de uma etiqueta ainda não salva (formulário): parâmetros como texto, para o erro sair no campo.
+        recorrencias.MapGet("/alvo", async (
+            string? etiqueta, string? tipoContrato, string? responsavelId, LeituraRecorrencias leitura,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await leitura.PreviaDoAlvoAsync(etiqueta, tipoContrato, responsavelId, cancellationToken)))
+            .RequirePermissao(Permissoes.RecorrenciaVer)
+            .Produces<ClientesNoAlvoDto>();
+
+        recorrencias.MapGet("/{id:guid}/tarefas", async (
+            Guid id, string? clienteId, int? pagina, int? tamanhoPagina, LeituraRecorrencias leitura,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await leitura.TarefasAsync(id, clienteId, pagina, tamanhoPagina, cancellationToken)))
+            .RequirePermissao(Permissoes.RecorrenciaVer)
+            .RequirePermissao(Permissoes.TarefaVer)
+            .Produces<ResultadoPaginado<TarefaDaRecorrenciaDto>>();
+
         // Prévia de regra ainda não salva (F4c): POST porque a regra vai no corpo; não grava nada.
         recorrencias.MapPost("/previa", async (PreviaRegraRequest corpo, ComandosRecorrencia comandos, CancellationToken cancellationToken) =>
             Results.Ok(await comandos.PreviaDaRegraAsync(corpo, cancellationToken)))

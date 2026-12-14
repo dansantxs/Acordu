@@ -434,6 +434,10 @@ public sealed class RecorrenciasPorEtiquetaTests(ApiFixture api)
             (HttpMethod.Get, $"{Rota}/{id}", null),
             (HttpMethod.Get, $"{Rota}/{id}/previa", null),
             (HttpMethod.Post, $"{Rota}/previa", new { regra = Regra() }),
+            // Leituras do F18f (design §3, nota do F18-14).
+            (HttpMethod.Get, $"{Rota}/{id}/clientes", null),
+            (HttpMethod.Get, $"{Rota}/alvo?etiqueta={Uri.EscapeDataString(Condominio)}", null),
+            (HttpMethod.Get, $"{Rota}/{id}/tarefas", null),
             (HttpMethod.Post, Rota, Nova()),
             .. Gravacoes(id),
         ];
