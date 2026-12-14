@@ -2,10 +2,10 @@
   "marco": "F18",
   "issue": 210,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F18b-geracao-etiqueta",
+  "branch": "feat/F18c-tetos-recorrencia",
   "pr": {
-    "id": "F18b",
-    "numero": 287
+    "id": "F18c",
+    "numero": null
   },
   "feitos": [
     {
@@ -15,11 +15,15 @@
     {
       "id": "F18a",
       "numero": 286
+    },
+    {
+      "id": "F18b",
+      "numero": 287
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -29,10 +33,9 @@
     "G2": "PR #285 mesclado em 12/12/2026"
   },
   "ressalvas": [
-    "Testador F18b: a falha no meio da ocorrência é simulada na unidade; no Postgres a retomada parte de um estado pós-falha semeado.",
-    "Testador F18b: a ordem entre recorrências na mesma data só desempata pelo Guid, sem teste dedicado.",
-    "Revisor F18b: na por cliente com responsável fora da equipe sai só TarefaCriada(null); some do feed a linha 'tarefa atribuída' sem autor (registrado no design §4).",
-    "Revisor F18b: o teste da corrida (F18-26) não prova que as duas execuções correram juntas."
+    "Testador F18c: o funcional do orçamento do tick só é determinístico com a coleção serial e nenhuma outra empresa do banco com mais de 5.000 tarefas devidas.",
+    "Testador F18c: a medição de desempenho é local, sem a latência do Neon; a CI só garante o plano das consultas.",
+    "Revisor F18c: o plano na CI ainda não cobre o histórico da recorrência; fica para o F18f (registrado no design §4)."
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-14"
