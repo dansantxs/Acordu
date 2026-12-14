@@ -1,0 +1,22 @@
+# Notas do desenvolvedor — F18f (leituras da recorrência por etiqueta)
+
+Premissas técnicas (decididas aqui, sem mudar cenário):
+
+- **`LeituraRecorrencias`** (Application, `Recorrencias/`) com as três leituras: `ClientesNoAlvoAsync`, `PreviaDoAlvoAsync` e `TarefasAsync`. Os clientes no alvo e a prévia saem da mesma montagem; a recorrência é lida pelo `DetalharAsync` (dá o alvo, o tipo, o contrato e o responsável do modelo) e o histórico confere só a existência (`ExisteAsync`).
+- **Consultas novas no `IConsultasRecorrencia`**, todas em LINQ pelos filtros globais (ADR 0001; sem SQL cru): `ClientesDoAlvoAsync` (etiqueta ou cliente, ativos, pelo nome), `ContratosDoTipoAsync` (os candidatos de todos os clientes numa consulta, as condições do `DoTipoNaDataAsync` do F18d), `ContratoAsync` (o da por cliente), `EquipeAsync` (como a da agenda e da capacidade, cada feature com a sua), `ExisteAsync`, `ClienteExisteAsync` e `TarefasAsync`. O falso da `GeracaoRecorrenciasTests` ganhou os métodos com `NotSupportedException` (a geração não os usa).
+- **Por cliente também responde** nos clientes no alvo (o D5 pede): o cliente dela se ativo, o contrato escolhido nela só se vigente hoje e não SUSPENSO (a mesma regra do `ContratoValidoNaDataAsync` do apontamento) e o responsável da recorrência (`doCliente` nulo na `ResponsavelDaOcorrencia`, como na geração).
+- **Contrato lido mesmo sem `contrato.ver`**: `temContrato` depende dele; só o `contrato` da resposta é tirado. "Sem contrato" não consulta contratos.
+- **Prévia, parâmetros na query como texto** (o erro sai no campo, como o relatório de horas): etiqueta ausente também é `errors.etiqueta` (o F18-72 cita vazia, só espaços e acima de 30; ausente é o mesmo caso na query); `tipoContrato` vazio (`?tipoContrato=`) conta como ausente = sem contrato, diferente do corpo do `POST`, onde `""` é desconhecido (F18e): na query o vazio é o jeito comum de "não informado". `responsavelId` malformado → `errors.responsavelId`; fora da equipe não é erro (D5).
+- **Histórico, `clienteId` malformado → `400 errors.clienteId`**, depois do `404` da recorrência (D5: permissão → `404` → parâmetros). Paginação `pagina`/`tamanhoPagina` como `int?`, igual à lista de hoje. Ordem dentro da data: nome do cliente, Id do cliente, Id da tarefa (desempate estável). O total conta só as tarefas (sem a junção com `clientes`). Vale para a por cliente também.
+- **`403` do histórico**: a rota leva `RequirePermissao(recorrencia.ver)` e `RequirePermissao(tarefa.ver)` (as duas políticas se somam), e a Application confere as duas de novo.
+- **Lista**: `RecorrenciaResumoDto` ganhou `tipoAlvo`, `etiqueta`, `quantidadeClientes` e `tipoContrato`, com `clienteId`/`clienteNome` anuláveis (junção à esquerda). A ordem posicional do record mudou (só a consulta o constrói). A quantidade da página sai de uma consulta agrupada (`SelectMany` sobre `etiquetas` → `unnest`, `GROUP BY`), não uma por linha; o Npgsql a traduziu sem SQL cru. O filtro por cliente acha a por etiqueta com um `EXISTS` (cliente ativo com a etiqueta), no total e na página. Cliente de outra empresa ou inexistente no filtro continua lista vazia, como antes (não `404`; não é cenário do F18f).
+- **Detalhe**: `quantidadeClientes` (nulo na por cliente) com uma contagem a mais só na por etiqueta.
+
+Plano (ressalva do F18c, D7):
+
+- `PlanoRecorrenciaEtiquetaTests` ganhou `Historico_EmpresaEntreOutras_...`: total e página do histórico, sem e com o filtro por cliente, na mesma semeadura de sete empresas. Sem filtro, fixa o índice único do D2; **com o filtro por cliente o planejador escolheu o `ix_tarefas_tenant_id_cliente_id_status`**, que também serve (convenções §6: só se fixa o índice quando um só serve), então nesses dois o teste aceita um ou outro. Nenhum *seq scan* em `tarefas` nem em `clientes` nos quatro. Read side §9 atualizado. A coluna Teste do F18-46 não foi mexida (não é cenário do F18f); o novo teste de plano está na do F18-52.
+- A categoria `Desempenho` não foi rodada de novo: a geração, as duas consultas dela, os tetos e os índices não mudaram.
+
+Front: só os tipos gerados (`interno.d.ts`). Nenhuma tela mudou: o `pnpm build` passou com `clienteId`/`clienteNome` anuláveis na lista (as telas da lista e do detalhe são do F18i).
+
+Documentos: contrato §10 (tabela, detalhe, lista e filtro, bloco "Leituras da recorrência por etiqueta"), `openapi/interno.json`, read side §8f (nova), §9 (plano do histórico) e §11 (bordas), segurança §3.1 (as permissões das leituras). ERS, modelo de domínio, convenções e fluxo BPMN sem mudança.
