@@ -35,6 +35,27 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
             ORDER BY proxima_data, id
             """, cancellationToken)).Select(r => r.Id)];
 
+    /// <summary>
+    /// Pelos filtros globais (só o tenant do contexto, RNF-SEG-01), com a mesma comparação do filtro <c>?etiqueta=</c> da
+    /// lista de clientes (<c>= ANY(etiquetas)</c>, grafia exata).
+    /// </summary>
+    public async Task<IReadOnlyList<ClienteNoAlvo>> ClientesNoAlvoAsync(
+        string etiqueta, CancellationToken cancellationToken = default) =>
+        await _db.Clientes.AsNoTracking()
+            .Where(c => c.Ativo && c.Etiquetas.Contains(etiqueta))
+            .OrderBy(c => c.Id)
+            .Select(c => new ClienteNoAlvo(c.Id, c.ResponsavelId))
+            .ToListAsync(cancellationToken);
+
+    /// <summary>Pelo prefixo (recorrencia_id, data_referencia) do índice único das tarefas geradas (D2).</summary>
+    public async Task<IReadOnlySet<Guid>> ClientesComTarefaAsync(
+        Guid recorrenciaId, DateOnly dataReferencia, CancellationToken cancellationToken = default) =>
+        (await _db.Tarefas.AsNoTracking()
+            .Where(t => t.RecorrenciaId == recorrenciaId && t.DataReferencia == dataReferencia && t.ClienteId != null)
+            .Select(t => t.ClienteId!.Value)
+            .ToListAsync(cancellationToken))
+        .ToHashSet();
+
     public async Task<ResultadoPaginado<RecorrenciaResumoDto>> ListarAsync(
         Guid? clienteId, StatusRecorrencia? status, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
