@@ -2,20 +2,24 @@
   "marco": "F18",
   "issue": 210,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F18a-dominio-recorrencia",
+  "branch": "feat/F18b-geracao-etiqueta",
   "pr": {
-    "id": "F18a",
-    "numero": 286
+    "id": "F18b",
+    "numero": null
   },
   "feitos": [
     {
       "id": "spec",
       "numero": 285
+    },
+    {
+      "id": "F18a",
+      "numero": 286
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -25,9 +29,10 @@
     "G2": "PR #285 mesclado em 12/12/2026"
   },
   "ressalvas": [
-    "Testador F18a: o CHECK não tem teste de etiqueta vazia gravada direto no banco (o domínio recusa antes).",
-    "Revisor F18a: o Down da migration foi editado à mão, fora da exceção da convenção de migrations (registrado no design §4).",
-    "Revisor F18a: sem teste de que a geração pula a recorrência por etiqueta sem avançar a data (o F18b reescreve o laço)."
+    "Testador F18b: a falha no meio da ocorrência é simulada na unidade; no Postgres a retomada parte de um estado pós-falha semeado.",
+    "Testador F18b: a ordem entre recorrências na mesma data só desempata pelo Guid, sem teste dedicado.",
+    "Revisor F18b: na por cliente com responsável fora da equipe sai só TarefaCriada(null); some do feed a linha 'tarefa atribuída' sem autor (registrado no design §4).",
+    "Revisor F18b: o teste da corrida (F18-26) não prova que as duas execuções correram juntas."
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-14"
