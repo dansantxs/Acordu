@@ -84,7 +84,8 @@ public sealed class DadosDeExemplo : IDadosDeExemplo
             || await _db.EntregasFormais.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.LeiturasEntrega.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.Projetos.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
-            || await _db.Recorrencias.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
+            // Recorrência por etiqueta (sem cliente, F18) é sempre da equipe: conta como dado próprio.
+            || await _db.Recorrencias.AnyAsync(x => x.ClienteId == null || !exemplos.Contains(x.ClienteId.Value), cancellationToken)
             || await _db.AcessosPortal.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.ConversasPorEmail.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)
             || await _db.ConvitesPortal.AnyAsync(x => !exemplos.Contains(x.ClienteId), cancellationToken)

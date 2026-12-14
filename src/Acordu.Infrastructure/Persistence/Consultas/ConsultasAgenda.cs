@@ -111,7 +111,7 @@ public sealed class ConsultasAgenda : IConsultasAgenda
         DateOnly ate, Guid? clienteId, CancellationToken cancellationToken = default)
     {
         var linhas = await (from r in _db.Recorrencias.AsNoTracking()
-                            join c in _db.Clientes on r.ClienteId equals c.Id
+                            join c in _db.Clientes on r.ClienteId equals (Guid?)c.Id
                             where r.Status == StatusRecorrencia.Ativa && r.ProximaData != null && r.ProximaData <= ate
                                 && (clienteId == null || r.ClienteId == clienteId)
                             select new { r, ClienteNome = c.Nome })
@@ -119,7 +119,7 @@ public sealed class ConsultasAgenda : IConsultasAgenda
         var pessoas = await Nomes.DeUsuariosAsync(
             _db, linhas.Where(l => l.r.Modelo.ResponsavelId is not null).Select(l => l.r.Modelo.ResponsavelId!.Value), cancellationToken);
         return [.. linhas.Select(l => new RecorrenciaAgenda(
-            l.r.Id, l.r.Modelo.Titulo, new Referencia(l.r.ClienteId, l.ClienteNome), Nomes.Pessoa(l.r.Modelo.ResponsavelId, pessoas),
+            l.r.Id, l.r.Modelo.Titulo, new Referencia(l.r.ClienteId!.Value, l.ClienteNome), Nomes.Pessoa(l.r.Modelo.ResponsavelId, pessoas),
             l.r.Modelo.Estimativa?.Minutos, l.r.Regra, l.r.ProximaData!.Value))];
     }
 

@@ -19,7 +19,7 @@ namespace Acordu.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -1330,13 +1330,18 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("ClienteId")
+                    b.Property<Guid?>("ClienteId")
                         .HasColumnType("uuid")
                         .HasColumnName("cliente_id");
 
                     b.Property<Guid?>("ContratoId")
                         .HasColumnType("uuid")
                         .HasColumnName("contrato_id");
+
+                    b.Property<string>("Etiqueta")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("etiqueta");
 
                     b.Property<string>("Modelo")
                         .IsRequired()
@@ -1357,6 +1362,11 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<string>("TipoContrato")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("tipo_contrato");
+
                     b.Property<uint>("Versao")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -1372,7 +1382,10 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "ClienteId")
                         .HasDatabaseName("ix_recorrencias_tenant_id_cliente_id");
 
-                    b.ToTable("recorrencias", (string)null);
+                    b.ToTable("recorrencias", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_recorrencias_alvo", "(cliente_id IS NOT NULL AND etiqueta IS NULL AND tipo_contrato IS NULL) OR (cliente_id IS NULL AND etiqueta IS NOT NULL AND contrato_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Acordu.Domain.Entities.Solicitacao", b =>
@@ -1637,16 +1650,16 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_tarefas");
 
-                    b.HasIndex("RecorrenciaId", "DataReferencia")
-                        .IsUnique()
-                        .HasDatabaseName("ix_tarefas_recorrencia_id_data_referencia")
-                        .HasFilter("recorrencia_id IS NOT NULL");
-
                     b.HasIndex("TenantId", "ProjetoId")
                         .HasDatabaseName("ix_tarefas_tenant_id_projeto_id");
 
                     b.HasIndex("TenantId", "SolicitacaoId")
                         .HasDatabaseName("ix_tarefas_tenant_id_solicitacao_id");
+
+                    b.HasIndex("RecorrenciaId", "DataReferencia", "ClienteId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tarefas_recorrencia_id_data_referencia_cliente_id")
+                        .HasFilter("recorrencia_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "ClienteId", "Status")
                         .HasDatabaseName("ix_tarefas_tenant_id_cliente_id_status");

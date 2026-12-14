@@ -18,8 +18,9 @@ internal sealed class TarefaConfiguration : IEntityTypeConfiguration<Tarefa>
         builder.HasIndex(t => new { t.TenantId, t.ResponsavelId, t.Status });
         builder.HasIndex(t => new { t.TenantId, t.SolicitacaoId });
         builder.HasIndex(t => new { t.TenantId, t.ProjetoId });
-        // Idempotência da recorrência (RF-REC-03): no máximo uma tarefa por recorrência e data de referência.
-        builder.HasIndex(t => new { t.RecorrenciaId, t.DataReferencia })
+        // Idempotência da recorrência (RF-REC-03): no máximo uma tarefa por recorrência, data de referência e cliente (na
+        // por cliente, o cliente é sempre o da recorrência; na por etiqueta, uma por cliente do alvo; F18, design D2).
+        builder.HasIndex(t => new { t.RecorrenciaId, t.DataReferencia, t.ClienteId })
             .IsUnique()
             .HasFilter("recorrencia_id IS NOT NULL");
 

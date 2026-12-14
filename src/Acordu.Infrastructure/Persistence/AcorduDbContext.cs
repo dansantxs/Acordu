@@ -243,7 +243,11 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
         FiltrarTenantECliente<ConversaPorEmail>(modelBuilder);
         FiltrarTenantECliente<ConvitePortal>(modelBuilder);
         FiltrarTenantECliente<Projeto>(modelBuilder);
-        FiltrarTenantECliente<RecorrenciaTarefa>(modelBuilder);
+
+        // Recorrência por etiqueta não tem cliente (convenção "Raiz com cliente opcional", F18): nunca aparece ao contato.
+        FiltrarTenant<RecorrenciaTarefa>(modelBuilder);
+        modelBuilder.Entity<RecorrenciaTarefa>().HasQueryFilter(
+            FiltrosGlobais.Cliente, e => !_contexto.EhCliente || e.ClienteId == _contexto.ClienteId);
 
         FiltrarTenant<Tarefa>(modelBuilder);
         modelBuilder.Entity<Tarefa>().HasQueryFilter(
@@ -433,6 +437,7 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
     {
         Vinculo vinculo => vinculo.ClienteId,
         RaizComCliente raiz => raiz.ClienteId,
+        RecorrenciaTarefa recorrencia => recorrencia.ClienteId,
         Tarefa tarefa => tarefa.ClienteId,
         Apontamento apontamento => apontamento.ClienteId,
         Cliente cliente => cliente.Id,
