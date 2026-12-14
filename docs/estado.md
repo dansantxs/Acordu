@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 12/12/2026 (F18, spec e design da recorrência por etiqueta, em revisão para o G2).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 14/12/2026 (F18a, domínio e migration da recorrência por etiqueta, em revisão).
 
 ## Em revisão
 
-- **F18 — spec e design da recorrência por etiqueta** (#210, PR #285, branch `docs/F18-spec`): 75 cenários, RF-REC-06 novo e RF-REC-03 ajustado na ERS, oito perguntas de produto (spec §4) e as decisões D1 a D7; uma convenção nova (raiz com cliente opcional), com nota no ADR 0002 sem mudar a decisão. O merge é o G2.
+- **F18a — domínio e migration da recorrência por etiqueta** (#210, PR #286, branch `feat/F18a-dominio-recorrencia`): alvo cliente ou etiqueta na `RecorrenciaTarefa`, migration `RecorrenciaPorEtiqueta` (a única do marco), filtro e isolamento; nenhuma rota, e a recorrência por cliente não muda. Conferir à mão: aplicar a migration num banco com dados.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12. Spec e design em revisão para o G2. Nove PRs em série (F18a a F18i) depois do G2.
+- **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12, G2 pelo PR #285. Nove PRs em série: F18a em revisão; faltam F18b a F18i.
 
 ## Marco concluído
 

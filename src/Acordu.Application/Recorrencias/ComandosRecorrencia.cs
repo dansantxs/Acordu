@@ -83,8 +83,9 @@ public sealed class ComandosRecorrencia
     {
         ArgumentNullException.ThrowIfNull(dados);
         var recorrencia = await CarregarAsync(id, versao, cancellationToken);
-        if (dados.ContratoId != recorrencia.ContratoId)
-            await ValidarContratoAsync(dados.ContratoId, recorrencia.ClienteId, cancellationToken);
+        // A edição da recorrência por etiqueta (sem cliente) entra no F18e; até lá nenhuma é criada pela API.
+        if (recorrencia.ClienteId is { } clienteId && dados.ContratoId != recorrencia.ContratoId)
+            await ValidarContratoAsync(dados.ContratoId, clienteId, cancellationToken);
         var modelo = await ModeloAsync(dados.Modelo, recorrencia.Modelo.ResponsavelId, cancellationToken);
         var hoje = await _relogio.HojeAsync(cancellationToken);
         var regra = Regra(dados.Regra, recorrencia.Regra.Inicio);

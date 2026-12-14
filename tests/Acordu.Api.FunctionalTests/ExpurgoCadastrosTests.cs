@@ -66,6 +66,27 @@ public sealed class ExpurgoCadastrosTests(ApiFixture api)
         (await db.Clientes.CountAsync()).Should().Be(1);
     }
 
+    [Fact] // F18-45: a recorrência por etiqueta (sem cliente) é dado da empresa
+    public async Task Diario_CadastroAbandonadoComRecorrenciaPorEtiqueta_Fica()
+    {
+        var equipe = await Equipe.CriarAsync(api, confirmar: false);
+        await using (var db = api.DaEquipe(equipe.TenantId))
+        {
+            db.Add(RecorrenciaTarefa.CriarPorEtiqueta(
+                Guid.NewGuid(), equipe.TenantId, "condomínio", null,
+                new Domain.ValueObjects.ModeloTarefa("Fechamento mensal", null, null, [], null, false),
+                new Domain.ValueObjects.RegraRecorrencia(Domain.Enums.Periodicidade.Mensal, 31, 3, new DateOnly(2026, 10, 1)),
+                new DateOnly(2026, 10, 1)));
+            await db.SaveChangesAsync();
+        }
+
+        await DiarioAsync(TimeSpan.FromDays(8));
+
+        await using var leitura = api.DaEquipe(equipe.TenantId);
+        (await leitura.Tenants.AnyAsync()).Should().BeTrue();
+        (await leitura.Recorrencias.CountAsync()).Should().Be(1);
+    }
+
     [Fact]
     public async Task Diario_EmpresaLiberadaSemDados_Fica() // F9-31
     {

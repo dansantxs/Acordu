@@ -138,6 +138,10 @@ Roda na máquina o que a CI rodaria na branch, para o PR chegar verde e gastar u
 9. **Vigia:** `wrangler deploy` de `infra/cloudflare/vigia` (o KV `ESTADO` é criado no primeiro deploy) e `wrangler secret put DISCORD_ALERTAS`. Vem por último e não segura o deploy: se falhar, o passo avisa no log e a API e o SPA ficam no ar.
 10. Discord (`.github/actions/avisar-discord`, F13g): sucesso em #deploy com o commit; falha em #alertas com o link da execução. Sem o webhook do canal, pula; o Discord fora só vira aviso no log.
 
+**Rollback de código para uma revisão anterior** (o passo 5 ou à mão, `update-traffic --to-revisions`): as migrations não voltam, e por serem aditivas a revisão anterior roda no esquema novo. Exceções conhecidas:
+
+- **Recorrência por etiqueta (F18; migration `RecorrenciaPorEtiqueta`, F18a; design do F18, §1.3, risco 1):** a migration deixa `recorrencias.cliente_id` anulável. O código anterior ao F18a lê esse campo como obrigatório: uma recorrência por etiqueta gravada (só a partir do F18e, a primeira rota que a cria) faz o agendador falhar na empresa dela (falha contada, aviso em #alertas) e a recorrência sumir das listas. Antes de voltar a uma revisão anterior ao F18b depois que houver recorrência por etiqueta, encerre-as (a ENCERRADA não é varrida pelo agendador): `UPDATE recorrencias SET status = 'ENCERRADA' WHERE cliente_id IS NULL`, pelo endpoint direto, com `acordu_migrator`. O `Down` da migration só desfaz o esquema e falha de propósito se houver linha sem cliente.
+
 ---
 
 ## 5. Jobs agendados

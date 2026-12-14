@@ -225,3 +225,9 @@ Conferências manuais:
 Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na implementação.
 
 - 12/12 — rascunho.
+- 14/12 — **F18a** (domínio do alvo e migration; F18-17, F18-44, F18-45).
+  - **Domínio.** `RecorrenciaTarefa` herda `EntidadeBase` com `ClienteId` opcional, `Etiqueta` e `TipoContrato`; fábricas `Criar` e `CriarPorEtiqueta`; `AlterarEtiqueta`, `AlterarTipoContrato` e `AlterarContrato` recusam o alvo errado com `InvalidOperationException` (a Application do F18e valida antes e responde `400` em `alvo`). `ProximaDevida` e `ConcluirOcorrencia` sem uso até o F18b. `Common.Etiquetas.Normalizar`/`Obrigatoria`, usada também pelo `Cliente.DefinirEtiquetas`. `Tarefa.CriarDeRecorrencia` recebe cliente e responsável.
+  - **`tipo_contrato` é `varchar(40)`**, não `text` como dizia o D2: é a convenção de todo enum do modelo (`ConfigureConventions`).
+  - **Migration `RecorrenciaPorEtiqueta`**: o `Up` cria o índice novo antes de tirar o antigo. O `Down` foi editado à mão, fora da exceção da convenção de migrations: o `SET NOT NULL` vem primeiro e sem o `defaultValue` `Guid.Empty` que o EF gerou, para falhar com recorrência por etiqueta gravada em vez de pôr um cliente vazio nela. Conferido num banco local com dados (aplicar, voltar com e sem linha por etiqueta, reaplicar).
+  - **Geração sem mudança até o F18b.** A por cliente passa o cliente e o responsável do modelo e mantém o `Atribuir(null)`, com os mesmos eventos; a por etiqueta é pulada antes de a data avançar (sem teste próprio, porque nenhuma existe antes do F18e e o F18b reescreve o laço). Lista, detalhe, agenda e `ConsultasDashboard.ProximasRecorrentesAsync` seguem com junção interna no cliente até o F18f/F18g.
+  - **Fica para depois:** o `CHECK` aceita etiqueta vazia gravada direto no banco; só o domínio a barra.

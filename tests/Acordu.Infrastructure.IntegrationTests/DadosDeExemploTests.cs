@@ -64,6 +64,28 @@ public sealed class DadosDeExemploTests(BancoFixture banco)
         (await SituacaoAsync(tenant)).DadosProprios.Should().BeTrue();
     }
 
+    [Fact] // F18-45: a recorrência por etiqueta (sem cliente) é sempre da equipe
+    public async Task SituacaoAsync_RecorrenciaPorEtiqueta_EhDadoProprio()
+    {
+        var tenant = Guid.NewGuid();
+        await GravarAsync(tenant, db => db.AddRange(Exemplo(tenant), Dados.RecorrenciaPorEtiqueta(tenant)));
+
+        (await SituacaoAsync(tenant)).Should().Be(new SituacaoDosExemplos(Carregados: true, DadosProprios: true));
+    }
+
+    [Fact] // F18-45: a recorrência de um cliente de exemplo continua sendo exemplo, como antes
+    public async Task SituacaoAsync_RecorrenciaDoClienteDeExemplo_SemDadoProprio()
+    {
+        var tenant = Guid.NewGuid();
+        await GravarAsync(tenant, db =>
+        {
+            var exemplo = Exemplo(tenant);
+            db.AddRange(exemplo, Dados.Recorrencia(tenant, exemplo.Id));
+        });
+
+        (await SituacaoAsync(tenant)).DadosProprios.Should().BeFalse();
+    }
+
     [Fact]
     public async Task SituacaoAsync_ItemNaTriagem_EhDadoProprio() // F15h: o item da triagem vive mais que o registro de entrada
     {
@@ -142,6 +164,34 @@ public sealed class DadosDeExemploTests(BancoFixture banco)
         {
             (await db.Clientes.Select(c => c.Id).ToListAsync()).Should().Equal(exemploDoOutro.Id);
             (await db.Solicitacoes.Select(s => s.Id).ToListAsync()).Should().Equal(solicitacaoDoOutro.Id);
+        }
+    }
+
+    [Fact] // F18-44: as tarefas geradas para o exemplo saem com ele; a recorrência e as dos outros clientes ficam
+    public async Task RemoverAsync_RecorrenciaPorEtiquetaQueAlcancouExemplo_TarefasDoExemploSaemEORestoFica()
+    {
+        var tenant = Guid.NewGuid();
+        var exemplo = Exemplo(tenant);
+        var real = Dados.Cliente(tenant, "Condomínio de verdade");
+        var recorrencia = Dados.RecorrenciaPorEtiqueta(tenant);
+        var outubro = new DateOnly(2026, 10, 31);
+        var doExemplo = Tarefa.CriarDeRecorrencia(Guid.NewGuid(), recorrencia, outubro, exemplo.Id, null);
+        var doReal = Tarefa.CriarDeRecorrencia(Guid.NewGuid(), recorrencia, outubro, real.Id, null);
+        await GravarAsync(tenant, db => db.AddRange(exemplo, real, recorrencia, doExemplo, doReal));
+
+        var quem = Quem.Equipe(tenant);
+        await using (var db = banco.Contexto(quem))
+        {
+            (await new DadosDeExemplo(db, quem).RemoverAsync()).Clientes.Should().Be(1);
+            await db.SaveChangesAsync();
+            await db.Database.CommitTransactionAsync();
+        }
+
+        await using (var db = banco.DaEquipe(tenant))
+        {
+            (await db.Recorrencias.Select(r => r.Id).ToListAsync()).Should().Equal(recorrencia.Id);
+            (await db.Tarefas.Select(t => t.Id).ToListAsync()).Should().Equal(doReal.Id);
+            (await db.Clientes.Select(c => c.Id).ToListAsync()).Should().Equal(real.Id);
         }
     }
 

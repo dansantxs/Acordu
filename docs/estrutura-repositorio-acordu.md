@@ -71,7 +71,8 @@ acordu/
 │  └─ convencoes-commit-acordu.md
 ├─ src/
 │  ├─ Acordu.Domain/                   # NÚCLEO — zero dependências externas
-│  │  ├─ Common/                       # EntidadeBase (Id, TenantId, eventos), RaizComCliente (ClienteId), IEventoDominio
+│  │  ├─ Common/                       # EntidadeBase (Id, TenantId, eventos), RaizComCliente (ClienteId), IEventoDominio,
+│  │  │                                # Etiquetas (normalização, F18)
 │  │  ├─ Entities/                     # Cliente, Contato, Contrato, AjusteSaldo, Solicitacao, Interacao,
 │  │  │                                # EntregaFormal, LeituraEntrega (F17),
 │  │  │                                # Tarefa, Projeto, Apontamento, Cronometro, RecorrenciaTarefa,

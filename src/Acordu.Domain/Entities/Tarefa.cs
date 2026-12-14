@@ -105,18 +105,28 @@ public sealed class Tarefa : EntidadeBase
     }
 
     /// <summary>
-    /// Gera a tarefa de uma ocorrência devida (RF-REC-03), copiando o modelo. Prazo = data de referência. O contrato dos
+    /// Gera a tarefa de uma ocorrência devida para um cliente do alvo (RF-REC-03), copiando o modelo. Prazo = data de
+    /// referência. O cliente e o responsável vêm da Application (na recorrência por etiqueta, um cliente com a etiqueta e
+    /// o responsável pela regra da ocorrência); na recorrência por cliente, o cliente tem de ser o dela. O contrato dos
     /// apontamentos é resolvido pela Application a partir da recorrência.
     /// </summary>
-    public static Tarefa CriarDeRecorrencia(Guid id, RecorrenciaTarefa recorrencia, DateOnly dataReferencia)
+    public static Tarefa CriarDeRecorrencia(
+        Guid id,
+        RecorrenciaTarefa recorrencia,
+        DateOnly dataReferencia,
+        Guid clienteId,
+        Guid? responsavelId)
     {
         ArgumentNullException.ThrowIfNull(recorrencia);
+        Ids.Obrigatorio(clienteId, nameof(clienteId));
+        if (recorrencia.ClienteId is { } doAlvo && doAlvo != clienteId)
+            throw new ArgumentException("A tarefa da recorrência por cliente é do cliente dela.", nameof(clienteId));
         var modelo = recorrencia.Modelo;
         var tarefa = new Tarefa(id, recorrencia.TenantId, modelo.Titulo)
         {
             Descricao = modelo.Descricao,
-            ClienteId = recorrencia.ClienteId,
-            ResponsavelId = modelo.ResponsavelId,
+            ClienteId = clienteId,
+            ResponsavelId = Ids.Opcional(responsavelId, nameof(responsavelId)),
             Prazo = dataReferencia,
             Estimativa = modelo.Estimativa,
             RecorrenciaId = recorrencia.Id,

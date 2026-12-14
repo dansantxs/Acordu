@@ -70,6 +70,39 @@ public sealed class IsolamentoTenantTests(BancoFixture banco) : IAsyncLifetime
         (await db.Recorrencias.ToListAsync()).Should().OnlyContain(e => e.TenantId == _tenantA).And.HaveCount(1);
     }
 
+    [Fact] // F18 (convenção "Raiz com cliente opcional"): a recorrência por etiqueta também fica no tenant dela
+    public async Task Recorrencias_PorEtiqueta_SoADoProprioTenant()
+    {
+        var deA = Dados.RecorrenciaPorEtiqueta(_tenantA);
+        var deB = Dados.RecorrenciaPorEtiqueta(_tenantB);
+        await using (var a = banco.DaEquipe(_tenantA))
+        {
+            a.Add(deA);
+            await a.SaveChangesAsync();
+        }
+
+        await using (var b = banco.DaEquipe(_tenantB))
+        {
+            b.Add(deB);
+            await b.SaveChangesAsync();
+        }
+
+        await using var db = banco.DaEquipe(_tenantA);
+        (await db.Recorrencias.Where(r => r.ClienteId == null).Select(r => r.Id).ToListAsync()).Should().Equal(deA.Id);
+        (await db.Recorrencias.AnyAsync(r => r.Id == deB.Id)).Should().BeFalse();
+    }
+
+    [Fact] // F18: gravar a recorrência por etiqueta de outro tenant é recusado como qualquer raiz
+    public async Task IncluirRecorrenciaPorEtiquetaDeOutroTenant_Recusa()
+    {
+        await using var db = banco.DaEquipe(_tenantA);
+        db.Add(Dados.RecorrenciaPorEtiqueta(_tenantB));
+
+        var acao = () => db.SaveChangesAsync();
+
+        await acao.Should().ThrowAsync<Acordu.Infrastructure.MultiTenancy.IsolamentoVioladoException>();
+    }
+
     [Fact]
     public async Task BuscaPorId_DeOutroTenant_NaoEncontra()
     {

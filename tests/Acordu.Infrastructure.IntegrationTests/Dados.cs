@@ -69,6 +69,14 @@ internal static class Dados
             new ModeloTarefa("Fechamento mensal", null, null, ["Conciliar extratos", "Emitir guias"], Duracao.FromHoras(4), true),
             new RegraRecorrencia(Periodicidade.Mensal, 31, 3, new DateOnly(2026, 10, 1)), new DateOnly(2026, 10, 1));
 
+    /// <summary>Recorrência por etiqueta (F18a): sem cliente, com a etiqueta e o tipo de contrato.</summary>
+    public static RecorrenciaTarefa RecorrenciaPorEtiqueta(
+        Guid tenant, string etiqueta = "condomínio", TipoContrato? tipoContrato = TipoContrato.MensalFixo) =>
+        RecorrenciaTarefa.CriarPorEtiqueta(
+            Guid.NewGuid(), tenant, etiqueta, tipoContrato,
+            new ModeloTarefa("Fechamento mensal", null, null, ["Conciliar extratos"], Duracao.FromHoras(4), true),
+            new RegraRecorrencia(Periodicidade.Mensal, 31, 3, new DateOnly(2026, 10, 1)), new DateOnly(2026, 10, 1));
+
     public static AcessoPortalEmitido Acesso(Guid tenant, Guid cliente, Guid solicitacaoId) =>
         AcessoPortal.Emitir(Guid.NewGuid(), tenant, cliente, solicitacaoId, Guid.NewGuid(), Agora, TimeSpan.FromDays(30));
 

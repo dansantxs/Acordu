@@ -3,6 +3,9 @@ using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Api.Jobs;
 using Acordu.Application.Exemplos;
+using Acordu.Domain.Entities;
+using Acordu.Domain.Enums;
+using Acordu.Domain.ValueObjects;
 using Acordu.Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
 using static Acordu.Api.FunctionalTests.Apoio.Cenarios;
@@ -110,6 +113,61 @@ public sealed class ExemplosTests(ApiFixture api)
         problema.GetProperty("detail").GetString().Should().Be(ComandosExemplos.MensagemIndisponivel);
         (await ClientesAsync(equipe)).Should().ContainSingle().Which.GetProperty("exemplo").GetBoolean().Should().BeFalse();
         (await TotalAsync(equipe, "/api/v1/auditoria?acao=exemplos.carga")).Should().Be(0);
+    }
+
+    /// <summary>Recorrência por etiqueta direto no banco: a criação pela API entra no F18e (design §3, notas da divisão).</summary>
+    private async Task<RecorrenciaTarefa> RecorrenciaPorEtiquetaAsync(Guid tenantId, params Guid[] clientesComTarefa)
+    {
+        var recorrencia = RecorrenciaTarefa.CriarPorEtiqueta(
+            Guid.NewGuid(), tenantId, "condomínio", TipoContrato.MensalFixo,
+            new ModeloTarefa("Fechamento mensal", null, null, [], Duracao.FromHoras(1), true),
+            new RegraRecorrencia(Periodicidade.Mensal, 31, 3, new DateOnly(2026, 10, 1)), new DateOnly(2026, 10, 1));
+        await using var db = api.DaEquipe(tenantId);
+        db.Add(recorrencia);
+        foreach (var cliente in clientesComTarefa)
+            db.Add(Tarefa.CriarDeRecorrencia(Guid.NewGuid(), recorrencia, new DateOnly(2026, 10, 31), cliente, null));
+        await db.SaveChangesAsync();
+        return recorrencia;
+    }
+
+    [Fact] // F18-45: a recorrência por etiqueta conta como dado próprio, como a de um cliente que não é de exemplo
+    public async Task Carregar_EmpresaComRecorrenciaPorEtiqueta_NaoOfereceERecusa422SemCarregar()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        await RecorrenciaPorEtiquetaAsync(equipe.TenantId);
+
+        var estado = await EstadoAsync(equipe);
+        var problema = await equipe.EsperarAsync(HttpStatusCode.UnprocessableEntity, HttpMethod.Post, Rota);
+
+        estado.GetProperty("disponivel").GetBoolean().Should().BeFalse();
+        problema.GetProperty("type").GetString().Should().Be(Erros + "transicao-invalida");
+        (await ClientesAsync(equipe)).Should().BeEmpty();
+    }
+
+    [Fact] // F18-44: as tarefas do cliente de exemplo saem com ele; a recorrência e as tarefas dos outros clientes ficam
+    public async Task Apagar_RecorrenciaPorEtiquetaQueAlcancouExemplo_TarefasDoExemploSaemEORestoFica()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        await CarregarAsync(equipe);
+        var exemplo = Id((await ClientesAsync(equipe)).First());
+        var real = await ClienteAsync(equipe, "Condomínio Jardim");
+        var recorrencia = await RecorrenciaPorEtiquetaAsync(equipe.TenantId, exemplo, real);
+        List<Guid> tarefas;
+        await using (var db = api.DaEquipe(equipe.TenantId))
+            tarefas = await db.Tarefas.Where(t => t.RecorrenciaId == recorrencia.Id).OrderBy(t => t.ClienteId == real).Select(t => t.Id).ToListAsync();
+
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, Rota);
+
+        await equipe.EsperarAsync(HttpStatusCode.NotFound, HttpMethod.Get, $"/api/v1/tarefas/{tarefas[0]}");
+        await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/tarefas/{tarefas[1]}");
+        await using (var db = api.DaEquipe(equipe.TenantId))
+        {
+            (await db.Recorrencias.Select(r => r.Id).ToListAsync()).Should().Equal(recorrencia.Id);
+            (await db.Tarefas.Where(t => t.RecorrenciaId == recorrencia.Id).Select(t => t.ClienteId).ToListAsync())
+                .Should().Equal(real);
+        }
+
+        (await ClientesAsync(equipe)).Select(Id).Should().Equal(real);
     }
 
     [Fact]

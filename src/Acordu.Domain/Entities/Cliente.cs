@@ -114,11 +114,9 @@ public sealed class Cliente : EntidadeBase
         var lista = new List<string>();
         foreach (var bruta in etiquetas ?? [])
         {
-            var etiqueta = string.Join(' ', (bruta ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            var etiqueta = Common.Etiquetas.Normalizar(bruta, nameof(etiquetas));
             if (etiqueta.Length == 0)
                 continue;
-            if (etiqueta.Length > LimitesTexto.Etiqueta)
-                throw new ArgumentException($"Cada etiqueta tem no máximo {LimitesTexto.Etiqueta} caracteres.", nameof(etiquetas));
             if (!lista.Exists(e => string.Equals(e, etiqueta, StringComparison.OrdinalIgnoreCase)))
                 lista.Add(etiqueta);
         }

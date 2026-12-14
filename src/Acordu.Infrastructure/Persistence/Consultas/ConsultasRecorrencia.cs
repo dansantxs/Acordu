@@ -7,7 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.Persistence.Consultas;
 
-/// <summary>Recorrências pelos filtros globais. O modelo é jsonb com conversor: projetado em memória, depois da página.</summary>
+/// <summary>
+/// Recorrências pelos filtros globais. O modelo é jsonb com conversor: projetado em memória, depois da página. A lista e o
+/// detalhe juntam o cliente: a recorrência por etiqueta (sem cliente) entra neles no F18f.
+/// </summary>
 public sealed class ConsultasRecorrencia : IConsultasRecorrencia
 {
     private readonly AcorduDbContext _db;
@@ -36,7 +39,7 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
         Guid? clienteId, StatusRecorrencia? status, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
         var consulta = from r in _db.Recorrencias.AsNoTracking()
-                       join cl in _db.Clientes on r.ClienteId equals cl.Id
+                       join cl in _db.Clientes on r.ClienteId equals (Guid?)cl.Id
                        where (clienteId == null || r.ClienteId == clienteId) && (status == null || r.Status == status)
                        select new { r, ClienteNome = cl.Nome };
         var total = await consulta.CountAsync(cancellationToken);
@@ -47,7 +50,7 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
             .ToListAsync(cancellationToken);
         return new ResultadoPaginado<RecorrenciaResumoDto>(
             [.. linhas.Select(x => new RecorrenciaResumoDto(
-                x.r.Id, x.r.ClienteId, x.ClienteNome, x.r.ContratoId, x.r.Modelo.Titulo, x.r.Modelo.ResponsavelId,
+                x.r.Id, x.r.ClienteId!.Value, x.ClienteNome, x.r.ContratoId, x.r.Modelo.Titulo, x.r.Modelo.ResponsavelId,
                 x.r.Regra.Periodicidade, x.r.ProximaData, x.r.Status))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
@@ -57,7 +60,7 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
     public async Task<RecorrenciaDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var linha = await (from r in _db.Recorrencias.AsNoTracking()
-                           join cl in _db.Clientes on r.ClienteId equals cl.Id
+                           join cl in _db.Clientes on r.ClienteId equals (Guid?)cl.Id
                            where r.Id == id
                            select new { r, ClienteNome = cl.Nome, Versao = EF.Property<uint>(r, ConfiguracaoRaiz.Versao) })
             .SingleOrDefaultAsync(cancellationToken);
@@ -69,7 +72,7 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
         var regra = recorrencia.Regra;
         return new RecorrenciaDto(
             recorrencia.Id,
-            recorrencia.ClienteId,
+            recorrencia.ClienteId!.Value,
             linha.ClienteNome,
             recorrencia.ContratoId,
             new ModeloTarefaDto(
