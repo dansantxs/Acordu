@@ -177,4 +177,74 @@ public sealed class ConsultasContratoTests(BancoFixture banco)
         await using var db = banco.DaEquipe(outroTenant);
         (await Consultas(db, Quem.Equipe(outroTenant)).ConsumoAsync(contrato.Id, Outubro, DepoisDeOutubro)).Should().BeNull();
     }
+
+    /// <summary>Contrato do <see cref="_cliente"/> (ou de <paramref name="cliente"/>), sem apontamentos, para o F18 D4.</summary>
+    private async Task<Contrato> ContratoDoClienteAsync(
+        TipoContrato tipo, DateOnly inicio, DateOnly? fim = null, Action<Contrato>? depois = null, Guid? cliente = null)
+    {
+        var contrato = Contrato.Criar(
+            Guid.NewGuid(), _tenant, cliente ?? _cliente, tipo, new Periodo(inicio, fim),
+            tipo == TipoContrato.BancoHoras ? Duracao.FromHoras(10) : null, Dados.Politica());
+        depois?.Invoke(contrato);
+        await using var db = banco.DaEquipe(_tenant);
+        db.Add(contrato);
+        await db.SaveChangesAsync();
+        return contrato;
+    }
+
+    private async Task<IReadOnlyList<Application.Contratos.ContratoDoTipo>> DoTipoAsync(
+        TipoContrato tipo, DateOnly data, Guid? tenant = null)
+    {
+        await using var db = banco.DaEquipe(tenant ?? _tenant);
+        return await Consultas(db, Quem.Equipe(tenant ?? _tenant)).DoTipoNaDataAsync(_cliente, tipo, data);
+    }
+
+    [Fact] // F18-47, F18-48
+    public async Task DoTipoNaDataAsync_ContratosDeTiposEClientesDiferentes_SoODoTipoEDoCliente()
+    {
+        var mensal = await ContratoDoClienteAsync(TipoContrato.MensalFixo, new DateOnly(2030, 1, 1));
+        await ContratoDoClienteAsync(TipoContrato.BancoHoras, new DateOnly(2030, 1, 1));
+        await ContratoDoClienteAsync(TipoContrato.MensalFixo, new DateOnly(2030, 1, 1), cliente: Guid.NewGuid());
+
+        var doTipo = await DoTipoAsync(TipoContrato.MensalFixo, new DateOnly(2030, 3, 10));
+        var avulso = await DoTipoAsync(TipoContrato.Avulso, new DateOnly(2030, 3, 10));
+
+        doTipo.Should().ContainSingle().Which.Should().Be(new Application.Contratos.ContratoDoTipo(
+            mensal.Id, StatusContrato.Ativo, new DateOnly(2030, 1, 1)));
+        avulso.Should().BeEmpty();
+    }
+
+    [Fact] // F18-48
+    public async Task DoTipoNaDataAsync_ForaDaVigenciaOuSuspenso_Vazio()
+    {
+        await ContratoDoClienteAsync(TipoContrato.MensalFixo, new DateOnly(2030, 1, 1), new DateOnly(2030, 1, 31));
+        await ContratoDoClienteAsync(TipoContrato.MensalFixo, new DateOnly(2030, 3, 1));
+        await ContratoDoClienteAsync(TipoContrato.BancoHoras, new DateOnly(2030, 1, 1), depois: c => c.Suspender());
+
+        (await DoTipoAsync(TipoContrato.MensalFixo, new DateOnly(2030, 2, 15))).Should().BeEmpty();
+        (await DoTipoAsync(TipoContrato.BancoHoras, new DateOnly(2030, 2, 15))).Should().BeEmpty();
+    }
+
+    [Fact] // F18-50
+    public async Task DoTipoNaDataAsync_RenovadoNoFimDoMes_CadaDataComOSeuEOEncerradoAteOFim()
+    {
+        var antigo = await ContratoDoClienteAsync(
+            TipoContrato.MensalFixo, new DateOnly(2030, 1, 1), depois: c => c.Encerrar(new DateOnly(2030, 11, 30)));
+        var novo = await ContratoDoClienteAsync(TipoContrato.MensalFixo, new DateOnly(2030, 12, 1));
+
+        var novembro = await DoTipoAsync(TipoContrato.MensalFixo, new DateOnly(2030, 11, 30));
+        var dezembro = await DoTipoAsync(TipoContrato.MensalFixo, new DateOnly(2030, 12, 1));
+
+        novembro.Should().ContainSingle().Which.Should().Be(new Application.Contratos.ContratoDoTipo(
+            antigo.Id, StatusContrato.Encerrado, new DateOnly(2030, 1, 1)));
+        dezembro.Should().ContainSingle().Which.Id.Should().Be(novo.Id);
+    }
+
+    [Fact] // F18-47 (isolamento)
+    public async Task DoTipoNaDataAsync_ContextoDeOutraEmpresa_Vazio()
+    {
+        await ContratoDoClienteAsync(TipoContrato.MensalFixo, new DateOnly(2030, 1, 1));
+
+        (await DoTipoAsync(TipoContrato.MensalFixo, new DateOnly(2030, 3, 10), Guid.NewGuid())).Should().BeEmpty();
+    }
 }
