@@ -10,13 +10,17 @@ namespace Acordu.Domain.Entities;
 /// Tarefa recorrente (modelo de domínio §4.9). O alvo é um cliente (<see cref="ClienteId"/>, com o contrato pelo
 /// <see cref="ContratoId"/>) ou uma etiqueta (<see cref="Etiqueta"/>, com o contrato pelo <see cref="TipoContrato"/> em
 /// cada cliente), exatamente um dos dois, fixado na criação (F18, design D1; convenção "Raiz com cliente opcional").
-/// <see cref="GerarDevidas"/>, <see cref="ProximaDevida"/> e <see cref="ConcluirOcorrencia"/> são puros; quem cria as
-/// tarefas, no mesmo commit, é a Application. A idempotência (RF-REC-03) tem duas camadas: <see cref="ProximaData"/> avança
-/// junto com a criação, e o índice único (RecorrenciaId, DataReferencia, ClienteId) em Tarefa barra duplicata numa corrida.
+/// <see cref="ProximaDevida"/> e <see cref="ConcluirOcorrencia"/> são puros; quem cria as tarefas e decide quando a data
+/// avança (no commit da última tarefa da ocorrência) é a Application (F18, design D3). A idempotência (RF-REC-03) tem duas
+/// camadas: <see cref="ProximaData"/> só avança depois de criadas as tarefas da ocorrência, e o índice único
+/// (RecorrenciaId, DataReferencia, ClienteId) em Tarefa barra duplicata numa corrida.
 /// </summary>
 public sealed class RecorrenciaTarefa : EntidadeBase
 {
-    /// <summary>Teto de ocorrências por chamada (agendador parado por muito tempo numa regra semanal, por exemplo).</summary>
+    /// <summary>
+    /// Teto de ocorrências de uma recorrência numa execução da geração, contando também as que passam sem tarefa (agendador
+    /// parado por muito tempo numa regra semanal, por exemplo); o resto sai na execução seguinte.
+    /// </summary>
     public const int MaximoOcorrenciasPorChamada = 100;
 
     private RecorrenciaTarefa(Guid id, Guid tenantId, ModeloTarefa modelo, RegraRecorrencia regra)
@@ -106,27 +110,6 @@ public sealed class RecorrenciaTarefa : EntidadeBase
         };
         recorrencia.DefinirPrimeira(hoje);
         return recorrencia;
-    }
-
-    /// <summary>
-    /// Ocorrências cuja geração já é devida em <paramref name="hoje"/> (data de referência − antecedência ≤ hoje), a partir
-    /// de <see cref="ProximaData"/>, avançando-a. Fora de ATIVA não gera nada. Esgotar a regra encerra a recorrência.
-    /// </summary>
-    public IReadOnlyList<DateOnly> GerarDevidas(DateOnly hoje)
-    {
-        if (Status != StatusRecorrencia.Ativa)
-            return [];
-
-        var devidas = new List<DateOnly>();
-        while (ProximaData is { } data
-            && data.AddDays(-Regra.AntecedenciaDias) <= hoje
-            && devidas.Count < MaximoOcorrenciasPorChamada)
-        {
-            devidas.Add(data);
-            DefinirProxima(GeradorDeDatas.Proxima(Regra, data.AddDays(1)));
-        }
-
-        return devidas;
     }
 
     /// <summary>
