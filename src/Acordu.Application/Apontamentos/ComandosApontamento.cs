@@ -1,6 +1,8 @@
 using Acordu.Application.Abstractions;
 using Acordu.Application.Auditoria;
 using Acordu.Application.Common;
+using Acordu.Application.Contratos;
+using Acordu.Application.Recorrencias;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
@@ -9,8 +11,8 @@ using Acordu.Domain.ValueObjects;
 namespace Acordu.Application.Apontamentos;
 
 /// <summary>
-/// Apontamentos e cronômetro (contrato §9). O contrato vem da tarefa (solicitação, projeto ou recorrência) e fica
-/// congelado; os meses fechados são os do contrato congelado. Editar e excluir: autor ou <c>apontamento.editar_todos</c>.
+/// Apontamentos e cronômetro (contrato §9). O contrato vem da tarefa (solicitação, projeto ou recorrência; na recorrência
+/// por etiqueta, pelo tipo, F18 D4) e fica congelado; os meses fechados são os do contrato congelado. Editar e excluir: autor ou <c>apontamento.editar_todos</c>.
 /// </summary>
 public sealed class ComandosApontamento
 {
@@ -22,6 +24,7 @@ public sealed class ComandosApontamento
     private readonly IRepositorio<Projeto> _projetos;
     private readonly IRepositorio<RecorrenciaTarefa> _recorrencias;
     private readonly IRepositorio<Contrato> _contratos;
+    private readonly IConsultasContrato _consultasContrato;
     private readonly IConsultasApontamento _consultas;
     private readonly RelogioDoTenant _relogio;
     private readonly IUnitOfWork _unidade;
@@ -37,6 +40,7 @@ public sealed class ComandosApontamento
         IRepositorio<Projeto> projetos,
         IRepositorio<RecorrenciaTarefa> recorrencias,
         IRepositorio<Contrato> contratos,
+        IConsultasContrato consultasContrato,
         IConsultasApontamento consultas,
         RelogioDoTenant relogio,
         IUnitOfWork unidade,
@@ -53,6 +57,7 @@ public sealed class ComandosApontamento
         ArgumentNullException.ThrowIfNull(projetos);
         ArgumentNullException.ThrowIfNull(recorrencias);
         ArgumentNullException.ThrowIfNull(contratos);
+        ArgumentNullException.ThrowIfNull(consultasContrato);
         ArgumentNullException.ThrowIfNull(consultas);
         ArgumentNullException.ThrowIfNull(relogio);
         ArgumentNullException.ThrowIfNull(unidade);
@@ -65,6 +70,7 @@ public sealed class ComandosApontamento
         _projetos = projetos;
         _recorrencias = recorrencias;
         _contratos = contratos;
+        _consultasContrato = consultasContrato;
         _consultas = consultas;
         _relogio = relogio;
         _unidade = unidade;
@@ -201,7 +207,7 @@ public sealed class ComandosApontamento
         bool? visivelCliente,
         CancellationToken cancellationToken)
     {
-        var contratoId = await ContratoValidoNaDataAsync(await ContratoDaTarefaAsync(tarefa, cancellationToken), data, cancellationToken);
+        var contratoId = await ContratoValidoNaDataAsync(await ContratoDaTarefaAsync(tarefa, data, cancellationToken), data, cancellationToken);
         var apontamento = Apontamento.Registrar(
             Guid.CreateVersion7(),
             tarefa.TenantId,
@@ -251,16 +257,25 @@ public sealed class ComandosApontamento
         return contrato.Status != StatusContrato.Suspenso && contrato.Vigencia.Contem(data) ? id : null;
     }
 
-    /// <summary>Contrato da origem da tarefa: solicitação, senão projeto, senão recorrência.</summary>
-    private async Task<Guid?> ContratoDaTarefaAsync(Tarefa tarefa, CancellationToken cancellationToken)
+    /// <summary>
+    /// Contrato da origem da tarefa: solicitação, senão projeto, senão recorrência. Na recorrência por cliente, o escolhido
+    /// nela; na por etiqueta (F18, D4), o do tipo dela do cliente da tarefa vigente em <paramref name="data"/>
+    /// (<see cref="ContratoDaOcorrencia"/>), e "sem contrato" é avulso sem consulta.
+    /// </summary>
+    private async Task<Guid?> ContratoDaTarefaAsync(Tarefa tarefa, DateOnly data, CancellationToken cancellationToken)
     {
         if (tarefa.SolicitacaoId is { } solicitacaoId)
             return (await _solicitacoes.ObterPorIdAsync(solicitacaoId, cancellationToken))?.ContratoId;
         if (tarefa.ProjetoId is { } projetoId)
             return (await _projetos.ObterPorIdAsync(projetoId, cancellationToken))?.ContratoId;
-        if (tarefa.RecorrenciaId is { } recorrenciaId)
-            return (await _recorrencias.ObterPorIdAsync(recorrenciaId, cancellationToken))?.ContratoId;
-        return null;
+        if (tarefa.RecorrenciaId is not { } recorrenciaId
+            || await _recorrencias.ObterPorIdAsync(recorrenciaId, cancellationToken) is not { } recorrencia)
+            return null;
+        if (!recorrencia.PorEtiqueta)
+            return recorrencia.ContratoId;
+        if (recorrencia.TipoContrato is not { } tipo || tarefa.ClienteId is not { } clienteId)
+            return null;
+        return ContratoDaOcorrencia.Escolher(await _consultasContrato.DoTipoNaDataAsync(clienteId, tipo, data, cancellationToken));
     }
 
     private async Task<IReadOnlyCollection<MesReferencia>> FechadosAsync(Guid? contratoId, CancellationToken cancellationToken) =>
