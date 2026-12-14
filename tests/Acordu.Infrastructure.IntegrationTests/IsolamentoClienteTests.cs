@@ -1,4 +1,5 @@
 using Acordu.Domain.Entities;
+using Acordu.Infrastructure.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.IntegrationTests;
@@ -87,6 +88,36 @@ public sealed class IsolamentoClienteTests(BancoFixture banco) : IAsyncLifetime
         (await db.Cronometros.CountAsync()).Should().Be(1);
         (await db.EmailsRecebidos.CountAsync()).Should().Be(1);
         (await db.ItensTriagemEmail.CountAsync()).Should().Be(1);
+    }
+
+    [Fact] // F18 (convenção "Raiz com cliente opcional"): a recorrência por etiqueta não tem cliente
+    public async Task Recorrencias_PorEtiqueta_InvisivelAoContatoEVisivelAEquipe()
+    {
+        var porEtiqueta = Dados.RecorrenciaPorEtiqueta(_tenant);
+        await using (var equipe = banco.DaEquipe(_tenant))
+        {
+            equipe.Add(porEtiqueta);
+            await equipe.SaveChangesAsync();
+        }
+
+        await using var contato = banco.DoCliente(_tenant, _clienteA.Id);
+        (await contato.Recorrencias.AnyAsync(r => r.Id == porEtiqueta.Id)).Should().BeFalse();
+        (await contato.Recorrencias.ToListAsync()).Should().OnlyContain(r => r.ClienteId == _clienteA.Id).And.HaveCount(1);
+
+        await using var daEquipe = banco.DaEquipe(_tenant);
+        (await daEquipe.Recorrencias.CountAsync()).Should().Be(3);
+        (await daEquipe.Recorrencias.SingleAsync(r => r.Id == porEtiqueta.Id)).Etiqueta.Should().Be("condomínio");
+    }
+
+    [Fact] // F18: a guarda de gravação recusa ao contato a recorrência sem cliente
+    public async Task Contato_GravarRecorrenciaPorEtiqueta_Recusa()
+    {
+        await using var db = banco.DoCliente(_tenant, _clienteA.Id);
+        db.Add(Dados.RecorrenciaPorEtiqueta(_tenant));
+
+        var acao = () => db.SaveChangesAsync();
+
+        await acao.Should().ThrowAsync<IsolamentoVioladoException>();
     }
 
     [Fact]
