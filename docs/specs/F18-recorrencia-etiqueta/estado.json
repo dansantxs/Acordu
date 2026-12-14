@@ -2,10 +2,10 @@
   "marco": "F18",
   "issue": 210,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F18c-tetos-recorrencia",
+  "branch": "feat/F18d-contrato-portal",
   "pr": {
-    "id": "F18c",
-    "numero": 288
+    "id": "F18d",
+    "numero": 289
   },
   "feitos": [
     {
@@ -19,6 +19,10 @@
     {
       "id": "F18b",
       "numero": 287
+    },
+    {
+      "id": "F18c",
+      "numero": 288
     }
   ],
   "contadores": {
@@ -33,9 +37,9 @@
     "G2": "PR #285 mesclado em 12/12/2026"
   },
   "ressalvas": [
-    "Testador F18c: o funcional do orçamento do tick só é determinístico com a coleção serial e nenhuma outra empresa do banco com mais de 5.000 tarefas devidas.",
-    "Testador F18c: a medição de desempenho é local, sem a latência do Neon; a CI só garante o plano das consultas.",
-    "Revisor F18c: o plano na CI ainda não cobre o histórico da recorrência; fica para o F18f (registrado no design §4)."
+    "Testador F18d: o cronômetro só tem o caso feliz; contrato suspenso ou fora da vigência passa pelo mesmo caminho e está coberto no apontamento manual.",
+    "Desenvolvedor F18d, fora do escopo: apontamento faturável nasce visível ao cliente mesmo em tarefa não visível, e o cronômetro sem descrição usa o título da tarefa; sugerir issue à parte.",
+    "Revisor F18d: o 'então' do F18-53 fala em ver a tarefa 'como hoje' e em 'conta ou link', mas o portal não lista tarefas e o link recebe 403 no extrato; o que se prova é só as horas dele no extrato."
   ],
   "bloqueios": [],
   "atualizadoEm": "2026-12-14"

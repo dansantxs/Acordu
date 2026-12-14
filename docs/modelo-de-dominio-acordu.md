@@ -488,7 +488,7 @@ Regras:
   - `Data` não pode estar num **período fechado** do contrato (RF-APT-05). A Application passa os meses fechados (`MesReferencia`) do contrato congelado; sem contrato não há fechamento. Editar verifica a data atual **e** a nova; excluir verifica a data atual (`PeriodoFechadoException`).
   - Descrição obrigatória (≤ 2.000). `DescricaoExterna` só com `VisivelCliente` (senão `ArgumentException`); `VisivelCliente` exige `ClienteId`.
   - `Excluir` só valida e registra `ApontamentoExcluido`; a remoção é da Application. `ApontamentoAlterado` carrega a data anterior e a nova (o consumo dos dois meses é recalculado).
-  - `ContratoId` é resolvido na Application a partir da solicitação/projeto/recorrência da tarefa e **congelado** no registro: mudar o contrato da solicitação depois não reescreve horas já apontadas.
+  - `ContratoId` é resolvido na Application a partir da solicitação/projeto/recorrência da tarefa e **congelado** no registro: mudar o contrato da solicitação depois não reescreve horas já apontadas. Na tarefa gerada por recorrência por etiqueta (F18d, design do F18 D4), a Application pede os contratos do tipo da recorrência do cliente da tarefa que cobrem a data e não estão SUSPENSOS e escolhe pela `ContratoDaOcorrencia` (o ATIVO, depois o de início mais recente; nenhum → avulso; recorrência "sem contrato" → avulso).
   - **Vigência (marco 12):** o contrato da origem só vale se a data do apontamento cai na vigência dele e ele não está SUSPENSO; senão o apontamento entra como avulso. Encerrado conta até o fim da vigência.
   - Padrão (RF-APT-04): `VisivelCliente = Faturavel`, ajustável.
 - Autorização (autor ou permissão `apontamento.editar_todos`) é da Application.

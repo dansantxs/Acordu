@@ -132,6 +132,14 @@ public sealed class ConsultasContrato : IConsultasContrato
             .Select(c => c.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ContratoDoTipo>> DoTipoNaDataAsync(
+        Guid clienteId, TipoContrato tipo, DateOnly data, CancellationToken cancellationToken = default) =>
+        await _db.Contratos.AsNoTracking()
+            .Where(c => c.ClienteId == clienteId && c.Tipo == tipo && c.Status != StatusContrato.Suspenso
+                && c.Vigencia.Inicio <= data && (c.Vigencia.Fim == null || c.Vigencia.Fim >= data))
+            .Select(c => new ContratoDoTipo(c.Id, c.Status, c.Vigencia.Inicio))
+            .ToListAsync(cancellationToken);
+
     private sealed class SomasApontamentos
     {
         public int Consumido { get; set; }

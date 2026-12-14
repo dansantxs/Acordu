@@ -1646,6 +1646,10 @@ public sealed class ComandosEntradaEmailTests
         public Task<bool> ExisteAtivoSobrepostoAsync(
             Guid clienteId, TipoContrato tipo, Periodo vigencia, Guid? ignorar, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ContratoDoTipo>> DoTipoNaDataAsync(
+            Guid clienteId, TipoContrato tipo, DateOnly data, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     /// <summary>A consulta "já existe" sobre os itens do repositório em memória.</summary>

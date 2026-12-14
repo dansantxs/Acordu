@@ -40,3 +40,9 @@ public sealed record EncerramentoRequest(DateOnly? Data);
 
 /// <summary>Corpo do <c>POST /contratos/{id}/ajustes</c>; sem data, vale hoje.</summary>
 public sealed record AjusteSaldoRequest(int QuantidadeMinutos, string Motivo, DateOnly? Data);
+
+/// <summary>
+/// Contrato de um tipo do cliente, vigente numa data e não SUSPENSO (<see cref="IConsultasContrato.DoTipoNaDataAsync"/>): o
+/// candidato que a <see cref="Recorrencias.ContratoDaOcorrencia"/> escolhe para as horas da tarefa gerada por etiqueta (F18, D4).
+/// </summary>
+public sealed record ContratoDoTipo(Guid Id, StatusContrato Status, DateOnly Inicio);

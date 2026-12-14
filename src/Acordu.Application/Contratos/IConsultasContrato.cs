@@ -25,4 +25,12 @@ public interface IConsultasContrato
 
     /// <summary>Contratos ATIVOS do cliente vigentes em <paramref name="hoje"/> (para escolher o contrato da solicitação).</summary>
     Task<IReadOnlyList<Guid>> VigentesDoClienteAsync(Guid clienteId, DateOnly hoje, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Contratos do cliente do <paramref name="tipo"/> cuja vigência contém <paramref name="data"/> e que não estão SUSPENSOS
+    /// (ATIVOS e ENCERRADOS, que contam até o fim da vigência), para o contrato das horas da tarefa gerada por etiqueta
+    /// (F18, D4). Pelos filtros globais: cliente de outra empresa → vazio.
+    /// </summary>
+    Task<IReadOnlyList<ContratoDoTipo>> DoTipoNaDataAsync(
+        Guid clienteId, TipoContrato tipo, DateOnly data, CancellationToken cancellationToken = default);
 }
