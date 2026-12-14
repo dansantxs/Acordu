@@ -7862,12 +7862,17 @@
       },
       "EdicaoRecorrenciaRequest": {
         "required": [
-          "contratoId",
           "modelo",
           "regra"
         ],
         "type": "object",
         "properties": {
+          "modelo": {
+            "$ref": "#/components/schemas/ModeloTarefaDto"
+          },
+          "regra": {
+            "$ref": "#/components/schemas/RegraRecorrenciaDto"
+          },
           "contratoId": {
             "type": [
               "null",
@@ -7875,11 +7880,24 @@
             ],
             "format": "uuid"
           },
-          "modelo": {
-            "$ref": "#/components/schemas/ModeloTarefaDto"
+          "etiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
-          "regra": {
-            "$ref": "#/components/schemas/RegraRecorrenciaDto"
+          "tipoContrato": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clienteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -9219,15 +9237,22 @@
       },
       "NovaRecorrenciaRequest": {
         "required": [
-          "clienteId",
-          "contratoId",
           "modelo",
           "regra"
         ],
         "type": "object",
         "properties": {
+          "modelo": {
+            "$ref": "#/components/schemas/ModeloTarefaDto"
+          },
+          "regra": {
+            "$ref": "#/components/schemas/RegraRecorrenciaDto"
+          },
           "clienteId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "contratoId": {
@@ -9237,11 +9262,17 @@
             ],
             "format": "uuid"
           },
-          "modelo": {
-            "$ref": "#/components/schemas/ModeloTarefaDto"
+          "etiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
-          "regra": {
-            "$ref": "#/components/schemas/RegraRecorrenciaDto"
+          "tipoContrato": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10137,9 +10168,12 @@
       "RecorrenciaDto": {
         "required": [
           "id",
+          "tipoAlvo",
           "clienteId",
           "clienteNome",
+          "etiqueta",
           "contratoId",
+          "tipoContrato",
           "modelo",
           "regra",
           "proximaData",
@@ -10152,12 +10186,27 @@
             "type": "string",
             "format": "uuid"
           },
+          "tipoAlvo": {
+            "$ref": "#/components/schemas/TipoAlvoRecorrencia"
+          },
           "clienteId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "clienteNome": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "contratoId": {
             "type": [
@@ -10165,6 +10214,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "tipoContrato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoContrato"
+              }
+            ]
           },
           "modelo": {
             "$ref": "#/components/schemas/ModeloTarefaDto"
@@ -11911,6 +11970,12 @@
             "type": "string"
           }
         }
+      },
+      "TipoAlvoRecorrencia": {
+        "enum": [
+          "CLIENTE",
+          "ETIQUETA"
+        ]
       },
       "TipoAtividade": {
         "enum": [
