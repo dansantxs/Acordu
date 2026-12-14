@@ -45,7 +45,7 @@ public sealed class RecorrenciaTarefaTests
                 new RegraRecorrencia(Periodicidade.Trimestral, 10, 0, D(2026, 1, 1)), D(2026, 10, 13));
 
             recorrencia.ProximaData.Should().Be(D(2027, 1, 10));
-            recorrencia.GerarDevidas(D(2026, 10, 13)).Should().BeEmpty();
+            recorrencia.ProximaDevida(D(2026, 10, 13)).Should().BeNull();
         }
 
         [Fact]
@@ -314,87 +314,14 @@ public sealed class RecorrenciaTarefaTests
 
             acao.Should().Throw<TransicaoInvalidaException>();
         }
-    }
-
-    public sealed class GerarDevidas
-    {
-        [Fact]
-        public void AntesDaAntecedencia_NaoGera()
-        {
-            var recorrencia = Criar();
-
-            recorrencia.GerarDevidas(D(2026, 10, 27)).Should().BeEmpty();
-            recorrencia.ProximaData.Should().Be(D(2026, 10, 31));
-        }
 
         [Fact]
-        public void NoDiaDaAntecedencia_GeraEAvanca()
-        {
-            var recorrencia = Criar();
-
-            recorrencia.GerarDevidas(D(2026, 10, 28)).Should().Equal(D(2026, 10, 31));
-            recorrencia.ProximaData.Should().Be(D(2026, 11, 30));
-        }
-
-        [Fact]
-        public void ChamadaRepetidaNoMesmoDia_NaoDuplica()
-        {
-            var recorrencia = Criar();
-            recorrencia.GerarDevidas(D(2026, 10, 28));
-
-            recorrencia.GerarDevidas(D(2026, 10, 28)).Should().BeEmpty();
-        }
-
-        [Fact]
-        public void AgendadorParado_GeraTodasAsAtrasadasEmOrdem()
-        {
-            var recorrencia = Criar();
-
-            recorrencia.GerarDevidas(D(2027, 1, 5)).Should().Equal(D(2026, 10, 31), D(2026, 11, 30), D(2026, 12, 31));
-            recorrencia.ProximaData.Should().Be(D(2027, 1, 31));
-        }
-
-        [Fact]
-        public void SemAntecedencia_GeraNoProprioDia()
+        public void ProximaDevida_SemAntecedencia_DevidaNoProprioDia()
         {
             var recorrencia = Criar(antecedencia: 0);
 
-            recorrencia.GerarDevidas(D(2026, 10, 30)).Should().BeEmpty();
-            recorrencia.GerarDevidas(D(2026, 10, 31)).Should().Equal(D(2026, 10, 31));
-        }
-
-        [Fact]
-        public void LimitePorChamada_ContinuaNaProxima()
-        {
-            var recorrencia = RecorrenciaTarefa.Criar(
-                Guid.NewGuid(), Calendarios.Tenant, Contratos.Cliente, null, Modelo(),
-                new RegraRecorrencia(Periodicidade.Semanal, 1, 0, D(2020, 1, 1)), D(2020, 1, 1));
-
-            var primeira = recorrencia.GerarDevidas(D(2026, 10, 1));
-            var segunda = recorrencia.GerarDevidas(D(2026, 10, 1));
-
-            primeira.Should().HaveCount(RecorrenciaTarefa.MaximoOcorrenciasPorChamada);
-            segunda[0].Should().Be(primeira[^1].AddDays(7));
-        }
-
-        [Fact]
-        public void EsgotaNoFim_EncerraARecorrencia()
-        {
-            var recorrencia = Criar(fim: D(2026, 11, 30));
-
-            recorrencia.GerarDevidas(D(2026, 12, 31)).Should().Equal(D(2026, 10, 31), D(2026, 11, 30));
-            recorrencia.ProximaData.Should().BeNull();
-            recorrencia.Status.Should().Be(StatusRecorrencia.Encerrada);
-        }
-
-        [Fact]
-        public void Pausada_NaoGera()
-        {
-            var recorrencia = Criar();
-            recorrencia.Pausar();
-
-            recorrencia.GerarDevidas(D(2026, 12, 31)).Should().BeEmpty();
-            recorrencia.ProximaData.Should().Be(D(2026, 10, 31));
+            recorrencia.ProximaDevida(D(2026, 10, 30)).Should().BeNull();
+            recorrencia.ProximaDevida(D(2026, 10, 31)).Should().Be(D(2026, 10, 31));
         }
     }
 
@@ -410,7 +337,7 @@ public sealed class RecorrenciaTarefaTests
 
             recorrencia.Status.Should().Be(StatusRecorrencia.Ativa);
             recorrencia.ProximaData.Should().Be(D(2027, 1, 31));
-            recorrencia.GerarDevidas(D(2027, 1, 10)).Should().BeEmpty();
+            recorrencia.ProximaDevida(D(2027, 1, 10)).Should().BeNull();
         }
 
         [Fact]
@@ -466,7 +393,7 @@ public sealed class RecorrenciaTarefaTests
             ((Action)(() => recorrencia.Retomar(D(2026, 10, 10)))).Should().Throw<TransicaoInvalidaException>();
             ((Action)(() => recorrencia.AlterarModelo(Modelo()))).Should().Throw<TransicaoInvalidaException>();
             ((Action)(() => recorrencia.AlterarContrato(null))).Should().Throw<TransicaoInvalidaException>();
-            recorrencia.GerarDevidas(D(2027, 1, 1)).Should().BeEmpty();
+            recorrencia.ProximaDevida(D(2027, 1, 1)).Should().BeNull();
         }
 
         [Fact]
