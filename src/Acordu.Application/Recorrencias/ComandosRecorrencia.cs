@@ -54,43 +54,69 @@ public sealed class ComandosRecorrencia
         _relogio = relogio;
     }
 
+    /// <summary>
+    /// Cria a recorrência por cliente (RF-REC-01) ou por etiqueta (RF-REC-06, F18e, design D5). Ordem das conferências:
+    /// permissão, alvo (um e só um de cliente e etiqueta), os campos do alvo, modelo e regra; o só leitura vem no
+    /// <c>SaveChanges</c> (ADR 0015).
+    /// </summary>
     public async Task<Guid> CriarAsync(NovaRecorrenciaRequest dados, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dados);
         _contexto.Exigir(Permissoes.RecorrenciaGerenciar);
-        var cliente = await _clientes.ObterPorIdAsync(dados.ClienteId, cancellationToken)
-            ?? throw ErroDeCampo.Criar("clienteId", "Cliente não encontrado.");
-        if (!cliente.Ativo)
-            throw ErroDeCampo.Criar("clienteId", "Cliente inativo não recebe novas recorrências.");
-        await ValidarContratoAsync(dados.ContratoId, cliente.Id, cancellationToken);
-        var modelo = await ModeloAsync(dados.Modelo, null, cancellationToken);
-        var hoje = await _relogio.HojeAsync(cancellationToken);
+        if ((dados.ClienteId is null) == (dados.Etiqueta is null))
+            throw ErroDeCampo.Criar("alvo", "Informe o cliente ou a etiqueta, um dos dois.");
 
-        var recorrencia = RecorrenciaTarefa.Criar(
-            Guid.CreateVersion7(),
-            _contexto.TenantId!.Value,
-            cliente.Id,
-            dados.ContratoId,
-            modelo,
-            Regra(dados.Regra, hoje),
-            hoje);
+        var recorrencia = dados.ClienteId is { } clienteId
+            ? await PorClienteAsync(dados, clienteId, cancellationToken)
+            : await PorEtiquetaAsync(dados, cancellationToken);
         _recorrencias.Adicionar(recorrencia);
         await _unidade.SalvarAsync(cancellationToken);
         return recorrencia.Id;
     }
 
+    /// <summary>
+    /// Edita modelo, regra e, conforme o alvo, o contrato (por cliente) ou a etiqueta e o tipo de contrato (por etiqueta).
+    /// O tipo do alvo não muda (F18-10, pergunta 5): o campo do outro alvo → <c>400</c> em <c>errors.alvo</c>.
+    /// </summary>
     public async Task EditarAsync(Guid id, EdicaoRecorrenciaRequest dados, string? versao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dados);
         var recorrencia = await CarregarAsync(id, versao, cancellationToken);
-        // A edição da recorrência por etiqueta (sem cliente) entra no F18e; até lá nenhuma é criada pela API.
-        if (recorrencia.ClienteId is { } clienteId && dados.ContratoId != recorrencia.ContratoId)
-            await ValidarContratoAsync(dados.ContratoId, clienteId, cancellationToken);
+        string? etiqueta = null;
+        TipoContrato? tipoContrato = null;
+        if (recorrencia.ClienteId is { } clienteId)
+        {
+            if (dados.Etiqueta is not null)
+                throw AlvoFixo();
+            if (dados.TipoContrato is not null)
+                throw TipoSoPorEtiqueta();
+            if (dados.ContratoId != recorrencia.ContratoId)
+                await ValidarContratoAsync(dados.ContratoId, clienteId, cancellationToken);
+        }
+        else
+        {
+            if (dados.ClienteId is not null)
+                throw AlvoFixo();
+            if (dados.ContratoId is not null)
+                throw ContratoPeloTipo();
+            etiqueta = CamposRecorrencia.Etiqueta(dados.Etiqueta);
+            tipoContrato = CamposRecorrencia.TipoContrato(dados.TipoContrato);
+        }
+
         var modelo = await ModeloAsync(dados.Modelo, recorrencia.Modelo.ResponsavelId, cancellationToken);
         var hoje = await _relogio.HojeAsync(cancellationToken);
         var regra = Regra(dados.Regra, recorrencia.Regra.Inicio);
 
-        recorrencia.AlterarContrato(dados.ContratoId);
+        if (recorrencia.PorEtiqueta)
+        {
+            recorrencia.AlterarEtiqueta(etiqueta!);
+            recorrencia.AlterarTipoContrato(tipoContrato);
+        }
+        else
+        {
+            recorrencia.AlterarContrato(dados.ContratoId);
+        }
+
         recorrencia.AlterarModelo(modelo);
         // Regra igual não recalcula: recalcular "a partir de hoje" pularia uma ocorrência devida ainda não gerada.
         if (regra != recorrencia.Regra)
@@ -177,6 +203,46 @@ public sealed class ComandosRecorrencia
         _versoes.Esperar(recorrencia, versao);
         return recorrencia;
     }
+
+    private async Task<RecorrenciaTarefa> PorClienteAsync(
+        NovaRecorrenciaRequest dados, Guid clienteId, CancellationToken cancellationToken)
+    {
+        if (dados.TipoContrato is not null)
+            throw TipoSoPorEtiqueta();
+        var cliente = await _clientes.ObterPorIdAsync(clienteId, cancellationToken)
+            ?? throw ErroDeCampo.Criar("clienteId", "Cliente não encontrado.");
+        if (!cliente.Ativo)
+            throw ErroDeCampo.Criar("clienteId", "Cliente inativo não recebe novas recorrências.");
+        await ValidarContratoAsync(dados.ContratoId, cliente.Id, cancellationToken);
+        var modelo = await ModeloAsync(dados.Modelo, null, cancellationToken);
+        var hoje = await _relogio.HojeAsync(cancellationToken);
+        return RecorrenciaTarefa.Criar(
+            Guid.CreateVersion7(), _contexto.TenantId!.Value, cliente.Id, dados.ContratoId, modelo, Regra(dados.Regra, hoje), hoje);
+    }
+
+    /// <summary>
+    /// Etiqueta aceita mesmo sem nenhum cliente com ela hoje (pergunta 3): a geração a alcança quando algum cliente a ganhar.
+    /// </summary>
+    private async Task<RecorrenciaTarefa> PorEtiquetaAsync(NovaRecorrenciaRequest dados, CancellationToken cancellationToken)
+    {
+        if (dados.ContratoId is not null)
+            throw ContratoPeloTipo();
+        var etiqueta = CamposRecorrencia.Etiqueta(dados.Etiqueta);
+        var tipoContrato = CamposRecorrencia.TipoContrato(dados.TipoContrato);
+        var modelo = await ModeloAsync(dados.Modelo, null, cancellationToken);
+        var hoje = await _relogio.HojeAsync(cancellationToken);
+        return RecorrenciaTarefa.CriarPorEtiqueta(
+            Guid.CreateVersion7(), _contexto.TenantId!.Value, etiqueta, tipoContrato, modelo, Regra(dados.Regra, hoje), hoje);
+    }
+
+    private static ArgumentException AlvoFixo() =>
+        ErroDeCampo.Criar("alvo", "O alvo não muda depois de criada: para trocar entre cliente e etiqueta, encerre esta e crie outra.");
+
+    private static ArgumentException ContratoPeloTipo() =>
+        ErroDeCampo.Criar("contratoId", "Na recorrência por etiqueta o contrato é escolhido pelo tipo, em cada cliente: informe o tipo de contrato.");
+
+    private static ArgumentException TipoSoPorEtiqueta() =>
+        ErroDeCampo.Criar("tipoContrato", "O tipo de contrato é só da recorrência por etiqueta; por cliente, informe o contrato.");
 
     private async Task ValidarContratoAsync(Guid? contratoId, Guid clienteId, CancellationToken cancellationToken)
     {

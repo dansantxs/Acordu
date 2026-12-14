@@ -34,20 +34,53 @@ public sealed record RecorrenciaResumoDto(
     DateOnly? ProximaData,
     StatusRecorrencia Status);
 
-/// <summary>Detalhe da recorrência (contrato §10).</summary>
+/// <summary>Alvo da recorrência (F18, design D5): um cliente ou os clientes ativos com uma etiqueta.</summary>
+public enum TipoAlvoRecorrencia
+{
+    Cliente,
+    Etiqueta,
+}
+
+/// <summary>
+/// Detalhe da recorrência (contrato §10). Na por cliente, <c>clienteId</c>, <c>clienteNome</c> e <c>contratoId</c>; na
+/// por etiqueta (F18e), <c>etiqueta</c> e <c>tipoContrato</c> (nulo = sem contrato), com o cliente nulo.
+/// </summary>
 public sealed record RecorrenciaDto(
     Guid Id,
-    Guid ClienteId,
-    string ClienteNome,
+    TipoAlvoRecorrencia TipoAlvo,
+    Guid? ClienteId,
+    string? ClienteNome,
+    string? Etiqueta,
     Guid? ContratoId,
+    TipoContrato? TipoContrato,
     ModeloTarefaDto Modelo,
     RegraRecorrenciaDto Regra,
     DateOnly? ProximaData,
     StatusRecorrencia Status,
     string Versao);
 
-/// <summary>Corpo do <c>POST /recorrencias</c>.</summary>
-public sealed record NovaRecorrenciaRequest(Guid ClienteId, Guid? ContratoId, ModeloTarefaDto Modelo, RegraRecorrenciaDto Regra);
+/// <summary>
+/// Corpo do <c>POST /recorrencias</c>: o alvo é <c>clienteId</c> (com o <c>contratoId</c> opcional) ou <c>etiqueta</c>
+/// (com o <c>tipoContrato</c> opcional, nulo = sem contrato), um dos dois (F18e, design D5). <c>tipoContrato</c> é lido
+/// como texto para o valor desconhecido dar <c>400</c> no campo, e não o <c>400</c> sem <c>errors</c> do binding.
+/// </summary>
+public sealed record NovaRecorrenciaRequest(
+    ModeloTarefaDto Modelo,
+    RegraRecorrenciaDto Regra,
+    Guid? ClienteId = null,
+    Guid? ContratoId = null,
+    string? Etiqueta = null,
+    string? TipoContrato = null);
 
-/// <summary>Corpo do <c>PATCH /recorrencias/{id}</c>: contrato, modelo e regra completos (o cliente não muda).</summary>
-public sealed record EdicaoRecorrenciaRequest(Guid? ContratoId, ModeloTarefaDto Modelo, RegraRecorrenciaDto Regra);
+/// <summary>
+/// Corpo do <c>PATCH /recorrencias/{id}</c>: modelo e regra completos e, conforme o alvo (que não muda), o contrato (por
+/// cliente) ou a etiqueta e o tipo de contrato (por etiqueta). <c>clienteId</c> só existe para ser recusado na por
+/// etiqueta (trocar o tipo do alvo, F18-10); na por cliente é ignorado, como antes (o cliente não muda).
+/// </summary>
+public sealed record EdicaoRecorrenciaRequest(
+    ModeloTarefaDto Modelo,
+    RegraRecorrenciaDto Regra,
+    Guid? ContratoId = null,
+    string? Etiqueta = null,
+    string? TipoContrato = null,
+    Guid? ClienteId = null);
