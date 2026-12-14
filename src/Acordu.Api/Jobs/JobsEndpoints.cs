@@ -47,14 +47,17 @@ internal static partial class JobsEndpoints
         jobs.MapPost("/tick", async (
             ProcessadorOutbox processador,
             ExecutorPorTenant executor,
+            OpcoesGeracaoRecorrencias opcoesRecorrencias,
             AvisosDosJobs avisos,
             ComandosSugestao sugestoes,
             ILoggerFactory logs,
             CancellationToken cancellationToken) =>
         {
+            // Teto de tarefas do passo no tick inteiro (F18, design D3), repartido entre as empresas na ordem do executor.
+            var orcamento = new OrcamentoGeracao(opcoesRecorrencias.TarefasPorExecucao);
             var recorrencias = await executor.ExecutarAsync(
                 "recorrencias",
-                (servicos, ct) => servicos.GetRequiredService<GeracaoRecorrencias>().ExecutarAsync(ct),
+                (servicos, ct) => servicos.GetRequiredService<GeracaoRecorrencias>().ExecutarAsync(orcamento, ct),
                 cancellationToken);
 
             var total = 0;
