@@ -14,17 +14,41 @@ export interface Faixa {
 const SEM_RESPONSAVEL = 'sem-responsavel'
 const SEM_CLIENTE = 'sem-cliente'
 const GERAIS = 'gerais'
+const ETIQUETA = 'etiqueta:'
+
+/**
+ * O alvo do item no lugar do cliente: o nome do cliente ou, na recorrência por etiqueta (F18, D6), a etiqueta e a
+ * quantidade de clientes ativos com ela hoje.
+ */
+export function alvoDoItem(item: ItemAgenda): string | null {
+    if (item.etiqueta != null) {
+        const quantidade = Number(item.quantidadeClientes ?? 0)
+        const clientes = quantidade === 0 ? 'nenhum cliente' : quantidade === 1 ? '1 cliente' : `${quantidade} clientes`
+        return `Etiqueta ${item.etiqueta} · ${clientes}`
+    }
+    return item.cliente?.nome ?? null
+}
+
+/**
+ * Pessoas do item: o responsável ou, na recorrência por etiqueta, quem seria responsável por ao menos uma tarefa da
+ * ocorrência (`responsaveis`, F18 D6). Vazia quando não há ninguém.
+ */
+export function pessoasDoItem(item: ItemAgenda): string[] {
+    if (item.responsaveis) return item.responsaveis.map((p) => p.id)
+    return item.responsavel ? [item.responsavel.id] : []
+}
 
 /**
  * Faixas da linha do tempo. Por pessoa: uma para cada pessoa da equipe, "Sem responsável" e, no topo, "Projetos e
- * contratos" (não têm responsável, contrato §11b). Por cliente: uma por cliente com item e "Sem cliente".
+ * contratos" (não têm responsável, contrato §11b); a recorrência por etiqueta entra na faixa de cada pessoa que seria
+ * responsável. Por cliente: uma por cliente com item, uma por etiqueta de recorrência e "Sem cliente".
  */
 export function montarFaixas(agenda: Agenda, por: 'pessoa' | 'cliente'): Faixa[] {
     if (por === 'cliente') {
         const mapa = new Map<string, Faixa>()
         for (const item of agenda.itens) {
-            const id = item.cliente?.id ?? SEM_CLIENTE
-            const faixa = mapa.get(id) ?? { id, nome: item.cliente?.nome ?? 'Sem cliente', itens: [] }
+            const id = item.etiqueta != null ? `${ETIQUETA}${item.etiqueta}` : (item.cliente?.id ?? SEM_CLIENTE)
+            const faixa = mapa.get(id) ?? { id, nome: alvoDoItem(item) ?? 'Sem cliente', itens: [] }
             faixa.itens.push(item)
             mapa.set(id, faixa)
         }
@@ -38,8 +62,8 @@ export function montarFaixas(agenda: Agenda, por: 'pessoa' | 'cliente'): Faixa[]
     const faixas: Faixa[] = []
     if (gerais.length) faixas.push({ id: GERAIS, nome: 'Projetos e contratos', itens: gerais })
     for (const p of agenda.equipe)
-        faixas.push({ id: p.id, nome: p.nome, itens: pessoais.filter((i) => i.responsavel?.id === p.id) })
-    const sem = pessoais.filter((i) => !i.responsavel || !naEquipe.has(i.responsavel.id))
+        faixas.push({ id: p.id, nome: p.nome, itens: pessoais.filter((i) => pessoasDoItem(i).includes(p.id)) })
+    const sem = pessoais.filter((i) => !pessoasDoItem(i).some((id) => naEquipe.has(id)))
     if (sem.length) faixas.push({ id: SEM_RESPONSAVEL, nome: 'Sem responsável', itens: sem })
     return faixas
 }
@@ -105,19 +129,20 @@ const TIPO_LEGIVEL: Record<ItemAgenda['tipo'], string> = {
 export function ChipItem({ item, mostrarCliente = false }: { item: ItemAgenda; mostrarCliente?: boolean }) {
     const classe = `block truncate rounded-couro border-l-4 bg-superficie px-2 py-1 text-xs shadow-sm hover:bg-trilho ${ESTILO_SITUACAO[item.situacao]}`
     const situacao = ROTULO_SITUACAO[item.situacao]
-    const titulo = `${TIPO_LEGIVEL[item.tipo]}: ${textoDoItem(item)}${situacao ? ` (${situacao})` : ''}`
+    const alvo = alvoDoItem(item)
+    const mostrarAlvo = mostrarCliente && alvo != null && item.tipo !== 'CONTRATO'
+    const titulo = `${TIPO_LEGIVEL[item.tipo]}: ${textoDoItem(item)}${item.etiqueta != null ? ` · ${alvo}` : ''}${situacao ? ` (${situacao})` : ''}`
     const conteudo = (
         <>
             {textoDoItem(item)}
             {item.tipo === 'TAREFA' && item.estimativaMinutos != null && (
                 <span className="text-suave"> · {formatarDuracao(Number(item.estimativaMinutos))}</span>
             )}
-            {mostrarCliente && item.cliente && item.tipo !== 'CONTRATO' && (
-                <span className="block truncate text-[10px] text-suave">{item.cliente.nome}</span>
-            )}
+            {mostrarAlvo && <span className="block truncate text-[10px] text-suave">{alvo}</span>}
+            {/* Por etiqueta, o alvo entra no texto acessível mesmo quando não aparece no chip (F18, D6). */}
             <span className="sr-only">
                 {' '}
-                · {TIPO_LEGIVEL[item.tipo]}
+                {item.etiqueta != null && !mostrarAlvo ? `· ${alvo} ` : ''}· {TIPO_LEGIVEL[item.tipo]}
                 {situacao ? `, ${situacao}` : ''}
             </span>
         </>
@@ -285,7 +310,10 @@ export function LinhaDoTempo({
 /** No celular, a mesma janela vira uma lista por dia (decisão 3 do F6), com a faixa de cada item em texto. */
 export function ListaPorDia({ agenda, faixas }: { agenda: Agenda; faixas: Faixa[] }) {
     const colunas = colunasDaJanela(agenda)
-    const faixaDe = new Map(faixas.flatMap((f) => f.itens.map((i) => [i, f.nome] as const)))
+    // A recorrência por etiqueta pode estar em mais de uma faixa (uma por pessoa responsável).
+    const faixaDe = new Map<ItemAgenda, string>()
+    for (const f of faixas)
+        for (const i of f.itens) faixaDe.set(i, faixaDe.has(i) ? `${faixaDe.get(i)}, ${f.nome}` : f.nome)
     const grupos = [
         { chave: 'atrasados', titulo: 'Atrasados', indice: -1 },
         ...colunas.map((d, i) => ({

@@ -19,7 +19,7 @@ import { useBloqueioDeGravacao } from '@/shared/sessao/gravacao'
 import { MenuAcoes } from '@/shared/ui/MenuAcoes'
 import type { Agenda, CapacidadeSemana, ItemAgenda } from './consultas'
 import { planejarTarefa } from './consultas'
-import { ChipItem } from './LinhaDoTempo'
+import { ChipItem, pessoasDoItem } from './LinhaDoTempo'
 
 const TIPO_ARRASTO = 'application/x-acordu-tarefa-agenda'
 const SEM_RESPONSAVEL = 'ninguem'
@@ -58,8 +58,11 @@ export function PlanoDaSemana({
     const sexta = dias[4]!
     const naEquipe = new Set(agenda.equipe.map((p) => p.id))
     const colunas: Coluna[] = [...agenda.equipe, { id: SEM_RESPONSAVEL, nome: 'Sem responsável' }]
-    const pessoaDe = (i: ItemAgenda) =>
-        i.responsavel && naEquipe.has(i.responsavel.id) ? i.responsavel.id : SEM_RESPONSAVEL
+    // A recorrência por etiqueta fica na coluna de cada pessoa que seria responsável por alguma tarefa (F18, D6).
+    const pessoasDe = (i: ItemAgenda) => {
+        const daEquipe = pessoasDoItem(i).filter((id) => naEquipe.has(id))
+        return daEquipe.length ? daEquipe : [SEM_RESPONSAVEL]
+    }
     const daSemana = agenda.itens.filter(
         (i) => i.tipo === 'TAREFA' || i.tipo === 'SOLICITACAO' || i.tipo === 'RECORRENCIA',
     )
@@ -67,7 +70,7 @@ export function PlanoDaSemana({
     const linhaDe = (i: ItemAgenda) =>
         i.inicio < inicio ? ATRASADAS : i.inicio > sexta ? (i.inicio <= somarDias(inicio, 6) ? sexta : null) : i.inicio
     const doCruzamento = (linha: string, pessoa: string) =>
-        daSemana.filter((i) => linhaDe(i) === linha && pessoaDe(i) === pessoa)
+        daSemana.filter((i) => linhaDe(i) === linha && pessoasDe(i).includes(pessoa))
 
     function colocar(id: string, destino: Destino, nome: string | null) {
         consultas.setQueryData<Agenda>(chave, (atual) =>
@@ -126,7 +129,7 @@ export function PlanoDaSemana({
 
     const mover = (tarefa: ItemAgenda, destino: Destino) => {
         if (tarefa.tipo !== 'TAREFA') return
-        if (linhaDe(tarefa) === destino.dia && pessoaDe(tarefa) === destino.pessoa) return
+        if (linhaDe(tarefa) === destino.dia && pessoasDe(tarefa)[0] === destino.pessoa) return
         movimento.mutate({
             tarefa,
             destino: {
@@ -260,7 +263,7 @@ function Celula({
                 </span>
             )}
             {fixos.map((i) => (
-                <ChipItem key={`${i.tipo}-${i.id}-${i.inicio}`} item={i} />
+                <ChipItem key={`${i.tipo}-${i.id}-${i.inicio}`} item={i} mostrarCliente={i.etiqueta != null} />
             ))}
             <GridList
                 aria-label={rotulo}

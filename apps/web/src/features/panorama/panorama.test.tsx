@@ -78,4 +78,39 @@ describe('panorama', () => {
         expect(await screen.findByRole('region', { name: 'Fila agora' })).toBeInTheDocument()
         expect(screen.queryByRole('region', { name: 'Horas no período' })).not.toBeInTheDocument()
     })
+
+    it('próximas recorrentes: a por etiqueta mostra a etiqueta no lugar do cliente (F18-57)', async () => {
+        comPerfil(['dashboard.ver', 'tarefa.ver', 'recorrencia.ver'], {
+            'GET /api/v1/dashboard': (_, url) => {
+                const base = painel(url.searchParams.get('de')!, url.searchParams.get('ate')!)
+                return json({
+                    ...base,
+                    tarefas: {
+                        vencidas: 0,
+                        proximasRecorrentes: [
+                            {
+                                recorrenciaId: 'r1',
+                                titulo: 'Vistoria',
+                                cliente: null,
+                                etiqueta: 'condomínio',
+                                data: `${mes}-20`,
+                            },
+                            {
+                                recorrenciaId: 'r2',
+                                titulo: 'Fechamento',
+                                cliente: 'Padaria Bom Grão',
+                                etiqueta: null,
+                                data: `${mes}-21`,
+                            },
+                        ],
+                    },
+                })
+            },
+        })
+        await abrir('/panorama')
+        const vistoria = await screen.findByRole('link', { name: /Vistoria/ })
+        expect(vistoria).toHaveTextContent('Vistoria Etiqueta condomínio')
+        expect(vistoria).toHaveAttribute('href', '/recorrencias/r1')
+        expect(screen.getByRole('link', { name: /Fechamento/ })).toHaveTextContent('Fechamento Padaria Bom Grão')
+    })
 })
