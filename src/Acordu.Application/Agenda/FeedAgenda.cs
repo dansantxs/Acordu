@@ -10,8 +10,8 @@ namespace Acordu.Application.Agenda;
 /// <summary>
 /// Feed ICS da agenda assinável de uma pessoa (contrato §11d, RF-COL-04): de 30 dias atrás a 90 dias à frente, só o que
 /// é dela e do que ela pode ver. Tarefas em aberto no dia planejado (ou no prazo) e próximas ocorrências das recorrências
-/// como dia inteiro; solicitações em aberto no instante do prazo de solução, com 30 minutos. No modo discreto, títulos
-/// genéricos e sem descrição.
+/// como dia inteiro (as por etiqueta quando a pessoa seria responsável por ao menos uma tarefa, F18 D6); solicitações em
+/// aberto no instante do prazo de solução, com 30 minutos. No modo discreto, títulos genéricos e sem descrição.
 /// </summary>
 public sealed class FeedAgenda
 {
@@ -78,14 +78,20 @@ public sealed class FeedAgenda
 
         if (await PodeAsync(usuarioId, Permissoes.RecorrenciaVer, cancellationToken))
         {
-            foreach (var r in await _consultas.RecorrenciasAsync(ate, null, cancellationToken))
+            var recorrencias = await _consultas.RecorrenciasAsync(ate, null, cancellationToken);
+            var equipe = recorrencias.Any(r => r.Etiqueta is not null) ? await _consultas.EquipeAsync(cancellationToken) : [];
+            foreach (var r in recorrencias)
             {
-                if (r.Responsavel?.Id != usuarioId)
+                // Por etiqueta (F18, D6): se a pessoa seria responsável por ao menos uma tarefa, com a etiqueta no lugar do cliente.
+                var dela = r.Etiqueta is null
+                    ? r.Responsavel?.Id == usuarioId
+                    : ResponsaveisDaRecorrencia.PorEtiqueta(r, equipe).Any(p => p.Id == usuarioId);
+                if (!dela)
                     continue;
                 var desde = r.ProximaData > hoje ? r.ProximaData : hoje;
                 foreach (var data in GeradorDeDatas.Ocorrencias(r.Regra, desde, ate))
                 {
-                    var titulo = discreta ? "Tarefa recorrente" : Com(r.Titulo, r.Cliente.Nome) + " (prevista)";
+                    var titulo = discreta ? "Tarefa recorrente" : Com(r.Titulo, r.Cliente?.Nome ?? r.Etiqueta) + " (prevista)";
                     ics.DiaInteiro(
                         $"recorrencia-{r.Id}-{data.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}@acordu", data, titulo, null, _enderecos.RecorrenciaInterna(r.Id), agora);
                 }
