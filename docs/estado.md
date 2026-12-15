@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 14/12/2026 (F18f, leituras da recorrência por etiqueta, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 15/12/2026 (F18g, a recorrência por etiqueta na agenda, no calendário e no Panorama, em revisão).
 
 ## Em revisão
 
-- **F18f — leituras da recorrência por etiqueta** (#210, PR #291, branch `feat/F18f-leituras-recorrencia`): clientes no alvo, prévia do alvo e histórico das tarefas geradas; quantidade de clientes no detalhe e na lista, que passa a mostrar a por etiqueta. Agenda, Panorama e calendário ainda não a mostram (F18g); nenhuma tela a cria antes do F18h. Se o primeiro tick em produção com recorrência por etiqueta passar de uns 30 s, medir de novo contra o Neon (F18c).
+- **F18g — recorrência por etiqueta na agenda, no calendário e no Panorama** (#210, branch `feat/F18g-agenda-recorrencia`): um item por recorrência e data, com a etiqueta e a quantidade de clientes na agenda e só a etiqueta no calendário e no Panorama; filtros por cliente e por responsável pelo alvo de hoje. Nenhuma tela cria a por etiqueta antes do F18h. Se o primeiro tick em produção com recorrência por etiqueta passar de uns 30 s, medir de novo contra o Neon (F18c).
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12, G2 pelo PR #285. Nove PRs em série: F18a a F18e mesclados (#286 a #290), F18f em revisão; faltam F18g a F18i.
+- **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12, G2 pelo PR #285. Nove PRs em série: F18a a F18f mesclados (#286 a #291), F18g em revisão; faltam F18h e F18i.
 
 ## Marco concluído
 
