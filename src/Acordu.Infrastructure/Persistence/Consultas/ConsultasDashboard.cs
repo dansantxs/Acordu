@@ -126,17 +126,21 @@ public sealed class ConsultasDashboard : IConsultasDashboard
             t => (t.Status == StatusTarefa.AFazer || t.Status == StatusTarefa.Fazendo) && t.Prazo != null && t.Prazo < hoje,
             cancellationToken);
 
-    /// <summary>O modelo é jsonb com conversor: o título sai em memória, depois do limite.</summary>
+    /// <summary>
+    /// O modelo é jsonb com conversor: o título sai em memória, depois do limite. Junção à esquerda no cliente: a por
+    /// etiqueta não tem cliente e vem com a etiqueta no lugar dele, sem consultar os clientes do alvo (F18, D6).
+    /// </summary>
     public async Task<IReadOnlyList<ProximaRecorrenteDto>> ProximasRecorrentesAsync(int quantidade, CancellationToken cancellationToken = default)
     {
         var linhas = await (from r in _db.Recorrencias.AsNoTracking()
-                            join cl in _db.Clientes on r.ClienteId equals cl.Id
+                            join cl in _db.Clientes on r.ClienteId equals (Guid?)cl.Id into doCliente
+                            from cl in doCliente.DefaultIfEmpty()
                             where r.Status == StatusRecorrencia.Ativa && r.ProximaData != null
                             orderby r.ProximaData, r.Id
-                            select new { r, Cliente = cl.Nome })
+                            select new { r, Cliente = cl == null ? null : cl.Nome })
             .Take(quantidade)
             .ToListAsync(cancellationToken);
-        return [.. linhas.Select(x => new ProximaRecorrenteDto(x.r.Id, x.r.Modelo.Titulo, x.Cliente, x.r.ProximaData!.Value))];
+        return [.. linhas.Select(x => new ProximaRecorrenteDto(x.r.Id, x.r.Modelo.Titulo, x.Cliente, x.r.Etiqueta, x.r.ProximaData!.Value))];
     }
 
     private sealed class SomaHoras

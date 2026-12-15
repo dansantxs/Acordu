@@ -1,6 +1,7 @@
 using Acordu.Application.Agenda;
 using Acordu.Application.Common;
 using Acordu.Application.Contratos;
+using Acordu.Application.Recorrencias;
 using Acordu.Domain.Enums;
 using Acordu.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -106,21 +107,36 @@ public sealed class ConsultasAgenda : IConsultasAgenda
                select new ProjetoAgenda(p.Id, p.Nome, new Referencia(p.ClienteId, c.Nome), p.Inicio, p.Prazo))
             .ToListAsync(cancellationToken);
 
-    /// <summary>O modelo é jsonb com conversor: título, responsável e estimativa saem em memória.</summary>
+    /// <summary>
+    /// O modelo é jsonb com conversor: título, responsável e estimativa saem em memória. Junção à esquerda no cliente (a por
+    /// etiqueta não tem); com <paramref name="clienteId"/>, as por etiqueta vêm todas e a Application confere o alvo. O
+    /// alvo de hoje das por etiqueta sai numa consulta só para todas: clientes ativos com alguma das etiquetas
+    /// (<c>unnest(etiquetas)</c>, a mesma comparação dos clientes no alvo, grafia exata), pelos filtros globais.
+    /// </summary>
     public async Task<IReadOnlyList<RecorrenciaAgenda>> RecorrenciasAsync(
         DateOnly ate, Guid? clienteId, CancellationToken cancellationToken = default)
     {
         var linhas = await (from r in _db.Recorrencias.AsNoTracking()
-                            join c in _db.Clientes on r.ClienteId equals (Guid?)c.Id
+                            join c in _db.Clientes on r.ClienteId equals (Guid?)c.Id into doCliente
+                            from c in doCliente.DefaultIfEmpty()
                             where r.Status == StatusRecorrencia.Ativa && r.ProximaData != null && r.ProximaData <= ate
-                                && (clienteId == null || r.ClienteId == clienteId)
-                            select new { r, ClienteNome = c.Nome })
+                                && (clienteId == null || r.ClienteId == clienteId || r.Etiqueta != null)
+                            select new { r, ClienteNome = c == null ? null : c.Nome })
             .ToListAsync(cancellationToken);
         var pessoas = await Nomes.DeUsuariosAsync(
             _db, linhas.Where(l => l.r.Modelo.ResponsavelId is not null).Select(l => l.r.Modelo.ResponsavelId!.Value), cancellationToken);
+        var alvos = await AlvosAsync(
+            [.. linhas.Select(l => l.r.Etiqueta).OfType<string>().Distinct(StringComparer.Ordinal)], cancellationToken);
         return [.. linhas.Select(l => new RecorrenciaAgenda(
-            l.r.Id, l.r.Modelo.Titulo, new Referencia(l.r.ClienteId!.Value, l.ClienteNome), Nomes.Pessoa(l.r.Modelo.ResponsavelId, pessoas),
-            l.r.Modelo.Estimativa?.Minutos, l.r.Regra, l.r.ProximaData!.Value))];
+            l.r.Id,
+            l.r.Modelo.Titulo,
+            l.r.ClienteId is { } id && l.ClienteNome is { } nome ? new Referencia(id, nome) : null,
+            Nomes.Pessoa(l.r.Modelo.ResponsavelId, pessoas),
+            l.r.Modelo.Estimativa?.Minutos,
+            l.r.Regra,
+            l.r.ProximaData!.Value,
+            l.r.Etiqueta,
+            l.r.Etiqueta is { } etiqueta ? alvos.GetValueOrDefault(etiqueta) ?? [] : null))];
     }
 
     public async Task<IReadOnlyList<ContratoAgenda>> ContratosAsync(
@@ -146,5 +162,21 @@ public sealed class ConsultasAgenda : IConsultasAgenda
         }
 
         return linhas;
+    }
+
+    /// <summary>Clientes ativos de cada etiqueta, com o responsável; etiqueta sem cliente fica fora (alvo vazio).</summary>
+    private async Task<Dictionary<string, List<ClienteNoAlvo>>> AlvosAsync(IReadOnlyList<string> etiquetas, CancellationToken cancellationToken)
+    {
+        if (etiquetas.Count == 0)
+            return [];
+        var linhas = await _db.Clientes.AsNoTracking()
+            .Where(c => c.Ativo)
+            .SelectMany(c => c.Etiquetas, (c, e) => new { c.Id, c.ResponsavelId, Etiqueta = e })
+            .Where(x => etiquetas.Contains(x.Etiqueta))
+            .OrderBy(x => x.Id)
+            .ToListAsync(cancellationToken);
+        return linhas
+            .GroupBy(x => x.Etiqueta, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(x => new ClienteNoAlvo(x.Id, x.ResponsavelId)).ToList(), StringComparer.Ordinal);
     }
 }
