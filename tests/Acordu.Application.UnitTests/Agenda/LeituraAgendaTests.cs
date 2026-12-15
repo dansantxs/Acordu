@@ -1,6 +1,7 @@
 using Acordu.Application.Abstractions;
 using Acordu.Application.Agenda;
 using Acordu.Application.Common;
+using Acordu.Application.Recorrencias;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
@@ -175,6 +176,92 @@ public sealed class LeituraAgendaTests
         agenda.Itens.Should().BeEmpty();
     }
 
+    [Fact] // F18-58
+    public async Task ObterAsync_RecorrenciaPorEtiqueta_UmItemPorDataComEtiquetaQuantidadeEResponsaveis()
+    {
+        var bruno = new Referencia(Guid.NewGuid(), "Bruno Reis");
+        _consultas.Equipe.Add(bruno);
+        var porEtiqueta = PorEtiqueta(Ana, new ClienteNoAlvo(Guid.NewGuid(), bruno.Id), new ClienteNoAlvo(Guid.NewGuid(), null));
+        _consultas.Recorrencias.Add(porEtiqueta);
+
+        var agenda = await Leitura().ObterAsync(null, null, null, null);
+
+        var itens = agenda.Itens.Where(i => i.Id == porEtiqueta.Id).ToList();
+        itens.Select(i => i.Inicio).Should().Equal(new DateOnly(2026, 10, 16), new DateOnly(2026, 10, 23));
+        itens.Should().OnlyContain(i => i.Etiqueta == "condomínio" && i.QuantidadeClientes == 2 && i.Cliente == null
+            && i.Responsavel == null && i.EstimativaMinutos == 60 && i.Situacao == SituacaoItemAgenda.Previsto);
+        itens[0].Responsaveis.Should().Equal(Ana, bruno);
+    }
+
+    [Fact] // F18-58
+    public async Task ObterAsync_RecorrenciaPorCliente_SemEtiquetaQuantidadeNemResponsaveis()
+    {
+        _consultas.Recorrencias.Add(new RecorrenciaAgenda(
+            Guid.NewGuid(), "Posts", Cliente, Ana, null, new RegraRecorrencia(Periodicidade.Semanal, 5, 0, new DateOnly(2026, 1, 1)),
+            new DateOnly(2026, 10, 16)));
+
+        var agenda = await Leitura().ObterAsync(null, null, null, null);
+
+        agenda.Itens.Should().OnlyContain(i => i.Cliente == Cliente && i.Responsavel == Ana
+            && i.Etiqueta == null && i.QuantidadeClientes == null && i.Responsaveis == null);
+    }
+
+    [Fact] // F18-58
+    public async Task ObterAsync_PorEtiquetaFiltroPorCliente_SoSeOClienteEstaNoAlvo()
+    {
+        var noAlvo = Guid.NewGuid();
+        var porEtiqueta = PorEtiqueta(null, new ClienteNoAlvo(noAlvo, null));
+        _consultas.Recorrencias.Add(porEtiqueta);
+
+        var comCliente = await Leitura().ObterAsync(null, null, noAlvo, null);
+        var comOutro = await Leitura().ObterAsync(null, null, Guid.NewGuid(), null);
+
+        comCliente.Itens.Should().Contain(i => i.Id == porEtiqueta.Id);
+        comOutro.Itens.Should().NotContain(i => i.Id == porEtiqueta.Id);
+    }
+
+    [Fact] // F18-58, pergunta 2
+    public async Task ObterAsync_PorEtiquetaFiltroPorResponsavel_SoQuemSeriaResponsavelPorAlgumaTarefa()
+    {
+        var bruno = new Referencia(Guid.NewGuid(), "Bruno Reis");
+        var carla = new Referencia(Guid.NewGuid(), "Carla Dias");
+        _consultas.Equipe.AddRange([bruno, carla]);
+        var foraDaEquipe = Guid.NewGuid();
+        // Um cliente com Bruno; outro com alguém que saiu da equipe, que cai no da recorrência (Ana).
+        var porEtiqueta = PorEtiqueta(Ana, new ClienteNoAlvo(Guid.NewGuid(), bruno.Id), new ClienteNoAlvo(Guid.NewGuid(), foraDaEquipe));
+        _consultas.Recorrencias.Add(porEtiqueta);
+
+        var daAna = await Leitura().ObterAsync(null, null, null, Ana.Id);
+        var doBruno = await Leitura().ObterAsync(null, null, null, bruno.Id);
+        var daCarla = await Leitura().ObterAsync(null, null, null, carla.Id);
+        var doQueSaiu = await Leitura().ObterAsync(null, null, null, foraDaEquipe);
+
+        daAna.Itens.Should().Contain(i => i.Id == porEtiqueta.Id);
+        doBruno.Itens.Should().Contain(i => i.Id == porEtiqueta.Id);
+        daCarla.Itens.Should().BeEmpty();
+        doQueSaiu.Itens.Should().BeEmpty();
+        daAna.Itens[0].Responsaveis.Should().Equal(Ana, bruno);
+    }
+
+    [Fact] // F18-58
+    public async Task ObterAsync_PorEtiquetaSemNinguemParaResponder_ResponsaveisVaziaEQuantidadeZeroSemAlvo()
+    {
+        var semResponsavel = PorEtiqueta(null, new ClienteNoAlvo(Guid.NewGuid(), null));
+        var semAlvo = PorEtiqueta(Ana);
+        _consultas.Recorrencias.AddRange([semResponsavel, semAlvo]);
+
+        var agenda = await Leitura().ObterAsync(null, null, null, null);
+
+        agenda.Itens.First(i => i.Id == semResponsavel.Id).Responsaveis.Should().BeEmpty();
+        var vazio = agenda.Itens.First(i => i.Id == semAlvo.Id);
+        vazio.QuantidadeClientes.Should().Be(0);
+        vazio.Responsaveis.Should().BeEmpty("nenhuma tarefa seria gerada");
+    }
+
+    private static RecorrenciaAgenda PorEtiqueta(Referencia? responsavel, params ClienteNoAlvo[] alvo) =>
+        new(Guid.NewGuid(), "Vistoria", null, responsavel, 60, new RegraRecorrencia(Periodicidade.Semanal, 5, 0, new DateOnly(2026, 1, 1)),
+            new DateOnly(2026, 10, 16), "condomínio", alvo);
+
     private static SituacaoItemAgenda Situacao(AgendaDto agenda, Guid id) => agenda.Itens.Single(i => i.Id == id).Situacao;
 
     private static SolicitacaoAgenda Solicitacao(DateTimeOffset prazo, bool pausada, DateTimeOffset? risco = null) =>
@@ -197,8 +284,10 @@ public sealed class LeituraAgendaTests
 
         public bool AtrasadasPedidas { get; private set; }
 
+        public List<Referencia> Equipe { get; } = [Ana];
+
         public Task<IReadOnlyList<Referencia>> EquipeAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Referencia>>([Ana]);
+            Task.FromResult<IReadOnlyList<Referencia>>(Equipe);
 
         public Task<IReadOnlyList<SolicitacaoAgenda>> SolicitacoesAsync(
             DateTimeOffset antes, FiltroAgenda filtro, CancellationToken cancellationToken = default) =>
