@@ -1,4 +1,5 @@
 using Acordu.Application.Common;
+using Acordu.Application.Recorrencias;
 using Acordu.Domain.Enums;
 using Acordu.Domain.ValueObjects;
 
@@ -28,7 +29,11 @@ public interface IConsultasAgenda
     Task<IReadOnlyList<ProjetoAgenda>> ProjetosAsync(
         DateOnly de, DateOnly ate, bool atrasados, Guid? clienteId, CancellationToken cancellationToken = default);
 
-    /// <summary>Ativas com próxima data até <paramref name="ate"/>.</summary>
+    /// <summary>
+    /// Ativas com próxima data até <paramref name="ate"/>. Com <paramref name="clienteId"/>, as por cliente desse cliente e
+    /// todas as por etiqueta (quem chama confere se o cliente está no alvo). As por etiqueta vêm com o alvo de hoje
+    /// (clientes ativos com a etiqueta e o responsável de cada um), lido numa consulta só para todas (F18, D6).
+    /// </summary>
     Task<IReadOnlyList<RecorrenciaAgenda>> RecorrenciasAsync(DateOnly ate, Guid? clienteId, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -67,7 +72,19 @@ public sealed record TarefaAgenda(
 
 public sealed record ProjetoAgenda(Guid Id, string Nome, Referencia Cliente, DateOnly? Inicio, DateOnly? Prazo);
 
+/// <param name="Cliente">Nulo na por etiqueta.</param>
+/// <param name="Responsavel">O do modelo da recorrência.</param>
+/// <param name="Etiqueta">Só na por etiqueta.</param>
+/// <param name="Alvo">Só na por etiqueta: clientes ativos com a etiqueta hoje (vazia se nenhum).</param>
 public sealed record RecorrenciaAgenda(
-    Guid Id, string Titulo, Referencia Cliente, Referencia? Responsavel, int? EstimativaMinutos, RegraRecorrencia Regra, DateOnly ProximaData);
+    Guid Id,
+    string Titulo,
+    Referencia? Cliente,
+    Referencia? Responsavel,
+    int? EstimativaMinutos,
+    RegraRecorrencia Regra,
+    DateOnly ProximaData,
+    string? Etiqueta = null,
+    IReadOnlyList<ClienteNoAlvo>? Alvo = null);
 
 public sealed record ContratoAgenda(Guid Id, Referencia Cliente, TipoContrato Tipo, DateOnly? FimVigencia, int? Percentual);

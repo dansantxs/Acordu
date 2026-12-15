@@ -181,7 +181,12 @@ export function TelaPanorama({ perfil, filtros }: { perfil: Perfil; filtros: Fil
                                                     params={{ id: r.recorrenciaId }}
                                                     className="min-w-0 truncate hover:underline"
                                                 >
-                                                    {r.titulo} <span className="text-xs text-suave">{r.cliente}</span>
+                                                    {r.titulo}{' '}
+                                                    <span className="text-xs text-suave">
+                                                        {/* Por etiqueta (F18, D6): a etiqueta no lugar do cliente. */}
+                                                        {r.cliente ??
+                                                            (r.etiqueta != null ? `Etiqueta ${r.etiqueta}` : null)}
+                                                    </span>
                                                 </Link>
                                                 <span className="text-xs text-suave tabular-nums">
                                                     {dataCurta(r.data, hoje)}

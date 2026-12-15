@@ -8777,6 +8777,30 @@
               "string"
             ],
             "format": "int32"
+          },
+          "etiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantidadeClientes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "responsaveis": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Referencia"
+            }
           }
         }
       },
@@ -10335,6 +10359,7 @@
           "recorrenciaId",
           "titulo",
           "cliente",
+          "etiqueta",
           "data"
         ],
         "type": "object",
@@ -10347,7 +10372,16 @@
             "type": "string"
           },
           "cliente": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etiqueta": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "data": {
             "type": "string",

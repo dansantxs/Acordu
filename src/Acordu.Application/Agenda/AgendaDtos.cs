@@ -29,6 +29,13 @@ public sealed record DiaAgendaDto(DateOnly Data, bool Util, bool Feriado);
 /// <param name="ProjetoId">Tarefa de um projeto.</param>
 /// <param name="Marco">Só contrato.</param>
 /// <param name="Percentual">Contrato com marco de consumo: percentual do período corrente.</param>
+/// <param name="Etiqueta">Só recorrência por etiqueta (F18, D6): a etiqueta do alvo, no lugar do cliente (que vem nulo).</param>
+/// <param name="QuantidadeClientes">Só recorrência por etiqueta: clientes ativos com a etiqueta hoje.</param>
+/// <param name="Responsaveis">
+/// Só recorrência por etiqueta: as pessoas da equipe que seriam responsáveis por ao menos uma tarefa da ocorrência (o
+/// responsável interno do cliente; sem ele ou fora da equipe, o da recorrência), por nome; vazia se ninguém. O
+/// <c>responsavel</c> vem nulo.
+/// </param>
 public sealed record ItemAgendaDto(
     TipoItemAgenda Tipo,
     Guid Id,
@@ -44,7 +51,10 @@ public sealed record ItemAgendaDto(
     Guid? SolicitacaoId = null,
     Guid? ProjetoId = null,
     MarcoContrato? Marco = null,
-    int? Percentual = null);
+    int? Percentual = null,
+    string? Etiqueta = null,
+    int? QuantidadeClientes = null,
+    IReadOnlyList<Referencia>? Responsaveis = null);
 
 public enum TipoItemAgenda
 {

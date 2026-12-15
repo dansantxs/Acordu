@@ -31,4 +31,6 @@ public sealed record ContratoDashboardDto(
 
 public sealed record TarefasDashboardDto(int Vencidas, IReadOnlyList<ProximaRecorrenteDto>? ProximasRecorrentes);
 
-public sealed record ProximaRecorrenteDto(Guid RecorrenciaId, string Titulo, string Cliente, DateOnly Data);
+/// <param name="Cliente">Nome do cliente; nulo na recorrência por etiqueta.</param>
+/// <param name="Etiqueta">Só na recorrência por etiqueta (F18, D6), no lugar do cliente.</param>
+public sealed record ProximaRecorrenteDto(Guid RecorrenciaId, string Titulo, string? Cliente, string? Etiqueta, DateOnly Data);

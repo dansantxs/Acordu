@@ -104,19 +104,18 @@ public sealed class LeituraAgenda
             }
         }
 
+        var equipe = await _consultas.EquipeAsync(cancellationToken);
+
         if (Pode(Permissoes.RecorrenciaVer))
         {
             foreach (var r in await _consultas.RecorrenciasAsync(fim, clienteId, cancellationToken))
             {
-                if (responsavelId is not null && r.Responsavel?.Id != responsavelId)
+                var item = ItemDaRecorrencia(r, equipe, clienteId, responsavelId);
+                if (item is null)
                     continue;
                 var desde = r.ProximaData > inicio ? r.ProximaData : inicio;
                 foreach (var data in GeradorDeDatas.Ocorrencias(r.Regra, desde, fim))
-                {
-                    itens.Add(new ItemAgendaDto(
-                        TipoItemAgenda.Recorrencia, r.Id, r.Titulo, data, data, SituacaoItemAgenda.Previsto, r.Responsavel, r.Cliente,
-                        EstimativaMinutos: r.EstimativaMinutos));
-                }
+                    itens.Add(item with { Inicio = data, Fim = data });
             }
         }
 
@@ -142,7 +141,6 @@ public sealed class LeituraAgenda
             }
         }
 
-        var equipe = await _consultas.EquipeAsync(cancellationToken);
         return new AgendaDto(
             inicio,
             fim,
@@ -150,6 +148,34 @@ public sealed class LeituraAgenda
             dias,
             equipe,
             [.. itens.OrderBy(i => i.Inicio).ThenBy(i => i.Tipo).ThenBy(i => i.Titulo, StringComparer.Ordinal).ThenBy(i => i.Id)]);
+    }
+
+    /// <summary>
+    /// O item de cada data da recorrência, ou nulo se os filtros a tiram. Por etiqueta (F18, D6): um item por data, com a
+    /// etiqueta, a quantidade de clientes no alvo de hoje e os responsáveis no lugar do cliente e do responsável; entra no
+    /// filtro por cliente se ele está no alvo hoje, e no filtro por responsável se a pessoa está entre os responsáveis.
+    /// </summary>
+    private static ItemAgendaDto? ItemDaRecorrencia(
+        RecorrenciaAgenda r, IReadOnlyList<Referencia> equipe, Guid? clienteId, Guid? responsavelId)
+    {
+        if (r.Etiqueta is not { } etiqueta)
+        {
+            if (responsavelId is not null && r.Responsavel?.Id != responsavelId)
+                return null;
+            return new ItemAgendaDto(
+                TipoItemAgenda.Recorrencia, r.Id, r.Titulo, r.ProximaData, r.ProximaData, SituacaoItemAgenda.Previsto, r.Responsavel, r.Cliente,
+                EstimativaMinutos: r.EstimativaMinutos);
+        }
+
+        var alvo = r.Alvo ?? [];
+        if (clienteId is not null && !alvo.Any(c => c.Id == clienteId))
+            return null;
+        var responsaveis = ResponsaveisDaRecorrencia.PorEtiqueta(r, equipe);
+        if (responsavelId is not null && !responsaveis.Any(p => p.Id == responsavelId))
+            return null;
+        return new ItemAgendaDto(
+            TipoItemAgenda.Recorrencia, r.Id, r.Titulo, r.ProximaData, r.ProximaData, SituacaoItemAgenda.Previsto, null, null,
+            EstimativaMinutos: r.EstimativaMinutos, Etiqueta: etiqueta, QuantidadeClientes: alvo.Count, Responsaveis: responsaveis);
     }
 
     /// <summary>Mesmas regras do filtro <c>situacaoSla</c> (read side §5); a pausa vem antes.</summary>

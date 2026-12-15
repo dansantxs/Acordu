@@ -6576,6 +6576,10 @@ export interface components {
             marco?: null | components['schemas']['MarcoContrato']
             /** Format: int32 */
             percentual?: null | number | string
+            etiqueta?: null | string
+            /** Format: int32 */
+            quantidadeClientes?: null | number | string
+            responsaveis?: null | components['schemas']['Referencia'][]
         }
         ItemChecklistDto: {
             /** Format: uuid */
@@ -6959,7 +6963,8 @@ export interface components {
             /** Format: uuid */
             recorrenciaId: string
             titulo: string
-            cliente: string
+            cliente: null | string
+            etiqueta: null | string
             /** Format: date */
             data: string
         }

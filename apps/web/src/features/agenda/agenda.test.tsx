@@ -5,7 +5,7 @@ import { hojeNoFuso, segundaDaSemana, somarDias } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json } from '@/testes/app'
 import type { Agenda, ItemAgenda } from './consultas'
-import { colunasDaJanela, montarFaixas } from './LinhaDoTempo'
+import { alvoDoItem, colunasDaJanela, montarFaixas } from './LinhaDoTempo'
 
 const seg = segundaDaSemana(hojeNoFuso('America/Sao_Paulo'))
 const dia = (n: number) => somarDias(seg, n)
@@ -217,5 +217,99 @@ describe('agenda: linha do tempo', () => {
         const plano = await screen.findByRole('table', { name: 'Plano da semana' })
         expect(await within(plano).findByText('Arte do cardápio')).toBeInTheDocument()
         expect(within(plano).queryByRole('button', { name: /Arrastar|Mover/ })).not.toBeInTheDocument()
+    })
+
+    describe('recorrência por etiqueta (F18-58)', () => {
+        const porEtiqueta = (mudancas: Partial<ItemAgenda> = {}) =>
+            item({
+                tipo: 'RECORRENCIA',
+                id: 'r-etiqueta',
+                titulo: 'Vistoria',
+                inicio: dia(4),
+                fim: dia(4),
+                situacao: 'PREVISTO',
+                etiqueta: 'condomínio',
+                quantidadeClientes: 12,
+                responsaveis: [ANA, RAFAEL],
+                ...mudancas,
+            })
+
+        it('etiqueta e quantidade no lugar do cliente; uma faixa por pessoa responsável e uma por etiqueta', () => {
+            expect(alvoDoItem(porEtiqueta())).toBe('Etiqueta condomínio · 12 clientes')
+            expect(alvoDoItem(porEtiqueta({ quantidadeClientes: 1 }))).toBe('Etiqueta condomínio · 1 cliente')
+            expect(alvoDoItem(porEtiqueta({ quantidadeClientes: 0 }))).toBe('Etiqueta condomínio · nenhum cliente')
+            const porPessoa = montarFaixas(agenda([porEtiqueta()]), 'pessoa')
+            expect(porPessoa.map((f) => [f.nome, f.itens.length])).toEqual([
+                ['Ana Prado', 1],
+                ['Rafael Moura', 1],
+            ])
+            const semNinguem = montarFaixas(agenda([porEtiqueta({ responsaveis: [] })]), 'pessoa')
+            expect(semNinguem.find((f) => f.itens.length)?.nome).toBe('Sem responsável')
+            const porCliente = montarFaixas(agenda([...itens, porEtiqueta()]), 'cliente')
+            expect(porCliente.map((f) => f.nome)).toEqual([
+                'Etiqueta condomínio · 12 clientes',
+                'Padaria Bom Grão',
+                'Sem cliente',
+            ])
+        })
+
+        it('linha do tempo e plano da semana mostram a etiqueta e a quantidade na faixa de cada responsável', async () => {
+            comPerfil(['recorrencia.ver', 'tarefa.ver'], {
+                'GET /api/v1/agenda': () => json(agenda([porEtiqueta()])),
+            })
+            const roteador = await abrir('/agenda')
+            const tabela = await screen.findByRole('table', { name: 'Linha do tempo' })
+            for (const pessoa of ['Ana Prado', 'Rafael Moura']) {
+                const faixa = within(tabela).getByRole('row', { name: pessoa })
+                const chip = within(faixa).getByRole('link', { name: /Vistoria/ })
+                expect(chip).toHaveTextContent('Etiqueta condomínio · 12 clientes')
+                expect(chip).toHaveAttribute('href', expect.stringContaining('/recorrencias/r-etiqueta'))
+            }
+            // Na lista por dia o chip não mostra o alvo, mas o leitor de tela o ouve.
+            const lista = screen.getByRole('list', { name: 'Agenda por dia' })
+            expect(
+                within(lista).getByRole('link', {
+                    name: /^Vistoria\s*· Etiqueta condomínio · 12 clientes · Tarefa recorrente, previsto$/,
+                }),
+            ).toBeInTheDocument()
+
+            await userEvent.setup().click(screen.getByRole('tab', { name: 'Plano da semana' }))
+            await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ vista: 'plano' }))
+            const plano = await screen.findByRole('table', { name: 'Plano da semana' })
+            const chips = within(plano).getAllByRole('link', { name: /Vistoria/ })
+            expect(chips).toHaveLength(2)
+            for (const chip of chips) expect(chip).toHaveTextContent('Etiqueta condomínio · 12 clientes')
+        })
+
+        it('etiqueta sem ninguém para responder cai em "Sem responsável" na linha do tempo e no plano da semana', async () => {
+            comPerfil(['recorrencia.ver', 'tarefa.ver'], {
+                'GET /api/v1/agenda': () => json(agenda([porEtiqueta({ quantidadeClientes: 0, responsaveis: [] })])),
+            })
+            const roteador = await abrir('/agenda')
+            const tabela = await screen.findByRole('table', { name: 'Linha do tempo' })
+            const faixa = within(tabela).getByRole('row', { name: 'Sem responsável' })
+            expect(within(faixa).getByRole('link', { name: /Vistoria/ })).toHaveTextContent(
+                'Etiqueta condomínio · nenhum cliente',
+            )
+            for (const pessoa of ['Ana Prado', 'Rafael Moura'])
+                expect(
+                    within(within(tabela).getByRole('row', { name: pessoa })).queryByRole('link', { name: /Vistoria/ }),
+                ).toBeNull()
+
+            await userEvent.setup().click(screen.getByRole('tab', { name: 'Plano da semana' }))
+            await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ vista: 'plano' }))
+            const plano = await screen.findByRole('table', { name: 'Plano da semana' })
+            expect(within(plano).getAllByRole('link', { name: /Vistoria/ })).toHaveLength(1)
+        })
+
+        it('agrupada por cliente, a etiqueta tem a própria faixa, com o mesmo texto do item', async () => {
+            comPerfil(['recorrencia.ver', 'tarefa.ver'], {
+                'GET /api/v1/agenda': () => json(agenda([porEtiqueta()])),
+            })
+            await abrir('/agenda?faixas=cliente')
+            const tabela = await screen.findByRole('table', { name: 'Linha do tempo' })
+            const faixa = within(tabela).getByRole('row', { name: 'Etiqueta condomínio · 12 clientes' })
+            expect(within(faixa).getByRole('link', { name: /Vistoria/ })).toBeInTheDocument()
+        })
     })
 })

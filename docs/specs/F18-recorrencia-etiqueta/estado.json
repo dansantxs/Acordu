@@ -2,10 +2,10 @@
   "marco": "F18",
   "issue": 210,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F18f-leituras-recorrencia",
+  "branch": "feat/F18g-agenda-recorrencia",
   "pr": {
-    "id": "F18f",
-    "numero": 291
+    "id": "F18g",
+    "numero": 292
   },
   "feitos": [
     {
@@ -31,11 +31,15 @@
     {
       "id": "F18e",
       "numero": 290
+    },
+    {
+      "id": "F18f",
+      "numero": 291
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -46,9 +50,8 @@
   },
   "ressalvas": [
     "Para o F18i: ajustar o 'então' do F18-53 para 'só as horas dele no extrato, com o título, sem etiqueta' (recomendação do PR #289, mesclado sem comentário).",
-    "Para o F18h: a JanelaRecorrencia ainda assume por cliente (editar uma por etiqueta pelo link direto dá 400 em errors.etiqueta); o F18h refaz a janela.",
-    "Revisor F18f: o detalhe sem contrato.ver (o 'ou abre o detalhe' do F18-75) não tem asserção própria; o detalhe não traz contrato por cliente."
+    "Para o F18h: a JanelaRecorrencia ainda assume por cliente (editar uma por etiqueta pelo link direto dá 400 em errors.etiqueta); o F18h refaz a janela."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-14"
+  "atualizadoEm": "2026-12-15"
 }

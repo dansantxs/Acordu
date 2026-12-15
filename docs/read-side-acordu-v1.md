@@ -125,7 +125,7 @@ Uma query por bloco, todas com `tenant_id` na frente:
 | SLA | `emRisco`/`violadas` pelo §5; `cumprimentoPeriodo` pelo §5. |
 | Horas | `Σmin` por `faturavel` no intervalo `[de, ate]`; top N clientes por minutos faturáveis. |
 | Contratos | §3 para cada contrato ATIVO, período corrente, ordenado por `percentual` desc. |
-| Tarefas | `vencidas` = não finais com `prazo < hoje (fuso do tenant)`; próximas recorrentes = `RecorrenciaTarefa` ATIVA ordenada por `proxima_data`, limite 5. |
+| Tarefas | `vencidas` = não finais com `prazo < hoje (fuso do tenant)`; próximas recorrentes = `RecorrenciaTarefa` ATIVA ordenada por `proxima_data`, limite 5, com o cliente por junção à esquerda (a por etiqueta vem com a etiqueta e sem cliente, sem consultar os clientes do alvo; F18g). |
 
 **(Implementado no 11a:** `ConsultasDashboard`; fila, SLA, tarefas e recorrências em LINQ com contagens no banco; horas em SQL cru pelo `ConsultaSql`; contratos reaproveitam o consumo do §3, um contrato por vez — candidato a SQL único se o número de contratos ativos crescer.)
 
@@ -142,8 +142,10 @@ Regras no contrato §11b. `LeituraAgenda` (Application) valida o período, decid
 | Solicitação | não final, com SLA, `prazo_resolucao < início do dia seguinte ao fim` (índice `(tenant_id, status, prazo_resolucao)`) |
 | Tarefa | não cancelada, `coalesce(planejada_para, prazo)` no período, ou antes dele se em aberto e o período inclui hoje |
 | Projeto | EM_ANDAMENTO, `coalesce(inicio, prazo) ≤ fim` e `coalesce(prazo, inicio) ≥ início` (ou atrasado) |
-| Recorrência | ATIVA com `proxima_data ≤ fim` |
+| Recorrência | ATIVA com `proxima_data ≤ fim`, cliente por junção à esquerda; com `clienteId`, as do cliente e todas as por etiqueta. O alvo de hoje das por etiqueta numa consulta só para todas: clientes ativos com alguma das etiquetas (`unnest(etiquetas)`, grafia exata, como os clientes no alvo do §8f), com o `responsavel_id` |
 | Contrato | ATIVO cruzando o período; consumo do §3 só para os vigentes hoje, um por vez |
+
+**Recorrência por etiqueta (F18g; design do F18, D6).** Um item por recorrência e por data. A `LeituraAgenda` conta os clientes do alvo e calcula os `responsaveis` com a regra da `ResponsavelDaOcorrencia` (a mesma da geração) e a equipe que a agenda já lê (`EquipeAsync`); o filtro por cliente confere se ele está no alvo e o por responsável, se a pessoa está em `responsaveis`. O feed ICS (`FeedAgenda`) usa a mesma conta. Bordas: cliente inativo ou com outra grafia da etiqueta fora do alvo; responsável do cliente fora da equipe cai no da recorrência; ninguém → `responsaveis` vazia; etiqueta sem clientes → `quantidadeClientes` 0 e o item continua na agenda.
 
 Volume esperado: dezenas a centenas de itens por período. Se a tarefa pesar, o candidato é um índice `(tenant_id, coalesce(planejada_para, prazo))`.
 

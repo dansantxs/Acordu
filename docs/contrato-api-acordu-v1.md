@@ -614,12 +614,13 @@ Decidido na implementação (6c3):
   "contratos": [ { "contratoId": "k9...", "cliente": "Padaria Bom Grão", "tipo": "MENSAL_FIXO",
                    "franquiaMinutos": 1200, "consumidoMinutos": 1035, "percentual": 86 } ],
   "tarefas": { "vencidas": 2, "proximasRecorrentes": [ { "recorrenciaId": "r1...", "titulo": "Fechamento mensal",
-               "cliente": "Contábil Silva", "data": "2026-10-31" } ] }
+               "cliente": "Contábil Silva", "etiqueta": null, "data": "2026-10-31" },
+             { "recorrenciaId": "r2...", "titulo": "Vistoria", "cliente": null, "etiqueta": "condomínio", "data": "2026-11-06" } ] }
 }
 ```
 - **Período** vale para `cumprimentoPeriodo` (resolvidas com SLA cujo `resolvidaEm` cai no período; nulo sem nenhuma) e `horas`. Fila, SLA em aberto (`emRisco`, `violadas`: em aberto, não pausadas), contratos e tarefas são do momento.
 - **Por permissão:** bloco nulo sem a permissão de leitura da área — `fila`/`sla`: `solicitacao.ver`; `horas`: `apontamento.ver`; `contratos`: `contrato.ver`; `tarefas`: `tarefa.ver` (e `proximasRecorrentes` nulo sem `recorrencia.ver`).
-- `horas.porCliente`: os 10 clientes com mais minutos faturáveis. `contratos`: ATIVOS vigentes hoje, consumo do mês corrente (no banco de horas, o acumulado), maior percentual primeiro. `tarefas.vencidas`: A_FAZER/FAZENDO com prazo antes de hoje; `proximasRecorrentes`: as 5 recorrências ATIVAS com a próxima data mais cedo.
+- `horas.porCliente`: os 10 clientes com mais minutos faturáveis. `contratos`: ATIVOS vigentes hoje, consumo do mês corrente (no banco de horas, o acumulado), maior percentual primeiro. `tarefas.vencidas`: A_FAZER/FAZENDO com prazo antes de hoje; `proximasRecorrentes`: as 5 recorrências ATIVAS com a próxima data mais cedo; a por etiqueta (F18g, design do F18, D6) vem com `etiqueta` e `cliente` nulo (a por cliente, o contrário), sem consultar os clientes do alvo.
 
 ## 11b. Agenda da equipe (marco 13, RF-PLN-03)
 
@@ -639,6 +640,9 @@ Decidido na implementação (6c3):
       "situacao": "NO_PRAZO", "estimativaMinutos": 120, "solicitacaoId": "s2...", ... },
     { "tipo": "PROJETO", "inicio": "2026-10-15", "fim": "2026-10-23", ... },
     { "tipo": "RECORRENCIA", "id": "r1...", "inicio": "2026-10-16", "situacao": "PREVISTO", ... },
+    { "tipo": "RECORRENCIA", "id": "r2...", "titulo": "Vistoria", "inicio": "2026-10-16", "situacao": "PREVISTO",
+      "cliente": null, "responsavel": null, "etiqueta": "condomínio", "quantidadeClientes": 12,
+      "responsaveis": [ { "id": "u1...", "nome": "Ana Lima" } ], ... },
     { "tipo": "CONTRATO", "id": "k1...", "marco": "CONSUMO_ALTO", "percentual": 86, "situacao": "EM_RISCO", ... } ] }
 ```
 
@@ -657,6 +661,7 @@ Decidido no marco 13 (14/10):
   - consumo: `EM_RISCO` (alto) ou `VIOLADO` (esgotado).
 - **Atrasados:** se o período inclui hoje, as solicitações violadas e as tarefas e projetos em aberto com data anterior vêm junto, com a data real (o front os mostra na borda esquerda).
 - `responsavelId` restringe a solicitações, tarefas e recorrências da pessoa; projetos e contratos, que não têm responsável, ficam de fora. `clienteId` vale para todos.
+- **Recorrência por etiqueta** (F18g; design do F18, D6; pergunta 7): **um item por recorrência e por data**, com o alvo de hoje (clientes ativos com a etiqueta, grafia exata). `cliente` e `responsavel` vêm nulos; no lugar deles, `etiqueta`, `quantidadeClientes` (clientes no alvo hoje; `0` se nenhum) e `responsaveis`: as pessoas da equipe que seriam responsáveis por ao menos uma tarefa da ocorrência (o responsável interno do cliente; sem ele ou fora da equipe, o da recorrência), por nome, vazia se ninguém. Os três vêm nulos nos outros itens. `clienteId` traz o item se o cliente está no alvo hoje; `responsavelId`, se a pessoa está em `responsaveis`. O front põe o item na faixa de cada pessoa de `responsaveis` (ou em "Sem responsável" se vazia). Agenda e quantidades mostram o alvo de hoje mesmo nas datas futuras: quem ganha ou perde a etiqueta muda a agenda na hora.
 - Sem paginação: o período curto é o limite.
 
 ## 11d. Agenda assinável — ICS (marco 15a, RF-COL-04)
@@ -673,8 +678,8 @@ Decidido no marco 15 (14/10):
 - O feed traz só o que é da pessoa, de 30 dias atrás a 90 à frente, e só os tipos que o papel dela vê:
   - tarefas em aberto no dia planejado (ou no prazo), como dia inteiro;
   - solicitações em aberto no instante do prazo de solução, como evento de 30 minutos;
-  - próximas ocorrências das recorrências dela, como dia inteiro e "(prevista)".
-- Título padrão `{título} · {cliente}`; no modo discreto, "Tarefa", "Prazo de solicitação" ou "Tarefa recorrente", sem descrição. Cada evento leva o link do item no app (`URL`).
+  - próximas ocorrências das recorrências dela, como dia inteiro e "(prevista)"; a por etiqueta (F18g) entra quando a pessoa seria responsável por ao menos uma tarefa da ocorrência (a mesma regra de `responsaveis` da agenda, §11b), um evento por data.
+- Título padrão `{título} · {cliente}` (na recorrência por etiqueta, `{título} · {etiqueta} (prevista)`); no modo discreto, "Tarefa", "Prazo de solicitação" ou "Tarefa recorrente", sem descrição. Cada evento leva o link do item no app (`URL`).
 - `UID` estável por item (`tarefa-{id}@acordu`, `solicitacao-{id}@acordu`, `recorrencia-{id}-{aaaammdd}@acordu`): o calendário atualiza o evento em vez de duplicar.
 
 ---
