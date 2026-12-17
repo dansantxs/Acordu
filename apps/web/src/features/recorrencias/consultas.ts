@@ -8,6 +8,8 @@ export type Regra = components['schemas']['RegraRecorrenciaDto']
 export type Modelo = components['schemas']['ModeloTarefaDto']
 export type Periodicidade = components['schemas']['Periodicidade']
 export type StatusRecorrencia = components['schemas']['StatusRecorrencia']
+export type TipoContrato = components['schemas']['TipoContrato']
+export type ClientesNoAlvo = components['schemas']['ClientesNoAlvoDto']
 
 export const PERIODICIDADE: Record<Periodicidade, string> = {
     SEMANAL: 'Toda semana',
@@ -94,6 +96,31 @@ export function consultaPrevia(id: string, versao: string) {
 /** Prévia de uma regra ainda não salva (`POST /recorrencias/previa`, contrato §10): o mesmo gerador do job. */
 export async function previaDaRegra(regra: Regra): Promise<string[]> {
     return (await api.POST('/api/v1/recorrencias/previa', { body: { regra, quantidade: 6 } })).data!
+}
+
+/** Parâmetros da prévia do alvo: a etiqueta ainda não salva, o tipo de contrato e o responsável do formulário. */
+export interface ParametrosAlvo {
+    etiqueta: string
+    tipoContrato: TipoContrato | null
+    responsavelId: string | null
+}
+
+/**
+ * Prévia do alvo (`GET /recorrencias/alvo`, F18-71): os clientes ativos com a etiqueta hoje, com o contrato e o
+ * responsável que cada tarefa teria, sem gravar. Mesma resposta dos clientes no alvo de uma recorrência salva.
+ */
+export async function previaDoAlvo(p: ParametrosAlvo): Promise<ClientesNoAlvo> {
+    return (
+        await api.GET('/api/v1/recorrencias/alvo', {
+            params: {
+                query: {
+                    etiqueta: p.etiqueta,
+                    tipoContrato: p.tipoContrato ?? undefined,
+                    responsavelId: p.responsavelId ?? undefined,
+                },
+            },
+        })
+    ).data!
 }
 
 export async function criarRecorrencia(dados: components['schemas']['NovaRecorrenciaRequest']): Promise<Recorrencia> {
