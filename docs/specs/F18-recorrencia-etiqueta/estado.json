@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F18h-formulario-recorrencia",
   "pr": {
-    "id": "F18h"
+    "id": "F18h",
+    "numero": 293
   },
   "feitos": [
     {
