@@ -1,0 +1,21 @@
+{
+  "marco": "F19",
+  "issue": 185,
+  "etapa": "PROJETANDO",
+  "branch": "docs/F19-spec",
+  "pr": null,
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 0,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\""
+  },
+  "ressalvas": [],
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-17T16:18:25Z"
+}
