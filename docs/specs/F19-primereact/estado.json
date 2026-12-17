@@ -1,0 +1,24 @@
+{
+  "marco": "F19",
+  "issue": 185,
+  "etapa": "AGUARDANDO_G2",
+  "branch": "docs/F19-spec",
+  "pr": {
+    "id": "spec",
+    "numero": 296
+  },
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 1,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\""
+  },
+  "ressalvas": [],
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-17T16:38:29Z"
+}

@@ -6,7 +6,7 @@ Gestão de **atendimento, tarefas e contratos** para prestadores de serviço, co
 
 Construído desde o início como **multi-tenant**.
 
-**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17) e a recorrência aplicada aos clientes de uma etiqueta (F18) — ver [Status](#status).
+**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17) e a recorrência aplicada aos clientes de uma etiqueta (F18), com as listagens com ordenação, filtro, colunas e exportação e os gráficos (F19) em andamento — ver [Status](#status).
 
 ---
 
@@ -42,6 +42,7 @@ Construído desde o início como **multi-tenant**.
 | Relatório de horas por pessoa, cliente e contrato, com exportação CSV | ✅ F16 concluído (#209) |
 | Entrega formal de documento com confirmação de leitura | ✅ F17 concluído (#207) |
 | Recorrência aplicada a todos os clientes com uma etiqueta | ✅ F18 concluído (#210) |
+| Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos (ADR 0019) | ⏳ F19 em andamento |
 
 O que está em revisão e os próximos passos ficam em [`docs/estado.md`](docs/estado.md), atualizado a cada PR.
 
@@ -247,6 +248,8 @@ Imagem **amd64** no GitHub Actions → **Artifact Registry** → nova revisão n
 ## Roadmap
 
 **v1:** clientes e contatos, contratos com SLA, solicitações, tarefas, projetos, apontamentos, tarefas recorrentes, portal do cliente, solução e sugestão de semelhantes, notificações por e-mail, dashboard, multi-tenant com RBAC, lançamento controlado (cadastro por convite, lista de espera, área de operação), solicitação por e-mail e avisos pelo canal de origem (F15), relatório de horas por pessoa, cliente e contrato, com exportação CSV (F16), entrega formal de documento com confirmação de leitura (F17), recorrência aplicada a todos os clientes com uma etiqueta (F18).
+
+**Em andamento:** listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos (F19).
 
 **Depois:** solicitações por WhatsApp, base de conhecimento publicada no portal, projeção do consumo do contrato, relatório mensal em PDF, faturamento, IA assistiva (sempre com revisão humana), app mobile.
 

@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 17/12/2026 (F18i, o detalhe da recorrência por etiqueta e o fechamento do F18, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 17/12/2026 (spec e design do F19 em revisão, G2).
 
 ## Em revisão
 
-- **F18i — detalhe da recorrência por etiqueta e fechamento do F18** (#210, PR #294, branch `feat/F18i-detalhe-fechamento`): detalhe com os clientes no alvo e as tarefas geradas, aviso de etiqueta sem clientes, lista com a etiqueta e a quantidade, confirmação de encerrar, ajuda, Novidades e a captura `recorrencia-etiqueta` (gerada pelo bot da Ajuda na segunda rodada: com a lista de sugestões aberta o react-aria esconde o resto da janela, e a receita passou a escolher a sugestão). Fecha a #210.
+- **F19 — spec e design (G2)** (#185, PR #296, branch `docs/F19-spec`): 104 cenários; nove requisitos novos na ERS (RF-LIS-01 a 04, RF-DAS-06, RF-CTR-08, RNF-ACE-01, RNF-SEG-12, RNF-DES-04); ADR 0019 Proposto (PrimeReact sem estilo só na tabela e nos gráficos; Aceito no F19a se a prova passar); 14 PRs em série (F19a a F19n), o primeiro uma prova com parada. Perguntas 1 a 10 da spec §4 para o Daniel.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-Nenhum.
+- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; spec e design em revisão (G2).
 
 ## Marco concluído
 

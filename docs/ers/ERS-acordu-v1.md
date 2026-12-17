@@ -163,6 +163,7 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RF-CTR-05 | Consumo do contrato por **período de apuração mensal** (MENSAL_FIXO) ou **saldo corrente** (BANCO_HORAS), calculado a partir dos apontamentos faturáveis. | T |
 | RF-CTR-06 | Registrar **ajuste de saldo** manual em banco de horas (recarga, estorno), com motivo e autor. | T |
 | RF-CTR-07 | Alertar internamente quando o consumo atingir limiares configuráveis (padrão 80% e 100%). | T |
+| RF-CTR-08 | **Evolução do consumo do contrato** (#185; F19, 17/12; pergunta 5 da spec do F19 até o G2): a página do contrato mostra, além do mês aberto, um gráfico dos últimos 12 meses da vigência até ele, cada mês com os números do consumo daquele mês (RF-CTR-05: consumido × franquia + ajustes no MENSAL_FIXO; consumido e saldo acumulado no fim do mês no BANCO_HORAS; só o consumido no AVULSO e no MENSAL_FIXO sem franquia), com o mês que passou destacado também em texto; escolher um mês abre aquele mês. Gráfico com alternativa em texto (RNF-ACE-01). | T |
 
 **Solicitações**
 | ID | Requisito | Verif. |
@@ -269,12 +270,21 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RF-DAS-03 | Horas: apontadas por cliente, contrato e usuário no período; faturável × não faturável. | D |
 | RF-DAS-04 | Contratos: consumo de cada contrato ativo no período corrente. | D |
 | RF-DAS-05 | Próximas tarefas recorrentes e tarefas vencidas. | D |
+| RF-DAS-06 | **Panorama em gráficos** (#185; F19, 17/12; pergunta 6 da spec do F19 até o G2): as horas do período (faturável × não faturável e faturáveis por cliente, RF-DAS-03) e o consumo dos contratos (RF-DAS-04, com as marcas de 80% e 100%) aparecem em gráficos com os mesmos números do dashboard; fila, SLA e tarefas continuam como números. Cada gráfico tem nome e alternativa em texto com todos os números, e o que é alerta (passou de 100%) é dito também em texto (RNF-ACE-01). | T |
 
 **Relatórios** (F16, 07/12; valores das perguntas 1 a 6 da spec do F16 até o G2)
 | ID | Requisito | Verif. |
 |---|---|---|
 | RF-REL-01 | **Relatório de horas** (#209): a equipe vê as horas apontadas num período (datas dos apontamentos, as duas inclusive; padrão o mês corrente no fuso da empresa; até 366 dias), agrupadas por pessoa, por cliente ou por contrato, cada linha com o total, o faturável e o não faturável em minutos, e o total geral igual à soma das linhas. Filtros por cliente, etiqueta do cliente e responsável interno do cliente. No agrupamento por contrato, o contrato com franquia (MENSAL_FIXO, por mês civil) ou saldo (BANCO_HORAS, acumulado) mostra o consumido × contratado com os números do consumo do contrato (RF-CTR-05) e vem destacado quando passou (saldo negativo). Só a equipe, com `apontamento.ver`; a comparação com o contrato só com `contrato.ver`; o portal não tem relatório. Gráficos no #185; projeção e PDF na v2. | T |
 | RF-REL-02 | **Exportação CSV do relatório**: o mesmo conteúdo da tela (linhas, ordem, total e comparação com o contrato), com os mesmos filtros e permissões, em minutos inteiros e em `hh:mm`, num arquivo que abre no Excel em português (UTF-8 com BOM, separador `;`) e sem executar fórmula vinda de nome digitado. | T |
+
+**Listagens** (#185; F19, 17/12; valores das perguntas 1 a 4, 7, 8 e 10 da spec do F19 até o G2): a fila de solicitações e as listas de clientes, contratos, projetos, recorrências e a auditoria
+| ID | Requisito | Verif. |
+|---|---|---|
+| RF-LIS-01 | **Ordenar pela coluna**: o cabeçalho de cada coluna ordenável alterna crescente, decrescente e a ordem padrão (a de hoje de cada lista), sobre a lista inteira (todas as páginas, no servidor), sem repetir nem pular linha entre páginas; a ordem fica no endereço e os endereços salvos antes continuam valendo. | T |
+| RF-LIS-02 | **Filtrar pela coluna**: os filtros que a lista já tem e que correspondem a uma coluna ficam no cabeçalho dela, sobre a lista inteira, no endereço; filtro ativo em coluna escondida continua valendo e aparece; "Limpar filtros" tira todos e mantém a visão e a ordem. | T |
+| RF-LIS-03 | **Colunas escolhidas pela pessoa**: mostrar e esconder colunas em cada lista, com a coluna que identifica a linha sempre visível e "Restaurar colunas"; a escolha fica no navegador, por pessoa e por lista, e não vai para o endereço. | T |
+| RF-LIS-04 | **Exportação CSV da lista**: a lista inteira com os filtros e a ordem da tela, só as colunas visíveis, no formato do RF-REL-02 (UTF-8 com BOM, `;`, fórmula neutralizada; datas no fuso da empresa; tempos em minutos e `hh:mm`), até 10.000 linhas (acima disso, nenhum arquivo e o pedido para filtrar), com a mesma permissão da lista e sem o nome do fornecedor; na auditoria, sem o IP e os campos alterados. | T |
 
 **Sugestões** (F13, 10/11)
 | ID | Requisito | Verif. |
@@ -297,6 +307,7 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RNF-SEG-09 | Headers de segurança e HTTPS obrigatório (Cloudflare na borda; ADR 0010). | I |
 | RNF-SEG-10 | **Proteção do cadastro contra automação** (04/11): desafio Cloudflare Turnstile no cadastro, validado no servidor (sem SDK, por HTTP; desligado em dev e testes por configuração), e limite próprio de cadastros por IP (padrão 3 por hora), separado do limite das demais rotas de `/auth`. | T |
 | RNF-SEG-11 | **Entrada por e-mail segura** (F15, 25/11): o e-mail ao endereço de uma empresa só grava nela (nunca em outra, nem pelo endereço da conversa de uma solicitação de outra empresa) e só entra numa solicitação se o remetente é contato ativo do cliente dela; o endereço de entrada não é derivado só do nome da empresa; remetente cujo domínio não confirma que o e-mail saiu dele não abre nem responde nada sozinho; e-mails automáticos (respostas automáticas, avisos de entrega, mensagens em massa), os do próprio Acordu, spam e vírus são ignorados, sem resposta (sem laço nem *backscatter*); entrega repetida não duplica; limites de tamanho do e-mail, por remetente, por empresa e por solicitação (G2 do F15, pergunta 10: 25 MiB por e-mail, 10 e-mails novos por remetente por hora em cada empresa, 300 por empresa por dia, 30 respostas por solicitação por hora; o excedente não cria nada nem é respondido, e a equipe é avisada no sino no máximo uma vez por hora; F15n); nada do conteúdo nem dos endereços vai ao log (RNF-OPS-01). | T |
+| RNF-SEG-12 | **CSP do SPA sem estilo nem script inline livre** (F19, 17/12; formaliza o F8d): a política de produção não tem `'unsafe-inline'` nem `'unsafe-eval'`; todo `<style>` que uma biblioteca injeta em tempo de execução tem o hash em `style-src`, e a CI confere contra o build que o texto e a quantidade desses estilos não mudaram sem a política mudar junto. | T |
 
 **Auditoria**
 | ID | Requisito | Verif. |
@@ -317,6 +328,7 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RNF-DES-01 | Listagens e dashboard com até ~50.000 solicitações e ~200.000 apontamentos por tenant: p95 < 800 ms. | T |
 | RNF-DES-02 | Sugestão de semelhantes (RF-CON-02): p95 < 500 ms. | T |
 | RNF-DES-03 | Agendador de recorrências processa todos os tenants em < 1 min por execução no volume acima. | T |
+| RNF-DES-04 | **Tamanho do app** (F19, 17/12; pergunta 9 da spec do F19 até o G2): o JavaScript de entrada do app (o que toda tela baixa) não cresce mais que 5 kB comprimidos por causa da tabela e dos gráficos do F19, sobre a base medida na `main` imediatamente antes do PR que os traz (referência: 93,0 kB em 17/12/2026); o código deles só é baixado nas telas que os usam, nunca no portal nem na área de operação; a CI mede e barra quem passar. | T |
 
 **Portabilidade, disponibilidade e localização**
 | ID | Requisito | Verif. |
@@ -325,6 +337,11 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RNF-DIS-01 | Backup diário do banco para armazenamento de objetos fora do provedor do banco; restore testado. Anexos com cópia fora do provedor de arquivos a partir do primeiro cliente pagante (ADR 0010 §8; decidido em 03/11/2026). | D |
 | RNF-LOC-01 | Datas persistidas em UTC; exibição e cálculo de SLA no fuso do tenant. | T |
 | RNF-UX-01 | App instalável (PWA) para a equipe, com ícone próprio; o service worker não guarda respostas da API (F12). | D |
+
+**Acessibilidade** (F19, 17/12)
+| ID | Requisito | Verif. |
+|---|---|---|
+| RNF-ACE-01 | As listagens e os gráficos do app da equipe são usáveis só pelo teclado (ordem lógica do foco, foco sempre visível, Esc fecha menus e devolve o foco a quem os abriu) e com leitor de tela (nome da tabela, cabeçalhos de coluna, estado da ordenação e dos filtros, total anunciado ao ordenar, filtrar ou paginar; cada gráfico com nome e alternativa em texto com todos os números); nada depende só de cor; contraste AA nos temas claro e escuro e em todo couro; nenhuma violação séria ou crítica na verificação automática. Conferência manual com NVDA (Firefox) e VoiceOver (Safari). | T |
 
 **Operação** (F13, 10/11; ADR 0012)
 | ID | Requisito | Verif. |
