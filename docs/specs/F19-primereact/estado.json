@@ -3,7 +3,10 @@
   "issue": 185,
   "etapa": "AGUARDANDO_G2",
   "branch": "docs/F19-spec",
-  "pr": null,
+  "pr": {
+    "id": "spec",
+    "numero": 296
+  },
   "feitos": [],
   "contadores": {
     "devolucoesNaEtapa": 1,
