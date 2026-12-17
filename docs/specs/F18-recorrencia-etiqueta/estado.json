@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F18i-detalhe-fechamento",
   "pr": {
-    "id": "F18i"
+    "id": "F18i",
+    "numero": 294
   },
   "feitos": [
     {
