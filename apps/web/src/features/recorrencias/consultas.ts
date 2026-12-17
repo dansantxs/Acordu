@@ -1,6 +1,8 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { TIPO_CONTRATO } from '@/features/solicitacoes/rotulos'
 import { api, seVersao } from '@/shared/api/cliente'
 import type { components } from '@/shared/api/interno'
+import { dataCurta } from '@/shared/format/datas'
 
 export type RecorrenciaResumo = components['schemas']['RecorrenciaResumoDto']
 export type Recorrencia = components['schemas']['RecorrenciaDto']
@@ -10,6 +12,8 @@ export type Periodicidade = components['schemas']['Periodicidade']
 export type StatusRecorrencia = components['schemas']['StatusRecorrencia']
 export type TipoContrato = components['schemas']['TipoContrato']
 export type ClientesNoAlvo = components['schemas']['ClientesNoAlvoDto']
+export type ClienteNoAlvo = components['schemas']['ClienteNoAlvoDto']
+export type TarefaDaRecorrencia = components['schemas']['TarefaDaRecorrenciaDto']
 
 export const PERIODICIDADE: Record<Periodicidade, string> = {
     SEMANAL: 'Toda semana',
@@ -121,6 +125,53 @@ export async function previaDoAlvo(p: ParametrosAlvo): Promise<ClientesNoAlvo> {
             },
         })
     ).data!
+}
+
+/** O contrato de um cliente no alvo: o contrato só com `contrato.ver`; sem ela, se tem contrato do tipo (F18-75). */
+export function descreverContratoNoAlvo(item: ClienteNoAlvo): string {
+    if (item.contrato) return `${TIPO_CONTRATO[item.contrato.tipo]} desde ${dataCurta(item.contrato.inicio)}`
+    return item.temContrato ? 'Tem contrato do tipo' : 'Horas avulsas'
+}
+
+/**
+ * Clientes no alvo hoje de uma recorrência salva (`GET /recorrencias/{id}/clientes`, F18-18): a versão na chave
+ * faz a lista vir de novo depois de editar a etiqueta, o tipo de contrato ou o responsável.
+ */
+export function consultaClientesNoAlvo(id: string, versao: string) {
+    return queryOptions({
+        queryKey: ['recorrencias', 'clientes', id, versao],
+        queryFn: async () => (await api.GET('/api/v1/recorrencias/{id}/clientes', { params: { path: { id } } })).data!,
+    })
+}
+
+export const TAMANHO_PAGINA_HISTORICO = 50
+
+/**
+ * Histórico das ocorrências (`GET /recorrencias/{id}/tarefas`, F18-52): as tarefas geradas, da data mais recente,
+ * com o filtro por cliente. Pede `tarefa.ver`. "Ver mais" traz a página seguinte.
+ */
+export function consultaHistoricoRecorrencia(id: string, clienteId: string | null) {
+    return infiniteQueryOptions({
+        queryKey: ['recorrencias', 'historico', id, clienteId],
+        queryFn: async ({ pageParam }) =>
+            (
+                await api.GET('/api/v1/recorrencias/{id}/tarefas', {
+                    params: {
+                        path: { id },
+                        query: {
+                            clienteId: clienteId ?? undefined,
+                            pagina: pageParam,
+                            tamanhoPagina: TAMANHO_PAGINA_HISTORICO,
+                        },
+                    },
+                })
+            ).data!,
+        initialPageParam: 1,
+        getNextPageParam: (ultima, todas) => {
+            const lidas = todas.reduce((soma, p) => soma + p.itens.length, 0)
+            return lidas < Number(ultima.total) && ultima.itens.length > 0 ? Number(ultima.pagina) + 1 : undefined
+        },
+    })
 }
 
 export async function criarRecorrencia(dados: components['schemas']['NovaRecorrenciaRequest']): Promise<Recorrencia> {

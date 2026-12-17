@@ -25,7 +25,11 @@ import {
 } from './consultas'
 import { JanelaRecorrencia } from './JanelaRecorrencia'
 
-/** Recorrências (RF-REC-01..04, F4c): lista por situação e cliente, pela próxima data; o detalhe abre em painel. */
+/**
+ * Recorrências (RF-REC-01..04, F4c): lista por situação e cliente, pela próxima data; o detalhe abre em painel. A por
+ * etiqueta mostra a etiqueta e a quantidade de clientes no alvo no lugar do cliente (F18-55), com o aviso de alvo
+ * vazio (F18-56).
+ */
 export function TelaRecorrencias({ perfil, filtros }: { perfil: Perfil; filtros: FiltrosRecorrencias }) {
     const navegar = useNavigate()
     const aberta = useParams({ strict: false }).id
@@ -129,7 +133,15 @@ export function TelaRecorrencias({ perfil, filtros }: { perfil: Perfil; filtros:
                                         >
                                             {r.titulo}
                                         </Link>
-                                        <span className="text-xs text-suave">{r.clienteNome}</span>
+                                        {r.tipoAlvo === 'ETIQUETA' ? (
+                                            <AlvoEtiqueta
+                                                etiqueta={r.etiqueta ?? ''}
+                                                quantidade={Number(r.quantidadeClientes ?? 0)}
+                                                avisar={r.status !== 'ENCERRADA'}
+                                            />
+                                        ) : (
+                                            <span className="text-xs text-suave">{r.clienteNome}</span>
+                                        )}
                                     </td>
                                     <td className="hidden px-4 py-2.5 md:table-cell">
                                         {PERIODICIDADE[r.periodicidade]}
@@ -138,9 +150,11 @@ export function TelaRecorrencias({ perfil, filtros }: { perfil: Perfil; filtros:
                                         {r.status === 'ATIVA' && r.proximaData ? dataCurta(r.proximaData, hoje) : '—'}
                                     </td>
                                     <td className="hidden px-4 py-2.5 text-suave lg:table-cell">
-                                        {r.responsavelId
-                                            ? (nomes.get(r.responsavelId) ?? 'Pessoa que saiu')
-                                            : 'Sem responsável'}
+                                        {r.tipoAlvo === 'ETIQUETA'
+                                            ? 'O de cada cliente'
+                                            : r.responsavelId
+                                              ? (nomes.get(r.responsavelId) ?? 'Pessoa que saiu')
+                                              : 'Sem responsável'}
                                     </td>
                                     <td className="hidden px-4 py-2.5 md:table-cell">
                                         <span
@@ -177,5 +191,19 @@ export function TelaRecorrencias({ perfil, filtros }: { perfil: Perfil; filtros:
                 }
             />
         </Pagina>
+    )
+}
+
+/** A etiqueta e quantos clientes ativos a têm hoje; sem nenhum, o aviso de que nada é gerado (F18-56). */
+function AlvoEtiqueta({ etiqueta, quantidade, avisar }: { etiqueta: string; quantidade: number; avisar: boolean }) {
+    return (
+        <span className="flex flex-col text-xs text-suave">
+            <span>
+                Etiqueta "{etiqueta}" · {quantidade === 1 ? '1 cliente' : `${quantidade} clientes`}
+            </span>
+            {quantidade === 0 && avisar && (
+                <span className="text-ambar-texto">Nenhum cliente ativo tem a etiqueta: nenhuma tarefa é gerada.</span>
+            )}
+        </span>
     )
 }
