@@ -1,6 +1,9 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SECOES_AJUDA } from '@/features/ajuda/conteudo'
+import { NOTAS } from '@/features/novidades/notas'
+import { FORNECEDOR, NOME_PADRAO_FORNECEDOR } from '@/shared/config/fornecedor'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json, perfil, servidor, type Rotas } from '@/testes/app'
 
@@ -548,5 +551,387 @@ describe('recorrência por etiqueta na empresa só leitura (F18h)', () => {
         expect(criar).toBeDisabled()
         await usuario.click(criar)
         expect(chamadas.some((c) => c.metodo === 'POST' && c.caminho === '/api/v1/recorrencias')).toBe(false)
+    })
+})
+
+const HISTORICO = [
+    {
+        tarefaId: 't2',
+        dataReferencia: '2026-10-31',
+        titulo: 'Fechamento mensal',
+        status: 'A_FAZER',
+        cliente: { id: 'c2', nome: 'Condomínio Aurora' },
+    },
+    {
+        tarefaId: 't3',
+        dataReferencia: '2026-10-31',
+        titulo: 'Fechamento mensal',
+        status: 'FAZENDO',
+        cliente: { id: 'c3', nome: 'Condomínio Bela Vista' },
+    },
+    {
+        tarefaId: 't1',
+        dataReferencia: '2026-09-30',
+        titulo: 'Fechamento mensal',
+        status: 'CONCLUIDA',
+        cliente: { id: 'c9', nome: 'Condomínio Antigo' },
+    },
+]
+
+/** Detalhe da por etiqueta com os clientes no alvo e o histórico (filtrado pelo `clienteId` da consulta). */
+const rotasDoDetalhe = (mudancas: Record<string, unknown> = {}, alvo: unknown = ALVO): Rotas => ({
+    [`GET /api/v1/recorrencias/${R}`]: () => json(porEtiqueta(mudancas)),
+    [`GET /api/v1/recorrencias/${R}/clientes`]: () => json(alvo),
+    [`GET /api/v1/recorrencias/${R}/tarefas`]: (_, url) => {
+        const cliente = url.searchParams.get('clienteId')
+        return pagina(cliente ? HISTORICO.filter((t) => t.cliente.id === cliente) : HISTORICO)
+    },
+})
+
+const TUDO = ['recorrencia.ver', 'recorrencia.gerenciar', 'cliente.ver', 'contrato.ver', 'tarefa.ver']
+
+describe('detalhe, lista e encerrar da recorrência por etiqueta (F18i)', () => {
+    beforeEach(() => reiniciarParaTestes())
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('detalhe mostra a etiqueta, o tipo de contrato, as próximas datas e os clientes no alvo com contrato, responsável e ficha (F18-64)', async () => {
+        const chamadas = app(TUDO, rotasDoDetalhe())
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        expect(within(painel).getByText('Clientes com a etiqueta "condomínio"')).toBeInTheDocument()
+        expect(within(painel).getByText('Mensal fixo')).toBeInTheDocument()
+        expect(within(painel).getByText('Cliente sem responsável: Ana Prado.')).toBeInTheDocument()
+        expect(await within(painel).findByText(/30\/11/)).toBeInTheDocument()
+
+        const alvo = within(painel).getByRole('region', { name: 'Clientes no alvo hoje' })
+        expect(await within(alvo).findByText(/2 clientes ativos têm esta etiqueta hoje/)).toBeInTheDocument()
+        const linhas = within(within(alvo).getByRole('list', { name: 'Clientes no alvo' })).getAllByRole('listitem')
+        expect(linhas).toHaveLength(2)
+        expect(within(linhas[0]!).getByRole('link', { name: 'Condomínio Aurora' })).toHaveAttribute(
+            'href',
+            '/clientes/c2',
+        )
+        expect(linhas[0]).toHaveTextContent('Mensal fixo desde 01/01')
+        expect(linhas[0]).toHaveTextContent('Bruno Lima')
+        expect(linhas[1]).toHaveTextContent('Condomínio Bela Vista')
+        expect(linhas[1]).toHaveTextContent('Horas avulsas')
+        expect(linhas[1]).toHaveTextContent('Ana Prado')
+        // A por etiqueta não tem contrato próprio: não pede o contrato pelo id.
+        expect(chamadas.some((c) => c.caminho.startsWith('/api/v1/contratos/'))).toBe(false)
+    })
+
+    it('sem contrato.ver o detalhe diz só se tem contrato do tipo, e sem cliente.ver não liga à ficha (F18-64, F18-75)', async () => {
+        app(['recorrencia.ver', 'tarefa.ver'], {
+            ...rotasDoDetalhe(
+                {},
+                {
+                    quantidade: 2,
+                    itens: [
+                        { ...ALVO.itens[0], contrato: null },
+                        { ...ALVO.itens[1], contrato: null },
+                    ],
+                },
+            ),
+        })
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        const lista = await within(painel).findByRole('list', { name: 'Clientes no alvo' })
+        const linhas = within(lista).getAllByRole('listitem')
+        expect(linhas[0]).toHaveTextContent('Tem contrato do tipo')
+        expect(linhas[0]).not.toHaveTextContent('desde')
+        expect(linhas[1]).toHaveTextContent('Horas avulsas')
+        expect(within(lista).queryByRole('link')).not.toBeInTheDocument()
+        expect(within(lista).getByText('Condomínio Aurora')).toBeInTheDocument()
+    })
+
+    it('histórico mostra as ocorrências por data com cada cliente, a tarefa e a situação, e filtra por cliente (F18-64, F18-52)', async () => {
+        const chamadas = app(TUDO, rotasDoDetalhe())
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        const historico = within(painel).getByRole('region', { name: 'Tarefas geradas' })
+        const ocorrencias = await within(historico).findByRole('list', { name: 'Ocorrências' })
+        const datas = within(ocorrencias).getAllByRole('list')
+        expect(datas.map((d) => d.getAttribute('aria-label'))).toEqual(['Tarefas de 31/10', 'Tarefas de 30/09'])
+        const [aurora, belaVista] = within(datas[0]!).getAllByRole('listitem')
+        expect(aurora).toHaveTextContent('Condomínio Aurora')
+        expect(aurora).toHaveTextContent('A fazer')
+        expect(within(aurora!).getByRole('link', { name: 'Fechamento mensal' })).toHaveAttribute('href', '/tarefas/t2')
+        expect(belaVista).toHaveTextContent('Fazendo')
+        // Quem perdeu a etiqueta continua no histórico.
+        expect(datas[1]).toHaveTextContent('Condomínio Antigo')
+        expect(datas[1]).toHaveTextContent('Concluída')
+
+        const usuario = userEvent.setup()
+        await usuario.click(within(historico).getByRole('combobox', { name: 'Cliente do histórico' }))
+        await usuario.click(await screen.findByRole('option', { name: 'Condomínio Antigo' }))
+        await vi.waitFor(() =>
+            expect(
+                chamadas.some(
+                    (c) => c.caminho === `/api/v1/recorrencias/${R}/tarefas` && c.consulta.get('clienteId') === 'c9',
+                ),
+            ).toBe(true),
+        )
+        await vi.waitFor(() => expect(within(historico).queryByText('Condomínio Aurora')).not.toBeInTheDocument())
+        expect(within(historico).getByText('Condomínio Antigo')).toBeInTheDocument()
+    })
+
+    it('filtrar o histórico por um ex-cliente mantém nas opções os outros clientes já vistos (F18-52)', async () => {
+        const comOutroExCliente = [
+            ...HISTORICO,
+            {
+                tarefaId: 't0',
+                dataReferencia: '2026-08-31',
+                titulo: 'Fechamento mensal',
+                status: 'CONCLUIDA',
+                cliente: { id: 'c8', nome: 'Condomínio Velho' },
+            },
+        ]
+        app(TUDO, {
+            ...rotasDoDetalhe(),
+            [`GET /api/v1/recorrencias/${R}/tarefas`]: (_, url) => {
+                const cliente = url.searchParams.get('clienteId')
+                return pagina(cliente ? comOutroExCliente.filter((t) => t.cliente.id === cliente) : comOutroExCliente)
+            },
+        })
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        const historico = within(painel).getByRole('region', { name: 'Tarefas geradas' })
+        expect(await within(historico).findByText('Condomínio Velho')).toBeInTheDocument()
+
+        const usuario = userEvent.setup()
+        await usuario.click(within(historico).getByRole('combobox', { name: 'Cliente do histórico' }))
+        await usuario.click(await screen.findByRole('option', { name: 'Condomínio Antigo' }))
+        await vi.waitFor(() => expect(within(historico).queryByText('Condomínio Velho')).not.toBeInTheDocument())
+
+        // O outro ex-cliente só aparece no histórico sem filtro, e continua nas opções.
+        // Com o foco ainda no campo, a seta para baixo abre a lista inteira.
+        within(historico).getByRole('combobox', { name: 'Cliente do histórico' }).focus()
+        await usuario.keyboard('{ArrowDown}')
+        const opcoes = (await screen.findAllByRole('option')).map((o) => o.textContent)
+        expect(opcoes).toEqual(
+            expect.arrayContaining([
+                'Condomínio Antigo',
+                'Condomínio Aurora',
+                'Condomínio Bela Vista',
+                'Condomínio Velho',
+            ]),
+        )
+        await usuario.click(screen.getByRole('option', { name: 'Condomínio Velho' }))
+        expect(await within(historico).findByText('Condomínio Velho')).toBeInTheDocument()
+        expect(within(historico).queryByText('Condomínio Antigo', { selector: 'span' })).not.toBeInTheDocument()
+    })
+
+    it('com mais de 10 clientes no alvo o detalhe mostra 10 e o botão de ver todos abre e fecha a lista com aria-expanded (F18-64)', async () => {
+        const muitos = Array.from({ length: 12 }, (_, i) => ({
+            cliente: { id: `m${i + 1}`, nome: `Cliente ${String(i + 1).padStart(2, '0')}` },
+            temContrato: false,
+            contrato: null,
+            responsavel: null,
+        }))
+        app(TUDO, rotasDoDetalhe({}, { quantidade: 12, itens: muitos }))
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        const lista = await within(painel).findByRole('list', { name: 'Clientes no alvo' })
+        expect(within(lista).getAllByRole('listitem')).toHaveLength(10)
+
+        const alvo = within(painel).getByRole('region', { name: 'Clientes no alvo hoje' })
+        const botao = within(alvo).getByRole('button', { name: 'Ver todos os 12' })
+        expect(botao).toHaveAttribute('aria-expanded', 'false')
+        expect(botao).toHaveAttribute('aria-controls', lista.id)
+
+        const usuario = userEvent.setup()
+        await usuario.click(botao)
+        expect(within(lista).getAllByRole('listitem')).toHaveLength(12)
+        const menos = within(alvo).getByRole('button', { name: 'Mostrar menos' })
+        expect(menos).toHaveAttribute('aria-expanded', 'true')
+        expect(menos).toHaveAttribute('aria-controls', lista.id)
+
+        await usuario.click(menos)
+        expect(within(lista).getAllByRole('listitem')).toHaveLength(10)
+        expect(within(alvo).getByRole('button', { name: 'Ver todos os 12' })).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('sem tarefa.ver o detalhe não pede nem mostra o histórico', async () => {
+        const chamadas = app(['recorrencia.ver'], rotasDoDetalhe())
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        expect(await within(painel).findByRole('list', { name: 'Clientes no alvo' })).toBeInTheDocument()
+        expect(within(painel).queryByRole('region', { name: 'Tarefas geradas' })).not.toBeInTheDocument()
+        expect(chamadas.some((c) => c.caminho.endsWith('/tarefas'))).toBe(false)
+    })
+
+    it('quem só vê vê tudo, sem editar, pausar, retomar nem encerrar (F18-65)', async () => {
+        app(['recorrencia.ver', 'cliente.ver', 'tarefa.ver'], rotasDoDetalhe())
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        expect(await within(painel).findByRole('list', { name: 'Clientes no alvo' })).toBeInTheDocument()
+        expect(await within(painel).findByRole('list', { name: 'Ocorrências' })).toBeInTheDocument()
+        expect(within(painel).getByText('Mensal fixo')).toBeInTheDocument()
+        for (const botao of ['Editar', 'Pausar', 'Retomar', 'Encerrar'])
+            expect(within(painel).queryByRole('button', { name: botao })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Nova recorrência' })).not.toBeInTheDocument()
+    })
+
+    it('quem só vê a pausada também não tem retomar nem encerrar (F18-65)', async () => {
+        app(['recorrencia.ver'], rotasDoDetalhe({ status: 'PAUSADA' }))
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        expect(await within(painel).findByText('Datas se retomar hoje')).toBeInTheDocument()
+        expect(within(painel).queryByRole('button', { name: 'Retomar' })).not.toBeInTheDocument()
+        expect(within(painel).queryByRole('button', { name: 'Encerrar' })).not.toBeInTheDocument()
+    })
+
+    it('a confirmação de encerrar diz que nenhum cliente da etiqueta recebe mais tarefas e que as criadas continuam (F18-66)', async () => {
+        const chamadas = app(TUDO, {
+            ...rotasDoDetalhe(),
+            [`DELETE /api/v1/recorrencias/${R}`]: () => new Response(null, { status: 204 }),
+        })
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        const usuario = userEvent.setup()
+        await usuario.click(within(painel).getByRole('button', { name: 'Encerrar' }))
+        const confirmacao = await screen.findByRole('dialog', { name: 'Encerrar a recorrência?' })
+        expect(
+            within(confirmacao).getByText(/nenhum cliente com a etiqueta "condomínio" recebe mais tarefas dela/),
+        ).toBeInTheDocument()
+        expect(within(confirmacao).getByText('As tarefas já criadas continuam como estão.')).toBeInTheDocument()
+        await usuario.click(within(confirmacao).getByRole('button', { name: 'Encerrar recorrência' }))
+        expect(await screen.findByText('Recorrência encerrada.')).toBeInTheDocument()
+        expect(chamadas.find((c) => c.metodo === 'DELETE')?.ifMatch).toBe('"4"')
+    })
+
+    it('a por cliente continua com a confirmação de antes', async () => {
+        app(GESTAO)
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        await userEvent.setup().click(within(painel).getByRole('button', { name: 'Encerrar' }))
+        const confirmacao = await screen.findByRole('dialog', { name: 'Encerrar a recorrência?' })
+        expect(within(confirmacao).getByText(/Encerrada, ela não gera mais tarefas/)).toBeInTheDocument()
+        expect(within(confirmacao).queryByText(/etiqueta/)).not.toBeInTheDocument()
+        expect(within(painel).queryByRole('region', { name: 'Clientes no alvo hoje' })).not.toBeInTheDocument()
+    })
+
+    it('sem clientes no alvo, o detalhe e a lista avisam que nenhuma tarefa é gerada (F18-56)', async () => {
+        app(TUDO, {
+            ...rotasDoDetalhe({ etiqueta: 'condominio', quantidadeClientes: 0 }, { quantidade: 0, itens: [] }),
+            [`GET /api/v1/recorrencias/${R}/tarefas`]: () => pagina([]),
+            'GET /api/v1/recorrencias': () =>
+                pagina([
+                    {
+                        id: R,
+                        tipoAlvo: 'ETIQUETA',
+                        clienteId: null,
+                        clienteNome: null,
+                        etiqueta: 'condominio',
+                        quantidadeClientes: 0,
+                        contratoId: null,
+                        tipoContrato: null,
+                        titulo: 'Fechamento mensal',
+                        responsavelId: 'u1',
+                        periodicidade: 'MENSAL',
+                        proximaData: '2026-10-31',
+                        status: 'ATIVA',
+                    },
+                ]),
+        })
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        const alvo = within(painel).getByRole('region', { name: 'Clientes no alvo hoje' })
+        expect(
+            await within(alvo).findByText(
+                /Nenhum cliente ativo tem a etiqueta "condominio" hoje: assim, nenhuma tarefa é gerada/,
+            ),
+        ).toBeInTheDocument()
+        expect(within(painel).getByText('Nenhuma tarefa gerada ainda.')).toBeInTheDocument()
+
+        const linha = (await screen.findByRole('link', { name: 'Fechamento mensal' })).closest('tr')!
+        expect(linha).toHaveTextContent('Etiqueta "condominio" · 0 clientes')
+        expect(linha).toHaveTextContent('Nenhum cliente ativo tem a etiqueta: nenhuma tarefa é gerada.')
+    })
+
+    it('a lista mostra a etiqueta e a quantidade no lugar do cliente, e a encerrada sem alvo não avisa (F18-55, F18-56)', async () => {
+        const item = {
+            tipoAlvo: 'ETIQUETA',
+            clienteId: null,
+            clienteNome: null,
+            contratoId: null,
+            tipoContrato: 'MENSAL_FIXO',
+            titulo: 'Balancete',
+            responsavelId: 'u1',
+            periodicidade: 'MENSAL',
+            proximaData: '2026-10-31',
+        }
+        app(TUDO, {
+            'GET /api/v1/recorrencias': () =>
+                pagina([
+                    { ...item, id: 'r1', etiqueta: 'condomínio', quantidadeClientes: 2, status: 'ATIVA' },
+                    {
+                        ...item,
+                        id: 'r2',
+                        titulo: 'Revisão antiga',
+                        etiqueta: 'sumida',
+                        quantidadeClientes: 0,
+                        status: 'ENCERRADA',
+                    },
+                ]),
+        })
+        await abrir('/recorrencias?status=todas')
+        const ativa = (await screen.findByRole('link', { name: 'Balancete' })).closest('tr')!
+        expect(ativa).toHaveTextContent('Etiqueta "condomínio" · 2 clientes')
+        expect(ativa).toHaveTextContent('O de cada cliente')
+        expect(ativa).not.toHaveTextContent('Nenhum cliente ativo')
+        const encerrada = screen.getByRole('link', { name: 'Revisão antiga' }).closest('tr')!
+        expect(encerrada).toHaveTextContent('Etiqueta "sumida" · 0 clientes')
+        expect(encerrada).not.toHaveTextContent('Nenhum cliente ativo')
+    })
+
+    it('os textos novos do detalhe, da lista, da confirmação, da ajuda e das Novidades não escrevem o nome do fornecedor (F18-67)', async () => {
+        const semFornecedor = (texto: string | null) => {
+            expect(texto).not.toContain(FORNECEDOR.nome)
+            expect(texto).not.toContain(NOME_PADRAO_FORNECEDOR)
+            expect(texto).not.toMatch(/\{\{.*fornecedor\}\}/)
+        }
+        app(TUDO, {
+            ...rotasDoDetalhe({ quantidadeClientes: 0 }, { quantidade: 0, itens: [] }),
+            'GET /api/v1/recorrencias': () =>
+                pagina([
+                    {
+                        id: R,
+                        tipoAlvo: 'ETIQUETA',
+                        clienteId: null,
+                        clienteNome: null,
+                        etiqueta: 'condomínio',
+                        quantidadeClientes: 0,
+                        contratoId: null,
+                        tipoContrato: 'MENSAL_FIXO',
+                        titulo: 'Fechamento mensal',
+                        responsavelId: 'u1',
+                        periodicidade: 'MENSAL',
+                        proximaData: '2026-10-31',
+                        status: 'ATIVA',
+                    },
+                ]),
+        })
+        await abrir(`/recorrencias/${R}`)
+        const painel = await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        await within(painel).findByText(/nenhuma tarefa é gerada/)
+        await within(painel).findByRole('list', { name: 'Ocorrências' })
+        semFornecedor(painel.textContent)
+        semFornecedor(screen.getByRole('table').textContent)
+
+        await userEvent.setup().click(within(painel).getByRole('button', { name: 'Encerrar' }))
+        semFornecedor((await screen.findByRole('dialog', { name: 'Encerrar a recorrência?' })).textContent)
+
+        const ajuda = SECOES_AJUDA.find((s) => s.id === 'recorrencias')!
+        semFornecedor(
+            [
+                ajuda.resumo,
+                ...(ajuda.passos ?? []),
+                ...(ajuda.dicas ?? []),
+                ...(ajuda.imagens ?? []).map((i) => i.legenda),
+            ].join(' '),
+        )
+        const nota = NOTAS.find((n) => n.titulo === 'Recorrência por etiqueta')!
+        semFornecedor([nota.titulo, ...nota.itens].join(' '))
     })
 })
