@@ -1,24 +1,31 @@
 {
   "marco": "F19",
   "issue": 185,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F19-spec",
+  "etapa": "BLOCKED",
+  "branch": "feat/F19a-prova-primereact",
   "pr": {
-    "id": "spec",
-    "numero": 296
+    "id": "F19a"
   },
-  "feitos": [],
+  "feitos": [
+    {
+      "id": "spec",
+      "numero": 296
+    }
+  ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
   ],
   "portoes": {
-    "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\""
+    "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\"",
+    "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [],
-  "bloqueios": [],
-  "atualizadoEm": "2026-12-17T16:38:29Z"
+  "bloqueios": [
+    "F19a, critério 3 do D1: tabela com PrimeReact 10.9.9 = 107,42 kB gzip (orçamento 80 kB). Gráficos passam com Chart.js direto (58,91 kB). Decisão do Daniel: subir o orçamento (~110 kB), plano B (Table do React Aria, ~80 kB a menos por listagem, +19 linhas, teclado em grade) ou PrimeReact 11 (outra API, refazer ADR e design)."
+  ],
+  "atualizadoEm": "2026-12-17T17:38:14Z"
 }
