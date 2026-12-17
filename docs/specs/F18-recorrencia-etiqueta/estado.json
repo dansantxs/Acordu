@@ -2,10 +2,9 @@
   "marco": "F18",
   "issue": 210,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F18h-formulario-recorrencia",
+  "branch": "feat/F18i-detalhe-fechamento",
   "pr": {
-    "id": "F18h",
-    "numero": 293
+    "id": "F18i"
   },
   "feitos": [
     {
@@ -39,6 +38,10 @@
     {
       "id": "F18g",
       "numero": 292
+    },
+    {
+      "id": "F18h",
+      "numero": 293
     }
   ],
   "contadores": {
@@ -53,9 +56,8 @@
     "G2": "PR #285 mesclado em 12/12/2026"
   },
   "ressalvas": [
-    "Para o F18i: ajustar o 'então' do F18-53 para 'só as horas dele no extrato, com o título, sem etiqueta' (recomendação do PR #289, mesclado sem comentário).",
-    "F18h (revisor, sugestão): no submit, o estado 'etiqueta mudou desde o envio' é zerado antes das validações locais (regra ausente, estimativa inválida); se uma delas barrar o envio, o erro antigo da etiqueta reaparece até o próximo envio. Sem perda de dados."
+    "F18i (revisor, sugestões): o teste do filtro do histórico procura o nome do ex-cliente por `span` e passaria em silêncio se o markup mudar; o mapa de clientes já vistos é recriado a cada resposta (irrelevante no tamanho atual)."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-17T12:32:08Z"
+  "atualizadoEm": "2026-12-17T14:04:44Z"
 }
