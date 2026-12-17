@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Rascunho |
+| **Status** | Aprovada |
 | **Data** | 17/12/2026 |
 | **Requisitos** | RF-LIS-01 a RF-LIS-04, RF-DAS-06, RF-CTR-08, RNF-ACE-01, RNF-SEG-12 e RNF-DES-04 (novos, 17/12); RF-DAS-03, RF-DAS-04, RF-CTR-05, RF-CTR-06, RF-CLI-06, RF-CLI-07, RF-REC-06, RF-REL-02, RF-USR-03, RF-EMP-02, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-SEG-05, RNF-SEG-09, RNF-DES-01, RNF-LOC-01, RNF-AUD-01 (já existentes, tocados) |
 | **ADRs** | 0001, 0002, 0009, 0015, 0017; o ADR novo da fronteira React Aria × PrimeReact vem com o design |
@@ -32,7 +32,7 @@ Termos usados nos cenários:
 - **Só leitura**: empresa VENCIDA ou CANCELADA (RF-EMP-02).
 - Ordenar, filtrar, escolher colunas e exportar só leem: não há `If-Match` nem `409` neste marco. "Pergunta N" aponta para a seção 4; enquanto o G2 não decide, os cenários seguem a recomendação. Componentes, rotas, nomes de parâmetro, onde o CSV é montado e a divisão em PRs ficam para o design.
 
-### Ordenação (todas as listagens trocadas; F19f; F19-06, F19-08 e F19-09 no F19b; F19-05 no F19h)
+### Ordenação (todas as listagens trocadas; F19g; F19-06, F19-08 e F19-09 no F19c; F19-05 no F19i)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -44,9 +44,9 @@ Termos usados nos cenários:
 | F19-06 | muitas linhas com o mesmo valor na coluna da ordem (ex.: várias solicitações com a mesma prioridade) | a pessoa percorre todas as páginas | cada linha aparece uma vez só: nenhuma se repete nem some entre páginas (o empate segue a ordem padrão e, por fim, o Id) | — |
 | F19-07 | endereço com uma ordem que a listagem não conhece (`?ordem=xyz`) | a pessoa o abre | a listagem vem na ordem padrão e a API não recebe o valor desconhecido (como o F16-53) | — |
 | F19-08 | chamada à API de uma listagem com uma ordem que ela não aceita | a API responde | `400 validacao` com o erro em `errors.ordem`, como o `GET /solicitacoes` hoje | — |
-| F19-09 | empresa com ~50 mil solicitações, ~200 mil apontamentos e os clientes, contratos, projetos, recorrências e registros de auditoria proporcionais | cada listagem é pedida em cada ordem que aceita, com e sem filtro | p95 abaixo de 800 ms (RNF-DES-01) | — |
+| F19-09 | empresa com ~50 mil solicitações, ~200 mil apontamentos e os clientes, contratos, projetos, recorrências e registros de auditoria proporcionais | cada listagem é pedida em cada ordem que aceita, com e sem filtro, e o tempo de resposta é medido | o resultado é a medida registrada: o p95 de cada listagem em cada ordem, com e sem filtro, anotado com a massa descrita, e cada p95 abaixo de 800 ms (RNF-DES-01) | — |
 
-### Filtro por coluna (todas as listagens trocadas; F19f; F19-12, F19-16 e F19-17 no F19h)
+### Filtro por coluna (todas as listagens trocadas; F19g; F19-12, F19-16 e F19-17 no F19i)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@ Termos usados nos cenários:
 | F19-16 | pessoa sem `cliente.ver` | abre a fila, contratos, projetos ou recorrências | o filtro de cliente não aparece, como hoje; o resto filtra normalmente | — |
 | F19-17 | endereço com um filtro de valor desconhecido (ex.: `?prioridade=xyz`, `?sla=nada`) | a pessoa o abre | o valor vira o padrão (sem filtro) e não chega à API | — |
 
-### Colunas escolhidas pela pessoa (todas as listagens trocadas; pergunta 3; F19g)
+### Colunas escolhidas pela pessoa (todas as listagens trocadas; pergunta 3; F19h)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -73,25 +73,27 @@ Termos usados nos cenários:
 | F19-25 | escolha guardada com uma coluna que deixou de existir numa versão nova | a pessoa abre a listagem | a listagem abre com as colunas válidas da escolha; a coluna que não existe é ignorada, e coluna nova aparece | — |
 | F19-26 | tela estreita (celular, 375 px) | a pessoa abre uma listagem trocada | a coluna de identificação e as colunas visíveis aparecem legíveis; se não couberem, a tabela rola na horizontal dentro da própria caixa e a página não rola de lado (pergunta 8) | — |
 
-### Exportação CSV (todas as listagens trocadas; pergunta 4; F19d: F19-29 a F19-31, F19-34, F19-38 e F19-39; F19e: F19-27, F19-28, F19-32 e F19-36; F19g: F19-33, F19-35 e F19-37)
+### Exportação CSV (todas as listagens trocadas; pergunta 4; F19e: F19-29 a F19-31, F19-34, F19-38, F19-39, F19-102 e F19-103; F19f: F19-27, F19-28, F19-32 e F19-36; F19h: F19-33, F19-35 e F19-37)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
 | F19-27 | listagem com filtros, ordem escolhida e mais de uma página | a pessoa usa "Exportar CSV" | o arquivo traz todas as linhas da lista inteira com os mesmos filtros, na mesma ordem da tela, e não só a página que está na tela | — |
-| F19-28 | colunas escondidas | exporta | o arquivo traz só as colunas visíveis, na ordem da tela, com o cabeçalho igual ao rótulo de cada coluna | — |
+| F19-28 | colunas escondidas | exporta | cada coluna visível sai no arquivo como um ou mais campos, sempre os mesmos para aquela coluna, juntos e na ordem das colunas na tela; cada campo tem cabeçalho próprio, derivado do rótulo da coluna, e dois campos nunca têm o mesmo cabeçalho (ex.: a coluna "Solicitação" sai nos campos "Solicitação", "Cliente" e "Origem"); nenhum campo de coluna escondida sai | — |
 | F19-29 | qualquer listagem | exporta e abre no Excel em português | os acentos aparecem certos e cada campo cai na sua coluna: UTF-8 com BOM, separador `;`, como o CSV do relatório de horas (F16-47) | — |
 | F19-30 | nome, título ou etiqueta que começa por `=`, `+`, `-` ou `@`, ou que tem `;`, aspas ou quebra de linha | exporta e abre numa planilha | a célula mostra o texto, nenhuma fórmula é executada e as colunas das linhas seguintes não se deslocam (como F16-48 e F16-49) | — |
 | F19-31 | linhas com datas, instantes e tempos | exporta | as datas e os instantes saem no fuso da empresa (RNF-LOC-01), como na tela; os tempos (franquia, estimativa) saem em minutos inteiros e em `hh:mm`, como no F16-46; os rótulos (status, prioridade, tipo, situação) saem em texto, como na tela | — |
-| F19-32 | marcas da linha que a tela mostra fora de coluna própria (cliente "inativo" ou "exemplo"; projeto atrasado; recorrência por etiqueta com a quantidade de clientes e o aviso de alvo vazio; origem da solicitação; situação do prazo do SLA) | exporta | o arquivo traz a mesma informação em texto, sem depender de cor nem de ícone | — |
+| F19-32 | marcas da linha que a tela mostra fora de coluna própria (cliente "inativo" ou "exemplo"; projeto atrasado; recorrência por etiqueta com a quantidade de clientes e o aviso de alvo vazio; origem da solicitação; situação do prazo do SLA) | exporta | cada marca sai em texto num campo próprio da coluna em que a tela a mostra (F19-28; ex.: "Inativo" e "Exemplo" com Sim ou Não; a situação do prazo como "Em risco", "Pausado"), sem depender de cor nem de ícone | — |
 | F19-33 | exportação feita em 17/12/2026 | o arquivo é baixado | o nome é `<listagem>-2026-12-17.csv` (ex.: `solicitacoes-2026-12-17.csv`, `auditoria-2026-12-17.csv`), com a data de hoje no fuso da empresa; nem o nome nem o conteúdo trazem o nome do fornecedor (ADR 0017) | — |
 | F19-34 | listagem vazia (nenhuma linha nos filtros) | exporta | baixa um arquivo só com o cabeçalho; o botão não some | — |
 | F19-35 | lista inteira acima do limite da exportação (pergunta 4: 10.000 linhas) | a pessoa usa "Exportar CSV" | nenhum arquivo; a tela avisa que a lista passou do limite e pede para filtrar | — |
-| F19-36 | lista inteira no limite (10.000 linhas) | exporta | o arquivo chega completo em até 10 s (pergunta 4) | — |
+| F19-36 | lista inteira no limite (10.000 linhas) de cada listagem, na massa do F19-09 | exporta, e o tempo até o arquivo completo é medido | o resultado é a medida registrada: o tempo de cada listagem, anotado com a massa descrita, até 10 s, com o arquivo completo (o cabeçalho e as 10.000 linhas) (pergunta 4) | — |
 | F19-37 | falha ao montar o arquivo (rede, erro da API) | a pessoa exporta | avisa o erro como nas demais telas; nenhum arquivo parcial é baixado | — |
 | F19-38 | empresa só leitura | alguém que vê a listagem exporta | exporta normalmente: é leitura (RF-EMP-02, como F16-42) | — |
 | F19-39 | lista mudou entre a tela e a exportação (outra pessoa criou ou resolveu algo) | exporta | o arquivo traz o estado do momento da exportação, com os mesmos filtros e ordem | — |
+| F19-102 | pedido de exportação com uma coluna que a listagem não tem (ex.: `coluna=xyz`), sozinha ou junto de colunas válidas | a API recebe | `400` com o erro em `errors.coluna`, que diz as colunas aceitas; nenhum arquivo | — |
+| F19-103 | pedido de exportação direto à API, com a lista inteira acima do limite (10.001 linhas ou mais) | a API recebe | `422` com o limite (10.000) e a mensagem que pede para filtrar; nenhum arquivo, nem parcial (o F19-35 é o mesmo caso visto na tela) | — |
 
-### Permissão, isolamento e portal (todas as listagens trocadas; F19e; F19-44 no F19b; F19-47 no F19d; F19-48 no F19g; F19-40 e F19-46 no F19i)
+### Permissão, isolamento e portal (todas as listagens trocadas; F19f; F19-44 no F19c; F19-47 no F19e; F19-48 no F19h; F19-40 e F19-46 no F19j)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -105,7 +107,7 @@ Termos usados nos cenários:
 | F19-47 | pessoa com `solicitacao.ver` e sem `cliente.ver` (papel customizado) | exporta a fila | o arquivo traz as mesmas colunas e os mesmos dados que a tela mostra a ela, nada além do que a API já lhe devolve na lista | — |
 | F19-48 | pessoa com sessão encerrada no meio da exportação (refresh recusado) | a exportação termina | nenhum arquivo; vai ao login como nas demais telas | — |
 
-### Fila de solicitações (F19h)
+### Fila de solicitações (F19i)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -115,7 +117,7 @@ Termos usados nos cenários:
 | F19-52 | fila ordenada e filtrada | chega o sinal de tempo real de uma solicitação nova ou alterada (ADR 0009) | a lista se atualiza mantendo ordem, filtros, colunas e página | — |
 | F19-53 | solicitação com prazo em risco, violado, pausado ou cumprido | a pessoa olha a coluna Prazo | vê a mesma situação de hoje, com o texto lido pelo leitor de tela ("Em risco:", "Pausado:") além da cor | — |
 
-### Clientes, contratos, projetos e recorrências (F19-56 e F19-57 no F19f; F19-54, F19-55 e F19-58 no F19g)
+### Clientes, contratos, projetos e recorrências (F19-56 e F19-57 no F19g; F19-54, F19-55 e F19-58 no F19h)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -125,7 +127,7 @@ Termos usados nos cenários:
 | F19-57 | lista de projetos | a pessoa usa a tabela | ordena por Projeto (nome) e por Prazo (pergunta 2); o cliente filtra pelo cabeçalho da coluna Projeto; as abas de situação ficam como hoje; o projeto atrasado continua em vermelho e com "(atrasado)" para o leitor de tela | — |
 | F19-58 | lista de recorrências com recorrências por cliente e por etiqueta | a pessoa usa a tabela | ordena por Próxima (pergunta 2); o cliente filtra pelo cabeçalho com a regra de hoje (a por etiqueta entra quando o cliente tem a etiqueta, read side §8f); a por etiqueta mostra a etiqueta, a quantidade de clientes e o aviso de alvo vazio, como hoje (F18-55, F18-56) | — |
 
-### Auditoria (pergunta 7; F19i; F19-63 e F19-64 no F19e)
+### Auditoria (pergunta 7; F19j; F19-63 e F19-64 no F19f)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -136,7 +138,7 @@ Termos usados nos cenários:
 | F19-63 | qualquer filtro | exporta | o arquivo traz Quando, Quem, O que e Item das colunas visíveis, sem o IP nem os campos alterados dos Detalhes (pergunta 4) | — |
 | F19-64 | período `de` depois de `até`, ou data inválida | a pessoa filtra ou exporta | a mesma recusa de hoje para a lista, sem arquivo | — |
 
-### Panorama em gráficos (pergunta 6; F19j)
+### Panorama em gráficos (pergunta 6; F19k)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -149,7 +151,7 @@ Termos usados nos cenários:
 | F19-71 | Panorama aberto | troca o período (este mês, mês passado, intervalo) | os gráficos mostram os números do novo período; o endereço guarda o período, como hoje | — |
 | F19-72 | os blocos Fila agora, SLA e Tarefas | abre o Panorama | continuam como números com link, sem gráfico (pergunta 6) | — |
 
-### Evolução do consumo na página do contrato (pergunta 5; F19l; F19-76 e F19-80 no F19k)
+### Evolução do consumo na página do contrato (pergunta 5; F19m; F19-76, F19-80 e F19-104 no F19l)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -161,8 +163,9 @@ Termos usados nos cenários:
 | F19-78 | gráfico na tela | a pessoa escolhe um mês, pelo mouse, pelo toque ou pelo teclado | a página passa a mostrar aquele mês (o `?mes=` de hoje), com a régua, os ajustes e o fechamento dele | — |
 | F19-79 | apontamento lançado, editado ou excluído, ou ajuste de saldo registrado | a página do contrato está aberta | o gráfico mostra os números novos sem recarregar, como a régua do mês | — |
 | F19-80 | contrato de outra empresa, ou que não existe | a pessoa abre o endereço dele | o `404` de hoje; nenhum gráfico nem número dele aparece (RNF-SEG-01) | — |
+| F19-104 | pedido da evolução do consumo com um mês inválido (ex.: `2026-13`, `13/2026`, `abc`) | a API recebe | `400` com o erro em `errors`, no campo do mês pedido; nenhum número | — |
 
-### Visual, tema e CSP (F19a: F19-81, F19-82 e F19-84; F19-85 no F19i; F19-83 e F19-86 no F19l)
+### Visual, tema e CSP (F19a: F19-81, F19-82 e F19-84; F19-83, F19-85 e F19-86 no F19n)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -170,10 +173,10 @@ Termos usados nos cenários:
 | F19-82 | versão nova de uma biblioteca que muda o texto de um `<style>` injetado, ou passa a injetar outro | a CI roda | a conferência da CSP falha e diz qual estilo mudou, antes de chegar à produção | — |
 | F19-83 | SPA servido com a CSP de produção | a pessoa abre cada listagem trocada e cada gráfico, ordena, filtra, abre "Colunas" e os menus de filtro, exporta e troca o tema e o couro | o navegador não registra nenhuma violação de CSP e nenhum estilo deixa de ser aplicado | — |
 | F19-84 | qualquer tela do app | carrega | nenhuma folha de estilo de tema de biblioteca é baixada; as listagens e os gráficos usam os tokens do Acordu | — |
-| F19-85 | listagens trocadas e não trocadas (ex.: tarefas, triagem) | a pessoa compara | mesma fonte, cores, bordas, raio e espaçamento das linhas e dos cabeçalhos; mesmo anel de foco dos componentes de hoje | — |
-| F19-86 | tema claro ou escuro, e cada couro (Café, Conhaque, Bordô) | a pessoa troca pelo menu do usuário | tabelas e gráficos mudam junto, sem recarregar, com contraste AA no texto, nos eixos e nas marcas | — |
+| F19-85 | listagens trocadas e gráficos | conferem-se os estilos que as tabelas e os gráficos aplicam | fonte, cor, borda, raio e espaçamento das linhas, dos cabeçalhos e dos gráficos vêm só dos tokens do Acordu (`shared/tema/tokens.css`), os mesmos das listas não trocadas (ex.: tarefas, triagem), e o anel de foco é o mesmo dos componentes de hoje; nenhuma cor nem medida fixa fora dos tokens | — |
+| F19-86 | tema claro ou escuro, e cada couro (Café, Conhaque, Bordô) | a pessoa troca pelo menu do usuário | tabelas e gráficos mudam junto, sem recarregar; toda cor que o gráfico usa (texto, eixos, grade, barras, marcas de 80% e 100%, destaque do mês que passou) vem dos tokens do tema e do couro atuais, e, em cada uma das seis combinações, cada par usado tem contraste de pelo menos 4,5:1 entre texto e fundo e de pelo menos 3:1 entre marca (barra, eixo, traço) e fundo, conferido pela combinação dos tokens | — |
 
-### Acessibilidade (RNF-ACE-01; F19f; F19-89 no F19i; F19-92 a F19-94 no F19l)
+### Acessibilidade (RNF-ACE-01; F19g; F19-89 e F19-92 a F19-94 no F19n)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -186,17 +189,17 @@ Termos usados nos cenários:
 | F19-93 | gráfico, só o teclado | a pessoa navega | alcança a alternativa em texto e os links (cliente, contrato, mês) sem o mouse | — |
 | F19-94 | as listagens trocadas, os menus de filtro e "Colunas", e as páginas com gráfico | passam pela verificação automática de acessibilidade | nenhuma violação séria ou crítica | — |
 
-### Tamanho do app (RNF-DES-04; pergunta 9; F19a; F19-96 a F19-98 no F19l)
+### Tamanho do app (RNF-DES-04; pergunta 9; F19b; F19-96 a F19-98 no F19n)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F19-95 | build de produção | mede o arquivo de entrada do app (o JavaScript que toda tela baixa) | não cresce mais que 5 kB comprimido (gzip) em relação a antes do F19 (93,0 kB, medido em 17/12/2026) | — |
+| F19-95 | build de produção | mede o arquivo de entrada do app (o JavaScript que toda tela baixa) | não cresce mais que 5 kB comprimido (gzip) em relação à base medida na `main` imediatamente antes do PR que traz a tabela e os gráficos (referência: 93,0 kB, medido em 17/12/2026) | — |
 | F19-96 | a pessoa abre uma tela sem listagem trocada nem gráfico (ex.: Hoje, Tarefas) | a tela carrega | o código da tabela e dos gráficos não é baixado | — |
 | F19-97 | a pessoa abre uma listagem trocada | a tela carrega | o código dos gráficos não é baixado; o da tabela é baixado uma vez só e serve às outras listagens | — |
 | F19-98 | contato abre o portal, ou alguém abre a área de operação | a tela carrega | nenhum código da tabela nem dos gráficos é baixado; o tamanho do portal não muda | — |
 | F19-99 | o PR que traz a tabela ou os gráficos | a CI roda | o tamanho do arquivo de entrada e o dos arquivos da tabela e dos gráficos ficam registrados, e passar do limite do F19-95 falha a verificação | — |
 
-### Manual e novidades (F19l)
+### Manual e novidades (F19n)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -238,5 +241,5 @@ Termos usados nos cenários:
 6. **Quais gráficos no Panorama.** Recomendo **trocar só as barras desenhadas à mão** (decisão 6 do F6: faturável × não faturável, horas por cliente e consumo dos contratos) pelo gráfico, com os mesmos números do `GET /dashboard` (F19-65 a F19-72), e deixar Fila, SLA e Tarefas como números com link. Opções: (a) gráficos novos com dados que o Panorama não traz hoje (horas por dia ou semana do período, cumprimento do SLA por semana), que mudam a API do dashboard; (b) gráfico também no relatório de horas (o F16 deixou os gráficos das horas para o #185).
 7. **A auditoria vira tabela.** Hoje ela é uma lista de frases. Recomendo **tabela com Quando, Quem, O que (a frase de hoje) e Item, com os Detalhes abrindo na linha** (F19-59 a F19-64), para ela ganhar ordem, filtro por coluna, colunas e exportação como as outras. Opções: manter a lista de frases e acrescentar só a exportação.
 8. **Celular.** Hoje as colunas secundárias somem em tela estreita e a tabela rola de lado dentro da caixa. Recomendo **manter isso** (F19-26), com a escolha de colunas valendo por cima. Opções: em tela estreita, cada linha vira um cartão empilhado (outro visual, mais trabalho de teste).
-9. **Limite de tamanho do app.** Recomendo **o arquivo de entrada crescer no máximo 5 kB comprimidos** (de 93,0 kB) e a tabela e os gráficos só baixarem nas telas que os usam (F19-95 a F19-99), com a CI barrando quem passar. Opções: (a) só medir e registrar, sem barrar; (b) também um teto para o total do app.
+9. **Limite de tamanho do app.** Recomendo **o arquivo de entrada crescer no máximo 5 kB comprimidos** sobre a base medida na `main` logo antes do PR que traz a tabela e os gráficos (93,0 kB em 17/12, como referência) e a tabela e os gráficos só baixarem nas telas que os usam (F19-95 a F19-99), com a CI barrando quem passar. Opções: (a) só medir e registrar, sem barrar; (b) também um teto para o total do app.
 10. **Outras listas.** Recomendo **ficar nas seis da issue** e levar as outras (tarefas, triagem, equipe, histórico da recorrência, apontamentos) num marco seguinte, se o F19 for bem. Opções: incluir as tarefas (lista) e a triagem já no F19.

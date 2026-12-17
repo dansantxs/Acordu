@@ -1,12 +1,12 @@
 {
   "marco": "F19",
   "issue": 185,
-  "etapa": "PROJETANDO",
+  "etapa": "AGUARDANDO_G2",
   "branch": "docs/F19-spec",
   "pr": null,
   "feitos": [],
   "contadores": {
-    "devolucoesNaEtapa": 0,
+    "devolucoesNaEtapa": 1,
     "rodadasNoPr": 0
   },
   "verificacao": [
@@ -17,5 +17,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-17T16:18:25Z"
+  "atualizadoEm": "2026-12-17T16:38:29Z"
 }

@@ -22,3 +22,11 @@ Premissas e o que foi conferido para escrever a spec. Não é decisão: o que é
 10. A ERS não tinha requisito de acessibilidade nem de tamanho do app nem de CSP como requisito: entraram RNF-ACE-01, RNF-DES-04 e RNF-SEG-12 (este formaliza o que o F8d já faz). RF-CTR-08 é o próximo livre (não há 08 a 10).
 11. Portal e área de operação fora; F19-98 exige que eles não baixem nada da tabela nem dos gráficos.
 12. Os cenários de verificação manual (leitor de tela, CSP no navegador, visual) ficam com "—" na coluna Teste; o testador diz como e quando foram conferidos.
+
+## Ajustes da revisão do plano (17/12/2026, aprovados pelo Daniel: itens 1, 3, 4 e 7)
+
+- **1, CSV com campos por coluna.** F19-28 reescrito: cada coluna visível vira um ou mais campos fixos, juntos e na ordem da tela, com cabeçalho próprio derivado do rótulo e sem cabeçalho repetido (bate com o catálogo da §1.2 do design). F19-32 passa a dizer que a marca sai num campo próprio da coluna em que a tela a mostra. Os cabeçalhos exatos de cada campo ficam para o catálogo do design.
+- **3, recusas da API.** Novos F19-102 (coluna desconhecida → `400` em `errors.coluna`, sem arquivo) e F19-103 (acima do limite → `422` com limite e mensagem, sem arquivo) na seção de exportação, no F19d; F19-104 (mês inválido na evolução → `400` em `errors`, sem número) na seção da evolução, no F19k. O F19-35 continua o caso da tela. O arquiteto confere os PRs.
+- **4, cenários conferíveis.** F19-85: estilos só dos tokens, mesmo anel de foco, nada fixo fora dos tokens; passou a citar os gráficos também, mas a seção põe o F19-85 no F19i, antes de haver gráfico em tela (F19j, F19l): o arquiteto decide se a parte dos gráficos vai para o F19l ou se a bancada do F19a já serve. F19-86: cores do gráfico vindas dos tokens do tema e do couro, contraste ≥ 4,5:1 (texto) e ≥ 3:1 (marcas, eixos, barras) em cada uma das seis combinações, conferido pelos tokens. F19-09 e F19-36: o resultado é a medida registrada com a massa descrita.
+- **7, base do tamanho.** F19-95, pergunta 9 e RNF-DES-04 (ERS) passam a usar a base medida na `main` logo antes do PR que traz a tabela e os gráficos; 93,0 kB de 17/12 fica como referência (premissa 9). Coerente com o `tamanho.json` do design.
+- Total de cenários: 104.

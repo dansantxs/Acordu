@@ -328,7 +328,7 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RNF-DES-01 | Listagens e dashboard com até ~50.000 solicitações e ~200.000 apontamentos por tenant: p95 < 800 ms. | T |
 | RNF-DES-02 | Sugestão de semelhantes (RF-CON-02): p95 < 500 ms. | T |
 | RNF-DES-03 | Agendador de recorrências processa todos os tenants em < 1 min por execução no volume acima. | T |
-| RNF-DES-04 | **Tamanho do app** (F19, 17/12; pergunta 9 da spec do F19 até o G2): o JavaScript de entrada do app (o que toda tela baixa) não cresce mais que 5 kB comprimidos por causa da tabela e dos gráficos do F19 (93,0 kB em 17/12/2026); o código deles só é baixado nas telas que os usam, nunca no portal nem na área de operação; a CI mede e barra quem passar. | T |
+| RNF-DES-04 | **Tamanho do app** (F19, 17/12; pergunta 9 da spec do F19 até o G2): o JavaScript de entrada do app (o que toda tela baixa) não cresce mais que 5 kB comprimidos por causa da tabela e dos gráficos do F19, sobre a base medida na `main` imediatamente antes do PR que os traz (referência: 93,0 kB em 17/12/2026); o código deles só é baixado nas telas que os usam, nunca no portal nem na área de operação; a CI mede e barra quem passar. | T |
 
 **Portabilidade, disponibilidade e localização**
 | ID | Requisito | Verif. |
