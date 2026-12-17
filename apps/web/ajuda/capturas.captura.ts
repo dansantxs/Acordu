@@ -30,6 +30,11 @@ interface Receita {
     simular?: (p: Page) => Promise<void>
     /** O que a foto precisa mostrar abaixo da dobra: rolado até o centro da tela antes da foto. */
     rolarAte?: (p: Page) => Locator
+    /**
+     * Passos na tela depois de pronta (escolher, digitar), sem gravar nada; a foto espera o sossego de novo depois
+     * deles.
+     */
+    preparar?: (p: Page) => Promise<void>
 }
 
 /** E-mail fictício do convite na foto do cadastro por convite. */
@@ -57,6 +62,22 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
     contrato: { rota: (d) => `/contratos/${d.contratoId}`, pronto: texto('Padaria Grão Dourado') },
     projetos: { rota: () => '/projetos', pronto: texto('Novo site da Casa Verde') },
     recorrencias: { rota: () => '/recorrencias', pronto: texto('Conferir o backup dos processos') },
+    // O formulário com o alvo por etiqueta (F18i), sem salvar: a demonstração não tem recorrência por etiqueta (spec do
+    // F18, fora de escopo). "varejo" é a etiqueta de dois clientes da demonstração.
+    'recorrencia-etiqueta': {
+        rota: () => '/recorrencias?nova=1',
+        pronto: (p) => p.getByRole('dialog', { name: 'Nova recorrência' }),
+        preparar: async (p) => {
+            const janela = p.getByRole('dialog', { name: 'Nova recorrência' })
+            await janela.getByRole('radio', { name: 'Clientes com uma etiqueta' }).check({ force: true })
+            await janela.getByRole('combobox', { name: 'Etiqueta' }).fill('varejo')
+            // Ir para o título fecha as sugestões sem fechar a janela (o Esc fecharia a janela sem a lista aberta).
+            await janela.getByRole('textbox', { name: /Título/ }).fill('Conferir o fechamento do caixa')
+            await expect(janela.getByText(/clientes? ativos? t[eê]m esta etiqueta hoje/)).toBeVisible()
+            await janela.getByRole('button', { name: 'Ver os clientes' }).click()
+            await expect(janela.getByRole('list', { name: 'Clientes no alvo' })).toBeVisible()
+        },
+    },
     panorama: { rota: () => '/panorama', pronto: titulo('Panorama') },
     // Agrupado por contrato, nos últimos 40 dias: as horas da demonstração caem no mês corrente e no anterior.
     'relatorio-horas': {
@@ -205,6 +226,10 @@ test('captura as telas do manual', async ({ browser, context }) => {
             await page.goto(receita.rota(demo))
             await expect(receita.pronto(page)).toBeVisible({ timeout: 15_000 })
             await esperarSossego(page, emVoo)
+            if (receita.preparar) {
+                await receita.preparar(page)
+                await esperarSossego(page, emVoo)
+            }
             const alvo = receita.rolarAte?.(page)
             if (alvo) {
                 await alvo.evaluate((el) => el.scrollIntoView({ block: 'center' }))

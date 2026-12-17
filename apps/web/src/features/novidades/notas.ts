@@ -15,6 +15,16 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-17',
+        publico: 'equipe',
+        titulo: 'Recorrência por etiqueta',
+        itens: [
+            'Uma recorrência pode valer para todos os clientes com uma etiqueta: em "Nova recorrência", escolha "Clientes com uma etiqueta". Em cada data sai uma tarefa para cada cliente ativo com a etiqueta naquele dia; quem ganha a etiqueta passa a receber, quem a perde deixa de receber.',
+            'Cada tarefa fica com o responsável do cliente (sem ele, com o da recorrência), e as horas consomem o contrato do tipo escolhido de cada cliente; sem contrato do tipo, ficam avulsas.',
+            'O detalhe mostra os clientes no alvo hoje e as tarefas geradas em cada data, com filtro por cliente. Na lista, na agenda e no Panorama, a etiqueta aparece no lugar do cliente.',
+        ],
+    },
+    {
         data: '2026-12-12',
         publico: 'equipe',
         titulo: 'Entrega formal',
