@@ -1,19 +1,20 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 17/12/2026 (F18h, o formulário da recorrência por etiqueta, em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 17/12/2026 (F18i, o detalhe da recorrência por etiqueta e o fechamento do F18, em revisão).
 
 ## Em revisão
 
-- **F18h — formulário da recorrência por etiqueta** (#210, PR #293, branch `feat/F18h-formulario-recorrencia`): "Para quem" ao criar (um cliente ou os clientes com uma etiqueta), sugestões de etiqueta só com `cliente.ver`, tipo de contrato no lugar do contrato, contagem dos clientes no alvo antes de salvar e edição da por etiqueta com o alvo fixo. O detalhe, a ajuda e o fechamento do marco ficam para o F18i.
+- **F18i — detalhe da recorrência por etiqueta e fechamento do F18** (#210, PR #294, branch `feat/F18i-detalhe-fechamento`): detalhe com os clientes no alvo e as tarefas geradas, aviso de etiqueta sem clientes, lista com a etiqueta e a quantidade, confirmação de encerrar, ajuda, Novidades e a captura `recorrencia-etiqueta` (gerada pelo bot da Ajuda na segunda rodada: com a lista de sugestões aberta o react-aria esconde o resto da janela, e a receita passou a escolher a sugestão). Fecha a #210.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12, G2 pelo PR #285. Nove PRs em série: F18a a F18g mesclados (#286 a #292), F18h em revisão; falta o F18i.
+Nenhum.
 
 ## Marco concluído
 
+- **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12; G2 com o PR #285. 75 cenários em 9 PRs (F18a a F18i, #286 a #294), todos com teste; fechado pelo F18i. Conferências à mão: aplicar a migration do F18a num banco com dados; a agenda e o Panorama com uma por etiqueta (F18g); criar uma por etiqueta pela tela, com e sem `cliente.ver`, e editar (F18h); rodar o tick e ver o histórico no detalhe e o extrato no portal de um cliente (F18i). Se o primeiro tick em produção com recorrência por etiqueta passar de uns 30 s no log do Cloud Run, medir de novo contra o Neon (F18c).
 - **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12; G2 com o PR #274. 53 cenários em 8 PRs (F17a a F17h, #275 a #281 e #282), todos com teste; fechado pelo F17h. Conferências à mão: o download de uma entrega pela conta e pelo link com a CSP de produção (F17d), marcar, desmarcar, "Leituras" e o filtro no navegador (F17g), a frase do portal com e sem nome do portal (F17h) e a captura do bot.
 - **F16 — relatório de horas por pessoa, cliente e contrato** (#209; [spec](specs/F16-relatorio-horas/spec.md), [design](specs/F16-relatorio-horas/design.md)): G1 no chat em 07/12; G2 com o PR #266. 59 cenários em 6 PRs (F16a a F16f, #267 a #271 e #273), todos com teste; fechado pelo F16f. Conferências à mão: o CSV no Excel em português e no LibreOffice (F16-47, F16-48), o download nos navegadores com a CSP de produção e, quando quiser repetir, a medição de desempenho (`ACORDU_DESEMPENHO=1`; p95 de 35 a 286 ms em 200 mil apontamentos em 08/12).
 - **F15 — Omnichannel A** (#183; [spec](specs/F15-omnichannel-email/spec.md), [design](specs/F15-omnichannel-email/design.md)): G2 com o PR #234; ADR 0016 aceito. 97 cenários em 15 PRs (F15a a F15o, #235 a #265), todos com teste; fechado pelo F15o. Conferências do primeiro deploy: provisionamento do Email Routing e do Worker (setup-infra, Parte D, passo 5), Reply-To, `Auto-Submitted` e marcadora num e-mail real (F15c), o fio no Gmail e no Outlook e um redirecionamento real (F15f), um e-mail forjado e um legítimo do mesmo domínio (F15h), uma conversão com anexo no R2 (F15l) e os limites (`EmailEntrada__*`, F15n).
@@ -21,14 +22,14 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Onde o produto está
 
-- Backend do v1 completo; frontend F1–F7 e marcos F8–F13 na `main`; F14, F15, F16 e F17 inteiros na `main`.
+- Backend do v1 completo; frontend F1–F7 e marcos F8–F13 na `main`; F14 a F18 inteiros na `main`.
 - **Deploy do F14** em 24/11 (`ae5f5e7`). Em 25/11 o Daniel zerou o banco de produção (schema `public` recriado e migrations aplicadas por um novo deploy) para recomeçar os testes: a migration do F14a pôs as empresas antigas em CANCELADA, e o expurgo apagaria as contas, inclusive a de operação. **Cadastro por convite aberto** (`CADASTRO_MODO=convite`); `TEXTOS_LEGAIS_PUBLICADOS` ausente (desligada). Conferidos pelo Daniel em 25/11: entrada na área de operação, lista de empresas, `/cadastro` mostrando a lista de espera e a entrada chegando à área.
 - **Deploy do pacote de melhorias** em 25/11 (`d6cb193`): fix #222 (link do convite sem sessão), #191 (só leitura nos controles), #213 (expurgo dos convites), #224 (convite para e-mail descartável recusado), #225 (marca de demonstração na área), #226 (redefinição de senha não sai para conta fictícia) e #208 ("Falar no WhatsApp"). Sem migration nem variável nova. O passo `expurgo-convites` roda no primeiro diário depois do deploy.
 - **Produção no ar** desde o primeiro deploy (12/11). Conferidos pelo Daniel em 12 e 13/11: F8-22, F8-26, F8-32 (fumaça de ponta a ponta), F9-47 (Turnstile no cadastro), F13-31 (avisos do deploy), WIF restrito, tokens do R2 separados, Resend verificado, MFA nas cinco contas, alerta de orçamento (R$ 10/mês, 50/90/100%), token de origem (404 direto, 200 pela borda), CORS só para `acordu.app.br` e `TempoReal__Sse=false`.
 
 ## Próximos passos
 
-1. Deploy do F15, do F16 e do F17 (`/fabrica:deploy`, G4) e as conferências listadas no F15, no F16 e no F17 em "Marco concluído". Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
+1. Deploy do F15 ao F18 (`/fabrica:deploy`, G4) e as conferências listadas no F15 ao F18 em "Marco concluído". Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
 2. Conferências que faltam da produção:
    - deploy: F8-27 e F8-28 (rollback por migration e por health), F8-29 (jobs do Scheduler), hostname do Turnstile;
    - backup: F8-30 e F13-32 na primeira madrugada com o `BACKUP_ATIVO`; F8-31 (restore) antes do primeiro cliente;

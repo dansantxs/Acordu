@@ -17,6 +17,7 @@ export const CAPTURAS = [
     'contrato',
     'projetos',
     'recorrencias',
+    'recorrencia-etiqueta',
     'panorama',
     'relatorio-horas',
     'configuracoes',

@@ -24,6 +24,7 @@ import { CampoEtiquetaAlvo } from './CampoEtiquetaAlvo'
 import {
     criarRecorrencia,
     descreverAntecedencia,
+    descreverContratoNoAlvo,
     descreverRegra,
     editarRecorrencia,
     NOME_DIA_SEMANA,
@@ -686,7 +687,7 @@ function PreviaDoAlvo({
                             {dados.itens.map((item) => (
                                 <li key={item.cliente.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
                                     <span className="font-semibold">{item.cliente.nome}</span>
-                                    <span className="text-suave">{descreverContrato(item)}</span>
+                                    <span className="text-suave">{descreverContratoNoAlvo(item)}</span>
                                     <span className="text-suave">{item.responsavel?.nome ?? 'Sem responsável'}</span>
                                 </li>
                             ))}
@@ -696,9 +697,4 @@ function PreviaDoAlvo({
             )}
         </section>
     )
-}
-
-function descreverContrato(item: ClientesNoAlvo['itens'][number]): string {
-    if (item.contrato) return `${TIPO_CONTRATO[item.contrato.tipo]} desde ${dataCurta(item.contrato.inicio)}`
-    return item.temContrato ? 'Tem contrato do tipo' : 'Horas avulsas'
 }
