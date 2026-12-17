@@ -70,8 +70,17 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
         preparar: async (p) => {
             const janela = p.getByRole('dialog', { name: 'Nova recorrência' })
             await janela.getByRole('radio', { name: 'Clientes com uma etiqueta' }).check({ force: true })
-            await janela.getByRole('combobox', { name: 'Etiqueta' }).fill('varejo')
-            // Ir para o título fecha as sugestões sem fechar a janela (o Esc fecharia a janela sem a lista aberta).
+            // Com as sugestões abertas, o react-aria esconde o resto da página (aria-hidden) e o Título some da árvore de
+            // acessibilidade: escolher a sugestão fecha a lista (o Esc fecharia a janela). As sugestões só abrem se já
+            // tiverem chegado quando o texto muda: digita de novo até a sugestão aparecer.
+            const campo = janela.getByRole('combobox', { name: 'Etiqueta' })
+            const sugestoes = p.getByRole('listbox', { name: /Etiqueta/ })
+            await expect(async () => {
+                await campo.fill('')
+                await campo.fill('varejo')
+                await sugestoes.getByRole('option', { name: 'varejo', exact: true }).click({ timeout: 2_000 })
+            }).toPass({ timeout: 15_000 })
+            await expect(sugestoes).toHaveCount(0)
             await janela.getByRole('textbox', { name: /Título/ }).fill('Conferir o fechamento do caixa')
             await expect(janela.getByText(/clientes? ativos? t[eê]m esta etiqueta hoje/)).toBeVisible()
             await janela.getByRole('button', { name: 'Ver os clientes' }).click()
