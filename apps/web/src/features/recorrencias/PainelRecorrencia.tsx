@@ -266,7 +266,7 @@ function Detalhe({
             </section>
 
             <JanelaRecorrencia
-                fuso={fuso}
+                perfil={perfil}
                 aberta={editando}
                 aoMudar={setEditando}
                 recorrencia={r}

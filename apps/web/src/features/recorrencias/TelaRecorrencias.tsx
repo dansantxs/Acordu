@@ -165,7 +165,7 @@ export function TelaRecorrencias({ perfil, filtros }: { perfil: Perfil; filtros:
             )}
 
             <JanelaRecorrencia
-                fuso={perfil.tenant.fusoHorario}
+                perfil={perfil}
                 aberta={Boolean(filtros.nova) && gerencia}
                 aoMudar={mudarNova}
                 aoSalvar={(r) =>
