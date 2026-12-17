@@ -262,3 +262,9 @@ Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na imple
   - **Calendário:** a pessoa recebe o evento se seria responsável por ao menos uma tarefa; título `{título} · {etiqueta} (prevista)`, modo discreto "Tarefa recorrente", `UID` estável. **Panorama:** só a etiqueta no lugar do cliente, sem a quantidade (D6).
   - **Etiqueta sem clientes** fica na agenda com 0 clientes, em "Sem responsável", e não gera evento no calendário.
   - **Web:** a linha do tempo e o plano da semana põem o item na faixa de cada responsável; agrupando por cliente, cada etiqueta tem faixa própria. O texto acessível do chip leva a etiqueta e a quantidade quando o chip não as mostra.
+- 17/12 — **F18h** (formulário de criar e editar; F18-60, F18-61, F18-62, F18-63).
+  - **Alvo.** Ao criar, "Para quem": "Um cliente" (o formulário e o corpo de antes) ou "Clientes com uma etiqueta" (`{ etiqueta, tipoContrato, modelo, regra }`, etiqueta aparada). Na edição da por etiqueta o alvo é texto e o PATCH leva `If-Match`; a `JanelaRecorrencia` passa a receber `perfil` no lugar de `fuso`.
+  - **Etiqueta** (`CampoEtiquetaAlvo`): com `cliente.ver`, ComboBox com as sugestões de `GET /clientes/etiquetas`; sem ela, campo de texto e nenhuma chamada à rota. O erro de `etiqueta` vindo do envio some quando a etiqueta muda, sem travar o envio seguinte (`validationBehavior` "aria").
+  - **Contagem** (F18-61): `GET /recorrencias/alvo` 300 ms depois da digitação, com a etiqueta, o tipo de contrato e o responsável; "Ver os clientes" abre a lista. Com zero clientes, a janela avisa que nada será gerado. Só com `recorrencia.ver`.
+  - **Erros:** `errors.alvo` num alerta abaixo da escolha do alvo; `errors.tipoContrato` e `errors.contratoId` no campo de contrato que está na tela.
+

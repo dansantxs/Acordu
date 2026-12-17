@@ -2,10 +2,9 @@
   "marco": "F18",
   "issue": 210,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F18g-agenda-recorrencia",
+  "branch": "feat/F18h-formulario-recorrencia",
   "pr": {
-    "id": "F18g",
-    "numero": 292
+    "id": "F18h"
   },
   "feitos": [
     {
@@ -35,6 +34,10 @@
     {
       "id": "F18f",
       "numero": 291
+    },
+    {
+      "id": "F18g",
+      "numero": 292
     }
   ],
   "contadores": {
@@ -50,8 +53,8 @@
   },
   "ressalvas": [
     "Para o F18i: ajustar o 'então' do F18-53 para 'só as horas dele no extrato, com o título, sem etiqueta' (recomendação do PR #289, mesclado sem comentário).",
-    "Para o F18h: a JanelaRecorrencia ainda assume por cliente (editar uma por etiqueta pelo link direto dá 400 em errors.etiqueta); o F18h refaz a janela."
+    "F18h (revisor, sugestão): no submit, o estado 'etiqueta mudou desde o envio' é zerado antes das validações locais (regra ausente, estimativa inválida); se uma delas barrar o envio, o erro antigo da etiqueta reaparece até o próximo envio. Sem perda de dados."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-15"
+  "atualizadoEm": "2026-12-17T12:32:08Z"
 }
