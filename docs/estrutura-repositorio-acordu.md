@@ -110,7 +110,10 @@ acordu/
 │  │  ├─ Portal/                       # casos de uso e DTOs EXCLUSIVOS do portal (ADR 0002)
 │  │  │  ├─ Solicitacoes/
 │  │  │  └─ Extrato/
-│  │  └─ Common/                       # validação, paginação, erros, comportamento transversal
+│  │  └─ Common/                       # validação, paginação, ordem das listas (OrdemDaLista), erros, comportamento transversal
+│  │     └─ Csv/                       # exportação CSV (F16, F19e): EscritorCsv (formato fixo, contra fórmula), Rotulos dos enums,
+│  │                                   # CatalogoCsv das colunas, ExportacaoListagem (coluna, LIMIT máximo + 1, 422) e o limite
+│  │                                   # (OpcoesExportacao); o catálogo de cada listagem fica na pasta dela (CsvSolicitacoes...)
 │  ├─ Acordu.Infrastructure/           # IMPLEMENTAÇÕES — depende de Application + Domain
 │  │  ├─ Persistence/
 │  │  │  ├─ AcorduDbContext.cs
@@ -165,7 +168,9 @@ acordu/
 │  ├─ Acordu.Application.UnitTests/
 │  ├─ Acordu.Infrastructure.IntegrationTests/   # Testcontainers (Postgres real)
 │  ├─ Acordu.Api.FunctionalTests/                # WebApplicationFactory
-│  └─ Acordu.ArchitectureTests/                  # NetArchTest: camadas, relógio, filtros, DTOs do portal
+│  ├─ Acordu.ArchitectureTests/                  # NetArchTest: camadas, relógio, filtros, DTOs do portal
+│  └─ fixtures/                                  # casos lidos pelo xUnit e pelo Vitest: frases-auditoria.json (F19d),
+│                                                # rotulos-listas.json (rótulos dos CSV, F19e)
 ├─ docker/
 │  └─ api.Dockerfile                   # linux/amd64, aspnet chiseled extra (ICU + tzdata), ReadyToRun
 ├─ infra/
