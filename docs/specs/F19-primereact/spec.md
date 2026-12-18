@@ -7,7 +7,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 | **Status** | Aprovada |
 | **Data** | 17/12/2026 |
 | **Requisitos** | RF-LIS-01 a RF-LIS-04, RF-DAS-06, RF-CTR-08, RNF-ACE-01, RNF-SEG-12 e RNF-DES-04 (novos, 17/12); RF-DAS-03, RF-DAS-04, RF-CTR-05, RF-CTR-06, RF-CLI-06, RF-CLI-07, RF-REC-06, RF-REL-02, RF-USR-03, RF-EMP-02, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-SEG-05, RNF-SEG-09, RNF-DES-01, RNF-LOC-01, RNF-AUD-01 (já existentes, tocados) |
-| **ADRs** | 0001, 0002, 0009, 0015, 0017; o ADR novo da fronteira React Aria × PrimeReact vem com o design |
+| **ADRs** | 0001, 0002, 0009, 0015, 0017; 0019 (tabela com o `Table` do React Aria e gráficos com o Chart.js) |
 | **Issue** | #185 |
 | **Design** | [design.md](design.md) |
 
@@ -169,10 +169,10 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F19-81 | build de produção | a CI confere a CSP (`pnpm csp:conferir`) | passa: `style-src` continua `'self'` com hashes, sem `'unsafe-inline'` nem `'unsafe-eval'`, e todo `<style>` que o bundle cria em tempo de execução tem o hash na política (RNF-SEG-12) | — |
-| F19-82 | versão nova de uma biblioteca que muda o texto de um `<style>` injetado, ou passa a injetar outro | a CI roda | a conferência da CSP falha e diz qual estilo mudou, antes de chegar à produção | — |
+| F19-81 | build de produção | a CI confere a CSP (`pnpm csp:conferir`) | passa: `style-src` continua `'self'` com hashes, sem `'unsafe-inline'` nem `'unsafe-eval'`, e todo `<style>` que o bundle cria em tempo de execução tem o hash na política (RNF-SEG-12) | apps/web/scripts/conferir-csp.test.mjs › ConferirCsp_BuildComOsDoisStyleDoReactAria_Passa; apps/web/scripts/conferir-csp.test.mjs › ConferirCsp_UnsafeInlineOuHashQueFalta_Falha; apps/web/e2e/bancada.e2e.ts › Bancada_StylesCriadosNaPagina_TemHashNaCspDeProducaoEIguaisEmDuasCargas (projeto `bancada`, CSP de produção, sem `securitypolicyviolation`); `pnpm csp:conferir` no job Frontend sobre o `dist` e o `dist-bancada` |
+| F19-82 | versão nova de uma biblioteca que muda o texto de um `<style>` injetado, ou passa a injetar outro | a CI roda | a conferência da CSP falha e diz qual estilo mudou, antes de chegar à produção | apps/web/scripts/conferir-csp.test.mjs › ConferirCsp_BibliotecaMudaOTextoDeUmStyle_FalhaEDizQualMudou; apps/web/scripts/conferir-csp.test.mjs › ConferirCsp_BibliotecaPassaACriarOutroStyle_FalhaPelaContagem |
 | F19-83 | SPA servido com a CSP de produção | a pessoa abre cada listagem trocada e cada gráfico, ordena, filtra, abre "Colunas" e os menus de filtro, exporta e troca o tema e o couro | o navegador não registra nenhuma violação de CSP e nenhum estilo deixa de ser aplicado | — |
-| F19-84 | qualquer tela do app | carrega | nenhuma folha de estilo de tema de biblioteca é baixada; as listagens e os gráficos usam os tokens do Acordu | — |
+| F19-84 | qualquer tela do app | carrega | nenhuma folha de estilo de tema de biblioteca é baixada; as listagens e os gráficos usam os tokens do Acordu | apps/web/src/shared/tabela/Tabela.test.tsx › FontesDoApp_QualquerArquivo_NaoImportaFolhaDeEstiloDeBiblioteca; apps/web/e2e/bancada.e2e.ts › Bancada_CargaDaPagina_NaoBaixaFolhaDeTemaDeBiblioteca |
 | F19-85 | listagens trocadas e gráficos | conferem-se os estilos que as tabelas e os gráficos aplicam | fonte, cor, borda, raio e espaçamento das linhas, dos cabeçalhos e dos gráficos vêm só dos tokens do Acordu (`shared/tema/tokens.css`), os mesmos das listas não trocadas (ex.: tarefas, triagem), e o anel de foco é o mesmo dos componentes de hoje; nenhuma cor nem medida fixa fora dos tokens | — |
 | F19-86 | tema claro ou escuro, e cada couro (Café, Conhaque, Bordô) | a pessoa troca pelo menu do usuário | tabelas e gráficos mudam junto, sem recarregar; toda cor que o gráfico usa (texto, eixos, grade, barras, marcas de 80% e 100%, destaque do mês que passou) vem dos tokens do tema e do couro atuais, e, em cada uma das seis combinações, cada par usado tem contraste de pelo menos 4,5:1 entre texto e fundo e de pelo menos 3:1 entre marca (barra, eixo, traço) e fundo, conferido pela combinação dos tokens | — |
 
@@ -211,7 +211,7 @@ Termos usados nos cenários:
 - O portal do cliente (listas, extrato, contratos do contato) e a área de operação: ficam como estão, sem tabela nova, gráfico nem exportação.
 - As outras listas do app (tarefas e o quadro, triagem de e-mail, equipe, notificações, arquivos e movimentos da ficha do cliente, histórico da recorrência, apontamentos da tela Horas), a menos que o G2 escolha incluí-las (pergunta 10).
 - O relatório de horas (F16): continua com a tabela, o CSV e a rota de exportação de hoje. Gráficos no relatório, a menos que o G2 escolha (pergunta 6).
-- Trocar os componentes de `shared/ui` (botões, campos, janelas, painel, confirmação, abas) ou o `CampoSelecao` dos filtros: continuam do React Aria (issue #185). A fronteira entre as duas bibliotecas é do ADR novo.
+- Trocar os componentes de `shared/ui` (botões, campos, janelas, painel, confirmação, abas) ou o `CampoSelecao` dos filtros: continuam do React Aria (issue #185). A tabela e os gráficos seguem o ADR 0019 (tabela com o `Table` do React Aria e gráficos com o Chart.js).
 - Filtros novos sem coluna e colunas com dados que as listas não trazem hoje, a menos que o G2 escolha (pergunta 2).
 - Ordem por mais de uma coluna ao mesmo tempo.
 - Reordenar ou redimensionar colunas arrastando; congelar colunas.

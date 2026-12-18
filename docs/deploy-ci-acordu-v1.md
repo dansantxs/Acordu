@@ -103,7 +103,8 @@ Com `Proxy__TokenOrigem` definido, a API responde 404 a requisição sem o token
 - Na `main` (merge) e no disparo manual, roda tudo.
 
 - **Backend:** restore → build → todos os testes (incluindo `ArchitectureTests`); integração com Testcontainers (`postgres:17`, mesma versão do Neon). O teste do object storage usa o emulador Adobe S3Mock (Testcontainers); os testes funcionais usam armazenamento em memória. "Todos os testes" não inclui a categoria `Desempenho` (convenções §6; design do F16, D7): esses testes medem tempo real, dependem da máquina e se pulam sem `ACORDU_DESEMPENHO=1`, que a CI não define; rodam à mão com `ACORDU_DESEMPENHO=1 dotnet test --filter Categoria=Desempenho`. Na CI fica o teste que não mede tempo (o plano da consulta pelo `EXPLAIN`).
-- **Frontend:** install → lint → Vitest → build.
+- **Frontend:** install → formato → lint → tipos → Vitest → build → `pnpm csp:conferir` (o `dist` e, desde o F19a, também o build da bancada dos componentes, `dist-bancada`, que já usa a tabela e os gráficos; ADR 0019, segurança §9).
+- **E2E (Playwright):** `pnpm e2e` roda a fumaça (projeto `chromium`, SPA compilado contra a API real) e, desde o F19a, o projeto `bancada`: o modo `bancada` do Vite (`bancada.html`, nunca no build de produção) servido pelo `vite preview` com os cabeçalhos do bloco `/*` do `public/_headers` (a CSP de produção), na porta 5174; falha em qualquer `securitypolicyviolation`, em aviso ou erro no console e em violação séria ou crítica do axe (convenções §6, "Conferência no navegador"). Sozinha, sem a API: `pnpm e2e:bancada` (ainda sobe o `vite preview` da fumaça, que precisa do `dist`).
 - **Imagem:** build do `api.Dockerfile` e teste de fumaça (§2.3), sem push.
 - Merge em `main` só com tudo verde e PR revisado.
 

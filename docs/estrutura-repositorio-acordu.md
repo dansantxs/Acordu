@@ -144,6 +144,9 @@ acordu/
 │  └─ Acordu.Worker/                   # (ADIADO) — jobs são endpoints internos da Api, disparados pelo Cloud Scheduler
 ├─ apps/
 │  └─ web/                             # React + Vite + TypeScript (SPA)
+│     ├─ bancada.html                  # entrada da bancada dos componentes, só no modo `bancada` (F19a)
+│     ├─ e2e/                          # Playwright: fumaça e bancada (`bancada.e2e.ts`, projeto `bancada`)
+│     ├─ scripts/                      # conferir-csp.mjs (dist e dist-bancada), conferir-nomes.mjs
 │     └─ src/
 │        ├─ app/                       # rotas, providers
 │        ├─ features/                  # app interno: solicitacoes, tarefas, projetos, apontamentos,
@@ -152,7 +155,10 @@ acordu/
 │        │                             # triagem: lista dos e-mails não identificados e a contagem da casca (F15k); detalhe em painel e as ações (F15o);
 │        │                             # relatorios: relatório de horas, com a exportação CSV baixada por blob (F16f)
 │        ├─ portal/                    # portal do cliente: layout, rotas e telas próprias
-│        └─ shared/                    # api client, tipos gerados, formatadores, componentes
+│        ├─ bancada/                   # bancada dos componentes: dados fixos para a tabela e os gráficos (F19a)
+│        └─ shared/                    # api client, tipos gerados, formatadores, componentes;
+│                                      # tabela/: invólucro `Tabela` (Table do React Aria) e graficos/: `Grafico`
+│                                      # (Chart.js) com cores.ts, só por eles (ADR 0019)
 ├─ tests/
 │  ├─ Acordu.Domain.UnitTests/
 │  ├─ Acordu.Application.UnitTests/
@@ -232,6 +238,7 @@ Testes obrigatórios nos níveis de integração **e** API: cross-tenant (RNF-SE
 
 - `apps/web`: uma SPA com **duas áreas**: app interno (`features/`) e portal (`portal/`, rota `/portal`, layout mobile-first).
 - **(F14m)** `src/areaOperacao`: área de operação (rota `/operacao`, rotas em `src/routes/operacao`, ADR 0014), carregada sob demanda, com cliente próprio (`areaOperacao/api.ts`) e a sessão de operação em `shared/sessao/sessaoOperacao.ts`. Não importa `features/` nem é importada por elas (convenções §4). Telas: empresas e liberação de documento (F14m), convites (`/operacao/convites` e `/operacao/convites/{id}`) e lista de espera (`/operacao/lista-espera`) (F14q), empresa de demonstração (`/operacao/demonstracao`, F14s).
+- **(F19a, ADR 0019)** `shared/tabela` (`Tabela`, sobre o `Table` do React Aria) e `shared/graficos` (`Grafico` e `cores.ts`, sobre o Chart.js) são os únicos lugares que importam essas peças; o build os põe nos arquivos `tabela` e `graficos`, baixados só pela tela que os usa, nunca pela entrada, pelo portal ou pela área de operação. A bancada (`bancada.html`, `src/bancada/`) é uma entrada própria do Vite, construída só no modo `bancada` (`pnpm bancada:build`, pasta `dist-bancada`, fora do Git) e servida com a CSP de produção para o projeto `bancada` do Playwright.
 - Tipos gerados do OpenAPI em `shared/api/interno.d.ts` e `shared/api/portal.d.ts`, a partir de `openapi/*.json` na raiz (contrato versionado, convenções §4); o portal consome só os tipos das rotas `/portal`. A área de operação tem o seu `openapi/operacao.json` (F14k), com os tipos em `shared/api/operacao.d.ts` (F14m), usados só por `src/areaOperacao`.
 - **(F1)** pnpm, `pnpm dev` (proxy de `/api` para a API em `http://localhost:5080`), `pnpm test`, `pnpm build`. Rotas por arquivo em `src/routes`.
 - **(F14q)** Cadastro controlado nas telas de acesso (`features/sessao`, rotas em `src/routes/_acesso/cadastro/`): `/cadastro` (`TelaCadastro`, cadastro ou lista de espera pelo modo da API) e `/cadastro/convite/{token}` (o token sai da URL para `/cadastro/convite`, `CadastroPorConvite`).
