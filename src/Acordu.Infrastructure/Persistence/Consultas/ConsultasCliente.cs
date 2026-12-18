@@ -22,9 +22,11 @@ public sealed class ConsultasCliente : IConsultasCliente
         bool? ativo,
         string? etiqueta,
         Guid? responsavelId,
+        string? ordem,
         Paginacao paginacao,
         CancellationToken cancellationToken = default)
     {
+        var ordenacao = OrdemDaLista.Ler(ordem, OrdensDasListagens.Clientes);
         var consulta = _db.Clientes.AsNoTracking().Where(c => ativo == null || c.Ativo == ativo);
         if (!string.IsNullOrWhiteSpace(busca))
         {
@@ -49,8 +51,11 @@ public sealed class ConsultasCliente : IConsultasCliente
             consulta = consulta.Where(c => c.ResponsavelId == responsavel);
 
         var total = await consulta.CountAsync(cancellationToken);
-        var linhas = await consulta
-            .OrderBy(c => c.Nome).ThenBy(c => c.Id)
+        // Empate pelo Id (F19-06). Só o nome ordena: decrescente é o nome ao contrário, com o mesmo desempate.
+        var ordenada = ordenacao is { Decrescente: true }
+            ? consulta.OrderByDescending(c => c.Nome).ThenBy(c => c.Id)
+            : consulta.OrderBy(c => c.Nome).ThenBy(c => c.Id);
+        var linhas = await ordenada
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .Select(c => new { c.Id, c.Nome, c.Documento, c.Ativo, c.RazaoSocial, c.ResponsavelId, c.Etiquetas, c.Exemplo })
             .ToListAsync(cancellationToken);

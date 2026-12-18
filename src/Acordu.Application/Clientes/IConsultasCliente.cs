@@ -7,11 +7,13 @@ public interface IConsultasCliente
 {
     /// <param name="busca">Trecho do nome, da razão social ou do documento (sem diferenciar maiúsculas).</param>
     /// <param name="etiqueta">Etiqueta exata (como aparece em <see cref="EtiquetasAsync"/>).</param>
+    /// <param name="ordem"><c>nome</c> ou <c>-nome</c> (<see cref="OrdensDasListagens.Clientes"/>); nula, a padrão (nome, Id).</param>
     Task<ResultadoPaginado<ClienteResumoDto>> ListarAsync(
         string? busca,
         bool? ativo,
         string? etiqueta,
         Guid? responsavelId,
+        string? ordem,
         Paginacao paginacao,
         CancellationToken cancellationToken = default);
 

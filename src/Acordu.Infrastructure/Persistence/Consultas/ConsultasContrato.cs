@@ -63,15 +63,26 @@ public sealed class ConsultasContrato : IConsultasContrato
     }
 
     public async Task<ResultadoPaginado<ContratoResumoDto>> ListarAsync(
-        Guid? clienteId, StatusContrato? status, Paginacao paginacao, CancellationToken cancellationToken = default)
+        Guid? clienteId, StatusContrato? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
+        var ordenacao = OrdemDaLista.Ler(ordem, OrdensDasListagens.Contratos);
         var consulta = from c in _db.Contratos.AsNoTracking()
                        join cl in _db.Clientes on c.ClienteId equals cl.Id
                        where (clienteId == null || c.ClienteId == clienteId) && (status == null || c.Status == status)
                        select new { c, ClienteNome = cl.Nome };
         var total = await consulta.CountAsync(cancellationToken);
-        var linhas = await consulta
-            .OrderBy(x => x.ClienteNome).ThenByDescending(x => x.c.Vigencia.Inicio).ThenBy(x => x.c.Id)
+        // Padrão: nome do cliente, início mais recente, Id. Empate de uma ordem pedida: a padrão e, por fim, o Id (F19-06).
+        var ordenada = ordenacao switch
+        {
+            { Campo: "clienteNome", Decrescente: true } =>
+                consulta.OrderByDescending(x => x.ClienteNome).ThenByDescending(x => x.c.Vigencia.Inicio).ThenBy(x => x.c.Id),
+            { Campo: "inicio", Decrescente: false } =>
+                consulta.OrderBy(x => x.c.Vigencia.Inicio).ThenBy(x => x.ClienteNome).ThenBy(x => x.c.Id),
+            { Campo: "inicio" } =>
+                consulta.OrderByDescending(x => x.c.Vigencia.Inicio).ThenBy(x => x.ClienteNome).ThenBy(x => x.c.Id),
+            _ => consulta.OrderBy(x => x.ClienteNome).ThenByDescending(x => x.c.Vigencia.Inicio).ThenBy(x => x.c.Id),
+        };
+        var linhas = await ordenada
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToListAsync(cancellationToken);
         return new ResultadoPaginado<ContratoResumoDto>(

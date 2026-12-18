@@ -48,15 +48,25 @@ public sealed class ConsultasProjeto : IConsultasProjeto
     }
 
     public async Task<ResultadoPaginado<ProjetoResumoDto>> ListarAsync(
-        Guid? clienteId, StatusProjeto? status, Paginacao paginacao, CancellationToken cancellationToken = default)
+        Guid? clienteId, StatusProjeto? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
+        var ordenacao = OrdemDaLista.Ler(ordem, OrdensDasListagens.Projetos);
         var consulta = from p in _db.Projetos.AsNoTracking()
                        join c in _db.Clientes on p.ClienteId equals c.Id
                        where (clienteId == null || p.ClienteId == clienteId) && (status == null || p.Status == status)
                        select new { p, ClienteNome = c.Nome };
         var total = await consulta.CountAsync(cancellationToken);
-        var linhas = await consulta
-            .OrderBy(x => x.p.Nome).ThenBy(x => x.p.Id)
+        // Padrão: nome, Id. Sem prazo vai para o fim nos dois sentidos; empate pela padrão e, por fim, o Id (F19-06).
+        var ordenada = ordenacao switch
+        {
+            { Campo: "nome", Decrescente: true } => consulta.OrderByDescending(x => x.p.Nome).ThenBy(x => x.p.Id),
+            { Campo: "prazo", Decrescente: false } =>
+                consulta.OrderBy(x => x.p.Prazo == null).ThenBy(x => x.p.Prazo).ThenBy(x => x.p.Nome).ThenBy(x => x.p.Id),
+            { Campo: "prazo" } =>
+                consulta.OrderBy(x => x.p.Prazo == null).ThenByDescending(x => x.p.Prazo).ThenBy(x => x.p.Nome).ThenBy(x => x.p.Id),
+            _ => consulta.OrderBy(x => x.p.Nome).ThenBy(x => x.p.Id),
+        };
+        var linhas = await ordenada
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToListAsync(cancellationToken);
         return new ResultadoPaginado<ProjetoResumoDto>(

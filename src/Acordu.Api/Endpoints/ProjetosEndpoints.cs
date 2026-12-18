@@ -15,9 +15,11 @@ internal static class ProjetosEndpoints
         var projetos = interno.MapGroup("/projetos").WithTags("Projetos");
 
         projetos.MapGet(string.Empty, async (
-            Guid? clienteId, string? status, int? pagina, int? tamanhoPagina, IConsultasProjeto consultas, CancellationToken cancellationToken) =>
+            Guid? clienteId, string? status, string? ordem, int? pagina, int? tamanhoPagina, IConsultasProjeto consultas,
+            CancellationToken cancellationToken) =>
             Results.Ok(await consultas.ListarAsync(
-                clienteId, EnumsDaApi.Ler<StatusProjeto>(status, nameof(status)), new Paginacao(pagina, tamanhoPagina), cancellationToken)))
+                clienteId, EnumsDaApi.Ler<StatusProjeto>(status, nameof(status)), ordem, new Paginacao(pagina, tamanhoPagina),
+                cancellationToken)))
             .RequirePermissao(Permissoes.ProjetoVer)
             .Produces<ResultadoPaginado<ProjetoResumoDto>>();
 

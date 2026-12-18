@@ -58,8 +58,9 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
         .ToHashSet();
 
     public async Task<ResultadoPaginado<RecorrenciaResumoDto>> ListarAsync(
-        Guid? clienteId, StatusRecorrencia? status, Paginacao paginacao, CancellationToken cancellationToken = default)
+        Guid? clienteId, StatusRecorrencia? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
+        var ordenacao = OrdemDaLista.Ler(ordem, OrdensDasListagens.Recorrencias);
         // Junção à esquerda (a por etiqueta não tem cliente). O filtro por cliente traz também as por etiqueta que o
         // alcançam hoje: cliente ativo com a etiqueta, a mesma comparação dos clientes no alvo (F18-55).
         var consulta = from r in _db.Recorrencias.AsNoTracking()
@@ -72,9 +73,17 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
                            && (status == null || r.Status == status)
                        select new { r, ClienteNome = cl == null ? null : cl.Nome };
         var total = await consulta.CountAsync(cancellationToken);
-        // Ativas primeiro, pela próxima data (sem próxima por último).
-        var linhas = await consulta
-            .OrderBy(x => x.r.Status).ThenBy(x => x.r.ProximaData == null).ThenBy(x => x.r.ProximaData).ThenBy(x => x.r.Id)
+        // Padrão: ativas primeiro, pela próxima data (sem próxima por último). Pela próxima data pedida: sem próxima no fim
+        // nos dois sentidos; empate pela situação e, por fim, o Id (F19-06).
+        var ordenada = ordenacao switch
+        {
+            { Decrescente: false } =>
+                consulta.OrderBy(x => x.r.ProximaData == null).ThenBy(x => x.r.ProximaData).ThenBy(x => x.r.Status).ThenBy(x => x.r.Id),
+            { Decrescente: true } =>
+                consulta.OrderBy(x => x.r.ProximaData == null).ThenByDescending(x => x.r.ProximaData).ThenBy(x => x.r.Status).ThenBy(x => x.r.Id),
+            null => consulta.OrderBy(x => x.r.Status).ThenBy(x => x.r.ProximaData == null).ThenBy(x => x.r.ProximaData).ThenBy(x => x.r.Id),
+        };
+        var linhas = await ordenada
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToListAsync(cancellationToken);
         var quantidades = await QuantidadesAsync(

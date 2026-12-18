@@ -8,10 +8,11 @@ public interface IConsultasRecorrencia
 {
     /// <summary>
     /// Por cliente e por etiqueta (F18f). <paramref name="clienteId"/>: as do cliente e as por etiqueta que o alcançam hoje
-    /// (cliente ativo com a etiqueta, pergunta 7 do F18).
+    /// (cliente ativo com a etiqueta, pergunta 7 do F18). <paramref name="ordem"/>: <see cref="OrdensDasListagens.Recorrencias"/>
+    /// (<c>-</c> para decrescente); nula, a padrão (situação, próxima data, Id).
     /// </summary>
     Task<ResultadoPaginado<RecorrenciaResumoDto>> ListarAsync(
-        Guid? clienteId, StatusRecorrencia? status, Paginacao paginacao, CancellationToken cancellationToken = default);
+        Guid? clienteId, StatusRecorrencia? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default);
 
     Task<RecorrenciaDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default);
 

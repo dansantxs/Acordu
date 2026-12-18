@@ -10,10 +10,10 @@ internal static class AuditoriaEndpoints
 {
     public static void MapAuditoria(this RouteGroupBuilder interno) =>
         interno.MapGet("/auditoria", async (
-            DateOnly? de, DateOnly? ate, string? acao, Guid? usuarioId, Guid? alvoId, int? pagina, int? tamanhoPagina,
+            DateOnly? de, DateOnly? ate, string? acao, Guid? usuarioId, Guid? alvoId, string? ordem, int? pagina, int? tamanhoPagina,
             IConsultasAuditoria consultas, CancellationToken cancellationToken) =>
             Results.Ok(await consultas.ListarAsync(
-                new FiltroAuditoria(de, ate, acao, usuarioId, alvoId), new Paginacao(pagina, tamanhoPagina), cancellationToken)))
+                new FiltroAuditoria(de, ate, acao, usuarioId, alvoId, ordem), new Paginacao(pagina, tamanhoPagina), cancellationToken)))
             .WithTags("Auditoria")
             .RequirePermissao(Permissoes.AuditoriaVer)
             .Produces<ResultadoPaginado<RegistroAuditoriaDto>>();
