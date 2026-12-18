@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19a-prova-primereact",
   "pr": {
-    "id": "F19a"
+    "id": "F19a",
+    "numero": 297
   },
   "feitos": [
     {
