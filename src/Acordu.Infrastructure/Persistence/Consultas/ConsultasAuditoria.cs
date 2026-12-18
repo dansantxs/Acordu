@@ -67,19 +67,41 @@ public sealed class ConsultasAuditoria : IConsultasAuditoria
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToListAsync(cancellationToken);
 
+        var registros = linhas.Select(x => (x.r, x.Nome, Dados: x.r.Dados is null ? (JsonElement?)null : JsonDocument.Parse(x.r.Dados).RootElement.Clone())).ToList();
+        var nomes = await NomesDaEquipeAsync(
+            registros.SelectMany(x => FraseAuditoria.PessoasCitadas(x.r.Acao, x.r.AlvoId, x.Dados)).Distinct().ToList(),
+            cancellationToken);
+
         return new ResultadoPaginado<RegistroAuditoriaDto>(
-            [.. linhas.Select(x => new RegistroAuditoriaDto(
+            [.. registros.Select(x => new RegistroAuditoriaDto(
                 x.r.Id,
                 x.r.OcorridoEm,
                 x.r.Acao,
+                FraseAuditoria.Montar(x.r.Acao, x.r.AlvoId, x.Dados, nomes),
                 x.r.UsuarioId is { } id ? new Referencia(id, x.Nome ?? "Usuário removido") : null,
                 x.r.AlvoTipo,
                 x.r.AlvoId,
-                x.r.Dados is null ? null : JsonDocument.Parse(x.r.Dados).RootElement.Clone(),
+                x.Dados,
                 x.r.Ip))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
             total);
+    }
+
+    /// <summary>
+    /// Nomes de quem a frase cita e ainda está na equipe deste tenant (vínculo sem cliente, pelo filtro global), numa consulta
+    /// só para a página; quem saiu fica de fora e vira "pessoa que saiu da equipe" (D5 do F19, como o <c>GET /equipe</c>).
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> NomesDaEquipeAsync(List<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+            return new Dictionary<Guid, string>();
+        var pessoas = await (from v in _db.Vinculos.AsNoTracking()
+                             join u in _db.Users on v.UsuarioId equals u.Id
+                             where v.ClienteId == null && ids.Contains(v.UsuarioId)
+                             select new { u.Id, u.Nome })
+            .ToListAsync(cancellationToken);
+        return pessoas.DistinctBy(p => p.Id).ToDictionary(p => p.Id, p => p.Nome);
     }
 
     private static DateTimeOffset Inicio(DateOnly dia, TimeZoneInfo fuso)

@@ -3,11 +3,15 @@ using Acordu.Application.Common;
 
 namespace Acordu.Application.Auditoria;
 
-/// <summary>Registro da trilha de auditoria (contrato §11a). <see cref="Usuario"/> nulo: o sistema (job) ou um link do portal.</summary>
+/// <summary>
+/// Registro da trilha de auditoria (contrato §11a). <see cref="Usuario"/> nulo: o sistema (job) ou um link do portal.
+/// <see cref="Frase"/>: o que aconteceu, sem o autor, montado pela <see cref="FraseAuditoria"/> (F19, design D5).
+/// </summary>
 public sealed record RegistroAuditoriaDto(
     Guid Id,
     DateTimeOffset OcorridoEm,
     string Acao,
+    string Frase,
     Referencia? Usuario,
     string? AlvoTipo,
     Guid? AlvoId,
