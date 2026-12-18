@@ -1,13 +1,18 @@
 {
   "marco": "F19",
   "issue": 185,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F19-spec",
+  "etapa": "AGUARDANDO_MERGE",
+  "branch": "feat/F19a-prova-primereact",
   "pr": {
-    "id": "spec",
-    "numero": 296
+    "id": "F19a",
+    "numero": 297
   },
-  "feitos": [],
+  "feitos": [
+    {
+      "id": "spec",
+      "numero": 296
+    }
+  ],
   "contadores": {
     "devolucoesNaEtapa": 1,
     "rodadasNoPr": 0
@@ -16,9 +21,17 @@
     "node scripts/conferir-specs.mjs"
   ],
   "portoes": {
-    "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\""
+    "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\"",
+    "G2": "PR #296 mesclado em 17/12/2026"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "F19a: decisão do Daniel no chat em 17/12/2026 após a parada no critério 3 da prova: \"Plano B React Aria\" (Table do React Aria na tabela, Chart.js direto nos gráficos, sem PrimeReact).",
+    "F19a (testador): a lista explícita do grupo `tabela` no vite.config.ts só é protegida pela carga da bancada na CI; a falha não aponta a lista.",
+    "F19a (testador): Firefox, Safari, F19-83 e leitores de tela ficam para a conferência manual (F19n).",
+    "F19a (testador): a config padrão do Playwright não acha o navegador nesta máquina; a bancada rodou com o Chromium local.",
+    "F19a (revisor): o commit 8e4ab1d descreve a prova com o PrimeReact; os commits seguintes a substituem pelo plano B.",
+    "F19a: o texto do F19-87 (ordem do teclado na tabela em grade) depende do Daniel; sugestão no design §1.4."
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-17T16:38:29Z"
+  "atualizadoEm": "2026-12-18T11:47:41Z"
 }

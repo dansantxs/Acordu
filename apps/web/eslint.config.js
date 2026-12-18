@@ -13,6 +13,7 @@ export default tseslint.config(
     {
         ignores: [
             'dist',
+            'dist-bancada',
             'node_modules',
             'playwright-report',
             'test-results',

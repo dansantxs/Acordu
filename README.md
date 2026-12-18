@@ -81,7 +81,7 @@ O diagrama é BPMN 2.0 ([`docs/fluxo-acordu.bpmn`](docs/fluxo-acordu.bpmn), abre
 | Backend | .NET 10 (Web API, minimal APIs) |
 | ORM | EF Core + Npgsql |
 | Banco | PostgreSQL 17 (`pg_trgm`, `unaccent`) |
-| Frontend | React + Vite (TypeScript, SPA com app interno e portal) |
+| Frontend | React + Vite (TypeScript, SPA com app interno e portal); React Aria Components; Chart.js nos gráficos (ADR 0019) |
 | Arquivos | Object storage S3-compatível (Cloudflare R2) |
 | E-mail | Resend |
 | Hospedagem | API no Google Cloud Run (`us-east4`), Postgres no Neon (`aws-us-east-1`), SPA no Cloudflare Pages, borda da API num Cloudflare Worker — ADR 0010 |
@@ -165,6 +165,7 @@ acordu/
 | `docs/adr/0016-entrada-pela-borda-e-avisos-pelo-canal-de-origem.md` | Entrada de mensagens pela borda e avisos pelo canal de origem. |
 | `docs/adr/0017-nome-do-fornecedor-por-configuracao.md` | Nome do fornecedor por configuração e nomes internos neutros. |
 | `docs/adr/0018-fabrica-como-plugin.md` | A fábrica agêntica como plugin do Claude Code, preso numa tag de versão. |
+| `docs/adr/0019-tabela-react-aria-e-graficos-chartjs.md` | Tabelas de listagem com o `Table` do React Aria e gráficos com o Chart.js direto, pelos invólucros; CSP e tamanho conferidos. |
 | `docs/processo.md` | Como o Acordu é construído: a parte do Acordu da fábrica (o genérico vem do plugin `fabrica`, ADR 0018). |
 | `docs/estado.md` | O que está em revisão, marco atual e próximos passos. |
 | `docs/fluxo-acordu.bpmn` | Fluxo de negócio em BPMN (e `.svg` para leitura), gerado por `scripts/gerar-fluxo-bpmn.py`. |
