@@ -49,7 +49,8 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
         var calendario = await _calendarios.DoTenantAsync(cancellationToken);
         var consulta = Filtrar(_db.Solicitacoes.AsNoTracking(), filtro, agora, calendario);
 
-        var total = await consulta.CountAsync(cancellationToken);
+        // A exportação (F19e) lê sem contar: as linhas vêm de uma leitura só, e o total é a quantidade lida.
+        var total = paginacao.SemTotal ? -1 : await consulta.CountAsync(cancellationToken);
         var pagina = await Ordenar(consulta, ordem)
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToListAsync(cancellationToken);
@@ -72,7 +73,7 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
                 s.SituacaoSla(agora, calendario)))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
-            total);
+            paginacao.SemTotal ? pagina.Count : total);
     }
 
     public async Task<SolicitacaoDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default)

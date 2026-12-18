@@ -118,6 +118,7 @@ internal static partial class ManipuladorExcecoes
         EmpresaSomenteLeituraException e => Problema(422, "empresa-somente-leitura", "Empresa só leitura", e.Message),
         CronometroAtivoException e => Problema(409, "cronometro-ativo", "Cronômetro já ativo", e.Message),
         LimiteExcedidoException e => Problema(429, "limite-requisicoes", "Muitas requisições", e.Message),
+        ExportacaoGrandeDemaisException e => ExportacaoGrandeDemais(e),
         ListaDesatualizadaException e => Problema(409, "conflito-versao", "Versão divergente", e.Message),
         TriagemJaTratadaException e => Problema(409, "triagem-ja-tratada", "E-mail já tratado", e.Message),
         DbUpdateConcurrencyException => Problema(
@@ -147,6 +148,17 @@ internal static partial class ManipuladorExcecoes
     internal static ProblemDetails PortalIndisponivel(EmpresaSomenteLeituraException excecao) => Problema(
         422, "portal-indisponivel", "Envio indisponível",
         $"No momento não é possível enviar por aqui; fale com {excecao.NomePrestador ?? "o prestador do serviço"}.");
+
+    /// <summary>
+    /// <c>422 exportacao-grande-demais</c> (F19-103): a lista inteira passou do máximo de linhas do arquivo; <c>limite</c> diz
+    /// o máximo e a mensagem pede para filtrar.
+    /// </summary>
+    private static ProblemDetails ExportacaoGrandeDemais(ExportacaoGrandeDemaisException e)
+    {
+        var problema = Problema(422, "exportacao-grande-demais", "Lista grande demais para exportar", e.Message);
+        problema.Extensions["limite"] = e.Limite;
+        return problema;
+    }
 
     private static ProblemDetails Problema(int status, string tipo, string titulo, string? detalhe) =>
         new() { Status = status, Type = BaseTipos + tipo, Title = titulo, Detail = detalhe };

@@ -100,6 +100,8 @@ internal static class ComposicaoApi
         // Quem fornece o Acordu e o canal dele nas recusas e avisos (D15, ADR 0017); artigo inválido impede a subida.
         services.AddSingleton(new OpcoesFornecedor(
             configuracao["Fornecedor:Nome"], configuracao["Fornecedor:Artigo"], configuracao["Fornecedor:Contato"]));
+        // Limite de linhas das exportações das listagens (F19e, design D4): padrão 10.000; valor inválido impede a subida.
+        services.AddSingleton(Application.Common.Csv.OpcoesExportacao.DaConfiguracao(configuracao["Exportacao:MaximoLinhas"]));
         // Operadores da área de operação (ADR 0014, item 1): sem a variável, ninguém; e-mail inválido impede a subida.
         services.AddSingleton(OperadoresDaOperacao.DaConfiguracao(configuracao["Operacao:Operadores"]));
         // Consultas da área (F14k): dependem do prazo do expurgo acima, que só a Api lê da configuração.

@@ -50,7 +50,8 @@ public sealed class ConsultasCliente : IConsultasCliente
         if (responsavelId is { } responsavel)
             consulta = consulta.Where(c => c.ResponsavelId == responsavel);
 
-        var total = await consulta.CountAsync(cancellationToken);
+        // A exportação (F19e) lê sem contar: as linhas vêm de uma leitura só, e o total é a quantidade lida.
+        var total = paginacao.SemTotal ? -1 : await consulta.CountAsync(cancellationToken);
         // Empate pelo Id (F19-06). Só o nome ordena: decrescente é o nome ao contrário, com o mesmo desempate.
         var ordenada = ordenacao is { Decrescente: true }
             ? consulta.OrderByDescending(c => c.Nome).ThenBy(c => c.Id)
@@ -65,7 +66,8 @@ public sealed class ConsultasCliente : IConsultasCliente
             .Select(l => new ClienteResumoDto(
                 l.Id, l.Nome, l.Documento, l.Ativo, l.RazaoSocial, Nomes.Pessoa(l.ResponsavelId, nomes), [.. l.Etiquetas], l.Exemplo))
             .ToList();
-        return new ResultadoPaginado<ClienteResumoDto>(itens, paginacao.Pagina, paginacao.TamanhoPagina, total);
+        return new ResultadoPaginado<ClienteResumoDto>(
+            itens, paginacao.Pagina, paginacao.TamanhoPagina, paginacao.SemTotal ? itens.Count : total);
     }
 
     public async Task<IReadOnlyList<string>> EtiquetasAsync(CancellationToken cancellationToken = default) =>

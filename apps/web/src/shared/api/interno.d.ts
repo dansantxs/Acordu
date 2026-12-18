@@ -1322,6 +1322,659 @@ export interface paths {
         }
         trace?: never
     }
+    '/api/v1/clientes.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    busca?: string
+                    ativo?: boolean
+                    etiqueta?: string
+                    responsavelId?: string
+                    ordem?: string
+                    coluna?: ('nome' | 'documento' | 'responsavel' | 'etiquetas')[]
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/contratos.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    clienteId?: string
+                    status?: string
+                    ordem?: string
+                    coluna?: ('cliente' | 'tipo' | 'vigencia' | 'horas' | 'situacao')[]
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/solicitacoes.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    status?: string
+                    clienteId?: string
+                    responsavelId?: string
+                    semResponsavel?: boolean
+                    prioridade?: string
+                    categoriaId?: string
+                    situacaoSla?: string
+                    busca?: string
+                    abertaDe?: string
+                    abertaAte?: string
+                    ordem?: string
+                    entregaNaoLida?: string
+                    coluna?: ('numero' | 'titulo' | 'status' | 'prioridade' | 'responsavel' | 'prazo' | 'abertaEm')[]
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/anexos/{id}/download': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['LinkDownloadDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/anexos/{id}/entrega': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['EntregaDto']
+                    }
+                }
+            }
+        }
+        put: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['EntregaDto']
+                    }
+                }
+            }
+        }
+        post?: never
+        delete: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/equipe': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['Referencia'][]
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/capacidade': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    semana?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['CapacidadeSemanaDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auditoria': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                    acao?: string
+                    usuarioId?: string
+                    alvoId?: string
+                    ordem?: string
+                    pagina?: number | string
+                    tamanhoPagina?: number | string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ResultadoPaginadoOfRegistroAuditoriaDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/dashboard': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['DashboardDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/relatorios/horas': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                    agrupamento?: string
+                    clienteId?: string
+                    etiqueta?: string
+                    responsavelId?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['RelatorioHorasDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/relatorios/horas.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                    agrupamento?: string
+                    clienteId?: string
+                    etiqueta?: string
+                    responsavelId?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/agenda': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                    clienteId?: string
+                    responsavelId?: string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['AgendaDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/sugestoes': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['SugestaoRequest']
+                }
+            }
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['SugestaoCriadaDto']
+                    }
+                }
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/eventos': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/atividades': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    clienteId?: string
+                    pessoaId?: string
+                    solicitacaoId?: string
+                    antes?: number | string
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['PaginaAtividadesDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/contratos': {
         parameters: {
             query?: never
@@ -2308,528 +2961,6 @@ export interface paths {
                     }
                     content: {
                         'application/json': components['schemas']['SolicitacaoSemelhanteDto'][]
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/anexos/{id}/download': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: never
-                header?: never
-                path: {
-                    id: string
-                }
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['LinkDownloadDto']
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/anexos/{id}/entrega': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: never
-                header?: never
-                path: {
-                    id: string
-                }
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['EntregaDto']
-                    }
-                }
-            }
-        }
-        put: {
-            parameters: {
-                query?: never
-                header?: never
-                path: {
-                    id: string
-                }
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['EntregaDto']
-                    }
-                }
-            }
-        }
-        post?: never
-        delete: {
-            parameters: {
-                query?: never
-                header?: never
-                path: {
-                    id: string
-                }
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content?: never
-                }
-            }
-        }
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/equipe': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: never
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['Referencia'][]
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/capacidade': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: {
-                    semana?: string
-                }
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['CapacidadeSemanaDto']
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/auditoria': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: {
-                    de?: string
-                    ate?: string
-                    acao?: string
-                    usuarioId?: string
-                    alvoId?: string
-                    ordem?: string
-                    pagina?: number | string
-                    tamanhoPagina?: number | string
-                }
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['ResultadoPaginadoOfRegistroAuditoriaDto']
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/dashboard': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: {
-                    de?: string
-                    ate?: string
-                }
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['DashboardDto']
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/relatorios/horas': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: {
-                    de?: string
-                    ate?: string
-                    agrupamento?: string
-                    clienteId?: string
-                    etiqueta?: string
-                    responsavelId?: string
-                }
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['RelatorioHorasDto']
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/relatorios/horas.csv': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: {
-                    de?: string
-                    ate?: string
-                    agrupamento?: string
-                    clienteId?: string
-                    etiqueta?: string
-                    responsavelId?: string
-                }
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'text/csv': string
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/agenda': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: {
-                    de?: string
-                    ate?: string
-                    clienteId?: string
-                    responsavelId?: string
-                }
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['AgendaDto']
-                    }
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/sugestoes': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get?: never
-        put?: never
-        post: {
-            parameters: {
-                query?: never
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody: {
-                content: {
-                    'application/json': components['schemas']['SugestaoRequest']
-                }
-            }
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['SugestaoCriadaDto']
-                    }
-                }
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/problem+json': components['schemas']['ProblemDetails']
-                    }
-                }
-                /** @description Too Many Requests */
-                429: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/problem+json': components['schemas']['ProblemDetails']
-                    }
-                }
-            }
-        }
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/eventos': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: never
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content?: never
-                }
-            }
-        }
-        put?: never
-        post?: never
-        delete?: never
-        options?: never
-        head?: never
-        patch?: never
-        trace?: never
-    }
-    '/api/v1/atividades': {
-        parameters: {
-            query?: never
-            header?: never
-            path?: never
-            cookie?: never
-        }
-        get: {
-            parameters: {
-                query?: {
-                    clienteId?: string
-                    pessoaId?: string
-                    solicitacaoId?: string
-                    antes?: number | string
-                }
-                header?: never
-                path?: never
-                cookie?: never
-            }
-            requestBody?: never
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown
-                    }
-                    content: {
-                        'application/json': components['schemas']['PaginaAtividadesDto']
                     }
                 }
             }

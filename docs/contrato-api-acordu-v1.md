@@ -27,6 +27,11 @@ Convenções gerais, com as adaptações marcadas como (Acordu):
 - **Enums:** string em MAIÚSCULAS_COM_UNDERSCORE (`EM_ANDAMENTO`), igual ao banco.
 - **Paginação:** `{ "itens": [...], "pagina": 1, "tamanhoPagina": 50, "total": 213 }`; parâmetros `?pagina=&tamanhoPagina=` (máx. 200).
 - **Ordenação (F19c):** `?ordem=campo` / `?ordem=-campo` (decrescente) nas listagens que a suportam, com o nome do campo do DTO. Aceitam: `GET /solicitacoes` (`abertaEm`, `numero`, `prioridade`, `prazoResolucao`; §7), `GET /clientes` (`nome`; §4.1), `GET /contratos` (`clienteNome`, `inicio`; §5), `GET /projetos` (`nome`, `prazo`; §8.2), `GET /recorrencias` (`proximaData`; §10) e `GET /auditoria` (`ocorridoEm`; §11a). Sem `ordem`, a ordem padrão de cada lista. **Empate:** pela ordem padrão da lista e, por fim, pelo Id (na fila, pelo número), para nenhuma linha repetir nem sumir entre as páginas. Nas ordens novas do F19 (todas menos as da fila), a linha **sem a data** da ordem (projeto sem prazo, recorrência sem próxima data) vai para o fim nos dois sentidos; a fila mantém o comportamento de antes (`prazoResolucao` com as sem SLA no fim, `-prazoResolucao` com elas no começo), para os endereços salvos não mudarem de resultado. Valor que a lista não aceita (`xyz`, `-`, outra caixa) → `400 validacao` em `errors.ordem`, com a lista aceita ("A ordem aceita nome (com - para decrescente).").
+- **Exportação CSV das listagens (F19e; design do F19, D4 e §1.2; convenções §3):** `GET /solicitacoes.csv` (§7), `GET /clientes.csv` (§4.1) e `GET /contratos.csv` (§5), ao lado da lista paginada, com os **mesmos filtros e a mesma `ordem`** da lista (sem `pagina` e `tamanhoPagina`), a mesma permissão e os mesmos erros, em Problem Details e antes de qualquer byte do arquivo. Ordem das recusas: permissão (`403`; contato do portal e sessão de link também, como em toda rota interna) → parâmetros (`400`: filtros, `ordem`, `coluna`) → leitura (`422`). A empresa só leitura exporta normalmente (é leitura). Não há registro na trilha de auditoria.
+  - **`coluna`** (repetido: `?coluna=numero&coluna=titulo`): os ids das colunas da listagem, na ordem em que saem (a da tela); no OpenAPI, um `enum` por rota. Sem `coluna`, todas as colunas da listagem, na ordem da tela. A coluna que identifica a linha (fixa: `titulo` na fila, `nome` nos clientes, `cliente` nos contratos) sai sempre; se faltar no pedido, entra na posição dela na tela. Id repetido conta uma vez. Id que a listagem não tem (`xyz`, outra caixa, vazio), sozinho ou junto de ids válidos → `400 validacao` em `errors.coluna`, que lista as aceitas ("A coluna xyz não existe nesta lista. Aceitas: nome, documento, responsavel, etiquetas.").
+  - **Limite:** a lista inteira nos filtros é lida numa consulta só, até o máximo de linhas (10.000; `Exportacao__MaximoLinhas`) + 1. Acima do máximo → `422 exportacao-grande-demais` com `limite` (o máximo) e `detail` "A lista passou de 10.000 linhas. Filtre para exportar.", e nenhum arquivo, nem parcial. O arquivo traz o estado do banco no momento da exportação.
+  - **Resposta:** `200 text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<listagem>-<data>.csv"` com a data de hoje no fuso da empresa (`solicitacoes-2026-12-17.csv`, `clientes-…`, `contratos-…`) e `Cache-Control: no-store`. Nem o nome nem o conteúdo trazem o nome do fornecedor (ADR 0017).
+  - **Formato:** o do CSV do relatório de horas (§11g): UTF-8 com BOM, separador `;`, `\r\n`, cabeçalho em português; campo com `;`, aspas ou quebra de linha entre aspas, com as aspas duplicadas; texto vindo de quem usa (nome, título, razão social, documento, etiqueta) que começa por `=`, `+`, `-`, `@`, tabulação ou `\r` sai com um apóstrofo na frente. Cada coluna sai sempre nos mesmos campos, juntos, com cabeçalho próprio e sem repetir na listagem (abaixo, em cada rota). Datas `dd/mm/aaaa`; instantes `dd/mm/aaaa hh:mm` no fuso da empresa; tempos em minutos inteiros e `hh:mm`; rótulos (status, prioridade, origem, tipo, situação) em texto, como na tela; onde a tela mostra "—", o campo sai vazio. Lista vazia nos filtros → só o cabeçalho.
 - **Concorrência otimista:** respostas de recursos mutáveis trazem `versao` (row version do Postgres). `PATCH` e ações de transição aceitam `If-Match: <versao>`; divergência → **409**.
 - **Transições de estado** são sub-recursos de ação (`POST /solicitacoes/{id}/resolucao`), não `PATCH` de campo.
 - **(Acordu) `PATCH` recebe todos os campos editáveis do recurso** (o formulário inteiro); campo opcional ausente ou nulo é apagado. Com `If-Match`, não há perda de atualização. Recurso criado → `201` com o detalhe e `Location`; inativação/exclusão → `204`.
@@ -142,6 +147,7 @@ Papéis (6e2, todos com `papel.gerenciar`; o `GET /papeis` também com `usuario.
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
 | GET | `/clientes` | Lista (`?busca=&ativo=&etiqueta=&responsavelId=&ordem=`; `ordem`: `nome`, padrão nome e Id, §1). | `cliente.ver` |
+| GET | `/clientes.csv` | A lista como CSV (F19e; §1, "Exportação CSV das listagens"): os filtros e a `ordem` da lista e `?coluna=` (`nome`, `documento`, `responsavel`, `etiquetas`). | `cliente.ver` |
 | GET | `/clientes/etiquetas` | Etiquetas em uso no tenant, em ordem alfabética. | `cliente.ver` |
 | POST | `/clientes` | Cria. | `cliente.gerenciar` |
 | GET | `/clientes/{id}` | Detalha, com contatos. | `cliente.ver` |
@@ -169,6 +175,7 @@ Cadastro ampliado (decidido em 16/10, RF-CLI-01, 06 e 07):
   - `responsavelId`: precisa ser da equipe, conferido só quando o valor muda (quem saiu da equipe continua aparecendo até alguém trocar);
   - `etiquetas`: até 10, de até 30 caracteres; repetidas sem diferenciar maiúsculas viram uma, com a grafia da primeira.
 - `busca` procura também na razão social; `etiqueta` filtra pela grafia exata, como aparece em `/clientes/etiquetas`.
+- **Colunas do `/clientes.csv`** (F19e): `nome` → "Nome", "Razão social", "Inativo" e "Exemplo" (`Sim`/`Não`, as marcas da tela); `documento` → "Documento" (com a pontuação da tela: `000.000.000-00` ou `00.000.000/0000-00`); `responsavel` → "Responsável" (vazio sem responsável); `etiquetas` → "Etiquetas" (separadas por vírgula).
 - **Exemplo (F14r, RF-EMP-05):** a lista e o detalhe trazem `exemplo` (booleano): cliente dos dados de exemplo (§6). Só a carga dos exemplos marca; o corpo do `POST`/`PATCH` não tem o campo.
 
 ### 4.2 Contatos e acesso ao portal
@@ -214,6 +221,7 @@ Decidido no marco 16 (14/10):
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
 | GET | `/contratos` | Lista (`?clienteId=&status=&ordem=`; `ordem`: `clienteNome` ou `inicio`, padrão nome do cliente, início mais recente e Id, §1). | `contrato.ver` |
+| GET | `/contratos.csv` | A lista como CSV (F19e; §1, "Exportação CSV das listagens"): os filtros e a `ordem` da lista e `?coluna=` (`cliente`, `tipo`, `vigencia`, `horas`, `situacao`). Colunas no arquivo: `cliente` → "Cliente"; `tipo` → "Tipo" (`Mensal fixo`, `Banco de horas`, `Avulso`); `vigencia` → "Início da vigência" e "Fim da vigência" (vazio sem fim); `horas` → "Horas (min)", "Horas (hh:mm)" e "Horas por mês" (`Sim` no MENSAL_FIXO, `Não` nos outros; os três vazios sem franquia); `situacao` → "Situação" (`Ativo`, `Suspenso`, `Encerrado`). | `contrato.ver` |
 | POST | `/contratos` | Cria. | `contrato.gerenciar` |
 | GET | `/contratos/{id}` | Detalha (inclui SLA e consumo do período corrente). | `contrato.ver` |
 | PATCH | `/contratos/{id}` | Franquia, vigência (fim), SLA. | `contrato.gerenciar` |
@@ -313,6 +321,7 @@ Decidido na implementação:
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
 | GET | `/solicitacoes` | Lista filtrável. | `solicitacao.ver` |
+| GET | `/solicitacoes.csv` | A fila como CSV (F19e; §1, "Exportação CSV das listagens"): os filtros e a `ordem` da lista e `?coluna=` (`numero`, `titulo`, `status`, `prioridade`, `responsavel`, `prazo`, `abertaEm`). | `solicitacao.ver` |
 | POST | `/solicitacoes` | Cria (origem INTERNA). | `solicitacao.criar` |
 | GET | `/solicitacoes/{id}` | Detalha (inclui SLA calculado). | `solicitacao.ver` |
 | PATCH | `/solicitacoes/{id}` | Título, descrição, prioridade, categoria, responsável, contrato. | `solicitacao.editar` |
@@ -333,6 +342,7 @@ Decidido na implementação:
 
 Decidido na implementação (6c2):
 - `situacaoSla` no filtro aceita `EM_RISCO` e `VIOLADO`, resolvidos no banco pelos instantes persistidos (read side §5); solicitação pausada (AGUARDANDO_CLIENTE) não entra em nenhum dos dois. `ordem`: `abertaEm` (padrão `-abertaEm`), `numero`, `prioridade`, `prazoResolucao`; empate: na `prioridade`, pela abertura mais recente e pelo número; nas outras, pelo número (§1). `busca`: trecho do título ou número (`#1042`).
+- **Colunas do `/solicitacoes.csv`** (F19e): `numero` → "#"; `titulo` → "Solicitação", "Cliente" e "Origem" (`Equipe`, `Portal`, `E-mail`, `WhatsApp`); `status` → "Status"; `prioridade` → "Prioridade"; `responsavel` → "Responsável" (`Sem responsável` como na tela); `prazo` → "Prazo" (o instante do prazo de solução) e "Situação do prazo" (`No prazo`, `Em risco`, `Violado`, `Cumprido`, ou `Pausado` aguardando o cliente; os dois vazios sem SLA); `abertaEm` → "Aberta". Quem tem `solicitacao.ver` sem `cliente.ver` recebe o mesmo nome do cliente que a lista já lhe devolve.
 - `semResponsavel=true` (19/10, F2d3): só as sem responsável, a fila "de ninguém"; junto com `responsavelId` → `400` em `errors.semResponsavel`.
 - `entregaNaoLida=true` (F17f; design do F17, D8): só as solicitações com ao menos uma entrega formal sem nenhuma leitura (read side §8e); a entrega desmarcada não conta, e a lida por qualquer contato, por qualquer via, conta como lida. Combina com os demais filtros e vale para o `total`. `false` ou ausente não filtra; outro valor → `400 validacao` em `errors.entregaNaoLida` (F17-51). No OpenAPI o parâmetro é `string`: é lido como texto para o valor inválido dar o erro no campo.
 - `PATCH` recebe título, descrição, prioridade, categoria e responsável (formulário inteiro). Responsável precisa ser da equipe (`400` no campo).
@@ -999,7 +1009,7 @@ O `tick` responde também `alertasSla` (solicitações alertadas), `tarefasRecor
 }
 ```
 
-Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao`, `cronometro-ativo`, `solicitacao-encerrada` (409), `entrega-nao-permitida` (422: o anexo não é de uma resposta EXTERNA da equipe e não pode ser entrega formal, §7), `entrega-lida` (409: a entrega já tem leitura e não pode ser desmarcada, §7), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
+Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao`, `cronometro-ativo`, `solicitacao-encerrada` (409), `entrega-nao-permitida` (422: o anexo não é de uma resposta EXTERNA da equipe e não pode ser entrega formal, §7), `entrega-lida` (409: a entrega já tem leitura e não pode ser desmarcada, §7), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `exportacao-grande-demais` (422: a lista inteira passou do máximo de linhas da exportação CSV, com `limite`; §1), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
 
 ---
 
@@ -1014,7 +1024,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 | `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área de operação sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
 | `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); entrega formal já lida, ao desmarcar (`entrega-lida`, §7; as rotas da entrega não usam `If-Match`); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`). |
 | `413` | Anexo acima do limite; relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
-| `422` | Regra de negócio violada. |
+| `422` | Regra de negócio violada; exportação CSV de uma lista acima do limite de linhas (`exportacao-grande-demais`, §1). |
 | `429` | Rate limit (login, portal, link, relato de erro do app, cadastro, lista de espera); limite de sugestões por hora. |
 
 ---

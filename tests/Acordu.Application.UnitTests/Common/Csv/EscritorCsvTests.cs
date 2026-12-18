@@ -1,7 +1,7 @@
 using System.Text;
-using Acordu.Application.Relatorios;
+using Acordu.Application.Common.Csv;
 
-namespace Acordu.Application.UnitTests.Relatorios;
+namespace Acordu.Application.UnitTests.Common.Csv;
 
 /// <summary>Formato fixo do CSV (convenções §3; design do F16, D5): RFC 4180, apóstrofo contra fórmula, BOM, <c>hh:mm</c>.</summary>
 public sealed class EscritorCsvTests
