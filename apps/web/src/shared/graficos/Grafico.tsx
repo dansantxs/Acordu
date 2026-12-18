@@ -13,13 +13,14 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { lerCores, type Cores } from './cores'
 
-// Só o que os gráficos do Acordu usam: barras, eixos, legenda e dica (D3 (b) do design do F19).
+// Só o que os gráficos do Acordu usam: barras, eixos, legenda e dica, nunca o `chart.js/auto` (ADR 0019, item 3).
+// Tipo novo de gráfico é registrado aqui, no PR que o usa, com a medida de tamanho.
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
 /**
- * Gráfico do Acordu (ADR 0019; convenções §4, "Gráficos"): o Chart.js direto, só com barras (D3 (b) do design do
- * F19, a troca automática da prova do F19a: com o `Chart` do PrimeReact, o arquivo passava do orçamento). Monta o gráfico e a alternativa em texto do mesmo dado: o `<canvas>` não é lido pelo leitor de tela,
- * então a tabela abaixo tem todos os números e as ações (links). As cores vêm dos tokens e são relidas quando o tema ou
+ * Gráfico do Acordu (ADR 0019, item 3; convenções §4, "Gráficos"): o Chart.js direto, só com barras (D3 do design do
+ * F19). Monta o gráfico e a alternativa em texto do mesmo dado: o `<canvas>` não é lido pelo leitor de tela, então a
+ * tabela abaixo tem todos os números e as ações (links). As cores vêm dos tokens e são relidas quando o tema ou
  * o couro mudam.
  */
 

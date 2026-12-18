@@ -49,12 +49,10 @@ async function semViolacaoSeria(page: Page) {
 }
 
 const secao = (page: Page) => page.getByRole('region', { name: 'Tabela', exact: true })
-const tabela = (page: Page) => page.getByRole('table', { name: 'Projetos', exact: true })
+const tabela = (page: Page) => page.getByRole('grid', { name: 'Projetos', exact: true })
 const cabecalho = (page: Page, nome: string) => tabela(page).getByRole('columnheader', { name: new RegExp(`^${nome}`) })
 
-test('F19-81: todo <style> criado na página tem o hash na CSP de produção, o mesmo em duas cargas', async ({
-    page,
-}) => {
+test('Bancada_StylesCriadosNaPagina_TemHashNaCspDeProducaoEIguaisEmDuasCargas', async ({ page }) => {
     const resposta = await page.goto('/bancada.html')
     const csp = resposta?.headers()['content-security-policy'] ?? ''
     const estiloSrc = csp.split(';').find((d) => d.trim().startsWith('style-src')) ?? ''
@@ -87,7 +85,7 @@ test('F19-81: todo <style> criado na página tem o hash na CSP de produção, o 
     expect((await hashes()).sort()).toEqual(primeira)
 })
 
-test('F19-84: nenhuma folha de estilo de tema de biblioteca é baixada', async ({ page }) => {
+test('Bancada_CargaDaPagina_NaoBaixaFolhaDeTemaDeBiblioteca', async ({ page }) => {
     const folhas: string[] = []
     page.on('response', (r) => {
         if (r.request().resourceType() === 'stylesheet') folhas.push(new URL(r.url()).pathname)
@@ -98,10 +96,10 @@ test('F19-84: nenhuma folha de estilo de tema de biblioteca é baixada', async (
     const links = await page
         .locator('link[rel="stylesheet"]')
         .evaluateAll((ls) => ls.map((l) => l.getAttribute('href')))
-    expect(links.every((h) => !/primereact|theme|chart/i.test(h ?? ''))).toBe(true)
+    expect(links.every((h) => !/theme|chart|react-aria/i.test(h ?? ''))).toBe(true)
 })
 
-test('ordena em três estados pelo clique, por Enter e por Espaço no cabeçalho', async ({ page }) => {
+test('Tabela_CliqueEnterEEspacoNoCabecalho_OrdenamEmTresEstados', async ({ page }) => {
     const projeto = cabecalho(page, 'Projeto')
     await expect(projeto).toHaveAttribute('aria-sort', 'none')
     await projeto.click()
@@ -121,9 +119,34 @@ test('ordena em três estados pelo clique, por Enter e por Espaço no cabeçalho
     await semViolacaoSeria(page)
 })
 
-test('o filtro no cabeçalho abre o popover sem ordenar, pelo clique e pelo teclado, e Esc volta ao botão', async ({
-    page,
-}) => {
+test('Tabela_TecladoEmGrade_TabEntraESaiNumaParadaESetasAndamPelasCelulas', async ({ page }) => {
+    await secao(page).getByRole('button', { name: 'Colunas' }).focus()
+    await page.keyboard.press('Tab')
+    const primeira = tabela(page).getByRole('row').nth(1)
+    await expect(primeira).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(cabecalho(page, 'Projeto')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(cabecalho(page, 'Projeto')).toHaveAttribute('aria-sort', 'ascending')
+    await page.keyboard.press('ArrowRight')
+    await expect(cabecalho(page, 'Prioridade')).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    const filtro = tabela(page).getByRole('button', { name: 'Filtrar Prioridade' })
+    await expect(filtro).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Filtrar Prioridade' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(filtro).toBeFocused()
+    await expect(cabecalho(page, 'Prioridade')).toHaveAttribute('aria-sort', 'none')
+    await page.keyboard.press('ArrowDown')
+    await expect(tabela(page).getByRole('gridcell').first()).toBeFocused()
+    await semViolacaoSeria(page)
+    // Uma parada só: Tab sai da tabela para o próximo controle da página ("Anterior" está desligado na página 1).
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Próxima' })).toBeFocused()
+})
+
+test('Tabela_FiltroNoCabecalho_AbreSemOrdenarEEscVoltaAoBotao', async ({ page }) => {
     const prioridade = cabecalho(page, 'Prioridade')
     const filtro = tabela(page).getByRole('button', { name: 'Filtrar Prioridade' })
     await filtro.click()
@@ -142,7 +165,7 @@ test('o filtro no cabeçalho abre o popover sem ordenar, pelo clique e pelo tecl
     await expect(secao(page).getByText('8 projetos')).toBeVisible()
 })
 
-test('"Colunas" esconde uma coluna e avisa o filtro que ficou nela; a fixa não se esconde', async ({ page }) => {
+test('Tabela_ColunaEscondidaComFiltro_AvisaOFiltroEAFixaNaoSeEsconde', async ({ page }) => {
     await tabela(page).getByRole('button', { name: 'Filtrar Prioridade' }).click()
     await page.getByRole('button', { name: 'Baixa' }).click()
     await secao(page).getByRole('button', { name: 'Colunas' }).click()
@@ -155,9 +178,7 @@ test('"Colunas" esconde uma coluna e avisa o filtro que ficou nela; a fixa não 
     await expect(secao(page).getByText('Filtros em colunas escondidas: Prioridade (Baixa)')).toBeVisible()
 })
 
-test('a linha se abre e fecha com os detalhes; a lista vazia mostra o estado vazio; as páginas andam', async ({
-    page,
-}) => {
+test('Tabela_DetalhesListaVaziaEPaginas_FuncionamSemViolacao', async ({ page }) => {
     const detalhes = tabela(page)
         .getByRole('button', { name: /^Detalhes de / })
         .first()
@@ -178,7 +199,7 @@ test('a linha se abre e fecha com os detalhes; a lista vazia mostra o estado vaz
     await semViolacaoSeria(page)
 })
 
-test('os gráficos desenham, respondem ao mouse e ao clique, e trocam com o tema e o couro', async ({ page }) => {
+test('Grafico_MouseCliqueTemaECouro_DesenhaRespondeETrocaAsCores', async ({ page }) => {
     const consumo = page.getByRole('img', { name: 'Consumo do contrato nos últimos 12 meses' })
     await expect(consumo).toBeVisible()
     await expect(page.getByRole('img', { name: 'Horas por cliente no mês' })).toBeVisible()

@@ -66,7 +66,7 @@ export function Bancada() {
             rotulo: 'Projeto',
             fixa: true,
             ordenavel: true,
-            celula: (p, { aberta, alternar }) => (
+            celula: (p, { aberta, alternar, controla }) => (
                 <span className="flex items-center justify-between gap-3">
                     <span>
                         <span className="block font-semibold">{p.nome}</span>
@@ -74,6 +74,7 @@ export function Bancada() {
                     </span>
                     <BotaoTexto
                         aria-expanded={aberta}
+                        aria-controls={aberta ? controla : undefined}
                         onPress={alternar}
                         className="text-acento-texto underline-offset-4 hover:underline"
                     >

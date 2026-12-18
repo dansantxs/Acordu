@@ -56,7 +56,7 @@ function Consumo({ aoEscolher }: { aoEscolher?: (i: number) => void }) {
 }
 
 describe('gráfico (invólucro do Chart.js)', () => {
-    it('dá nome ao canvas e monta a alternativa em texto com todos os números, as referências e o destaque', async () => {
+    it('Grafico_ComSeriesEMarcas_DaNomeAoCanvasEMontaAlternativaEmTextoComTodosOsNumeros', async () => {
         render(<Consumo />)
         expect(screen.getByRole('img', { name: 'Consumo do contrato' }).tagName).toBe('CANVAS')
         await userEvent.setup().click(screen.getByText('Ver os números'))
@@ -65,12 +65,12 @@ describe('gráfico (invólucro do Chart.js)', () => {
         expect(screen.getByText('Referências: 100% da franquia (50h).')).toBeInTheDocument()
     })
 
-    it('pinta as barras com as cores dos tokens e destaca o mês que passou', () => {
+    it('Grafico_MesQuePassou_PintaComAsCoresDosTokensEDestacaOMes', () => {
         render(<Consumo />)
         expect(ativo().data.datasets[0]!.backgroundColor).toEqual(['#8a6a1f', '#8a6a1f', '#a8322d'])
     })
 
-    it('relê as cores quando o couro muda, sem recarregar', async () => {
+    it('Grafico_CouroMuda_ReleAsCoresSemRecarregar', async () => {
         render(<Consumo />)
         document.documentElement.style.setProperty('--acento', '#2f4f7f')
         await act(async () => {
@@ -80,7 +80,7 @@ describe('gráfico (invólucro do Chart.js)', () => {
         expect(graficos.criados.filter((g) => !g.destruido)).toHaveLength(1)
     })
 
-    it('o clique numa barra chama a ação com o índice', () => {
+    it('Grafico_CliqueNumaBarra_ChamaAcaoComOIndice', () => {
         const aoEscolher = vi.fn()
         render(<Consumo aoEscolher={aoEscolher} />)
         ativo().options.onClick({}, [{ index: 1 }])

@@ -32,6 +32,20 @@ function cabecalhosDoPages(): Plugin {
     }
 }
 
+/**
+ * O que vai para o arquivo `tabela` (ADR 0019, item 6): o invólucro e as peças do React Aria que só a tabela usa (o
+ * `Table`, os ganchos e textos de tabela e as peças de grade em que eles se apoiam). As peças de grade que o `GridList`
+ * e o `TagGroup` também usam ficam fora, senão as telas com essas listas baixariam a tabela. Peça que só a tabela usa e
+ * fica fora daqui vai para o arquivo de quem importa a tabela, e o ciclo entre os dois quebra a carga (classe base
+ * indefinida): a bancada (`pnpm e2e:bancada`) pega isso numa atualização do React Aria.
+ */
+const PECAS_DA_TABELA = [
+    /src[\\/]shared[\\/]tabela[\\/]/,
+    /react-aria-components[\\/]dist[\\/]private[\\/](Table|TreeDropTargetDelegate)\.mjs$/,
+    /react-(aria|stately)[\\/]dist[\\/]private[\\/](table|intl[\\/]table)[\\/]/,
+    /react-(aria|stately)[\\/]dist[\\/]private[\\/]grid[\\/](GridCollection|useGridState|GridKeyboardDelegate|utils|useGrid|useGridCell|useGridRow|useGridRowGroup)\.mjs$/,
+]
+
 // A API roda em http://localhost:5080 no desenvolvimento (proxy de /api); em produção fica em api.acordu.app.br, pela
 // variável VITE_URL_API do build (ADR 0010, deploy-ci §4).
 export default defineConfig(({ mode }) => {
@@ -57,16 +71,33 @@ export default defineConfig(({ mode }) => {
                 ...(bancada ? { input: fileURLToPath(new URL('./bancada.html', import.meta.url)) } : {}),
                 output: {
                     // Tabela e gráficos em arquivos próprios, de nome fixo, baixados só pela tela que os usa (ADR 0019,
-                    // item 5). Sem levar junto as dependências: o `react` (que o PrimeReact importa) fica na entrada, senão o
-                    // gráfico passaria a baixar a tabela para ter o `react`.
+                    // item 6). `tabela`: o invólucro e as peças de tabela do React Aria (`Table` e os ganchos de tabela),
+                    // que a entrada não usa; as peças de grade comuns com o `GridList` e o `TagGroup` ficam onde o build as
+                    // põe. Sem levar junto as dependências: o `react` fica na entrada, senão o gráfico passaria a baixar a
+                    // tabela para ter o `react` (notas do desenvolvedor do F19a, decisão 1).
                     codeSplitting: {
                         includeDependenciesRecursively: false,
                         groups: [
-                            { name: 'graficos', test: /node_modules[\\/](chart\.js|@kurkle)[\\/]/ },
+                            {
+                                name: 'graficos',
+                                test: /node_modules[\\/](chart\.js|@kurkle)[\\/]|src[\\/]shared[\\/]graficos[\\/]/,
+                            },
                             {
                                 name: 'tabela',
-                                test: /node_modules[\\/](primereact|react-transition-group|dom-helpers)[\\/]/,
+                                test: (id: string) => PECAS_DA_TABELA.some((r) => r.test(id)),
                             },
+                            // Só na bancada: no app, as peças comuns do React Aria e de `shared/ui` que a tabela usa já
+                            // estão em arquivos comuns a várias telas; na bancada, a única casa delas seria o arquivo
+                            // que importa a tabela, e o ciclo quebraria a carga. Este grupo põe os pacotes e `shared`
+                            // num arquivo comum, como no app. A bancada não entra na medida de tamanho.
+                            ...(bancada
+                                ? [
+                                      {
+                                          name: 'comum',
+                                          test: /(node_modules|src[\\/]shared)[\\/].*\.(m?js|tsx?)$/,
+                                      },
+                                  ]
+                                : []),
                         ],
                     },
                 },

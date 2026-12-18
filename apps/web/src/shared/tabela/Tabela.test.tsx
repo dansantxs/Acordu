@@ -20,8 +20,13 @@ function Exemplo({ linhas = LINHAS, filtro }: { linhas?: Linha[]; filtro?: strin
             rotulo: 'Projeto',
             fixa: true,
             ordenavel: true,
-            celula: (l, { aberta, alternar }) => (
-                <button type="button" aria-expanded={aberta} onClick={alternar}>
+            celula: (l, { aberta, alternar, controla }) => (
+                <button
+                    type="button"
+                    aria-expanded={aberta}
+                    aria-controls={aberta ? controla : undefined}
+                    onClick={alternar}
+                >
                     {l.nome}
                 </button>
             ),
@@ -68,11 +73,11 @@ afterEach(() => {
     }
 })
 
-describe('tabela de listagem (invólucro do DataTable)', () => {
-    it('tem nome, anuncia o total e ordena em três estados pelo cabeçalho', async () => {
+describe('tabela de listagem (invólucro do Table do React Aria)', () => {
+    it('Tabela_TresCliquesNoCabecalho_OrdenaCrescenteDecrescenteEVoltaAoPadrao', async () => {
         render(<Exemplo />)
         const usuario = userEvent.setup()
-        expect(screen.getByRole('table', { name: 'Projetos' })).toBeInTheDocument()
+        expect(screen.getByRole('grid', { name: 'Projetos' })).toBeInTheDocument()
         expect(screen.getByText('2 projetos')).toHaveAttribute('aria-live', 'polite')
 
         const projeto = cabecalho('Projeto')
@@ -88,7 +93,42 @@ describe('tabela de listagem (invólucro do DataTable)', () => {
         expect(cabecalho('Projeto')).toHaveAttribute('aria-sort', 'none')
     })
 
-    it('o botão de filtro no cabeçalho abre o popover sem ordenar a coluna', async () => {
+    it('Tabela_TecladoNaGrade_EnterEEspacoOrdenamESetaChegaAoFiltroSemOrdenar', async () => {
+        render(<Exemplo filtro="Alta" />)
+        const usuario = userEvent.setup()
+        await usuario.tab()
+        expect(screen.getByRole('button', { name: 'Colunas' })).toHaveFocus()
+        // Grade: Tab entra na tabela pela primeira linha; as setas andam pelas células e pelos cabeçalhos.
+        await usuario.tab()
+        expect(screen.getAllByRole('row')[1]).toHaveFocus()
+        await usuario.keyboard('{ArrowUp}')
+        expect(cabecalho('Projeto')).toHaveFocus()
+        await usuario.keyboard('{Enter}')
+        expect(screen.getByTestId('ordem')).toHaveTextContent('nome asc')
+        await usuario.keyboard(' ')
+        expect(screen.getByTestId('ordem')).toHaveTextContent('nome desc')
+        await usuario.keyboard('{Enter}')
+        expect(screen.getByTestId('ordem')).toHaveTextContent('padrão')
+
+        await usuario.keyboard('{ArrowRight}')
+        expect(cabecalho('Prioridade')).toHaveFocus()
+        await usuario.keyboard('{ArrowRight}')
+        const filtro = screen.getByRole('button', { name: 'Filtrar Prioridade, filtrado: Alta' })
+        expect(filtro).toHaveFocus()
+        await usuario.keyboard('{Enter}')
+        expect(await screen.findByRole('dialog', { name: 'Filtrar Prioridade' })).toBeInTheDocument()
+        await usuario.keyboard('{Escape}')
+        await waitFor(() => expect(filtro).toHaveFocus())
+        expect(screen.getByTestId('ordem')).toHaveTextContent('padrão')
+
+        // Grade: Tab sai da tabela numa parada só.
+        await usuario.tab()
+        expect(screen.getByRole('grid', { name: 'Projetos' })).not.toContainElement(
+            document.activeElement as HTMLElement,
+        )
+    })
+
+    it('Tabela_BotaoDeFiltroNoCabecalho_AbrePopoverSemOrdenarEEscVoltaAoBotao', async () => {
         render(<Exemplo filtro="Alta" />)
         const usuario = userEvent.setup()
         await usuario.click(screen.getByRole('button', { name: 'Filtrar Prioridade, filtrado: Alta' }))
@@ -101,7 +141,7 @@ describe('tabela de listagem (invólucro do DataTable)', () => {
         expect(cabecalho('Prioridade')).toHaveAttribute('aria-sort', 'none')
     })
 
-    it('"Colunas" esconde a coluna e avisa o filtro que ficou nela; a coluna fixa não se esconde', async () => {
+    it('Tabela_ColunaEscondidaComFiltro_AvisaAcimaDaTabelaEAFixaNaoSeEsconde', async () => {
         render(<Exemplo filtro="Alta" />)
         const usuario = userEvent.setup()
         await usuario.click(screen.getByRole('button', { name: 'Colunas' }))
@@ -113,32 +153,41 @@ describe('tabela de listagem (invólucro do DataTable)', () => {
         expect(screen.getByText('Filtros em colunas escondidas: Prioridade (Alta)')).toBeInTheDocument()
     })
 
-    it('abre e fecha a linha com os detalhes', async () => {
+    it('Tabela_DetalhesDaLinha_AbremNumaLinhaAbaixoQueOcupaTodasAsColunas', async () => {
         render(<Exemplo />)
         const usuario = userEvent.setup()
         const arte = screen.getByRole('button', { name: 'Arte' })
+        expect(screen.getAllByRole('row')).toHaveLength(3)
         await usuario.click(arte)
         expect(arte).toHaveAttribute('aria-expanded', 'true')
-        expect(screen.getByText('Detalhes da Arte')).toBeInTheDocument()
+        const detalhes = screen.getByText('Detalhes da Arte')
+        expect(arte).toHaveAttribute('aria-controls', detalhes.parentElement!.id)
+        const linhas = screen.getAllByRole('row')
+        expect(linhas).toHaveLength(4)
+        expect(linhas[2]).toContainElement(detalhes)
+        expect(detalhes.closest('td')).toHaveAttribute('colspan', '2')
         await usuario.click(arte)
         expect(screen.queryByText('Detalhes da Arte')).not.toBeInTheDocument()
+        expect(arte).toHaveFocus()
     })
 
-    it('mostra o estado vazio dentro da tabela', () => {
+    it('Tabela_ListaVazia_MostraOEstadoVazioDentroDaTabela', () => {
         render(<Exemplo linhas={[]} />)
-        expect(within(screen.getByRole('table', { name: 'Projetos' })).getByText('Nenhum projeto aqui')).toBeVisible()
+        expect(within(screen.getByRole('grid', { name: 'Projetos' })).getByText('Nenhum projeto aqui')).toBeVisible()
         expect(screen.getByText('0 projetos')).toBeInTheDocument()
     })
 })
 
 describe('F19-84: sem folha de tema de biblioteca', () => {
-    it('nenhum arquivo do app importa folha de estilo do PrimeReact nem do Chart.js', () => {
+    it('FontesDoApp_QualquerArquivo_NaoImportaFolhaDeEstiloDeBiblioteca', () => {
         const fontes = import.meta.glob<string>(['/src/**/*.{ts,tsx,css}', '!/src/**/*.test.tsx'], {
             query: '?raw',
             import: 'default',
             eager: true,
         })
-        const proibido = /(primereact|chart\.js)[^'"]*\.css|primereact\/resources/
+        // Só o CSS do próprio app (estilos.css, tokens) e as fontes: nenhum `.css` de pacote de componentes ou gráficos.
+        const proibido =
+            /import\s+['"](?!@fontsource-variable\/|\.{1,2}\/|@\/)[^'"]+\.css['"]|(react-aria|chart\.js)[^'"]*\.css/
         expect(Object.keys(fontes).length).toBeGreaterThan(100)
         expect(Object.keys(fontes).filter((f) => proibido.test(fontes[f]!))).toEqual([])
     })
