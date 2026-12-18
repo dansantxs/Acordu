@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 17/12/2026 (spec e design do F19 em revisão, G2).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 18/12/2026 (F19a em revisão).
 
 ## Em revisão
 
-- **F19 — spec e design (G2)** (#185, PR #296, branch `docs/F19-spec`): 104 cenários; nove requisitos novos na ERS (RF-LIS-01 a 04, RF-DAS-06, RF-CTR-08, RNF-ACE-01, RNF-SEG-12, RNF-DES-04); ADR 0019 Proposto (PrimeReact sem estilo só na tabela e nos gráficos; Aceito no F19a se a prova passar); 14 PRs em série (F19a a F19n), o primeiro uma prova com parada. Perguntas 1 a 10 da spec §4 para o Daniel.
+- **F19a — tabela do React Aria e gráficos com o Chart.js** (#185, branch `feat/F19a-prova-primereact`): a prova com o PrimeReact parou no critério 3 (tabela com 107 kB gzip, orçamento 80); o Daniel escolheu o plano B. `Tabela` com o `Table` do React Aria e `Grafico` com o Chart.js direto, bancada com a CSP de produção e o axe; ADR 0019 Aceito (`0019-tabela-react-aria-e-graficos-chartjs.md`). Entrada igual à da `main` (92,99 kB gzip); uma listagem baixa 76,4 kB a mais; nenhum hash novo na CSP. Pendente para o Daniel: o texto do F19-87 (ordem do teclado; design §1.4).
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; spec e design em revisão (G2).
+- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a em revisão.
 
 ## Marco concluído
 

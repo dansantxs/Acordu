@@ -1,7 +1,7 @@
 {
   "marco": "F19",
   "issue": 185,
-  "etapa": "BLOCKED",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19a-prova-primereact",
   "pr": {
     "id": "F19a"
@@ -13,7 +13,7 @@
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 0,
+    "devolucoesNaEtapa": 1,
     "rodadasNoPr": 0
   },
   "verificacao": [
@@ -23,9 +23,14 @@
     "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\"",
     "G2": "PR #296 mesclado em 17/12/2026"
   },
-  "ressalvas": [],
-  "bloqueios": [
-    "F19a, critério 3 do D1: tabela com PrimeReact 10.9.9 = 107,42 kB gzip (orçamento 80 kB). Gráficos passam com Chart.js direto (58,91 kB). Decisão do Daniel: subir o orçamento (~110 kB), plano B (Table do React Aria, ~80 kB a menos por listagem, +19 linhas, teclado em grade) ou PrimeReact 11 (outra API, refazer ADR e design)."
+  "ressalvas": [
+    "F19a: decisão do Daniel no chat em 17/12/2026 após a parada no critério 3 da prova: \"Plano B React Aria\" (Table do React Aria na tabela, Chart.js direto nos gráficos, sem PrimeReact).",
+    "F19a (testador): a lista explícita do grupo `tabela` no vite.config.ts só é protegida pela carga da bancada na CI; a falha não aponta a lista.",
+    "F19a (testador): Firefox, Safari, F19-83 e leitores de tela ficam para a conferência manual (F19n).",
+    "F19a (testador): a config padrão do Playwright não acha o navegador nesta máquina; a bancada rodou com o Chromium local.",
+    "F19a (revisor): o commit 8e4ab1d descreve a prova com o PrimeReact; os commits seguintes a substituem pelo plano B.",
+    "F19a: o texto do F19-87 (ordem do teclado na tabela em grade) depende do Daniel; sugestão no design §1.4."
   ],
-  "atualizadoEm": "2026-12-17T17:38:14Z"
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-18T11:47:41Z"
 }
