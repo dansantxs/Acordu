@@ -8,7 +8,8 @@ import { defineConfig, type Plugin } from 'vite'
 
 /**
  * Cabeçalhos do bloco `/*` de `public/_headers` (os do Cloudflare Pages, com a CSP de produção) no `vite preview`, lidos
- * do arquivo, sem cópia (design do F19, D7; convenções §6, "Conferência no navegador"). Vale na bancada desde o F19a.
+ * do arquivo, sem cópia (design do F19, D7; convenções §6, "Conferência no navegador"). Vale na bancada desde o F19a e
+ * na fumaça (o `vite preview` do build de produção) desde o F19b.
  */
 function cabecalhosDoPages(): Plugin {
     const linhas = readFileSync(new URL('./public/_headers', import.meta.url), 'utf8').split('\n')
@@ -54,7 +55,9 @@ export default defineConfig(({ mode }) => {
     const bancada = mode === 'bancada'
     return {
         plugins: [
-            ...(bancada ? [cabecalhosDoPages()] : [tanstackRouter({ target: 'react', autoCodeSplitting: true })]),
+            ...(bancada ? [] : [tanstackRouter({ target: 'react', autoCodeSplitting: true })]),
+            // Só age no `vite preview`: a fumaça e a bancada rodam com a CSP de produção (F19a na bancada, F19b na fumaça).
+            cabecalhosDoPages(),
             react(),
             tailwindcss(),
         ],
@@ -67,6 +70,9 @@ export default defineConfig(({ mode }) => {
         },
         build: {
             outDir: bancada ? 'dist-bancada' : 'dist',
+            // Manifesto do build (`dist/.vite/manifest.json`), lido pelo `pnpm tamanho:conferir` (teto da entrada e grafo de
+            // importação; D8 do design do F19). A bancada não entra na medida.
+            manifest: !bancada,
             rolldownOptions: {
                 ...(bancada ? { input: fileURLToPath(new URL('./bancada.html', import.meta.url)) } : {}),
                 output: {

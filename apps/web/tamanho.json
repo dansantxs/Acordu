@@ -1,0 +1,26 @@
+{
+  "$comentario": "Teto do arquivo de entrada do app (RNF-DES-04, ADR 0019 item 6, convenções §4 'Tamanho do app'), conferido por scripts/conferir-tamanho.mjs (pnpm tamanho:conferir) depois do build. Medida: gzip do zlib do Node (nível 6), em kB de 1000 bytes; a base é medida do mesmo jeito, por isso fica abaixo do número do relatório do Vite (referenciaVite). Subir o teto é decisão escrita no PR que o sobe: mude teto, data e motivo juntos.",
+  "entrada": {
+    "base": 92.13,
+    "teto": 97.13,
+    "referenciaVite": 92.99,
+    "data": "2026-12-18",
+    "motivo": "F19 (pergunta 9 da spec, D8 do design): a entrada não cresce mais que 5,0 kB sobre a base medida na main logo antes do F19a (28351e9; conferida igual em 1c49b96, com o F19a mesclado)."
+  },
+  "arquivos": ["tabela", "graficos"],
+  "semTabelaNemGraficos": [
+    "index.html",
+    "src/routes/portal/",
+    "src/routes/operacao/",
+    "src/routes/_app/index.tsx",
+    "src/routes/_app/tarefas/"
+  ],
+  "semGraficos": [
+    "src/routes/_app/solicitacoes/route.tsx",
+    "src/routes/_app/clientes/index.tsx",
+    "src/routes/_app/contratos/index.tsx",
+    "src/routes/_app/projetos/route.tsx",
+    "src/routes/_app/recorrencias/route.tsx",
+    "src/routes/_app/configuracoes/auditoria.tsx"
+  ]
+}

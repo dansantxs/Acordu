@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { semViolacaoCsp, semViolacaoSeria, vigiarCsp } from './conferencias'
 import { cnpjNovo } from './documentoDeTeste'
 
 // Cada execução cria a própria conta: o banco da CI é novo, mas localmente o teste pode rodar várias vezes.
@@ -15,8 +16,33 @@ const saudacao = (pagina: Page) => pagina.getByRole('heading', { level: 1, name:
 
 test.describe.configure({ mode: 'serial' })
 
+// Conferência no navegador (design do F19, D7; convenções §6): o `vite preview` serve a CSP de produção do
+// `public/_headers`; cada teste falha em qualquer `securitypolicyviolation` (em todas as abas e cargas) e cada tela e
+// estado do passeio passa pelo axe sem violação séria ou crítica.
+let violacoes: string[] = []
+
+test.beforeEach(async ({ context }) => {
+    violacoes = await vigiarCsp(context)
+})
+
+test.afterEach(async ({ page }) => {
+    await semViolacaoCsp(violacoes, page)
+})
+
+async function conferirTela(page: Page) {
+    await semViolacaoCsp(violacoes, page)
+    await semViolacaoSeria(page)
+}
+
 test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
-    await page.goto('/cadastro')
+    // O SPA vem com a CSP de produção, sem afrouxar (sem ela, "nenhuma violação" não diria nada).
+    const resposta = await page.goto('/cadastro')
+    const csp = resposta?.headers()['content-security-policy'] ?? ''
+    expect(csp).toContain("style-src 'self' 'sha256-")
+    expect(csp).not.toContain('unsafe-inline')
+    await expect(page.getByLabel('Seu nome')).toBeVisible()
+    await conferirTela(page)
+
     await page.getByLabel('Seu nome').fill(conta.nome)
     await page.getByLabel('E-mail').fill(conta.email)
     await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
@@ -34,6 +60,7 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
         ),
     ).toBeVisible()
     await eventos
+    await conferirTela(page)
 
     // Recarregar recupera a sessão pelo cookie HttpOnly (ADR 0007).
     await page.reload()
@@ -42,15 +69,21 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
     // Ctrl+K leva a uma tela pelo nome.
     await page.keyboard.press('Control+k')
     await page.getByRole('searchbox', { name: 'Buscar' }).fill('clien')
+    await expect(page.getByRole('menuitem', { name: 'Clientes' })).toBeVisible()
+    await conferirTela(page)
     await page.getByRole('menuitem', { name: 'Clientes' }).click()
     await expect(page).toHaveURL(/\/clientes$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Clientes' })).toBeVisible()
 
     await expect(page.getByRole('button', { name: /^Avisos/ })).toBeVisible()
+    await conferirTela(page)
 
     await page.getByRole('button', { name: new RegExp(conta.nome) }).click()
+    await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeVisible()
+    await conferirTela(page)
     await page.getByRole('menuitem', { name: 'Sair' }).click()
     await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
+    await conferirTela(page)
 
     // Sem sessão, o app manda para o login e volta para onde se queria ir.
     await page.goto('/clientes')
@@ -67,6 +100,7 @@ test('recusa a senha errada e entra com a certa', async ({ page }) => {
     await expect(page.getByRole('alert')).toHaveCount(0)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('alert')).toContainText('E-mail ou senha inválidos')
+    await conferirTela(page)
 
     await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
     await page.getByRole('button', { name: 'Entrar' }).click()

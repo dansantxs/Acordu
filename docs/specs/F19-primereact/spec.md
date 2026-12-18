@@ -193,11 +193,11 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F19-95 | build de produção | mede o arquivo de entrada do app (o JavaScript que toda tela baixa) | não cresce mais que 5 kB comprimido (gzip) em relação à base medida na `main` imediatamente antes do PR que traz a tabela e os gráficos (referência: 93,0 kB, medido em 17/12/2026) | — |
+| F19-95 | build de produção | mede o arquivo de entrada do app (o JavaScript que toda tela baixa) | não cresce mais que 5 kB comprimido (gzip) em relação à base medida na `main` imediatamente antes do PR que traz a tabela e os gráficos (referência: 93,0 kB, medido em 17/12/2026) | apps/web/scripts/conferir-tamanho.test.mjs › TamanhoJson_TetoDaEntrada_EABaseMaisCincoKb; apps/web/scripts/conferir-tamanho.test.mjs › ConferirTamanho_EntradaDentroDoTeto_PassaERegistraEntradaTabelaEGraficos; apps/web/scripts/conferir-tamanho.test.mjs › ConferirTamanho_EntradaAcimaDoTeto_FalhaComOTamanhoEOTeto; `pnpm tamanho:conferir` no job Frontend sobre o `dist` (base 92,13 kB gzip zlib na `main` antes do F19a, 92,99 kB no relatório do Vite; teto 97,13 kB) |
 | F19-96 | a pessoa abre uma tela sem listagem trocada nem gráfico (ex.: Hoje, Tarefas) | a tela carrega | o código da tabela e dos gráficos não é baixado | — |
 | F19-97 | a pessoa abre uma listagem trocada | a tela carrega | o código dos gráficos não é baixado; o da tabela é baixado uma vez só e serve às outras listagens | — |
 | F19-98 | contato abre o portal, ou alguém abre a área de operação | a tela carrega | nenhum código da tabela nem dos gráficos é baixado; o tamanho do portal não muda | — |
-| F19-99 | o PR que traz a tabela ou os gráficos | a CI roda | o tamanho do arquivo de entrada e o dos arquivos da tabela e dos gráficos ficam registrados, e passar do limite do F19-95 falha a verificação | — |
+| F19-99 | o PR que traz a tabela ou os gráficos | a CI roda | o tamanho do arquivo de entrada e o dos arquivos da tabela e dos gráficos ficam registrados, e passar do limite do F19-95 falha a verificação | apps/web/scripts/conferir-tamanho.test.mjs › ConferirTamanho_EntradaDentroDoTeto_PassaERegistraEntradaTabelaEGraficos; apps/web/scripts/conferir-tamanho.test.mjs › ConferirTamanho_ResumoDoJob_RecebeATabelaDosTamanhos; apps/web/scripts/conferir-tamanho.test.mjs › ConferirTamanho_EntradaAcimaDoTeto_FalhaComOTamanhoEOTeto; passo "Tamanho do app" (`pnpm tamanho:conferir`) do job Frontend do `ci.yml`, depois do `csp:conferir` |
 
 ### Manual e novidades (F19n)
 

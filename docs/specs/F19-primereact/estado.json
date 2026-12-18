@@ -2,15 +2,19 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19a-prova-primereact",
+  "branch": "feat/F19b-cercas",
   "pr": {
-    "id": "F19a",
-    "numero": 297
+    "id": "F19b",
+    "numero": 298
   },
   "feitos": [
     {
       "id": "spec",
       "numero": 296
+    },
+    {
+      "id": "F19a",
+      "numero": 297
     }
   ],
   "contadores": {
@@ -25,13 +29,13 @@
     "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [
-    "F19a: decisão do Daniel no chat em 17/12/2026 após a parada no critério 3 da prova: \"Plano B React Aria\" (Table do React Aria na tabela, Chart.js direto nos gráficos, sem PrimeReact).",
-    "F19a (testador): a lista explícita do grupo `tabela` no vite.config.ts só é protegida pela carga da bancada na CI; a falha não aponta a lista.",
-    "F19a (testador): Firefox, Safari, F19-83 e leitores de tela ficam para a conferência manual (F19n).",
-    "F19a (testador): a config padrão do Playwright não acha o navegador nesta máquina; a bancada rodou com o Chromium local.",
-    "F19a (revisor): o commit 8e4ab1d descreve a prova com o PrimeReact; os commits seguintes a substituem pelo plano B.",
-    "F19a: o texto do F19-87 (ordem do teclado na tabela em grade) depende do Daniel; sugestão no design §1.4."
+    "F19a: o texto do F19-87 (ordem do teclado na tabela em grade) depende do Daniel; sugestão no design §1.4.",
+    "F19b (testador): a fumaça com a API não foi reexecutada pelo testador (o desenvolvedor rodou, 11 verdes); fica com o job E2E da CI.",
+    "F19b: o manifesto do Vite (`/.vite/manifest.json`) passa a ir para o Pages; um `rm -rf dist/.vite` no deploy evita, se o Daniel preferir.",
+    "F19b: o bot das capturas passa a rodar com a CSP de produção e não foi rodado.",
+    "F19b: a base do tamanho é medida com o zlib nível 6 (92,13 kB; teto 97,13), não com o gzip do Vite (92,99).",
+    "F19b (revisor): o F19-95 diz \"referência: 93,0 kB\" (gzip do Vite); a base gravada é 92,13 kB pelo zlib do script. Ajuste de texto do cenário depende do Daniel."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-18T11:47:41Z"
+  "atualizadoEm": "2026-12-18T12:44:37Z"
 }
