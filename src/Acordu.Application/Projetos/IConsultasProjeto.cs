@@ -5,8 +5,13 @@ public interface IConsultasProjeto
 {
     Task<ProgressoProjetoDto?> ProgressoAsync(Guid projetoId, CancellationToken cancellationToken = default);
 
+    /// <param name="ordem"><see cref="Common.OrdensDasListagens.Projetos"/> (<c>-</c> para decrescente); nula, a padrão (nome, Id).</param>
     Task<Common.ResultadoPaginado<ProjetoResumoDto>> ListarAsync(
-        Guid? clienteId, Domain.Enums.StatusProjeto? status, Common.Paginacao paginacao, CancellationToken cancellationToken = default);
+        Guid? clienteId,
+        Domain.Enums.StatusProjeto? status,
+        string? ordem,
+        Common.Paginacao paginacao,
+        CancellationToken cancellationToken = default);
 
     Task<ProjetoDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default);
 }

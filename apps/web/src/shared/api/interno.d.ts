@@ -848,6 +848,7 @@ export interface paths {
                     ativo?: boolean
                     etiqueta?: string
                     responsavelId?: string
+                    ordem?: string
                     pagina?: number | string
                     tamanhoPagina?: number | string
                 }
@@ -1333,6 +1334,7 @@ export interface paths {
                 query?: {
                     clienteId?: string
                     status?: string
+                    ordem?: string
                     pagina?: number | string
                     tamanhoPagina?: number | string
                 }
@@ -2519,6 +2521,7 @@ export interface paths {
                     acao?: string
                     usuarioId?: string
                     alvoId?: string
+                    ordem?: string
                     pagina?: number | string
                     tamanhoPagina?: number | string
                 }
@@ -3412,6 +3415,7 @@ export interface paths {
                 query?: {
                     clienteId?: string
                     status?: string
+                    ordem?: string
                     pagina?: number | string
                     tamanhoPagina?: number | string
                 }
@@ -3619,6 +3623,7 @@ export interface paths {
                 query?: {
                     clienteId?: string
                     status?: string
+                    ordem?: string
                     pagina?: number | string
                     tamanhoPagina?: number | string
                 }

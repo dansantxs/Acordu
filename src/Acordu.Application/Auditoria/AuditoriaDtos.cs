@@ -14,5 +14,8 @@ public sealed record RegistroAuditoriaDto(
     JsonElement? Dados,
     string? Ip);
 
-/// <summary>Filtros do <c>GET /auditoria</c>. Datas no fuso do tenant, inclusivas.</summary>
-public sealed record FiltroAuditoria(DateOnly? De, DateOnly? Ate, string? Acao, Guid? UsuarioId, Guid? AlvoId);
+/// <summary>
+/// Filtros do <c>GET /auditoria</c>. Datas no fuso do tenant, inclusivas. <see cref="Ordem"/>: <c>ocorridoEm</c> ou
+/// <c>-ocorridoEm</c> (<see cref="OrdensDasListagens.Auditoria"/>); nula, a padrão (mais recente primeiro).
+/// </summary>
+public sealed record FiltroAuditoria(DateOnly? De, DateOnly? Ate, string? Acao, Guid? UsuarioId, Guid? AlvoId, string? Ordem = null);

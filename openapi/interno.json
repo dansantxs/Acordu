@@ -592,6 +592,13 @@
             }
           },
           {
+            "name": "ordem",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "pagina",
             "in": "query",
             "schema": {
@@ -1152,6 +1159,13 @@
           },
           {
             "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ordem",
             "in": "query",
             "schema": {
               "type": "string"
@@ -2416,6 +2430,13 @@
             }
           },
           {
+            "name": "ordem",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "pagina",
             "in": "query",
             "schema": {
@@ -3443,6 +3464,13 @@
             }
           },
           {
+            "name": "ordem",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "pagina",
             "in": "query",
             "schema": {
@@ -3684,6 +3712,13 @@
           },
           {
             "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ordem",
             "in": "query",
             "schema": {
               "type": "string"

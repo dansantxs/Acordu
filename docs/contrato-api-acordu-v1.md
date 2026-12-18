@@ -26,7 +26,7 @@ Convenções gerais, com as adaptações marcadas como (Acordu):
 - **Ids:** GUID em string. **Protocolo** da solicitação: inteiro (`numero: 1042`), exibido como `#1042`.
 - **Enums:** string em MAIÚSCULAS_COM_UNDERSCORE (`EM_ANDAMENTO`), igual ao banco.
 - **Paginação:** `{ "itens": [...], "pagina": 1, "tamanhoPagina": 50, "total": 213 }`; parâmetros `?pagina=&tamanhoPagina=` (máx. 200).
-- **Ordenação:** `?ordem=campo` / `?ordem=-campo` nas listagens que a suportam.
+- **Ordenação (F19c):** `?ordem=campo` / `?ordem=-campo` (decrescente) nas listagens que a suportam, com o nome do campo do DTO. Aceitam: `GET /solicitacoes` (`abertaEm`, `numero`, `prioridade`, `prazoResolucao`; §7), `GET /clientes` (`nome`; §4.1), `GET /contratos` (`clienteNome`, `inicio`; §5), `GET /projetos` (`nome`, `prazo`; §8.2), `GET /recorrencias` (`proximaData`; §10) e `GET /auditoria` (`ocorridoEm`; §11a). Sem `ordem`, a ordem padrão de cada lista. **Empate:** pela ordem padrão da lista e, por fim, pelo Id (na fila, pelo número), para nenhuma linha repetir nem sumir entre as páginas. Nas ordens novas do F19 (todas menos as da fila), a linha **sem a data** da ordem (projeto sem prazo, recorrência sem próxima data) vai para o fim nos dois sentidos; a fila mantém o comportamento de antes (`prazoResolucao` com as sem SLA no fim, `-prazoResolucao` com elas no começo), para os endereços salvos não mudarem de resultado. Valor que a lista não aceita (`xyz`, `-`, outra caixa) → `400 validacao` em `errors.ordem`, com a lista aceita ("A ordem aceita nome (com - para decrescente).").
 - **Concorrência otimista:** respostas de recursos mutáveis trazem `versao` (row version do Postgres). `PATCH` e ações de transição aceitam `If-Match: <versao>`; divergência → **409**.
 - **Transições de estado** são sub-recursos de ação (`POST /solicitacoes/{id}/resolucao`), não `PATCH` de campo.
 - **(Acordu) `PATCH` recebe todos os campos editáveis do recurso** (o formulário inteiro); campo opcional ausente ou nulo é apagado. Com `If-Match`, não há perda de atualização. Recurso criado → `201` com o detalhe e `Location`; inativação/exclusão → `204`.
@@ -141,7 +141,7 @@ Papéis (6e2, todos com `papel.gerenciar`; o `GET /papeis` também com `usuario.
 
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
-| GET | `/clientes` | Lista (`?busca=&ativo=&etiqueta=&responsavelId=`). | `cliente.ver` |
+| GET | `/clientes` | Lista (`?busca=&ativo=&etiqueta=&responsavelId=&ordem=`; `ordem`: `nome`, padrão nome e Id, §1). | `cliente.ver` |
 | GET | `/clientes/etiquetas` | Etiquetas em uso no tenant, em ordem alfabética. | `cliente.ver` |
 | POST | `/clientes` | Cria. | `cliente.gerenciar` |
 | GET | `/clientes/{id}` | Detalha, com contatos. | `cliente.ver` |
@@ -213,7 +213,7 @@ Decidido no marco 16 (14/10):
 
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
-| GET | `/contratos` | Lista (`?clienteId=&status=`). | `contrato.ver` |
+| GET | `/contratos` | Lista (`?clienteId=&status=&ordem=`; `ordem`: `clienteNome` ou `inicio`, padrão nome do cliente, início mais recente e Id, §1). | `contrato.ver` |
 | POST | `/contratos` | Cria. | `contrato.gerenciar` |
 | GET | `/contratos/{id}` | Detalha (inclui SLA e consumo do período corrente). | `contrato.ver` |
 | PATCH | `/contratos/{id}` | Franquia, vigência (fim), SLA. | `contrato.gerenciar` |
@@ -332,7 +332,7 @@ Decidido na implementação:
 **Filtros do GET `/solicitacoes`:** `?status=ABERTA,EM_ANDAMENTO&clienteId=&responsavelId=&semResponsavel=true&prioridade=&categoriaId=&situacaoSla=EM_RISCO&busca=&abertaDe=&abertaAte=&entregaNaoLida=true&ordem=-abertaEm`.
 
 Decidido na implementação (6c2):
-- `situacaoSla` no filtro aceita `EM_RISCO` e `VIOLADO`, resolvidos no banco pelos instantes persistidos (read side §5); solicitação pausada (AGUARDANDO_CLIENTE) não entra em nenhum dos dois. `ordem`: `abertaEm` (padrão `-abertaEm`), `numero`, `prioridade`, `prazoResolucao`. `busca`: trecho do título ou número (`#1042`).
+- `situacaoSla` no filtro aceita `EM_RISCO` e `VIOLADO`, resolvidos no banco pelos instantes persistidos (read side §5); solicitação pausada (AGUARDANDO_CLIENTE) não entra em nenhum dos dois. `ordem`: `abertaEm` (padrão `-abertaEm`), `numero`, `prioridade`, `prazoResolucao`; empate: na `prioridade`, pela abertura mais recente e pelo número; nas outras, pelo número (§1). `busca`: trecho do título ou número (`#1042`).
 - `semResponsavel=true` (19/10, F2d3): só as sem responsável, a fila "de ninguém"; junto com `responsavelId` → `400` em `errors.semResponsavel`.
 - `entregaNaoLida=true` (F17f; design do F17, D8): só as solicitações com ao menos uma entrega formal sem nenhuma leitura (read side §8e); a entrega desmarcada não conta, e a lida por qualquer contato, por qualquer via, conta como lida. Combina com os demais filtros e vale para o `total`. `false` ou ausente não filtra; outro valor → `400 validacao` em `errors.entregaNaoLida` (F17-51). No OpenAPI o parâmetro é `string`: é lido como texto para o valor inválido dar o erro no campo.
 - `PATCH` recebe título, descrição, prioridade, categoria e responsável (formulário inteiro). Responsável precisa ser da equipe (`400` no campo).
@@ -487,7 +487,7 @@ Decidido no marco 14 (14/10):
 
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
-| GET/POST | `/projetos` | Lista (`?clienteId=&status=`) / cria. | `projeto.ver` / `projeto.gerenciar` |
+| GET/POST | `/projetos` | Lista (`?clienteId=&status=&ordem=`; `ordem`: `nome` ou `prazo`, sem prazo no fim nos dois sentidos, padrão nome e Id, §1) / cria. | `projeto.ver` / `projeto.gerenciar` |
 | GET/PATCH | `/projetos/{id}` | Detalha (com progresso) / edita. | `projeto.ver` / `projeto.gerenciar` |
 | POST | `/projetos/{id}/conclusao` · `/cancelamento` | Transições; corpo opcional com as tarefas abertas (F11e). | `projeto.gerenciar` |
 
@@ -541,7 +541,7 @@ Decidido na implementação (6c3):
 
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
-| GET/POST | `/recorrencias` | Lista (`?clienteId=&status=`; o filtro por cliente traz também as por etiqueta que o alcançam hoje) / cria. | `recorrencia.ver` / `recorrencia.gerenciar` |
+| GET/POST | `/recorrencias` | Lista (`?clienteId=&status=&ordem=`; o filtro por cliente traz também as por etiqueta que o alcançam hoje; `ordem`: `proximaData`, sem próxima data no fim nos dois sentidos e empate pela situação e o Id; padrão: situação, próxima data e Id, §1) / cria. | `recorrencia.ver` / `recorrencia.gerenciar` |
 | GET/PATCH/DELETE | `/recorrencias/{id}` | Detalha / edita modelo, regra e o contrato (por cliente) ou a etiqueta e o tipo de contrato (por etiqueta) / encerra (204; fica como histórico). | idem |
 | POST | `/recorrencias/{id}/pausa` · `/retomada` | Transições. | `recorrencia.gerenciar` |
 | GET | `/recorrencias/{id}/previa` | Próximas datas (`?quantidade=6`, 1–24). | `recorrencia.ver` |
@@ -688,7 +688,7 @@ Decidido no marco 15 (14/10):
 
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
-| GET | `/auditoria` | Trilha do tenant, mais recentes primeiro (`?de=&ate=&acao=&usuarioId=&alvoId=&pagina=&tamanhoPagina=`). | `auditoria.ver` |
+| GET | `/auditoria` | Trilha do tenant, mais recentes primeiro (`?de=&ate=&acao=&usuarioId=&alvoId=&ordem=&pagina=&tamanhoPagina=`; `ordem`: `ocorridoEm` para o mais antigo primeiro, com o Id crescente no empate; padrão `-ocorridoEm` e Id decrescente, §1). | `auditoria.ver` |
 
 ```json
 // GET /auditoria?acao=login.sucesso → 200

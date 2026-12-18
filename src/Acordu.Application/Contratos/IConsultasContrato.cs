@@ -11,8 +11,11 @@ public interface IConsultasContrato
     Task<ConsumoContratoDto?> ConsumoAsync(
         Guid contratoId, MesReferencia periodo, DateOnly hoje, CancellationToken cancellationToken = default);
 
+    /// <param name="ordem">
+    /// <see cref="OrdensDasListagens.Contratos"/> (<c>-</c> para decrescente); nula, a padrão (nome do cliente, início desc, Id).
+    /// </param>
     Task<ResultadoPaginado<ContratoResumoDto>> ListarAsync(
-        Guid? clienteId, StatusContrato? status, Paginacao paginacao, CancellationToken cancellationToken = default);
+        Guid? clienteId, StatusContrato? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default);
 
     /// <summary>Contrato com SLA e o consumo do mês de <paramref name="hoje"/>.</summary>
     Task<ContratoDto?> DetalharAsync(Guid id, DateOnly hoje, CancellationToken cancellationToken = default);

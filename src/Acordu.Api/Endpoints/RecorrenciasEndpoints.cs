@@ -14,10 +14,10 @@ internal static class RecorrenciasEndpoints
         var recorrencias = interno.MapGroup("/recorrencias").WithTags("Recorrências");
 
         recorrencias.MapGet(string.Empty, async (
-            Guid? clienteId, string? status, int? pagina, int? tamanhoPagina, IConsultasRecorrencia consultas,
+            Guid? clienteId, string? status, string? ordem, int? pagina, int? tamanhoPagina, IConsultasRecorrencia consultas,
             CancellationToken cancellationToken) =>
             Results.Ok(await consultas.ListarAsync(
-                clienteId, EnumsDaApi.Ler<StatusRecorrencia>(status, nameof(status)), new Paginacao(pagina, tamanhoPagina),
+                clienteId, EnumsDaApi.Ler<StatusRecorrencia>(status, nameof(status)), ordem, new Paginacao(pagina, tamanhoPagina),
                 cancellationToken)))
             .RequirePermissao(Permissoes.RecorrenciaVer)
             .Produces<ResultadoPaginado<RecorrenciaResumoDto>>();

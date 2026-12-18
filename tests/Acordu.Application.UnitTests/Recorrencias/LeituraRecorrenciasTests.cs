@@ -432,7 +432,7 @@ public sealed class LeituraRecorrenciasTests
         }
 
         public Task<ResultadoPaginado<RecorrenciaResumoDto>> ListarAsync(
-            Guid? clienteId, StatusRecorrencia? status, Paginacao paginacao, CancellationToken cancellationToken = default) =>
+            Guid? clienteId, StatusRecorrencia? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
         public Task<IReadOnlyList<Guid>> DevidasAsync(DateOnly hoje, CancellationToken cancellationToken = default) =>

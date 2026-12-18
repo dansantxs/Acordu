@@ -44,12 +44,13 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
         FiltroSolicitacoes filtro, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);
+        var ordem = OrdemDaLista.Ler(filtro.Ordem, OrdensDasListagens.Solicitacoes);
         var agora = _relogio.GetUtcNow();
         var calendario = await _calendarios.DoTenantAsync(cancellationToken);
         var consulta = Filtrar(_db.Solicitacoes.AsNoTracking(), filtro, agora, calendario);
 
         var total = await consulta.CountAsync(cancellationToken);
-        var pagina = await Ordenar(consulta, filtro.Ordem)
+        var pagina = await Ordenar(consulta, ordem)
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToListAsync(cancellationToken);
 
@@ -280,18 +281,23 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
         };
     }
 
-    private static IQueryable<Solicitacao> Ordenar(IQueryable<Solicitacao> consulta, string? ordem) => ordem?.Trim() switch
+    /// <summary>
+    /// Empate pela ordem padrão e, por fim, pelo número, único na empresa (F19-06: nenhuma linha repete nem some entre
+    /// páginas). As ordens da fila são as de antes do F19, para os endereços salvos não mudarem de resultado (F19-05).
+    /// </summary>
+    private static IQueryable<Solicitacao> Ordenar(IQueryable<Solicitacao> consulta, OrdemDaLista? ordem) => ordem switch
     {
-        null or "" or "-abertaEm" => consulta.OrderByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
-        "abertaEm" => consulta.OrderBy(s => s.AbertaEm).ThenBy(s => s.Numero),
-        "numero" => consulta.OrderBy(s => s.Numero),
-        "-numero" => consulta.OrderByDescending(s => s.Numero),
-        "prioridade" => consulta.OrderBy(s => s.Prioridade).ThenByDescending(s => s.AbertaEm),
-        "-prioridade" => consulta.OrderByDescending(s => s.Prioridade).ThenByDescending(s => s.AbertaEm),
-        // Sem SLA (prazo nulo) vai para o fim no crescente (NULLS LAST do Postgres).
-        "prazoResolucao" => consulta.OrderBy(s => s.Sla!.PrazoResolucao).ThenBy(s => s.Numero),
-        "-prazoResolucao" => consulta.OrderByDescending(s => s.Sla!.PrazoResolucao).ThenBy(s => s.Numero),
-        _ => throw ErroDeCampo.Criar("ordem", "A ordem aceita abertaEm, numero, prioridade ou prazoResolucao (com - para decrescente)."),
+        null or { Campo: "abertaEm", Decrescente: true } => consulta.OrderByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
+        { Campo: "abertaEm" } => consulta.OrderBy(s => s.AbertaEm).ThenBy(s => s.Numero),
+        { Campo: "numero", Decrescente: false } => consulta.OrderBy(s => s.Numero),
+        { Campo: "numero" } => consulta.OrderByDescending(s => s.Numero),
+        { Campo: "prioridade", Decrescente: false } =>
+            consulta.OrderBy(s => s.Prioridade).ThenByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
+        { Campo: "prioridade" } =>
+            consulta.OrderByDescending(s => s.Prioridade).ThenByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
+        // Sem SLA (prazo nulo) vai para o fim no crescente e para o começo no decrescente (NULLS LAST do Postgres), como antes.
+        { Campo: "prazoResolucao", Decrescente: false } => consulta.OrderBy(s => s.Sla!.PrazoResolucao).ThenBy(s => s.Numero),
+        _ => consulta.OrderByDescending(s => s.Sla!.PrazoResolucao).ThenBy(s => s.Numero),
     };
 
     /// <summary>Início do dia civil no fuso do tenant, em UTC.</summary>

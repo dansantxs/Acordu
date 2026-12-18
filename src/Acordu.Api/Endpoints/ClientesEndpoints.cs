@@ -14,10 +14,10 @@ internal static class ClientesEndpoints
         var clientes = interno.MapGroup("/clientes").WithTags("Clientes");
 
         clientes.MapGet(string.Empty, async (
-            string? busca, bool? ativo, string? etiqueta, Guid? responsavelId, int? pagina, int? tamanhoPagina,
+            string? busca, bool? ativo, string? etiqueta, Guid? responsavelId, string? ordem, int? pagina, int? tamanhoPagina,
             IConsultasCliente consultas, CancellationToken cancellationToken) =>
             Results.Ok(await consultas.ListarAsync(
-                busca, ativo, etiqueta, responsavelId, new Paginacao(pagina, tamanhoPagina), cancellationToken)))
+                busca, ativo, etiqueta, responsavelId, ordem, new Paginacao(pagina, tamanhoPagina), cancellationToken)))
             .RequirePermissao(Permissoes.ClienteVer)
             .Produces<ResultadoPaginado<ClienteResumoDto>>();
 
