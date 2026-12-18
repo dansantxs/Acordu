@@ -218,7 +218,7 @@ public sealed class ConsultasRecorrenciaTests(BancoFixture banco)
 
         await using var db = banco.DaEquipe(_tenant);
         var consultas = Consultas(db, Quem.Equipe(_tenant));
-        var todas = await consultas.ListarAsync(null, null, new Paginacao(null, null));
+        var todas = await consultas.ListarAsync(null, null, null, new Paginacao(null, null));
 
         todas.Total.Should().Be(4);
         var porEtiqueta = todas.Itens.Single(r => r.Id == condominio.Id);
@@ -235,13 +235,13 @@ public sealed class ConsultasRecorrenciaTests(BancoFixture banco)
         daAzul.ClienteNome.Should().Be("Condomínio Azul");
         daAzul.QuantidadeClientes.Should().BeNull();
 
-        (await consultas.ListarAsync(azul.Id, null, new Paginacao(null, null))).Itens.Select(r => r.Id)
+        (await consultas.ListarAsync(azul.Id, null, null, new Paginacao(null, null))).Itens.Select(r => r.Id)
             .Should().BeEquivalentTo([doAzul.Id, condominio.Id]);
-        (await consultas.ListarAsync(verde.Id, null, new Paginacao(null, null))).Itens.Select(r => r.Id)
+        (await consultas.ListarAsync(verde.Id, null, null, new Paginacao(null, null))).Itens.Select(r => r.Id)
             .Should().BeEquivalentTo([condominio.Id, academia.Id]);
-        (await consultas.ListarAsync(inativo.Id, null, new Paginacao(null, null))).Itens
+        (await consultas.ListarAsync(inativo.Id, null, null, new Paginacao(null, null))).Itens
             .Should().BeEmpty("o cliente inativo não está no alvo hoje");
-        (await consultas.ListarAsync(azul.Id, StatusRecorrencia.Pausada, new Paginacao(null, null))).Total.Should().Be(0);
+        (await consultas.ListarAsync(azul.Id, StatusRecorrencia.Pausada, null, new Paginacao(null, null))).Total.Should().Be(0);
     }
 
     [Fact] // F18-52: o histórico da data mais recente, pelo nome do cliente dentro da data, e o filtro por cliente

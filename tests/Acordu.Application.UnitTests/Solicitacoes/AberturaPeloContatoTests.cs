@@ -120,7 +120,7 @@ public sealed class AberturaPeloContatoTests
             throw new NotSupportedException();
 
         public Task<ResultadoPaginado<ContratoResumoDto>> ListarAsync(
-            Guid? clienteId, StatusContrato? status, Paginacao paginacao, CancellationToken cancellationToken = default) =>
+            Guid? clienteId, StatusContrato? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
         public Task<ContratoDto?> DetalharAsync(Guid id, DateOnly hoje, CancellationToken cancellationToken = default) =>

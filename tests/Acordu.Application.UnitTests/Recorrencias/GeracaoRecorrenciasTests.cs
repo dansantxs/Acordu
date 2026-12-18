@@ -674,7 +674,7 @@ public sealed class GeracaoRecorrenciasTests
         Repositorio<RecorrenciaTarefa> recorrencias, Repositorio<Cliente> clientes, Repositorio<Tarefa> tarefas) : IConsultasRecorrencia
     {
         public Task<ResultadoPaginado<RecorrenciaResumoDto>> ListarAsync(
-            Guid? clienteId, StatusRecorrencia? status, Paginacao paginacao, CancellationToken cancellationToken = default) =>
+            Guid? clienteId, StatusRecorrencia? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
         public Task<RecorrenciaDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default) =>
