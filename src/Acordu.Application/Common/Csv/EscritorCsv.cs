@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Acordu.Application.Relatorios;
+namespace Acordu.Application.Common.Csv;
 
 /// <summary>
 /// Escritor de CSV de formato fixo (convenções §3, "Exportação CSV"; design do F16, D5), sem pacote: UTF-8 com BOM,

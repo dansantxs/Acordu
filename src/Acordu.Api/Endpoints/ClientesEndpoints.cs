@@ -1,6 +1,7 @@
 using Acordu.Api.Seguranca;
 using Acordu.Application.Clientes;
 using Acordu.Application.Common;
+using Acordu.Application.Common.Csv;
 using Acordu.Application.AcessosPortal;
 using Acordu.Domain.Acesso;
 
@@ -20,6 +21,22 @@ internal static class ClientesEndpoints
                 busca, ativo, etiqueta, responsavelId, ordem, new Paginacao(pagina, tamanhoPagina), cancellationToken)))
             .RequirePermissao(Permissoes.ClienteVer)
             .Produces<ResultadoPaginado<ClienteResumoDto>>();
+
+        // A lista como CSV (F19e; design do F19, D4): os filtros e a ordem da lista, sem paginação, e as colunas pedidas.
+        interno.MapGet("/clientes.csv", async (
+            string? busca, bool? ativo, string? etiqueta, Guid? responsavelId, string? ordem, string[]? coluna,
+            IConsultasCliente consultas, ExportacaoListagem exportacao, HttpResponse resposta, CancellationToken cancellationToken) =>
+        {
+            var arquivo = await exportacao.ExportarAsync(
+                CsvClientes.Catalogo,
+                coluna,
+                (paginacao, ct) => consultas.ListarAsync(busca, ativo, etiqueta, responsavelId, ordem, paginacao, ct),
+                cancellationToken);
+            return RotasCsv.Arquivo(arquivo, resposta);
+        })
+            .WithTags("Clientes")
+            .RequirePermissao(Permissoes.ClienteVer)
+            .ExportaCsv(CsvClientes.Catalogo);
 
         // Etiquetas em uso (16/10): sugestões no formulário e opções do filtro da lista.
         clientes.MapGet("/etiquetas", async (IConsultasCliente consultas, CancellationToken cancellationToken) =>

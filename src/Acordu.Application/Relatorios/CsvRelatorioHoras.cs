@@ -1,4 +1,5 @@
 using System.Globalization;
+using Acordu.Application.Common.Csv;
 using Acordu.Domain.Enums;
 
 namespace Acordu.Application.Relatorios;
@@ -174,10 +175,5 @@ public static class CsvRelatorioHoras
         null => null,
     };
 
-    private static string Tipo(TipoContrato tipo) => tipo switch
-    {
-        TipoContrato.MensalFixo => "Mensal fixo",
-        TipoContrato.BancoHoras => "Banco de horas",
-        _ => "Avulso",
-    };
+    private static string Tipo(TipoContrato tipo) => Rotulos.TipoContrato(tipo);
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Acordu.Api.Seguranca;
 using Acordu.Application.Common;
+using Acordu.Application.Common.Csv;
 using Acordu.Application.Contratos;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Enums;
@@ -23,6 +24,23 @@ internal static class ContratosEndpoints
                 cancellationToken)))
             .RequirePermissao(Permissoes.ContratoVer)
             .Produces<ResultadoPaginado<ContratoResumoDto>>();
+
+        // A lista como CSV (F19e; design do F19, D4): os filtros e a ordem da lista, sem paginação, e as colunas pedidas.
+        interno.MapGet("/contratos.csv", async (
+            Guid? clienteId, string? status, string? ordem, string[]? coluna, IConsultasContrato consultas,
+            ExportacaoListagem exportacao, HttpResponse resposta, CancellationToken cancellationToken) =>
+        {
+            var situacao = EnumsDaApi.Ler<StatusContrato>(status, nameof(status));
+            var arquivo = await exportacao.ExportarAsync(
+                CsvContratos.Catalogo,
+                coluna,
+                (paginacao, ct) => consultas.ListarAsync(clienteId, situacao, ordem, paginacao, ct),
+                cancellationToken);
+            return RotasCsv.Arquivo(arquivo, resposta);
+        })
+            .WithTags("Contratos")
+            .RequirePermissao(Permissoes.ContratoVer)
+            .ExportaCsv(CsvContratos.Catalogo);
 
         contratos.MapGet("/{id:guid}", async (
             Guid id, IConsultasContrato consultas, RelogioDoTenant relogio, CancellationToken cancellationToken) =>
