@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { semViolacaoCsp, semViolacaoSeria, vigiarCsp } from './conferencias'
 
 /**
  * Bancada dos invólucros de tabela e gráfico (design do F19, D1 e D7; convenções §6, "Conferência no navegador"),
@@ -7,13 +7,8 @@ import { expect, test, type Page } from '@playwright/test'
  * ou erro no console e em violação séria ou crítica do axe (WCAG 2 A e AA).
  */
 
-declare global {
-    interface Window {
-        violacoesCsp: string[]
-    }
-}
-
 let avisos: string[] = []
+let violacoes: string[] = []
 
 test.beforeEach(async ({ page }) => {
     avisos = []
@@ -23,30 +18,15 @@ test.beforeEach(async ({ page }) => {
     page.on('pageerror', (e) => avisos.push(`pageerror: ${e.message}`))
     // Sem transição de cor (estilos.css): o axe mede o contraste das cores finais logo depois de trocar tema e couro.
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.addInitScript(() => {
-        window.violacoesCsp = []
-        document.addEventListener('securitypolicyviolation', (e) =>
-            window.violacoesCsp.push(`${e.violatedDirective} ${e.blockedURI} ${e.sample}`),
-        )
-    })
+    violacoes = await vigiarCsp(page)
     await page.goto('/bancada.html')
     await expect(page.getByRole('heading', { level: 1, name: 'Bancada dos componentes' })).toBeVisible()
 })
 
 test.afterEach(async ({ page }) => {
-    expect(await page.evaluate(() => window.violacoesCsp)).toEqual([])
+    await semViolacaoCsp(violacoes, page)
     expect(avisos).toEqual([])
 })
-
-async function semViolacaoSeria(page: Page) {
-    const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze()
-    const graves = violations
-        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
-    expect(graves).toEqual([])
-}
 
 const secao = (page: Page) => page.getByRole('region', { name: 'Tabela', exact: true })
 const tabela = (page: Page) => page.getByRole('grid', { name: 'Projetos', exact: true })
@@ -226,5 +206,26 @@ test('Grafico_MouseCliqueTemaECouro_DesenhaRespondeETrocaAsCores', async ({ page
         await semViolacaoSeria(page)
     }
     await page.getByRole('button', { name: 'Tema claro' }).click()
+    await semViolacaoSeria(page)
+})
+
+test('ConferenciaAxe_ImagemSemNomeForaDoAnunciador_AcusaRoleImgAlt', async ({ page }) => {
+    await page.evaluate(() => {
+        const imagem = document.createElement('div')
+        imagem.setAttribute('role', 'img')
+        document.body.append(imagem)
+    })
+    await expect(semViolacaoSeria(page)).rejects.toThrow(/role-img-alt/)
+})
+
+test('ConferenciaAxe_ImagemSemNomeDentroDoAnunciador_NaoAcusa', async ({ page }) => {
+    await page.evaluate(() => {
+        const regiao = document.createElement('div')
+        regiao.setAttribute('data-live-announcer', 'true')
+        const imagem = document.createElement('div')
+        imagem.setAttribute('role', 'img')
+        regiao.append(imagem)
+        document.body.append(regiao)
+    })
     await semViolacaoSeria(page)
 })

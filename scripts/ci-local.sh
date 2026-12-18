@@ -125,7 +125,7 @@ web() {
             exit 1
         fi
         pnpm format:check && pnpm lint && pnpm typecheck && pnpm test || exit 1
-        if ! $rapido; then pnpm build && pnpm csp:conferir || exit 1; fi
+        if ! $rapido; then pnpm build && pnpm csp:conferir && pnpm tamanho:conferir || exit 1; fi
     )
 }
 

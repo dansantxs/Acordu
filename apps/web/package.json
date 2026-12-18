@@ -14,6 +14,7 @@
     "bancada:build": "vite build --mode bancada",
     "bancada:preview": "vite preview --mode bancada",
     "csp:conferir": "node scripts/conferir-csp.mjs && vite build --mode bancada --logLevel warn && node scripts/conferir-csp.mjs dist-bancada",
+    "tamanho:conferir": "node scripts/conferir-tamanho.mjs",
     "rotas": "tsr generate",
     "typecheck": "tsr generate && tsc -b",
     "lint": "eslint . && node scripts/conferir-nomes.mjs",

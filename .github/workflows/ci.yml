@@ -271,6 +271,11 @@ jobs:
       - name: CSP do Pages com o hash do script inline
         run: pnpm csp:conferir
 
+      # Teto da entrada (tamanho.json) e tabela e gráficos só nas telas que os usam (RNF-DES-04, ADR 0019); os tamanhos
+      # vão para o resumo do job (F19-95, F19-99).
+      - name: Tamanho do app
+        run: pnpm tamanho:conferir
+
   e2e:
     name: E2E (Playwright)
     needs: mudancas
