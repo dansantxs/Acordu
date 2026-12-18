@@ -692,11 +692,12 @@ Decidido no marco 15 (14/10):
 
 ```json
 // GET /auditoria?acao=login.sucesso → 200
-{ "itens": [ { "id": "01a1...", "ocorridoEm": "2026-10-13T17:02:11Z", "acao": "login.sucesso",
+{ "itens": [ { "id": "01a1...", "ocorridoEm": "2026-10-13T17:02:11Z", "acao": "login.sucesso", "frase": "entrou no Acordu",
                "usuario": { "id": "u1...", "nome": "Ana" }, "alvoTipo": null, "alvoId": null, "dados": null, "ip": "177.10.2.3" } ],
   "pagina": 1, "tamanhoPagina": 50, "total": 1 }
 ```
 - `de`/`ate`: datas no fuso do tenant, inclusivas. `usuario` nulo: o sistema (job) ou uma sessão de link do portal.
+- `frase` (F19d; design do F19, D5): o que aconteceu, sem o autor ("trocou o papel de Ana de Membro para Leitor"), montada pela API (`FraseAuditoria`, Application) a partir da ação e de `dados`, com os rótulos de status, tipo de contrato, escopo e motivo da triagem e o tempo em `1h30`. Pessoa citada (o alvo de `equipe.papel.troca`, `equipe.capacidade` e `equipe.remocao`, o novo responsável de `solicitacao.responsavel`) sai com o nome dela se ainda está na equipe deste tenant, ou como "pessoa que saiu da equipe" (o nome nunca vem de outra empresa). Ação sem frase própria sai com o código da ação. A tela e o CSV usam este campo; o SPA não monta frase (convenções §3, "Frase da trilha"). Os casos ficam em `tests/fixtures/frases-auditoria.json`.
 - Ações (`acao`, alvo, `dados`). Login com falha não aparece (fica sem tenant), nem as ações da área de operação (`operacao.*`, sem tenant, só para a operação; §17): `operacao.sessao` (o operador em `usuario`), `operacao.sessao.falha` (`dados`: `email` digitado e `motivo`), as ações sobre a situação da empresa (`operacao.empresa.ativacao`, `.prorrogacao`, `.cancelamento`, `.reativacao`) a liberação de documento (`operacao.documento.liberacao`) os convites de empresa (`operacao.convite.emissao`, `.reenvio`, `.revogacao`, com o e-mail convidado) a lista de espera (`operacao.lista.convite`, `operacao.lista.descarte`, com o e-mail da entrada) e a empresa de demonstração (`operacao.demonstracao.criacao`, `.restauracao`, `.indicacao`, `.retirada`, as duas últimas com o e-mail da pessoa), com o operador em `usuario` e o antes e o depois em `dados`.
 
 | Área | Ações | Alvo | `dados` |

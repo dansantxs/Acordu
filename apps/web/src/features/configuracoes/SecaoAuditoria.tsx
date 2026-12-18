@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
-import { AREAS_ACAO, diferencas, fraseAuditoria, valor, type Registro } from '@/features/auditoria/acoes'
+import { AREAS_ACAO, diferencas, valor, type Registro } from '@/features/auditoria/acoes'
 import { consultaAuditoria, TAMANHO_PAGINA, type FiltrosAuditoria } from '@/features/auditoria/consultas'
 import { mensagemDeErro } from '@/shared/api/mensagens'
 import { consultaEquipe } from '@/shared/equipe/consultaEquipe'
@@ -17,13 +17,13 @@ import { CabecalhoSecao } from './TelaConfiguracoes'
 
 /**
  * Auditoria (F5d, contrato §11a): quem fez o quê, do mais recente, com filtros de período, ação e pessoa no endereço.
- * Cada linha vira frase (decisão 6 do F5); "Detalhes" abre o que mudou. A trilha guarda 12 meses.
+ * Cada linha mostra a frase que vem da API (decisão 6 do F5; D5 do F19); "Detalhes" abre o que mudou. A trilha guarda
+ * 12 meses.
  */
 export function SecaoAuditoria({ perfil, filtros }: { perfil: Perfil; filtros: FiltrosAuditoria }) {
     const navegar = useNavigate()
     const trilha = useQuery(consultaAuditoria(filtros))
     const equipe = useQuery(consultaEquipe)
-    const nomes = new Map((equipe.data ?? []).map((p) => [p.id, p.nome]))
     const fuso = perfil.tenant.fusoHorario
     const filtrar = (mudanca: Partial<FiltrosAuditoria>) =>
         void navegar({ to: '.', search: (atual: FiltrosAuditoria) => ({ ...atual, ...mudanca, pagina: undefined }) })
@@ -91,13 +91,7 @@ export function SecaoAuditoria({ perfil, filtros }: { perfil: Perfil; filtros: F
                     className={`divide-y divide-linha rounded-couro border border-linha bg-superficie text-sm ${trilha.isPlaceholderData ? 'opacity-60' : ''}`}
                 >
                     {trilha.data.itens.map((r) => (
-                        <Linha
-                            key={r.id}
-                            registro={r}
-                            nomes={nomes}
-                            fuso={fuso}
-                            aoFiltrarAlvo={(alvo) => filtrar({ alvo })}
-                        />
+                        <Linha key={r.id} registro={r} fuso={fuso} aoFiltrarAlvo={(alvo) => filtrar({ alvo })} />
                     ))}
                 </ol>
             )}
@@ -145,12 +139,10 @@ function LinkAlvo({ r }: { r: Registro }) {
 
 function Linha({
     registro: r,
-    nomes,
     fuso,
     aoFiltrarAlvo,
 }: {
     registro: Registro
-    nomes: ReadonlyMap<string, string>
     fuso: string
     aoFiltrarAlvo: (alvo: string) => void
 }) {
@@ -165,7 +157,7 @@ function Linha({
         <li className="flex flex-col gap-1 px-4 py-2.5">
             <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-semibold">{r.usuario ? r.usuario.nome || 'Pessoa removida' : 'Sistema'}</span>
-                <span>{fraseAuditoria(r, nomes)}</span>
+                <span>{r.frase}</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-suave">
                 <time dateTime={r.ocorridoEm}>{dataHora(r.ocorridoEm, fuso)}</time>

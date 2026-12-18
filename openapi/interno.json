@@ -10684,6 +10684,7 @@
           "id",
           "ocorridoEm",
           "acao",
+          "frase",
           "usuario",
           "alvoTipo",
           "alvoId",
@@ -10701,6 +10702,9 @@
             "format": "date-time"
           },
           "acao": {
+            "type": "string"
+          },
+          "frase": {
             "type": "string"
           },
           "usuario": {

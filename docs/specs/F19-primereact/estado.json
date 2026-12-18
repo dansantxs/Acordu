@@ -2,10 +2,10 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19c-ordem-api",
+  "branch": "feat/F19d-frase-auditoria",
   "pr": {
-    "id": "F19c",
-    "numero": 299
+    "id": "F19d",
+    "numero": 301
   },
   "feitos": [
     {
@@ -19,10 +19,14 @@
     {
       "id": "F19b",
       "numero": 298
+    },
+    {
+      "id": "F19c",
+      "numero": 299
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
   },
   "verificacao": [
@@ -33,12 +37,11 @@
     "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [
-    "Daniel no chat em 18/12/2026, \"Aprovar as sugestões\": F19-95 passa a citar a medida do script de tamanho (zlib nível 6, 92,13 kB); o manifesto do Vite continua publicado; F19-87 com o texto sugerido no design §1.4. Mudanças de cenário feitas no F19c.",
-    "F19c (testador): páginas fundas (OFFSET grande) não medidas; as 56 medidas são da primeira página de 50.",
-    "F19c (testador): a direção do Id no desempate é premissa do desenvolvedor (crescente; na auditoria no sentido da data); na fila e na auditoria o teste prova só que nenhuma linha repete nem some.",
-    "F19c (testador): 403/404 de outro cliente das listagens ficam com o F19f.",
-    "F19c (testador): a ordem por `prioridade` da fila segue o texto do enum (ALTA, BAIXA, MEDIA, URGENTE), não a gravidade; já era assim antes; o teste de caracterização fixa o comportamento. Mudar quebra endereços salvos: decisão do Daniel."
+    "F19d (testador): duração não inteira sai como \"1.5min\" no C#, onde o SPA antigo lançava erro; a API só grava minutos inteiros, sem caso na fixture.",
+    "F19d (testador): a fixture foi escrita a partir da função antiga; a paridade está provada nos 55 casos dela (reproduzida pelo testador contra a origin/main), não em combinações fora deles.",
+    "F19d (revisor): com quem saiu da equipe, as frases de remoção e capacidade saem com português ruim (\"removeu pessoa que saiu da equipe da equipe\"); a paridade manteve como era; ajustar à parte.",
+    "F19d (revisor): JsonDocument.Parse sem using em ConsultasAuditoria (já existia)."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-18T14:04:11Z"
+  "atualizadoEm": "2026-12-18T18:59:08Z"
 }

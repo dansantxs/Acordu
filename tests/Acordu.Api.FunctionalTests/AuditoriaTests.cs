@@ -72,4 +72,29 @@ public sealed class AuditoriaTests(ApiFixture api)
 
         daOutra.GetProperty("total").GetInt32().Should().Be(0);
     }
+
+    // D5 do F19: a frase vem da API, com o nome de quem está na equipe deste tenant. Quem saiu daqui continua dono da
+    // própria empresa, e o nome não vem de lá: vira "pessoa que saiu da equipe".
+    [Fact]
+    public async Task Frase_PessoaQueSaiuDoTenant_SemONomeDeOutroTenant()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var token = await equipe.ComPapelAsync(Papel.NomeMembro);
+        var pessoa = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auth/eu", token: token);
+        var id = pessoa.GetProperty("usuarioId").GetGuid();
+        var nome = pessoa.GetProperty("nome").GetString();
+        var leitor = (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/papeis")).EnumerateArray()
+            .Single(p => p.GetProperty("nome").GetString() == Papel.NomeLeitor).GetProperty("id").GetGuid();
+        await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Patch, $"/api/v1/usuarios/{id}/papel", new { papelId = leitor });
+
+        var naEquipe = Itens(await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auditoria?acao=equipe.papel.troca"));
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/usuarios/{id}");
+        var depois = Itens(await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/auditoria?alvoId={id}"));
+
+        naEquipe.Should().ContainSingle().Which.GetProperty("frase").GetString()
+            .Should().Be($"trocou o papel de {nome} de {Papel.NomeMembro} para {Papel.NomeLeitor}");
+        depois.Select(r => r.GetProperty("frase").GetString()).Should().BeEquivalentTo(
+            $"removeu pessoa que saiu da equipe da equipe (era {Papel.NomeLeitor})",
+            $"trocou o papel de pessoa que saiu da equipe de {Papel.NomeMembro} para {Papel.NomeLeitor}");
+    }
 }

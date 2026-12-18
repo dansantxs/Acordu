@@ -7038,6 +7038,7 @@ export interface components {
             /** Format: date-time */
             ocorridoEm: string
             acao: string
+            frase: string
             usuario: null | components['schemas']['Referencia']
             alvoTipo: null | string
             /** Format: uuid */
