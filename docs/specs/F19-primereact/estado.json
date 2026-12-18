@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19e-csv-listagens",
   "pr": {
-    "id": "F19e"
+    "id": "F19e",
+    "numero": 303
   },
   "feitos": [
     {
