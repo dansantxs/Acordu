@@ -2,10 +2,9 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19b-cercas",
+  "branch": "feat/F19c-ordem-api",
   "pr": {
-    "id": "F19b",
-    "numero": 298
+    "id": "F19c"
   },
   "feitos": [
     {
@@ -15,6 +14,10 @@
     {
       "id": "F19a",
       "numero": 297
+    },
+    {
+      "id": "F19b",
+      "numero": 298
     }
   ],
   "contadores": {
@@ -29,13 +32,12 @@
     "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [
-    "F19a: o texto do F19-87 (ordem do teclado na tabela em grade) depende do Daniel; sugestão no design §1.4.",
-    "F19b (testador): a fumaça com a API não foi reexecutada pelo testador (o desenvolvedor rodou, 11 verdes); fica com o job E2E da CI.",
-    "F19b: o manifesto do Vite (`/.vite/manifest.json`) passa a ir para o Pages; um `rm -rf dist/.vite` no deploy evita, se o Daniel preferir.",
-    "F19b: o bot das capturas passa a rodar com a CSP de produção e não foi rodado.",
-    "F19b: a base do tamanho é medida com o zlib nível 6 (92,13 kB; teto 97,13), não com o gzip do Vite (92,99).",
-    "F19b (revisor): o F19-95 diz \"referência: 93,0 kB\" (gzip do Vite); a base gravada é 92,13 kB pelo zlib do script. Ajuste de texto do cenário depende do Daniel."
+    "Daniel no chat em 18/12/2026, \"Aprovar as sugestões\": F19-95 passa a citar a medida do script de tamanho (zlib nível 6, 92,13 kB); o manifesto do Vite continua publicado; F19-87 com o texto sugerido no design §1.4. Mudanças de cenário feitas no F19c.",
+    "F19c (testador): páginas fundas (OFFSET grande) não medidas; as 56 medidas são da primeira página de 50.",
+    "F19c (testador): a direção do Id no desempate é premissa do desenvolvedor (crescente; na auditoria no sentido da data); na fila e na auditoria o teste prova só que nenhuma linha repete nem some.",
+    "F19c (testador): 403/404 de outro cliente das listagens ficam com o F19f.",
+    "F19c (testador): a ordem por `prioridade` da fila segue o texto do enum (ALTA, BAIXA, MEDIA, URGENTE), não a gravidade; já era assim antes; o teste de caracterização fixa o comportamento. Mudar quebra endereços salvos: decisão do Daniel."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-18T12:44:37Z"
+  "atualizadoEm": "2026-12-18T14:04:11Z"
 }

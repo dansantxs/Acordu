@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 18/12/2026 (F19b em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 18/12/2026 (F19c em revisão).
 
 ## Em revisão
 
-- **F19b — cercas da CI** (#185, PR #298, branch `feat/F19b-cercas`): a fumaça roda com a CSP de produção e o axe; `pnpm tamanho:conferir` mede a entrada, a `tabela` e os `graficos` e falha se a entrada passar do teto (`apps/web/tamanho.json`: base 92,13 kB pelo zlib nível 6, teto 97,13) ou se uma tela proibida alcançar a tabela ou os gráficos; o lint barra quem atravessa a fronteira. Pendentes para o Daniel: o texto do F19-87 (design §1.4), a referência de tamanho do F19-95 (93,0 pelo Vite × 92,13 pelo script) e publicar ou não o manifesto do Vite.
+- **F19c — ordem pela API nas listagens** (#185, branch `feat/F19c-ordem-api`): `?ordem=` em clientes, contratos, projetos, recorrências e auditoria (com `-` para decrescente), desempate pela ordem padrão e pelo Id, `400` em `errors.ordem` para valor desconhecido; a fila só ganhou o desempate por número em `prioridade`. Medida do D9 com 50 mil solicitações e 200 mil apontamentos: 56 medidas, pior p95 51 ms (teto 800). Entram também os textos novos do F19-87 e do F19-95 que o Daniel aprovou em 18/12.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a mesclado (PR #297); F19b em revisão.
+- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a e F19b mesclados (PRs #297 e #298); F19c em revisão.
 
 ## Marco concluído
 
