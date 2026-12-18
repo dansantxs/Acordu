@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **F19d — frase da auditoria na API** (#185, branch `feat/F19d-frase-auditoria`): `FraseAuditoria` na Application e `frase` no `RegistroAuditoriaDto` (aditivo); a tela da auditoria mostra a frase da API e o `fraseAuditoria` do SPA saiu. Paridade provada pela fixture `tests/fixtures/frases-auditoria.json` (55 casos, toda ação do tenant) contra a função antiga e a nova. Sem cenário (refatoração do D5).
+- **F19d — frase da auditoria na API** (#185, PR #301, branch `feat/F19d-frase-auditoria`): `FraseAuditoria` na Application e `frase` no `RegistroAuditoriaDto` (aditivo); a tela da auditoria mostra a frase da API e o `fraseAuditoria` do SPA saiu. Paridade provada pela fixture `tests/fixtures/frases-auditoria.json` (55 casos, toda ação do tenant) contra a função antiga e a nova. Sem cenário (refatoração do D5).
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
