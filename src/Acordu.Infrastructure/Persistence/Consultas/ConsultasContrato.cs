@@ -70,7 +70,8 @@ public sealed class ConsultasContrato : IConsultasContrato
                        join cl in _db.Clientes on c.ClienteId equals cl.Id
                        where (clienteId == null || c.ClienteId == clienteId) && (status == null || c.Status == status)
                        select new { c, ClienteNome = cl.Nome };
-        var total = await consulta.CountAsync(cancellationToken);
+        // A exportação (F19e) lê sem contar: as linhas vêm de uma leitura só, e o total é a quantidade lida.
+        var total = paginacao.SemTotal ? -1 : await consulta.CountAsync(cancellationToken);
         // Padrão: nome do cliente, início mais recente, Id. Empate de uma ordem pedida: a padrão e, por fim, o Id (F19-06).
         var ordenada = ordenacao switch
         {
@@ -90,7 +91,7 @@ public sealed class ConsultasContrato : IConsultasContrato
                 x.c.Id, x.c.ClienteId, x.ClienteNome, x.c.Tipo, x.c.Vigencia.Inicio, x.c.Vigencia.Fim, x.c.Franquia?.Minutos, x.c.Status))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
-            total);
+            paginacao.SemTotal ? linhas.Count : total);
     }
 
     public async Task<ContratoDto?> DetalharAsync(Guid id, DateOnly hoje, CancellationToken cancellationToken = default)

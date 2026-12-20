@@ -2,10 +2,10 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19d-frase-auditoria",
+  "branch": "feat/F19e-csv-listagens",
   "pr": {
-    "id": "F19d",
-    "numero": 301
+    "id": "F19e",
+    "numero": 303
   },
   "feitos": [
     {
@@ -23,6 +23,10 @@
     {
       "id": "F19c",
       "numero": 299
+    },
+    {
+      "id": "F19d",
+      "numero": 301
     }
   ],
   "contadores": {
@@ -37,11 +41,12 @@
     "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [
-    "F19d (testador): duração não inteira sai como \"1.5min\" no C#, onde o SPA antigo lançava erro; a API só grava minutos inteiros, sem caso na fixture.",
-    "F19d (testador): a fixture foi escrita a partir da função antiga; a paridade está provada nos 55 casos dela (reproduzida pelo testador contra a origin/main), não em combinações fora deles.",
-    "F19d (revisor): com quem saiu da equipe, as frases de remoção e capacidade saem com português ruim (\"removeu pessoa que saiu da equipe da equipe\"); a paridade manteve como era; ajustar à parte.",
-    "F19d (revisor): JsonDocument.Parse sem using em ConsultasAuditoria (já existia)."
+    "F19e (testador): o limite 10.000/10.001 é provado com o máximo parametrizado em 2; o padrão 10.000 só no unitário; volume real fica com o F19-36 (F19f).",
+    "F19e: a fixture rotulos-listas.json só é conferida pelo xUnit; o lado do Vitest fica para o F19h.",
+    "F19e (testador): filtro de enum inválido no CSV dá 400 sem `errors`, igual à lista.",
+    "F19e: \"Origem\" da fila por extenso em toda linha do CSV (a tela mostra só o E-mail).",
+    "F19e: a Infrastructure foi tocada (Paginacao.Exportacao, leitura LIMIT máximo+1 sem COUNT), embora o design liste só Application e Api."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-18T18:59:08Z"
+  "atualizadoEm": "2026-12-18T20:29:29Z"
 }

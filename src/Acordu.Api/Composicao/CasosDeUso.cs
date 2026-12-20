@@ -45,6 +45,7 @@ internal static class CasosDeUso
         services.AddScoped<LogotipoPortal>();
         services.AddScoped<LeituraDashboard>();
         services.AddScoped<Application.Relatorios.LeituraRelatorioHoras>();
+        services.AddScoped<Application.Common.Csv.ExportacaoListagem>();
         services.AddScoped<LeituraAgenda>();
         services.AddScoped<ComandosAssinaturaAgenda>();
         services.AddScoped<FeedAgenda>();

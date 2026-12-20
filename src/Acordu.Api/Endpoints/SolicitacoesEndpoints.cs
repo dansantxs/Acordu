@@ -2,6 +2,7 @@ using Acordu.Api.Seguranca;
 using Acordu.Application.AcessosPortal;
 using Acordu.Application.Anexos;
 using Acordu.Application.Common;
+using Acordu.Application.Common.Csv;
 using Acordu.Application.Entregas;
 using Acordu.Application.Solicitacoes;
 using Acordu.Domain.Acesso;
@@ -24,27 +25,31 @@ internal static class SolicitacoesEndpoints
             string? situacaoSla, string? busca, DateOnly? abertaDe, DateOnly? abertaAte, string? ordem, int? pagina,
             int? tamanhoPagina, string? entregaNaoLida, IConsultasSolicitacao consultas, CancellationToken cancellationToken) =>
         {
-            if (semResponsavel == true && responsavelId is not null)
-                throw ErroDeCampo.Criar(nameof(semResponsavel), "Use semResponsavel ou responsavelId, não os dois.");
-            var filtro = new FiltroSolicitacoes(
-                Status: status?.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(s => EnumsDaApi.Ler<StatusSolicitacao>(s, nameof(status))!.Value)
-                    .ToList(),
-                ClienteId: clienteId,
-                ResponsavelId: responsavelId,
-                Prioridade: EnumsDaApi.Ler<Prioridade>(prioridade, nameof(prioridade)),
-                CategoriaId: categoriaId,
-                SituacaoSla: EnumsDaApi.Ler<SituacaoSla>(situacaoSla, nameof(situacaoSla)),
-                Busca: busca,
-                AbertaDe: abertaDe,
-                AbertaAte: abertaAte,
-                Ordem: ordem,
-                SemResponsavel: semResponsavel == true,
-                EntregaNaoLida: FiltroEntregaNaoLida(entregaNaoLida));
+            var filtro = Filtro(
+                status, clienteId, responsavelId, semResponsavel, prioridade, categoriaId, situacaoSla, busca, abertaDe, abertaAte,
+                ordem, entregaNaoLida);
             return Results.Ok(await consultas.ListarAsync(filtro, new Paginacao(pagina, tamanhoPagina), cancellationToken));
         })
             .RequirePermissao(Permissoes.SolicitacaoVer)
             .Produces<ResultadoPaginado<SolicitacaoResumoDto>>();
+
+        // A fila como CSV (F19e; design do F19, D4): os filtros e a ordem da lista, sem paginação, e as colunas pedidas.
+        interno.MapGet("/solicitacoes.csv", async (
+            string? status, Guid? clienteId, Guid? responsavelId, bool? semResponsavel, string? prioridade, Guid? categoriaId,
+            string? situacaoSla, string? busca, DateOnly? abertaDe, DateOnly? abertaAte, string? ordem, string? entregaNaoLida,
+            string[]? coluna, IConsultasSolicitacao consultas, ExportacaoListagem exportacao, HttpResponse resposta,
+            CancellationToken cancellationToken) =>
+        {
+            var filtro = Filtro(
+                status, clienteId, responsavelId, semResponsavel, prioridade, categoriaId, situacaoSla, busca, abertaDe, abertaAte,
+                ordem, entregaNaoLida);
+            var arquivo = await exportacao.ExportarAsync(
+                CsvSolicitacoes.Catalogo, coluna, (paginacao, ct) => consultas.ListarAsync(filtro, paginacao, ct), cancellationToken);
+            return RotasCsv.Arquivo(arquivo, resposta);
+        })
+            .WithTags("Solicitações")
+            .RequirePermissao(Permissoes.SolicitacaoVer)
+            .ExportaCsv(CsvSolicitacoes.Catalogo);
 
         solicitacoes.MapGet("/{id:guid}", async (Guid id, IConsultasSolicitacao consultas, CancellationToken cancellationToken) =>
             Results.Ok(await DetalheAsync(consultas, id, cancellationToken)))
@@ -227,6 +232,30 @@ internal static class SolicitacoesEndpoints
         })
             .RequirePermissao(Permissoes.SolicitacaoEditar)
             .Produces<SolicitacaoDto>();
+
+    /// <summary>Os filtros da fila, iguais na lista e no CSV; parâmetro inválido → <c>400</c> no campo.</summary>
+    private static FiltroSolicitacoes Filtro(
+        string? status, Guid? clienteId, Guid? responsavelId, bool? semResponsavel, string? prioridade, Guid? categoriaId,
+        string? situacaoSla, string? busca, DateOnly? abertaDe, DateOnly? abertaAte, string? ordem, string? entregaNaoLida)
+    {
+        if (semResponsavel == true && responsavelId is not null)
+            throw ErroDeCampo.Criar(nameof(semResponsavel), "Use semResponsavel ou responsavelId, não os dois.");
+        return new FiltroSolicitacoes(
+            Status: status?.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => EnumsDaApi.Ler<StatusSolicitacao>(s, nameof(status))!.Value)
+                .ToList(),
+            ClienteId: clienteId,
+            ResponsavelId: responsavelId,
+            Prioridade: EnumsDaApi.Ler<Prioridade>(prioridade, nameof(prioridade)),
+            CategoriaId: categoriaId,
+            SituacaoSla: EnumsDaApi.Ler<SituacaoSla>(situacaoSla, nameof(situacaoSla)),
+            Busca: busca,
+            AbertaDe: abertaDe,
+            AbertaAte: abertaAte,
+            Ordem: ordem,
+            SemResponsavel: semResponsavel == true,
+            EntregaNaoLida: FiltroEntregaNaoLida(entregaNaoLida));
+    }
 
     /// <summary>
     /// <c>entregaNaoLida</c> (F17-40, F17-51; design do F17, notas da divisão): lido como texto, para o valor inválido dar

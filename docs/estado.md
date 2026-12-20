@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 18/12/2026 (F19d em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 18/12/2026 (F19e em revisão).
 
 ## Em revisão
 
-- **F19d — frase da auditoria na API** (#185, PR #301, branch `feat/F19d-frase-auditoria`): `FraseAuditoria` na Application e `frase` no `RegistroAuditoriaDto` (aditivo); a tela da auditoria mostra a frase da API e o `fraseAuditoria` do SPA saiu. Paridade provada pela fixture `tests/fixtures/frases-auditoria.json` (55 casos, toda ação do tenant) contra a função antiga e a nova. Sem cenário (refatoração do D5).
+- **F19e — CSV das listagens pela API** (#185, PR #303, branch `feat/F19e-csv-listagens`): `GET /solicitacoes.csv`, `/clientes.csv` e `/contratos.csv` com os filtros, a `ordem` e a permissão da lista; `coluna` repetido com `400` em `errors.coluna`; acima de 10.000 linhas, `422 exportacao-grande-demais` sem arquivo. Escritor CSV comum em `Application/Common/Csv` (o do relatório de horas, movido sem mudar o formato) e catálogo com os cabeçalhos do design §1.2.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a a F19c mesclados (PRs #297 a #299); F19d em revisão.
+- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a a F19d mesclados (PRs #297 a #301); F19e em revisão.
 
 ## Marco concluído
 
