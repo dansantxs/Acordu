@@ -39,5 +39,24 @@
     "SUSPENSO": "Suspenso",
     "ENCERRADO": "Encerrado"
   },
-  "semResponsavel": "Sem responsável"
+  "semResponsavel": "Sem responsável",
+  "statusProjeto": {
+    "EM_ANDAMENTO": "Em andamento",
+    "CONCLUIDO": "Concluído",
+    "CANCELADO": "Cancelado"
+  },
+  "periodicidade": {
+    "SEMANAL": "Toda semana",
+    "MENSAL": "Todo mês",
+    "TRIMESTRAL": "A cada 3 meses",
+    "ANUAL": "Todo ano"
+  },
+  "statusRecorrencia": {
+    "ATIVA": "Ativa",
+    "PAUSADA": "Pausada",
+    "ENCERRADA": "Encerrada"
+  },
+  "responsavelDeCadaCliente": "O de cada cliente",
+  "pessoaQueSaiu": "Pessoa que saiu",
+  "sistema": "Sistema"
 }

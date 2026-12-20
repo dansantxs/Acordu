@@ -72,7 +72,7 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
                                   && _db.Clientes.Any(c => c.Id == clienteId && c.Ativo && c.Etiquetas.Contains(r.Etiqueta))))
                            && (status == null || r.Status == status)
                        select new { r, ClienteNome = cl == null ? null : cl.Nome };
-        var total = await consulta.CountAsync(cancellationToken);
+        var total = paginacao.SemTotal ? -1 : await consulta.CountAsync(cancellationToken);
         // Padrão: ativas primeiro, pela próxima data (sem próxima por último). Pela próxima data pedida: sem próxima no fim
         // nos dois sentidos; empate pela situação e, por fim, o Id (F19-06).
         var ordenada = ordenacao switch
@@ -105,7 +105,7 @@ public sealed class ConsultasRecorrencia : IConsultasRecorrencia
                 x.r.Status))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
-            total);
+            paginacao.SemTotal ? linhas.Count : total);
     }
 
     public async Task<RecorrenciaDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default)

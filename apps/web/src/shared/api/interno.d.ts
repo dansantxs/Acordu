@@ -1567,6 +1567,86 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/projetos.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    clienteId?: string
+                    status?: string
+                    ordem?: string
+                    coluna?: ('nome' | 'status' | 'prazo' | 'estimativa')[]
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/recorrencias.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    clienteId?: string
+                    status?: string
+                    ordem?: string
+                    coluna?: ('titulo' | 'periodicidade' | 'proximaData' | 'responsavel' | 'status')[]
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/equipe': {
         parameters: {
             query?: never
@@ -1671,6 +1751,49 @@ export interface paths {
                     }
                     content: {
                         'application/json': components['schemas']['ResultadoPaginadoOfRegistroAuditoriaDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auditoria.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    de?: string
+                    ate?: string
+                    acao?: string
+                    usuarioId?: string
+                    alvoId?: string
+                    ordem?: string
+                    coluna?: ('ocorridoEm' | 'quem' | 'oQue' | 'item')[]
+                }
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
                     }
                 }
             }

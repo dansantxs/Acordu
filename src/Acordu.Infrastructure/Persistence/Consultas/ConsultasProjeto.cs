@@ -55,7 +55,7 @@ public sealed class ConsultasProjeto : IConsultasProjeto
                        join c in _db.Clientes on p.ClienteId equals c.Id
                        where (clienteId == null || p.ClienteId == clienteId) && (status == null || p.Status == status)
                        select new { p, ClienteNome = c.Nome };
-        var total = await consulta.CountAsync(cancellationToken);
+        var total = paginacao.SemTotal ? -1 : await consulta.CountAsync(cancellationToken);
         // Padrão: nome, Id. Sem prazo vai para o fim nos dois sentidos; empate pela padrão e, por fim, o Id (F19-06).
         var ordenada = ordenacao switch
         {
@@ -75,7 +75,7 @@ public sealed class ConsultasProjeto : IConsultasProjeto
                 x.p.Status))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
-            total);
+            paginacao.SemTotal ? linhas.Count : total);
     }
 
     public async Task<ProjetoDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default)

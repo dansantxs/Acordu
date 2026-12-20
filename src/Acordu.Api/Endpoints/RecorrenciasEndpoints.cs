@@ -1,5 +1,6 @@
 using Acordu.Api.Seguranca;
 using Acordu.Application.Common;
+using Acordu.Application.Common.Csv;
 using Acordu.Application.Recorrencias;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Enums;
@@ -21,6 +22,23 @@ internal static class RecorrenciasEndpoints
                 cancellationToken)))
             .RequirePermissao(Permissoes.RecorrenciaVer)
             .Produces<ResultadoPaginado<RecorrenciaResumoDto>>();
+
+        // A lista como CSV (F19f; design do F19, D4): os filtros e a ordem da lista, sem paginação, e as colunas pedidas.
+        interno.MapGet("/recorrencias.csv", async (
+            Guid? clienteId, string? status, string? ordem, string[]? coluna, IConsultasRecorrencia consultas,
+            ExportacaoListagem exportacao, HttpResponse resposta, CancellationToken cancellationToken) =>
+        {
+            var situacao = EnumsDaApi.Ler<StatusRecorrencia>(status, nameof(status));
+            var arquivo = await exportacao.ExportarAsync(
+                CsvRecorrencias.Catalogo,
+                coluna,
+                (paginacao, ct) => CsvRecorrencias.LerAsync(consultas, clienteId, situacao, ordem, paginacao, ct),
+                cancellationToken);
+            return RotasCsv.Arquivo(arquivo, resposta);
+        })
+            .WithTags("Recorrências")
+            .RequirePermissao(Permissoes.RecorrenciaVer)
+            .ExportaCsv(CsvRecorrencias.Catalogo);
 
         recorrencias.MapGet("/{id:guid}", async (Guid id, IConsultasRecorrencia consultas, CancellationToken cancellationToken) =>
             Results.Ok(await DetalheAsync(consultas, id, cancellationToken)))

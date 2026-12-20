@@ -1,0 +1,32 @@
+# F19f — notas do desenvolvedor (etapa 4, 20/12/2026)
+
+API da exportação CSV das três listagens que faltavam (design D4 e §1.2): `GET /projetos.csv`, `/recorrencias.csv` e `/auditoria.csv` (sem IP nem `dados`); as seis rotas contra a lista JSON, permissão, isolamento e portal; a medição dos 10.000 (D9). Cenários F19-27, F19-28, F19-32, F19-36, F19-41, F19-42, F19-43, F19-45, F19-63 e F19-64 (este, só em parte: ver "Pendente").
+
+## Premissas (decisões técnicas sem portão)
+
+1. **Infrastructure tocada de novo, pouco**, como no F19e (premissa 1 de lá): as `ListarAsync` de projetos, recorrências e auditoria pulam o `COUNT` quando `Paginacao.SemTotal` (o `total` sai com a quantidade lida), para o arquivo vir de uma leitura só (F19-39). E um método novo, `IConsultasAuditoria.NumerosDasSolicitacoesAsync` (pelos filtros globais), para o Item da trilha.
+2. **Linha própria quando o DTO da lista não basta.** O responsável da recorrência sai pelo nome (design §1.2) e o Item da auditoria leva o número da solicitação (notas do arquiteto, premissa 7), e nenhum dos dois está no DTO da lista. Em vez de mudar o DTO (e a API JSON), os catálogos são de `LinhaRecorrenciaCsv` e `LinhaAuditoriaCsv`, montadas por `CsvRecorrencias.LerAsync` e `CsvAuditoria.LerAsync` (Application): a consulta da lista e uma leitura a mais, numa ida e só quando alguma linha precisa (a equipe da empresa; os números das solicitações citadas). A rota passa esse `LerAsync` à `ExportacaoListagem`. Registrado na convenção §3, "Exportação CSV".
+3. **Responsável da recorrência como a tela:** o nome de quem está na equipe (`IConsultasRecorrencia.EquipeAsync`, os vínculos sem cliente do tenant, o mesmo conjunto do `GET /equipe` que a tela usa); "Pessoa que saiu" para quem não está; "Sem responsável"; "O de cada cliente" na por etiqueta.
+4. **"Atrasado" do projeto pelo dia de hoje no fuso da empresa**, como a tela (em andamento, com prazo, prazo antes de hoje). O `ContextoCsv` ganhou `Hoje` (opcional, para não mexer nos catálogos e testes do F19e), que a `ExportacaoListagem` já calculava para o nome do arquivo; a coluna que o usa falha se ele não vier (`DiaDeHoje`). Sai sempre `Sim` ou `Não` (sem prazo, `Não`).
+5. **Escolhas pequenas de conteúdo** (o catálogo do design §1.2 manda nos cabeçalhos):
+   - Recorrências: "Cliente" só na por cliente; "Etiqueta" e "Clientes no alvo" só na por etiqueta; "Alvo vazio" só na por etiqueta não encerrada (como o aviso da tela, que some na encerrada); "Próxima" só na ativa (a tela mostra "—" nas outras).
+   - Auditoria: "Quem" é o nome do `usuario` ou "Sistema" (como a tela); "Item" é o tipo por extenso (`Solicitação`, `Contrato`, `Contato`, `Pessoa`, `Convite da equipe`, `Apontamento`, `Empresa`, `Triagem de e-mail`…) com `#N` na solicitação e o Id nos outros; tipo sem nome conhecido sai com o próprio código; sem alvo, vazio. Solicitação que não está mais visível (não deveria acontecer) cai no tipo e Id.
+   - Rótulos novos em `Rotulos` (status do projeto, periodicidade, status da recorrência, "O de cada cliente", "Pessoa que saiu", "Sistema") e na *fixture* `tests/fixtures/rotulos-listas.json`, com os textos do SPA de hoje.
+6. **Testes do F19e não alterados.** Os `[Theory]` do F19e ficaram como estavam (vários supõem uma linha por listagem, o que não vale para a auditoria); as regras do F19e nas três rotas novas (formato, vazio, só leitura, `coluna`, limite, erros da lista) estão em `ExportacaoSeisListagensTests`, junto com os cenários das seis rotas.
+7. **Medição do F19-36 sem o HTTP.** `DesempenhoExportacaoListagensTests` mede a `ExportacaoListagem` com as consultas reais (a mesma leitura da rota, as leituras auxiliares e a escrita do arquivo), como os testes de desempenho do F16 e do F19c, que ficam no projeto de integração. A empresa medida tem exatamente 10.000 linhas em cada listagem, no mesmo banco da massa do F19-09 (as três empresas do F19c): a empresa do F19-09 não tem 10.000 clientes, contratos, projetos nem recorrências, e nas solicitações e na trilha nenhum filtro dá exatamente 10.000. As recorrências semeadas não têm responsável, então a leitura da equipe não entra na medida dessa lista (é uma consulta de dezenas de linhas).
+8. **F19-42, a parte da tela** ("a seção Auditoria não aparece") já vale desde antes do F19 (`configuracoes.test.tsx`, "o menu só mostra as permitidas"); este PR não toca o front.
+
+## Medição (F19-36)
+
+20/12/2026, nuvem (Linux, 4 vCPU Intel Xeon 2,1 GHz, 15 GB, Postgres 17 em Testcontainers), semeadura 31 s; cinco medidas depois de um aquecimento, pior / mediana até o arquivo completo (cabeçalho e 10.000 linhas): solicitações 248 / 172 ms (1,1 MiB); clientes 104 / 88 ms; contratos 286 / 181 ms; projetos 89 / 51 ms; recorrências 169 / 102 ms; auditoria 81 / 61 ms. Nenhum índice novo.
+
+## Pendente (NEEDS_CLARIFICATION)
+
+**F19-64, "período `de` depois de `até`".** O cenário pede "a mesma recusa de hoje para a lista, sem arquivo", mas hoje a lista **não recusa**: `GET /auditoria?de=2026-12-10&ate=2026-12-01` responde `200` com a lista vazia (nem a API nem a tela conferem a ordem das datas). Seguindo o comportamento da lista, a exportação daria um arquivo só com o cabeçalho (F19-34), contra o "sem arquivo". Opções:
+- (a) a lista e a exportação passam a recusar com `400 validacao` em `errors.ate` ("O fim do período não pode ser anterior ao início.", o texto do relatório de horas, da agenda e do Panorama): muda a lista de hoje (contrato §11a), e a tela mostra o erro;
+- (b) o cenário muda para "a mesma resposta de hoje para a lista": lista vazia e arquivo só com o cabeçalho.
+Recomendo (a): é o que o cenário descreve e o que o período das outras rotas já faz (`LeituraRelatorioHoras`, `LeituraAgenda`, `LeituraDashboard`); é pequena (uma conferência na `ConsultasAuditoria` ou num filtro da Application, antes de ler) e cabe neste PR se o Daniel escolher. A parte da data inválida (`de=2026-13-01`, `ate=2026-02-30`, texto) está feita e testada: o mesmo `400` da lista, sem arquivo.
+
+## Documentos
+
+Contrato §1 (as seis rotas e as colunas fixas), §8.2 (`/projetos.csv`), §10 (`/recorrencias.csv`), §11a (`/auditoria.csv`, sem IP nem `dados`); OpenAPI e `interno.d.ts` regerados; read side §6c (catálogos e leituras auxiliares), §9 (medição) e §11 (bordas); segurança §3.1 (permissões das seis) e §6 (o CSV da auditoria sem IP nem `dados`); convenções §3 ("Exportação CSV": linha própria e `ContextoCsv.Hoje`); spec, coluna Teste dos dez cenários.

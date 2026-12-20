@@ -1,11 +1,10 @@
 {
   "marco": "F19",
   "issue": 185,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19e-csv-listagens",
+  "etapa": "IMPLEMENTANDO",
+  "branch": "feat/F19f-csv-restantes",
   "pr": {
-    "id": "F19e",
-    "numero": 303
+    "id": "F19f"
   },
   "feitos": [
     {
@@ -27,6 +26,10 @@
     {
       "id": "F19d",
       "numero": 301
+    },
+    {
+      "id": "F19e",
+      "numero": 303
     }
   ],
   "contadores": {
@@ -40,13 +43,9 @@
     "G1": "Daniel no chat em 17/12/2026: \"vamos com a #185\"",
     "G2": "PR #296 mesclado em 17/12/2026"
   },
-  "ressalvas": [
-    "F19e (testador): o limite 10.000/10.001 é provado com o máximo parametrizado em 2; o padrão 10.000 só no unitário; volume real fica com o F19-36 (F19f).",
-    "F19e: a fixture rotulos-listas.json só é conferida pelo xUnit; o lado do Vitest fica para o F19h.",
-    "F19e (testador): filtro de enum inválido no CSV dá 400 sem `errors`, igual à lista.",
-    "F19e: \"Origem\" da fila por extenso em toda linha do CSV (a tela mostra só o E-mail).",
-    "F19e: a Infrastructure foi tocada (Paginacao.Exportacao, leitura LIMIT máximo+1 sem COUNT), embora o design liste só Application e Api."
+  "ressalvas": [],
+  "bloqueios": [
+    "F19-64, caso `de` depois de `até`: a lista da auditoria hoje não recusa (200 com lista vazia); o cenário pede \"a mesma recusa de hoje, sem arquivo\". Decisão do Daniel: (a) lista e CSV passam a recusar com 400 em errors.ate, ou (b) o cenário passa a dizer \"a mesma resposta de hoje\" (arquivo só com o cabeçalho)."
   ],
-  "bloqueios": [],
-  "atualizadoEm": "2026-12-18T20:29:29Z"
+  "atualizadoEm": "2026-12-20T23:56:25Z"
 }
