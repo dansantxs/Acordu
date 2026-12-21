@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19i-tabela-fila",
   "pr": {
-    "id": "F19i"
+    "id": "F19i",
+    "numero": 307
   },
   "feitos": [
     {
