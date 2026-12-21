@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19j-tabela-auditoria",
   "pr": {
-    "id": "F19j"
+    "id": "F19j",
+    "numero": 308
   },
   "feitos": [
     {

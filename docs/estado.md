@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **F19j — auditoria na tabela** (#185, branch `feat/F19j-tabela-auditoria`): a auditoria na `Tabela`, com Quando, Quem, O que e Item, Detalhes na linha de baixo, filtros de período, pessoa e ação no cabeçalho, "Colunas" e "Exportar CSV"; o período com o fim antes do início mostra o erro no campo e não baixa arquivo (F19-64).
+- **F19j — auditoria na tabela** (#185, PR #308, branch `feat/F19j-tabela-auditoria`): a auditoria na `Tabela`, com Quando, Quem, O que e Item, Detalhes na linha de baixo, filtros de período, pessoa e ação no cabeçalho, "Colunas" e "Exportar CSV"; o período com o fim antes do início mostra o erro no campo e não baixa arquivo (F19-64).
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
