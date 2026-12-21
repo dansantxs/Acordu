@@ -87,7 +87,11 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
             await expect(janela.getByRole('list', { name: 'Clientes no alvo' })).toBeVisible()
         },
     },
-    panorama: { rota: () => '/panorama', pronto: titulo('Panorama') },
+    // Os gráficos baixam sob demanda (F19k): a foto espera o do consumo dos contratos, o último da tela.
+    panorama: {
+        rota: () => '/panorama',
+        pronto: (p) => p.getByRole('img', { name: 'Consumo dos contratos este mês' }),
+    },
     // Agrupado por contrato, nos últimos 40 dias: as horas da demonstração caem no mês corrente e no anterior.
     'relatorio-horas': {
         rota: () => {

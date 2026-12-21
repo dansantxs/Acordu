@@ -5,8 +5,11 @@ import { Grafico } from './Grafico'
 
 // O jsdom não desenha em <canvas>: o Chart.js é trocado por um registro das configurações que o invólucro monta.
 type Config = {
-    data: { datasets: { backgroundColor: string[] }[] }
-    options: { onClick: (evento: unknown, elementos: { index: number }[]) => void }
+    data: { labels: (string | string[])[]; datasets: { data: (number | null)[]; backgroundColor: string[] }[] }
+    options: {
+        onClick: (evento: unknown, elementos: { index: number }[]) => void
+        scales: Record<string, { min?: number; suggestedMax?: number }>
+    }
 }
 const graficos = vi.hoisted(() => ({ criados: [] as { config: Config; destruido: boolean }[] }))
 vi.mock('chart.js', () => {
@@ -31,6 +34,7 @@ beforeEach(() => {
     graficos.criados = []
     document.documentElement.style.setProperty('--acento', '#8a6a1f')
     document.documentElement.style.setProperty('--vermelho', '#a8322d')
+    document.documentElement.style.setProperty('--ambar', '#b07a12')
     console_ = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')]
 })
 afterEach(() => {
@@ -85,5 +89,105 @@ describe('gráfico (invólucro do Chart.js)', () => {
         render(<Consumo aoEscolher={aoEscolher} />)
         ativo().options.onClick({}, [{ index: 1 }])
         expect(aoEscolher).toHaveBeenCalledWith(1)
+    })
+
+    it('Grafico_TonsPorBarraEValorNulo_PintaCadaBarraPeloTomEDeixaOItemSemBarra', async () => {
+        render(
+            <Grafico
+                nome="Consumo dos contratos"
+                orientacao="horizontal"
+                rotulos={['A', 'B', 'C', 'D']}
+                subrotulos={['13h de 10h', '17h de 20h', undefined, '2h30']}
+                series={[{ nome: 'Consumo', valores: [130, 86, 25, null], tons: ['passou', 'atencao'] }]}
+                eixo={{ min: 0, maxSugerido: 100 }}
+                formatar={(v) => `${v}%`}
+            />,
+        )
+        expect(ativo().data.datasets[0]!.backgroundColor).toEqual(['#a8322d', '#b07a12', '#8a6a1f', '#8a6a1f'])
+        expect(ativo().data.datasets[0]!.data).toEqual([130, 86, 25, null])
+        expect(ativo().data.labels).toEqual([['A', '13h de 10h'], ['B', '17h de 20h'], 'C', ['D', '2h30']])
+        expect(ativo().options.scales.x).toMatchObject({ min: 0, suggestedMax: 100 })
+        await userEvent.setup().click(screen.getByText('Ver os números'))
+        expect(screen.getAllByRole('row').map((r) => r.textContent)).toEqual([
+            'ItemConsumo',
+            'A130%',
+            'B86%',
+            'C25%',
+            'D—',
+        ])
+    })
+
+    it('Grafico_ColunasERotuloNaAlternativa_TabelaComAsColunasDeQuemChamaEOLinkNaLinha', async () => {
+        render(
+            <Grafico
+                nome="Horas por cliente"
+                rotulos={['Padaria', 'Oficina']}
+                series={[{ nome: 'Horas', valores: [2, 1] }]}
+                nomeDosItens="Cliente"
+                rotuloNaAlternativa={(i) => <a href={`/clientes/${i}`}>{['Padaria', 'Oficina'][i]}</a>}
+                colunas={[
+                    { nome: 'Usado', valor: (i) => `${[2, 1][i]}h` },
+                    { nome: 'Situação', valor: (i) => (i === 0 ? 'passou' : 'ok') },
+                ]}
+            />,
+        )
+        await userEvent.setup().click(screen.getByText('Ver os números'))
+        expect(screen.getAllByRole('row').map((r) => r.textContent)).toEqual([
+            'ClienteUsadoSituação',
+            'Padaria2hpassou',
+            'Oficina1hok',
+        ])
+        expect(screen.getByRole('rowheader', { name: 'Oficina' })).toContainElement(
+            screen.getByRole('link', { name: 'Oficina' }),
+        )
+    })
+
+    it('Grafico_SemMarcasEmNovoRender_NaoRecriaOGrafico', () => {
+        const props = {
+            nome: 'Horas',
+            rotulos: ['a', 'b'],
+            series: [{ nome: 'Horas', valores: [1, 2] }],
+        }
+        const { rerender } = render(<Grafico {...props} />)
+        rerender(<Grafico {...props} />)
+        rerender(<Grafico {...props} />)
+        expect(graficos.criados).toHaveLength(1)
+        expect(graficos.criados[0]!.destruido).toBe(false)
+    })
+
+    it('Grafico_PrefereMenosMovimento_MontaSemAnimacaoESemIssoUsaOPadrao', () => {
+        const original = window.matchMedia
+        const props = { nome: 'Horas', rotulos: ['a'], series: [{ nome: 'Horas', valores: [1] }] }
+        try {
+            window.matchMedia = vi.fn((consulta: string) => ({
+                matches: consulta.includes('prefers-reduced-motion: reduce'),
+            })) as unknown as typeof window.matchMedia
+            const { unmount } = render(<Grafico {...props} />)
+            expect((ativo().options as { animation?: unknown }).animation).toBe(false)
+            unmount()
+
+            window.matchMedia = vi.fn(() => ({ matches: false })) as unknown as typeof window.matchMedia
+            render(<Grafico {...props} />)
+            expect((ativo().options as { animation?: unknown }).animation).toBeUndefined()
+        } finally {
+            window.matchMedia = original
+        }
+    })
+
+    it('Grafico_BarraClicavel_CursorDeMaoSobreABarraEPadraoFora', () => {
+        render(<Consumo aoEscolher={vi.fn()} />)
+        const opcoes = ativo().options as unknown as {
+            onHover: (e: { native: { target: HTMLElement } }, el: unknown[]) => void
+        }
+        const alvo = document.createElement('canvas')
+        opcoes.onHover({ native: { target: alvo } }, [{}])
+        expect(alvo.style.cursor).toBe('pointer')
+        opcoes.onHover({ native: { target: alvo } }, [])
+        expect(alvo.style.cursor).toBe('')
+    })
+
+    it('Grafico_SemAoEscolher_SemCursorDeMao', () => {
+        render(<Consumo />)
+        expect((ativo().options as unknown as { onHover?: unknown }).onHover).toBeUndefined()
     })
 })
