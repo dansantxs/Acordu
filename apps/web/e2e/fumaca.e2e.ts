@@ -78,14 +78,15 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
     await expect(page.getByRole('button', { name: /^Avisos/ })).toBeVisible()
     await conferirTela(page)
 
-    // Listagens na tabela (F19g, F19h, F19i): ordem pelo cabeçalho, filtro de coluna e "Colunas" abertos, com a CSP e
-    // o axe.
+    // Listagens na tabela (F19g, F19h, F19i, F19j): ordem pelo cabeçalho, filtro de coluna e "Colunas" abertos, com a
+    // CSP e o axe.
     for (const [rota, nome, filtro, ordenavel] of [
         ['/solicitacoes', 'Solicitações', 'Filtrar Responsável', '#'],
         ['/projetos', 'Projetos', 'Filtrar Projeto por cliente', 'Prazo'],
         ['/contratos', 'Contratos', 'Filtrar Cliente', 'Vigência'],
         ['/clientes', 'Clientes', 'Filtrar Responsável', 'Nome'],
         ['/recorrencias', 'Recorrências', 'Filtrar Tarefa por cliente', 'Próxima'],
+        ['/configuracoes/auditoria', 'Registros da auditoria', 'Filtrar Período', 'Quando'],
     ] as const) {
         await page.goto(rota)
         const grade = page.getByRole('grid', { name: nome })
@@ -118,6 +119,7 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
         ['/solicitacoes', 'Solicitações'],
         ['/clientes', 'Clientes'],
         ['/recorrencias', 'Recorrências'],
+        ['/configuracoes/auditoria', 'Registros da auditoria'],
     ] as const) {
         await page.goto(rota)
         await expect(page.getByRole('grid', { name: nome })).toBeVisible()
@@ -153,6 +155,20 @@ test('recusa a senha errada e entra com a certa', async ({ page }) => {
     await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page).toHaveURL(/\/clientes$/)
+
+    // Auditoria (F19-61): a entrada fica na trilha, com o IP; "Detalhes" abre a linha de baixo, com a CSP e o axe, e
+    // fechar devolve o foco ao botão.
+    await page.goto('/configuracoes/auditoria')
+    await expect(page.getByRole('grid', { name: 'Registros da auditoria' })).toBeVisible()
+    const detalhes = page.getByRole('button', { name: 'Detalhes' }).first()
+    await expect(detalhes).toBeVisible()
+    await detalhes.click()
+    await expect(detalhes).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByText('IP', { exact: true }).first()).toBeVisible()
+    await conferirTela(page)
+    await detalhes.click()
+    await expect(detalhes).toHaveAttribute('aria-expanded', 'false')
+    await expect(detalhes).toBeFocused()
 })
 
 test('duas abas renovando ao mesmo tempo não derrubam a sessão', async ({ page, context }) => {

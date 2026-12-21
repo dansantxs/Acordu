@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ErroApi } from '../api/problema'
-import { avisarErro } from '../avisos/avisos'
+import { avisarErro, avisarFalha } from '../avisos/avisos'
 import { hojeNoFuso } from '../format/datas'
 
 /**
@@ -33,15 +33,25 @@ export function baixarArquivo(arquivo: Blob, nome: string): void {
 
 /**
  * Exportação de uma listagem: `buscar` pede o `blob` à rota `.csv`. A lista acima do limite (`422`, F19-35) e os demais
- * erros aparecem pelo `avisarErro`, com a mensagem da API. A sessão encerrada no meio (refresh recusado, `401`) não
- * avisa nada: o cliente HTTP encerra a sessão e o app vai ao login, como nas demais telas (F19-48).
+ * erros aparecem pelo `avisarErro`, com a mensagem da API. O `400` num dos `camposDoFiltro` da tela (o período da
+ * auditoria com `de` depois de `até`, F19-64) avisa a mensagem desse campo; o de outro campo (`coluna`, `ordem`), que
+ * a pessoa não escolheu, fica no aviso genérico. A sessão encerrada no meio (refresh recusado, `401`) não avisa nada:
+ * o cliente HTTP encerra a sessão e o app vai ao login, como nas demais telas (F19-48).
  */
-export function useExportacao(listagem: string, fuso: string, buscar: () => Promise<Blob>) {
+export function useExportacao(
+    listagem: string,
+    fuso: string,
+    buscar: () => Promise<Blob>,
+    camposDoFiltro: readonly string[] = [],
+) {
     const exportacao = useMutation({
         mutationFn: async () => baixarArquivo(await buscar(), nomeDoCsv(listagem, fuso)),
         onError: (erro) => {
             if (erro instanceof ErroApi && erro.status === 401) return
-            avisarErro(erro)
+            const doFiltro =
+                erro instanceof ErroApi ? camposDoFiltro.map((campo) => erro.doCampo(campo)).find(Boolean) : undefined
+            if (doFiltro) avisarFalha(doFiltro)
+            else avisarErro(erro)
         },
     })
     return { aoExportar: () => exportacao.mutate(), exportando: exportacao.isPending }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SISTEMA } from '@/features/auditoria/acoes'
 import { STATUS_CONTRATO } from '@/features/contratos/consultas'
 import { STATUS_PROJETO } from '@/features/projetos/consultas'
 import {
@@ -69,5 +70,10 @@ describe('rótulos das listagens (fixture comum com a API)', () => {
         // "Pausado" é a situação do prazo de quem espera o cliente (coluna Prazo e "Situação do prazo" no CSV).
         expect(PAUSADO).toBe(fixture!.pausado)
         expect(SEM_RESPONSAVEL_NA_FILA).toBe(fixture!.semResponsavel)
+    })
+
+    it('RotulosSoltosDaAuditoria_FixtureDaApi_MesmosTextos', () => {
+        // Quem, no registro sem pessoa: "Sistema" na coluna Quem da tela e no CSV.
+        expect(SISTEMA).toBe(fixture!.sistema)
     })
 })
