@@ -9,7 +9,7 @@ using Acordu.Domain.ValueObjects;
 
 namespace Acordu.Api.Endpoints;
 
-/// <summary>Contratos, ajustes de saldo, consumo e fechamento de período (contrato §5).</summary>
+/// <summary>Contratos, ajustes de saldo, consumo, evolução do consumo e fechamento de período (contrato §5).</summary>
 internal static class ContratosEndpoints
 {
     public static void MapContratos(this RouteGroupBuilder interno)
@@ -95,6 +95,13 @@ internal static class ContratosEndpoints
         })
             .RequirePermissao(Permissoes.ContratoVer)
             .Produces<ConsumoContratoDto>();
+
+        // Evolução do consumo (F19l; design do F19, D6): os meses de [ate − 11, ate] na vigência, cada um igual ao /consumo.
+        contratos.MapGet("/{id:guid}/evolucao", async (
+            Guid id, string? ate, LeituraEvolucaoConsumo leitura, CancellationToken cancellationToken) =>
+            Results.Ok(await leitura.ObterAsync(id, ate, cancellationToken)))
+            .RequirePermissao(Permissoes.ContratoVer)
+            .Produces<EvolucaoConsumoDto>();
 
         contratos.MapPost("/{id:guid}/periodos/{periodo}/fechamento", async (
             Guid id, string periodo, ComandosContrato comandos, CancellationToken cancellationToken) =>

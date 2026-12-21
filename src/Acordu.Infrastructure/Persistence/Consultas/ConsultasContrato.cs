@@ -62,6 +62,77 @@ public sealed class ConsultasContrato : IConsultasContrato
         return consumo with { PeriodoFechado = contrato.Fechados.Contains(periodo.PrimeiroDia) };
     }
 
+    public async Task<SomasEvolucaoConsumo?> SomasEvolucaoAsync(
+        Guid contratoId, MesReferencia ultimoMes, DateOnly hoje, CancellationToken cancellationToken = default)
+    {
+        // Leitura do contrato pelos filtros globais: outro tenant ou outro cliente → nulo, sem somar nada.
+        var contrato = await _db.Contratos.AsNoTracking()
+            .Where(c => c.Id == contratoId)
+            .Select(c => new
+            {
+                c.Tipo,
+                c.Franquia,
+                c.Vigencia.Inicio,
+                c.Vigencia.Fim,
+                Fechados = EF.Property<List<DateOnly>>(c, ContratoConfiguration.DatasFechadas),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (contrato is null)
+            return null;
+
+        var fim = ultimoMes.UltimoDia;
+
+        // Duas consultas agrupadas por mês, desde o primeiro apontamento ou ajuste (o acumulado do banco de horas não tem
+        // começo), no índice (tenant_id, contrato_id, data) de cada tabela (read side §3.5 e §9).
+        var horas = await _sql.ListarAsync<SomaApontamentosDoMes>(e => $"""
+            SELECT
+                date_trunc('month', data::timestamp)::date AS mes,
+                coalesce(sum(duracao_minutos) FILTER (WHERE faturavel), 0)::int AS consumido,
+                coalesce(sum(duracao_minutos) FILTER (WHERE NOT faturavel), 0)::int AS nao_faturavel,
+                coalesce(sum(duracao_minutos) FILTER (WHERE faturavel AND data <= {hoje}), 0)::int AS consumido_ate_hoje
+            FROM apontamentos
+            WHERE tenant_id = {e.TenantId} AND contrato_id = {contratoId} AND data <= {fim}
+              AND (CAST({e.ClienteId} AS uuid) IS NULL OR cliente_id = {e.ClienteId})
+            GROUP BY date_trunc('month', data::timestamp)
+            """, cancellationToken);
+
+        var ajustes = await _sql.ListarAsync<SomaAjustesDoMes>(e => $"""
+            SELECT
+                date_trunc('month', data::timestamp)::date AS mes,
+                coalesce(sum(quantidade_minutos), 0)::int AS ajustes,
+                coalesce(sum(quantidade_minutos) FILTER (WHERE data <= {hoje}), 0)::int AS ajustes_ate_hoje
+            FROM ajustes_saldo
+            WHERE tenant_id = {e.TenantId} AND contrato_id = {contratoId} AND data <= {fim}
+              AND (CAST({e.ClienteId} AS uuid) IS NULL OR cliente_id = {e.ClienteId})
+            GROUP BY date_trunc('month', data::timestamp)
+            """, cancellationToken);
+
+        var horasPorMes = horas.ToDictionary(h => h.Mes);
+        var ajustesPorMes = ajustes.ToDictionary(j => j.Mes);
+        var meses = horasPorMes.Keys.Union(ajustesPorMes.Keys)
+            .Select(dia =>
+            {
+                var h = horasPorMes.GetValueOrDefault(dia);
+                var j = ajustesPorMes.GetValueOrDefault(dia);
+                return new SomasDoMes(
+                    MesReferencia.De(dia),
+                    h?.Consumido ?? 0,
+                    h?.NaoFaturavel ?? 0,
+                    h?.ConsumidoAteHoje ?? 0,
+                    j?.Ajustes ?? 0,
+                    j?.AjustesAteHoje ?? 0);
+            })
+            .ToList();
+
+        return new SomasEvolucaoConsumo(
+            contrato.Tipo,
+            contrato.Franquia?.Minutos,
+            contrato.Inicio,
+            contrato.Fim,
+            [.. contrato.Fechados.Select(MesReferencia.De)],
+            meses);
+    }
+
     public async Task<ResultadoPaginado<ContratoResumoDto>> ListarAsync(
         Guid? clienteId, StatusContrato? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
@@ -159,6 +230,26 @@ public sealed class ConsultasContrato : IConsultasContrato
         public int NaoFaturavel { get; set; }
 
         public int ConsumidoAcumulado { get; set; }
+    }
+
+    private sealed class SomaApontamentosDoMes
+    {
+        public DateOnly Mes { get; set; }
+
+        public int Consumido { get; set; }
+
+        public int NaoFaturavel { get; set; }
+
+        public int ConsumidoAteHoje { get; set; }
+    }
+
+    private sealed class SomaAjustesDoMes
+    {
+        public DateOnly Mes { get; set; }
+
+        public int Ajustes { get; set; }
+
+        public int AjustesAteHoje { get; set; }
     }
 
     private sealed class SomaAjustes

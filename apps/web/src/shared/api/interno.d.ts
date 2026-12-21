@@ -2415,6 +2415,45 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/contratos/{id}/evolucao': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: {
+                    ate?: string
+                }
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['EvolucaoConsumoDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/contratos/{id}/periodos/{periodo}/fechamento': {
         parameters: {
             query?: never
@@ -6757,6 +6796,13 @@ export interface components {
         EscopoPortal: 'PROPRIAS' | 'TODAS_DO_CLIENTE' | null
         EsqueciSenhaRequest: {
             email: string
+        }
+        EvolucaoConsumoDto: {
+            /** Format: uuid */
+            contratoId: string
+            tipo: components['schemas']['TipoContrato']
+            ate: components['schemas']['MesReferencia']
+            meses: components['schemas']['ConsumoContratoDto'][]
         }
         FilaDto: {
             /** Format: int32 */
