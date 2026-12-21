@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api, seVersao } from '@/shared/api/cliente'
-import type { components } from '@/shared/api/interno'
+import type { components, paths } from '@/shared/api/interno'
 
 export type ClienteResumo = components['schemas']['ClienteResumoDto']
 export type Cliente = components['schemas']['ClienteDto']
@@ -15,6 +15,8 @@ export interface FiltrosClientes {
     inativos?: boolean
     etiqueta?: string
     responsavel?: string
+    /** `nome` ou `-nome` (`ORDENS_CLIENTES`); a ordem padrão (nome) fica fora (F19-04). */
+    ordem?: string
     pagina?: number
     /** Abre a janela de novo cliente (Ctrl+K); não filtra. */
     novo?: boolean
@@ -25,6 +27,24 @@ export const MAXIMO_ETIQUETAS = 10
 
 export const TAMANHO_PAGINA = 50
 
+/** Colunas ordenáveis da tabela e o campo de `ordem` na API (design do F19, §1.2): Nome. */
+export const ORDENS_CLIENTES = { nome: 'nome' } as const
+
+/** Colunas da lista, com os ids do catálogo da API (`coluna` do `/clientes.csv`). */
+export type ColunaClientes = NonNullable<
+    NonNullable<paths['/api/v1/clientes.csv']['get']['parameters']['query']>['coluna']
+>[number]
+
+/** Filtros da lista na API (os mesmos na lista e no `.csv`, F19-27). */
+const filtrosNaApi = (filtros: FiltrosClientes) => ({
+    busca: filtros.busca || undefined,
+    // Sem "mostrar inativos", só os ativos; com ele, todos.
+    ativo: filtros.inativos ? undefined : true,
+    etiqueta: filtros.etiqueta,
+    responsavelId: filtros.responsavel,
+    ordem: filtros.ordem,
+})
+
 /** Chaves sob `clientes` (convenções §4): o sinal de tempo real `cliente` invalida lista e fichas juntas. */
 export function consultaClientes({ novo, ...filtros }: FiltrosClientes) {
     return queryOptions({
@@ -34,11 +54,7 @@ export function consultaClientes({ novo, ...filtros }: FiltrosClientes) {
                 await api.GET('/api/v1/clientes', {
                     params: {
                         query: {
-                            busca: filtros.busca || undefined,
-                            // Sem "mostrar inativos", só os ativos; com ele, todos.
-                            ativo: filtros.inativos ? undefined : true,
-                            etiqueta: filtros.etiqueta,
-                            responsavelId: filtros.responsavel,
+                            ...filtrosNaApi(filtros),
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
                         },
@@ -47,6 +63,15 @@ export function consultaClientes({ novo, ...filtros }: FiltrosClientes) {
             ).data!,
         placeholderData: keepPreviousData,
     })
+}
+
+/** O CSV da lista inteira nos filtros e na ordem da tela, com as colunas da escolha (design do F19, §1.2). */
+export async function exportarClientes(filtros: FiltrosClientes, colunas: ColunaClientes[]): Promise<Blob> {
+    const { data } = await api.GET('/api/v1/clientes.csv', {
+        params: { query: { ...filtrosNaApi(filtros), coluna: colunas } },
+        parseAs: 'blob',
+    })
+    return data!
 }
 
 /** Etiquetas em uso, para sugerir no formulário e montar o filtro. */

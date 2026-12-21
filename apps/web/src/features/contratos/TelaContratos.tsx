@@ -12,6 +12,8 @@ import type { Perfil } from '@/shared/sessao/perfil'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { ordemDaTabela, ordemDoEndereco } from '@/shared/listagens/ordem'
+import { useColunasEscolhidas } from '@/shared/tabela/colunasEscolhidas'
+import { useExportacao } from '@/shared/tabela/exportacao'
 import { Tabela, type ColunaTabela } from '@/shared/tabela/Tabela'
 import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Icone } from '@/shared/ui/Icone'
@@ -24,6 +26,8 @@ import {
     ORDENS_CONTRATOS,
     STATUS_CONTRATO,
     TAMANHO_PAGINA,
+    exportarContratos,
+    type ColunaContratos,
     type AbaContrato,
     type ContratoResumo,
     type FiltrosContratos,
@@ -33,7 +37,8 @@ import { JanelaFechamentoLote } from './JanelaFechamentoLote'
 
 /**
  * Contratos (F4a): lista por situação e cliente; o detalhe é página própria (decisão 2 do F4). A lista é a `Tabela` das
- * listagens (F19g): ordem e filtro de cliente pelo cabeçalho, no endereço e na lista inteira.
+ * listagens (F19g): ordem e filtro de cliente pelo cabeçalho, no endereço e na lista inteira; colunas escolhidas e
+ * exportação (F19h).
  */
 export function TelaContratos({ perfil, filtros }: { perfil: Perfil; filtros: FiltrosContratos }) {
     const navegar = useNavigate()
@@ -99,6 +104,10 @@ export function TelaContratos({ perfil, filtros }: { perfil: Perfil; filtros: Fi
             ),
         },
     ]
+    const escolha = useColunasEscolhidas('contratos', perfil.usuarioId, colunas)
+    const exportacao = useExportacao('contratos', perfil.tenant.fusoHorario, () =>
+        exportarContratos(filtros, escolha.noArquivo as ColunaContratos[]),
+    )
     const mudarNovo = (aberta: boolean) =>
         void navegar({
             to: '/contratos',
@@ -163,6 +172,11 @@ export function TelaContratos({ perfil, filtros }: { perfil: Perfil; filtros: Fi
                                 de: Math.ceil(Number(lista.data.total) / TAMANHO_PAGINA),
                             }}
                             limparFiltros={filtros.cliente ? () => filtrar({ cliente: undefined }) : undefined}
+                            ocultas={escolha.ocultas}
+                            mostradas={escolha.mostradas}
+                            aoMudarOcultas={escolha.aoMudarOcultas}
+                            restaurarColunas={escolha.restaurarColunas}
+                            exportar={exportacao}
                             vazio={
                                 (filtros.estado ?? 'ativos') === 'ativos' && !filtros.cliente ? (
                                     <EstadoVazio titulo="Nenhum contrato ativo">

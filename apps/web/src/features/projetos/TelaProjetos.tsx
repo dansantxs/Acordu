@@ -10,6 +10,8 @@ import type { Perfil } from '@/shared/sessao/perfil'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { ordemDaTabela, ordemDoEndereco } from '@/shared/listagens/ordem'
+import { useColunasEscolhidas } from '@/shared/tabela/colunasEscolhidas'
+import { useExportacao } from '@/shared/tabela/exportacao'
 import { Tabela, type ColunaTabela } from '@/shared/tabela/Tabela'
 import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Icone } from '@/shared/ui/Icone'
@@ -22,6 +24,8 @@ import {
     ORDENS_PROJETOS,
     STATUS_PROJETO,
     TAMANHO_PAGINA,
+    exportarProjetos,
+    type ColunaProjetos,
     type AbaProjeto,
     type FiltrosProjetos,
     type ProjetoResumo,
@@ -30,7 +34,8 @@ import { JanelaProjeto } from './JanelaProjeto'
 
 /**
  * Projetos (RF-PRJ-01/02, F3e): lista por situação e cliente; o detalhe com progresso e tarefas abre em painel. A lista
- * é a `Tabela` das listagens (F19g): ordem e filtro de cliente pelo cabeçalho, no endereço e na lista inteira.
+ * é a `Tabela` das listagens (F19g): ordem e filtro de cliente pelo cabeçalho, no endereço e na lista inteira; colunas
+ * escolhidas e exportação (F19h).
  */
 export function TelaProjetos({ perfil, filtros }: { perfil: Perfil; filtros: FiltrosProjetos }) {
     const navegar = useNavigate()
@@ -106,6 +111,10 @@ export function TelaProjetos({ perfil, filtros }: { perfil: Perfil; filtros: Fil
             ),
         },
     ]
+    const escolha = useColunasEscolhidas('projetos', perfil.usuarioId, colunas)
+    const exportacao = useExportacao('projetos', perfil.tenant.fusoHorario, () =>
+        exportarProjetos(filtros, escolha.noArquivo as ColunaProjetos[]),
+    )
     const mudarNovo = (aberta: boolean) =>
         void navegar({
             to: '.',
@@ -163,6 +172,11 @@ export function TelaProjetos({ perfil, filtros }: { perfil: Perfil; filtros: Fil
                                 de: Math.ceil(Number(lista.data.total) / TAMANHO_PAGINA),
                             }}
                             limparFiltros={filtros.cliente ? () => filtrar({ cliente: undefined }) : undefined}
+                            ocultas={escolha.ocultas}
+                            mostradas={escolha.mostradas}
+                            aoMudarOcultas={escolha.aoMudarOcultas}
+                            restaurarColunas={escolha.restaurarColunas}
+                            exportar={exportacao}
                             linhaAtual={aberto}
                             vazio={
                                 filtros.cliente ? (
