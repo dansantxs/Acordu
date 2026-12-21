@@ -14,6 +14,9 @@ export const PAPEIS = {
     marca80: '--ambar',
     marca100: '--vermelho',
     destaque: '--vermelho',
+    // Tom de uma barra só, pela regra de quem chama (o consumo do contrato: âmbar a partir de 80%, vermelho a partir de 100%).
+    atencao: '--ambar',
+    passou: '--vermelho',
 } as const
 
 export type Papel = keyof typeof PAPEIS

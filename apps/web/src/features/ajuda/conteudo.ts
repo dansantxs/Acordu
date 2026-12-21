@@ -451,12 +451,18 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         passos: [
             'Escolha o período: este mês, o mês passado ou um intervalo.',
             'Cada número leva à lista correspondente (por exemplo, "Sem responsável" abre a fila filtrada).',
+            'Em "Horas no período", um gráfico compara as horas faturáveis com as não faturáveis e outro mostra as faturáveis de cada cliente; clique na barra de um cliente para abrir a ficha dele.',
+            'Em "Contratos este mês", cada barra é o consumo de um contrato, do mais consumido para o menos: os traços marcam 80% e 100% do contratado, e a barra fica âmbar a partir de 80% e vermelha a partir de 100%. O contrato sem franquia aparece só com as horas usadas.',
+            'Em "Ver os números", abaixo de cada gráfico, estão os mesmos números em texto, com o link de cada cliente ou contrato e o "passou do contratado" escrito.',
             'No bloco "Horas no período", "Ver relatório" abre o relatório de horas com o mesmo período, para ver as horas por pessoa, cliente ou contrato.',
+        ],
+        dicas: [
+            'Período sem horas mostra só o total zerado, e sem contrato ativo aparece "Nenhum contrato ativo", sem gráfico vazio.',
         ],
         imagens: [
             {
                 captura: 'panorama',
-                legenda: 'O Panorama do mês: fila, SLA, horas por cliente e consumo dos contratos.',
+                legenda: 'O Panorama do mês: fila, SLA e os gráficos das horas por cliente e do consumo dos contratos.',
             },
         ],
     },

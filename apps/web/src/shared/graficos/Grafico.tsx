@@ -24,8 +24,13 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, L
  * o couro mudam.
  */
 
-export type SerieGrafico = { nome: string; valores: number[] }
+/** Tom de uma barra só, fora da cor da série (o consumo do contrato: âmbar a partir de 80%, vermelho a partir de 100%). */
+export type TomBarra = 'atencao' | 'passou'
+/** `null`: item sem barra (o contrato sem franquia), que continua no eixo e na alternativa em texto. */
+export type SerieGrafico = { nome: string; valores: (number | null)[]; tons?: (TomBarra | undefined)[] }
 export type MarcaGrafico = { valor: number; rotulo: string; papel: 'marca80' | 'marca100' }
+/** Coluna da alternativa em texto, quando os números da série sozinhos não bastam (consumido, franquia, "passou"). */
+export type ColunaAlternativa = { nome: string; valor: (indice: number) => ReactNode }
 
 export type PropsGrafico = {
     /** Nome do gráfico (o `aria-label` do `<canvas>`) e legenda da alternativa em texto. */
@@ -33,18 +38,30 @@ export type PropsGrafico = {
     orientacao?: 'vertical' | 'horizontal'
     empilhado?: boolean
     rotulos: string[]
+    /** Segunda linha do rótulo no eixo (ex.: "17h15 de 20h"); vazia, só a primeira. */
+    subrotulos?: (string | undefined)[]
     series: SerieGrafico[]
+    /** Limites do eixo dos valores (ex.: o consumo em %, de 0 a pelo menos 100, para as marcas caberem). */
+    eixo?: { min?: number; maxSugerido?: number }
     /** Traços de referência (80% e 100% do consumo), desenhados por um *plugin* nosso. */
     marcas?: MarcaGrafico[]
     /** Índice destacado (o mês que passou do limite); o texto do destaque vai na alternativa. */
     destaque?: { indice: number; texto: string }
     formatar?: (valor: number) => string
-    /** Clique numa barra; a mesma ação fica na alternativa em texto, por `acao`. */
+    /** Clique ou toque numa barra; a mesma ação fica na alternativa em texto, por `acao` ou `rotuloNaAlternativa`. */
     aoEscolher?: (indice: number) => void
     acao?: (indice: number) => ReactNode
+    /** Cabeçalho da coluna dos itens na alternativa em texto (padrão "Item"). */
+    nomeDosItens?: string
+    /** Conteúdo do cabeçalho da linha na alternativa (ex.: o link do cliente); padrão, o rótulo. */
+    rotuloNaAlternativa?: (indice: number) => ReactNode
+    /** Colunas da alternativa no lugar de uma por série. */
+    colunas?: ColunaAlternativa[]
 }
 
 const SERIES = ['serie1', 'serie2', 'serie3'] as const
+// Padrão fixo: um `[]` novo a cada render recriaria o gráfico.
+const SEM_MARCAS: MarcaGrafico[] = []
 
 /** Tema e couro ficam no `<html>`: quando mudam, as cores são lidas de novo, sem recarregar. */
 function useCoresDoTema(): Cores {
@@ -85,17 +102,30 @@ function pluginMarcas(marcas: MarcaGrafico[], cores: Cores, horizontal: boolean)
     }
 }
 
+const menosMovimento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
+
+/** Altura da área do gráfico, em rem: na horizontal cresce com os itens, para cada barra ter onde caber. */
+function alturaEmRem(horizontal: boolean, itens: number, comSubrotulo: boolean): number {
+    if (!horizontal) return 16
+    return Math.max(6, itens * (comSubrotulo ? 3.25 : 2.25) + 3)
+}
+
 export function Grafico({
     nome,
     orientacao = 'vertical',
     empilhado = false,
     rotulos,
+    subrotulos,
     series,
-    marcas = [],
+    eixo,
+    marcas = SEM_MARCAS,
     destaque,
     formatar = String,
     aoEscolher,
     acao,
+    nomeDosItens = 'Item',
+    rotuloNaAlternativa,
+    colunas,
 }: PropsGrafico) {
     const cores = useCoresDoTema()
     const horizontal = orientacao === 'horizontal'
@@ -105,35 +135,45 @@ export function Grafico({
         funcoes.current = { formatar, aoEscolher }
     })
     const clicavel = Boolean(aoEscolher)
+    const comSubrotulo = Boolean(subrotulos?.some(Boolean))
 
     const dados = useMemo<ChartData<'bar'>>(
         () => ({
-            labels: rotulos,
+            labels: rotulos.map((r, i) => (subrotulos?.[i] ? [r, subrotulos[i]] : r)),
             datasets: series.map((s, i) => {
                 const cor = cores[SERIES[i % SERIES.length]!]
                 return {
                     label: s.nome,
                     data: s.valores,
-                    backgroundColor: s.valores.map((_, j) => (destaque?.indice === j ? cores.destaque : cor)),
+                    backgroundColor: s.valores.map((_, j) => {
+                        if (destaque?.indice === j) return cores.destaque
+                        const tom = s.tons?.[j]
+                        return tom ? cores[tom] : cor
+                    }),
                     borderRadius: 3,
                 }
             }),
         }),
-        [rotulos, series, cores, destaque?.indice],
+        [rotulos, subrotulos, series, cores, destaque?.indice],
     )
 
+    const minimo = eixo?.min
+    const maximoSugerido = eixo?.maxSugerido
     const opcoes = useMemo<ChartOptions<'bar'>>(() => {
         const fonte = { family: getComputedStyle(document.documentElement).fontFamily, size: 12 }
         const ticks = { color: cores.eixo, font: fonte }
         const valores = { ...ticks, callback: (v: string | number) => funcoes.current.formatar(Number(v)) }
-        const eixo = { grid: { color: cores.grade }, border: { color: cores.eixo }, stacked: empilhado }
+        const base = { grid: { color: cores.grade }, border: { color: cores.eixo }, stacked: empilhado }
+        const limites = { beginAtZero: true, min: minimo, suggestedMax: maximoSugerido }
         return {
             indexAxis: horizontal ? 'y' : 'x',
+            // Quem pede menos movimento no sistema vê as barras já no lugar (WCAG 2.3.3).
+            animation: menosMovimento() ? false : undefined,
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                x: { ...eixo, ticks: horizontal ? valores : ticks },
-                y: { ...eixo, ticks: horizontal ? ticks : valores },
+                x: { ...base, ...(horizontal ? limites : {}), ticks: horizontal ? valores : ticks },
+                y: { ...base, ...(horizontal ? {} : limites), ticks: horizontal ? ticks : valores },
             },
             plugins: {
                 legend: { display: series.length > 1, labels: { color: cores.texto, font: fonte } },
@@ -147,8 +187,15 @@ export function Grafico({
                       if (indice !== undefined) funcoes.current.aoEscolher?.(indice)
                   }
                 : undefined,
+            // A mãozinha diz que a barra abre algo (o cursor vai pelo CSSOM, que a CSP não barra).
+            onHover: clicavel
+                ? (evento, elementos) => {
+                      const alvo = evento.native?.target
+                      if (alvo instanceof HTMLElement) alvo.style.cursor = elementos.length > 0 ? 'pointer' : ''
+                  }
+                : undefined,
         }
-    }, [cores, horizontal, empilhado, series.length, clicavel])
+    }, [cores, horizontal, empilhado, series.length, clicavel, minimo, maximoSugerido])
 
     const canvas = useRef<HTMLCanvasElement>(null)
     useEffect(() => {
@@ -162,9 +209,15 @@ export function Grafico({
         return () => grafico.destroy()
     }, [dados, opcoes, marcas, cores, horizontal])
 
+    const valor = (v: number | null | undefined) => (v == null ? '—' : formatar(v))
+    const cabecalhos = colunas ?? series.map((s) => ({ nome: s.nome, valor: (i: number) => valor(s.valores[i]) }))
+
     return (
         <figure className="flex flex-col gap-2">
-            <div className="relative h-64 w-full">
+            <div
+                className="relative w-full"
+                style={{ height: `${alturaEmRem(horizontal, rotulos.length, comSubrotulo)}rem` }}
+            >
                 <canvas ref={canvas} role="img" aria-label={nome} />
             </div>
             <figcaption className="sr-only">{nome}</figcaption>
@@ -174,10 +227,10 @@ export function Grafico({
                     <caption className="sr-only">{nome}</caption>
                     <thead className="border-b border-linha text-left text-xs text-suave">
                         <tr>
-                            <th className="px-2 py-1.5 font-semibold">Item</th>
-                            {series.map((s) => (
-                                <th key={s.nome} className="px-2 py-1.5 font-semibold">
-                                    {s.nome}
+                            <th className="px-2 py-1.5 font-semibold">{nomeDosItens}</th>
+                            {cabecalhos.map((c) => (
+                                <th key={c.nome} className="px-2 py-1.5 font-semibold">
+                                    {c.nome}
                                 </th>
                             ))}
                             {acao && <th className="px-2 py-1.5 font-semibold">Abrir</th>}
@@ -185,16 +238,16 @@ export function Grafico({
                     </thead>
                     <tbody>
                         {rotulos.map((rotulo, i) => (
-                            <tr key={rotulo} className="border-b border-linha last:border-0">
+                            <tr key={i} className="border-b border-linha last:border-0">
                                 <th scope="row" className="px-2 py-1.5 text-left font-normal">
-                                    {rotulo}
+                                    {rotuloNaAlternativa ? rotuloNaAlternativa(i) : rotulo}
                                     {destaque?.indice === i && (
                                         <span className="ml-1 text-vermelho">({destaque.texto})</span>
                                     )}
                                 </th>
-                                {series.map((s) => (
-                                    <td key={s.nome} className="px-2 py-1.5">
-                                        {formatar(s.valores[i] ?? 0)}
+                                {cabecalhos.map((c) => (
+                                    <td key={c.nome} className="px-2 py-1.5 tabular-nums">
+                                        {c.valor(i)}
                                     </td>
                                 ))}
                                 {acao && <td className="px-2 py-1.5">{acao(i)}</td>}

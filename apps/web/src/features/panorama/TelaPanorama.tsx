@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import { Tab, TabList, Tabs } from 'react-aria-components'
+import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
 import { pode } from '@/features/casca/navegacao'
 import { TIPO_CONTRATO } from '@/features/solicitacoes/rotulos'
 import type { components } from '@/shared/api/interno'
 import { mensagemDeErro } from '@/shared/api/mensagens'
 import { ErroApi } from '@/shared/api/problema'
+import type { MarcaGrafico, PropsGrafico, TomBarra } from '@/shared/graficos/Grafico'
 import { dataCurta, hojeNoFuso } from '@/shared/format/datas'
 import { formatarDuracao } from '@/shared/format/duracao'
 import type { Perfil } from '@/shared/sessao/perfil'
@@ -16,9 +17,23 @@ import { consultaPanorama, intervalo, modoDe, type FiltrosPanorama, type ModoPer
 
 const ROTULO_MODO: Record<ModoPeriodo, string> = { atual: 'Este mês', anterior: 'Mês passado', intervalo: 'Intervalo' }
 
+// O Chart.js só baixa quando um gráfico aparece (convenções §4, "Gráficos": tela que não é só de gráfico o carrega
+// com `lazy()`); o resto do Panorama não espera por ele.
+const Grafico = lazy(() => import('@/shared/graficos/Grafico').then((m) => ({ default: m.Grafico })))
+
+function GraficoSobDemanda(props: PropsGrafico) {
+    return (
+        <Suspense fallback={<p className="text-sm text-suave">Carregando o gráfico…</p>}>
+            <Grafico {...props} />
+        </Suspense>
+    )
+}
+
 /**
  * Panorama (F6b, contrato §11): fila e SLA do momento, horas e cumprimento do SLA no período, consumo dos contratos e
- * tarefas. Barras desenhadas aqui, sem biblioteca de gráficos (decisão 6 do F6). Bloco sem permissão vem nulo e some.
+ * tarefas. Horas e contratos em gráficos pelo invólucro `Grafico` (F19k; ADR 0019, que substitui as barras desenhadas
+ * à mão da decisão 6 do F6), com os números e a ordem do `GET /dashboard`; fila, SLA e tarefas continuam números com
+ * link. Bloco sem permissão vem nulo e some.
  */
 export function TelaPanorama({ perfil, filtros }: { perfil: Perfil; filtros: FiltrosPanorama }) {
     const navegar = useNavigate()
@@ -33,173 +48,163 @@ export function TelaPanorama({ perfil, filtros }: { perfil: Perfil; filtros: Fil
 
     return (
         <Pagina ajuda="panorama" titulo="Panorama" contexto={`${dataCurta(de, hoje)} a ${dataCurta(ate, hoje)}`}>
-            <div className="flex flex-wrap items-end gap-3">
-                <Tabs
-                    selectedKey={modo}
-                    onSelectionChange={(v) =>
-                        ir(v === 'anterior' ? { periodo: 'anterior' } : v === 'intervalo' ? { de, ate } : {})
-                    }
-                >
+            {/* As abas trocam o período: o erro e os blocos ficam no painel da aba (o `aria-controls` da aba aponta para
+                ele). */}
+            <Tabs
+                className="flex flex-col gap-6"
+                selectedKey={modo}
+                onSelectionChange={(v) =>
+                    ir(v === 'anterior' ? { periodo: 'anterior' } : v === 'intervalo' ? { de, ate } : {})
+                }
+            >
+                <div className="flex flex-wrap items-end gap-3">
                     <TabList aria-label="Período" className="flex w-fit gap-1 rounded-couro bg-trilho p-1">
                         {(Object.keys(ROTULO_MODO) as ModoPeriodo[]).map((m) => (
                             <Tab
                                 key={m}
                                 id={m}
-                                className="cursor-default rounded-couro px-3 py-1.5 text-sm text-suave outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
+                                className="cursor-default rounded-couro px-3 py-1.5 text-sm text-tinta/80 outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
                             >
                                 {ROTULO_MODO[m]}
                             </Tab>
                         ))}
                     </TabList>
-                </Tabs>
-                {modo === 'intervalo' && (
-                    <>
-                        <CampoData id="pan-de" rotulo="De" valor={de} aoMudar={(v) => ir({ de: v, ate })} />
-                        <CampoData id="pan-ate" rotulo="Até" valor={ate} aoMudar={(v) => ir({ de, ate: v })} />
-                    </>
-                )}
-            </div>
-            {erroAte && <p className="text-sm text-vermelho">{erroAte}</p>}
-            {painel.isPending ? (
-                <p className="text-sm text-suave">Carregando…</p>
-            ) : painel.isError && !erroAte ? (
-                <Alerta>{mensagemDeErro(painel.error)}</Alerta>
-            ) : d ? (
-                <div className={`grid gap-6 lg:grid-cols-2 ${painel.isPlaceholderData ? 'opacity-60' : ''}`}>
-                    {d.fila && (
-                        <Bloco titulo="Fila agora">
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                <Numero valor={d.fila.abertas} rotulo="Abertas" para={{ to: '/solicitacoes' }} />
-                                <Numero
-                                    valor={d.fila.emAndamento}
-                                    rotulo="Em andamento"
-                                    para={{ to: '/solicitacoes' }}
-                                />
-                                <Numero
-                                    valor={d.fila.aguardandoCliente}
-                                    rotulo="Aguardando cliente"
-                                    para={{ to: '/solicitacoes', search: { visao: 'aguardando-cliente' } }}
-                                />
-                                <Numero valor={d.fila.aguardandoTerceiro} rotulo="Aguardando terceiro" />
-                                <Numero
-                                    valor={d.fila.semResponsavel}
-                                    rotulo="Sem responsável"
-                                    alerta
-                                    para={{ to: '/solicitacoes', search: { responsavel: 'ninguem' } }}
-                                />
-                            </div>
-                        </Bloco>
-                    )}
-                    {d.sla && (
-                        <Bloco titulo="SLA">
-                            <div className="grid grid-cols-3 gap-3">
-                                <Numero
-                                    valor={d.sla.emRisco}
-                                    rotulo="Em risco agora"
-                                    alerta
-                                    para={{ to: '/solicitacoes', search: { sla: 'EM_RISCO' } }}
-                                />
-                                <Numero
-                                    valor={d.sla.violadas}
-                                    rotulo="Violadas agora"
-                                    alerta
-                                    para={{ to: '/solicitacoes', search: { sla: 'VIOLADO' } }}
-                                />
-                                <Numero
-                                    valor={
-                                        d.sla.cumprimentoPeriodo == null ? '—' : `${Number(d.sla.cumprimentoPeriodo)}%`
-                                    }
-                                    rotulo="Cumprido no período"
-                                />
-                            </div>
-                            <p className="text-xs text-suave">
-                                Cumprido: das resolvidas no período com SLA, quantas dentro do prazo.
-                            </p>
-                        </Bloco>
-                    )}
-                    {d.horas && (
-                        <Horas horas={d.horas} relatorio={pode(perfil, 'apontamento.ver') ? { de, ate } : undefined} />
-                    )}
-                    {d.contratos && (
-                        <Bloco titulo="Contratos este mês">
-                            {d.contratos.length === 0 ? (
-                                <p className="text-sm text-suave">Nenhum contrato ativo.</p>
-                            ) : (
-                                <ul className="flex flex-col gap-3">
-                                    {d.contratos.map((c) => {
-                                        const pct = c.percentual == null ? null : Number(c.percentual)
-                                        return (
-                                            <li key={c.contratoId} className="flex flex-col gap-1 text-sm">
-                                                <div className="flex items-baseline justify-between gap-3">
-                                                    <Link
-                                                        to="/contratos/$id"
-                                                        params={{ id: c.contratoId }}
-                                                        className="hover:underline"
-                                                    >
-                                                        {c.cliente}{' '}
-                                                        <span className="text-xs text-suave">
-                                                            {TIPO_CONTRATO[c.tipo]}
-                                                        </span>
-                                                    </Link>
-                                                    <span className="text-xs text-suave tabular-nums">
-                                                        {formatarDuracao(Number(c.consumidoMinutos))}
-                                                        {c.franquiaMinutos != null &&
-                                                            ` de ${formatarDuracao(Number(c.franquiaMinutos))}`}
-                                                    </span>
-                                                </div>
-                                                {pct != null && (
-                                                    <Barra
-                                                        rotulo={`Consumo de ${c.cliente}`}
-                                                        percentual={pct}
-                                                        texto={`${pct}%`}
-                                                        marcas
-                                                    />
-                                                )}
-                                            </li>
-                                        )
-                                    })}
-                                </ul>
-                            )}
-                        </Bloco>
-                    )}
-                    {d.tarefas && (
-                        <Bloco titulo="Tarefas">
-                            <div className="grid grid-cols-2 gap-3">
-                                <Numero valor={d.tarefas.vencidas} rotulo="Vencidas" alerta para={{ to: '/tarefas' }} />
-                            </div>
-                            {d.tarefas.proximasRecorrentes && d.tarefas.proximasRecorrentes.length > 0 && (
-                                <div className="flex flex-col gap-1">
-                                    <h3 className="text-xs font-semibold text-suave">Próximas recorrentes</h3>
-                                    <ul className="divide-y divide-linha rounded-couro border border-linha text-sm">
-                                        {d.tarefas.proximasRecorrentes.map((r) => (
-                                            <li
-                                                key={`${r.recorrenciaId}-${r.data}`}
-                                                className="flex items-baseline justify-between gap-3 px-3 py-2"
-                                            >
-                                                <Link
-                                                    to="/recorrencias/$id"
-                                                    params={{ id: r.recorrenciaId }}
-                                                    className="min-w-0 truncate hover:underline"
-                                                >
-                                                    {r.titulo}{' '}
-                                                    <span className="text-xs text-suave">
-                                                        {/* Por etiqueta (F18, D6): a etiqueta no lugar do cliente. */}
-                                                        {r.cliente ??
-                                                            (r.etiqueta != null ? `Etiqueta ${r.etiqueta}` : null)}
-                                                    </span>
-                                                </Link>
-                                                <span className="text-xs text-suave tabular-nums">
-                                                    {dataCurta(r.data, hoje)}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-                        </Bloco>
+                    {modo === 'intervalo' && (
+                        <>
+                            <CampoData id="pan-de" rotulo="De" valor={de} aoMudar={(v) => ir({ de: v, ate })} />
+                            <CampoData id="pan-ate" rotulo="Até" valor={ate} aoMudar={(v) => ir({ de, ate: v })} />
+                        </>
                     )}
                 </div>
-            ) : null}
+                {/* `key`: trocar o `id` de um painel já montado deixa o id velho no DOM e o `aria-controls` da aba sem par
+                    (o axe acusa); um painel por período resolve. */}
+                <TabPanel key={modo} id={modo} className="flex flex-col gap-6 outline-none">
+                    {erroAte && <p className="text-sm text-vermelho">{erroAte}</p>}
+                    {painel.isPending ? (
+                        <p className="text-sm text-suave">Carregando…</p>
+                    ) : painel.isError && !erroAte ? (
+                        <Alerta>{mensagemDeErro(painel.error)}</Alerta>
+                    ) : d ? (
+                        <div className={`grid gap-6 lg:grid-cols-2 ${painel.isPlaceholderData ? 'opacity-60' : ''}`}>
+                            {d.fila && (
+                                <Bloco titulo="Fila agora">
+                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                        <Numero
+                                            valor={d.fila.abertas}
+                                            rotulo="Abertas"
+                                            para={{ to: '/solicitacoes' }}
+                                        />
+                                        <Numero
+                                            valor={d.fila.emAndamento}
+                                            rotulo="Em andamento"
+                                            para={{ to: '/solicitacoes' }}
+                                        />
+                                        <Numero
+                                            valor={d.fila.aguardandoCliente}
+                                            rotulo="Aguardando cliente"
+                                            para={{ to: '/solicitacoes', search: { visao: 'aguardando-cliente' } }}
+                                        />
+                                        <Numero valor={d.fila.aguardandoTerceiro} rotulo="Aguardando terceiro" />
+                                        <Numero
+                                            valor={d.fila.semResponsavel}
+                                            rotulo="Sem responsável"
+                                            alerta
+                                            para={{ to: '/solicitacoes', search: { responsavel: 'ninguem' } }}
+                                        />
+                                    </div>
+                                </Bloco>
+                            )}
+                            {d.sla && (
+                                <Bloco titulo="SLA">
+                                    <div className="grid grid-cols-3 gap-3">
+                                        <Numero
+                                            valor={d.sla.emRisco}
+                                            rotulo="Em risco agora"
+                                            alerta
+                                            para={{ to: '/solicitacoes', search: { sla: 'EM_RISCO' } }}
+                                        />
+                                        <Numero
+                                            valor={d.sla.violadas}
+                                            rotulo="Violadas agora"
+                                            alerta
+                                            para={{ to: '/solicitacoes', search: { sla: 'VIOLADO' } }}
+                                        />
+                                        <Numero
+                                            valor={
+                                                d.sla.cumprimentoPeriodo == null
+                                                    ? '—'
+                                                    : `${Number(d.sla.cumprimentoPeriodo)}%`
+                                            }
+                                            rotulo="Cumprido no período"
+                                        />
+                                    </div>
+                                    <p className="text-xs text-suave">
+                                        Cumprido: das resolvidas no período com SLA, quantas dentro do prazo.
+                                    </p>
+                                </Bloco>
+                            )}
+                            {d.horas && (
+                                <Horas
+                                    horas={d.horas}
+                                    relatorio={pode(perfil, 'apontamento.ver') ? { de, ate } : undefined}
+                                />
+                            )}
+                            {d.contratos && (
+                                <Bloco titulo="Contratos este mês">
+                                    {d.contratos.length === 0 ? (
+                                        <p className="text-sm text-suave">Nenhum contrato ativo.</p>
+                                    ) : (
+                                        <ConsumoDosContratos contratos={d.contratos} />
+                                    )}
+                                </Bloco>
+                            )}
+                            {d.tarefas && (
+                                <Bloco titulo="Tarefas">
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <Numero
+                                            valor={d.tarefas.vencidas}
+                                            rotulo="Vencidas"
+                                            alerta
+                                            para={{ to: '/tarefas' }}
+                                        />
+                                    </div>
+                                    {d.tarefas.proximasRecorrentes && d.tarefas.proximasRecorrentes.length > 0 && (
+                                        <div className="flex flex-col gap-1">
+                                            <h3 className="text-xs font-semibold text-suave">Próximas recorrentes</h3>
+                                            <ul className="divide-y divide-linha rounded-couro border border-linha text-sm">
+                                                {d.tarefas.proximasRecorrentes.map((r) => (
+                                                    <li
+                                                        key={`${r.recorrenciaId}-${r.data}`}
+                                                        className="flex items-baseline justify-between gap-3 px-3 py-2"
+                                                    >
+                                                        <Link
+                                                            to="/recorrencias/$id"
+                                                            params={{ id: r.recorrenciaId }}
+                                                            className="min-w-0 truncate hover:underline"
+                                                        >
+                                                            {r.titulo}{' '}
+                                                            <span className="text-xs text-suave">
+                                                                {/* Por etiqueta (F18, D6): a etiqueta no lugar do cliente. */}
+                                                                {r.cliente ??
+                                                                    (r.etiqueta != null
+                                                                        ? `Etiqueta ${r.etiqueta}`
+                                                                        : null)}
+                                                            </span>
+                                                        </Link>
+                                                        <span className="text-xs text-suave tabular-nums">
+                                                            {dataCurta(r.data, hoje)}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </Bloco>
+                            )}
+                        </div>
+                    ) : null}
+                </TabPanel>
+            </Tabs>
         </Pagina>
     )
 }
@@ -258,33 +263,79 @@ function Numero({
     )
 }
 
-/** Barra horizontal acessível (role="meter"); com `marcas`, os traços de 80% e 100% da régua do contrato. */
-function Barra({
-    rotulo,
-    percentual,
-    texto,
-    marcas = false,
-}: {
-    rotulo: string
-    percentual: number
-    texto: string
-    marcas?: boolean
-}) {
-    const largura = Math.min(Math.max(percentual, 0), 100)
-    const cor = marcas && percentual >= 100 ? 'bg-vermelho' : marcas && percentual >= 80 ? 'bg-ambar' : 'bg-acento'
+type Contrato = components['schemas']['ContratoDashboardDto']
+
+const horasEmTexto = (horas: number) => formatarDuracao(Math.round(horas * 60))
+const MARCAS_CONSUMO: MarcaGrafico[] = [
+    { valor: 80, rotulo: 'atenção', papel: 'marca80' },
+    { valor: 100, rotulo: 'contratado', papel: 'marca100' },
+]
+const EIXO_CONSUMO = { min: 0, maxSugerido: 100 }
+
+/** A cor do consumo de hoje (decisão 6 do F6): acento, âmbar a partir de 80%, vermelho a partir de 100%. */
+const tomDoConsumo = (pct: number | null): TomBarra | undefined =>
+    pct == null ? undefined : pct >= 100 ? 'passou' : pct >= 80 ? 'atencao' : undefined
+
+/** "Passou" em texto, não só pela cor (F19-68): o percentual acima de 100. */
+const consumoEmTexto = (pct: number | null) =>
+    pct == null ? '—' : pct > 100 ? `${pct}% (passou do contratado)` : `${pct}%`
+
+/**
+ * Consumo de cada contrato ativo (F19-67, F19-68): o percentual do mês, na ordem do `GET /dashboard` (maior primeiro,
+ * sem franquia no fim), com as marcas de 80% e 100%; o contrato sem franquia fica no eixo só com o consumido.
+ */
+function ConsumoDosContratos({ contratos }: { contratos: Contrato[] }) {
+    const navegar = useNavigate()
+    const props = useMemo(() => {
+        const pcts = contratos.map((c) => (c.percentual == null ? null : Number(c.percentual)))
+        return {
+            rotulos: contratos.map((c) => `${c.cliente} (${TIPO_CONTRATO[c.tipo]})`),
+            subrotulos: contratos.map((c, i) => {
+                const consumido = formatarDuracao(Number(c.consumidoMinutos))
+                const pct = pcts[i]!
+                if (c.franquiaMinutos == null || pct == null) return consumido
+                return `${consumido} de ${formatarDuracao(Number(c.franquiaMinutos))} · ${consumoEmTexto(pct)}`
+            }),
+            series: [{ nome: 'Consumo', valores: pcts, tons: pcts.map(tomDoConsumo) }],
+            pcts,
+        }
+    }, [contratos])
+    const comFranquia = props.pcts.some((p) => p != null)
     return (
-        <div
-            role="meter"
-            aria-label={rotulo}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={largura}
-            aria-valuetext={texto}
-            className="relative h-2 rounded-full bg-trilho"
-        >
-            <div className={`h-full rounded-full ${cor}`} style={{ width: `${largura}%` }} />
-            {marcas && <span aria-hidden="true" className="absolute inset-y-[-2px] left-[80%] w-px bg-tinta/30" />}
-        </div>
+        <GraficoSobDemanda
+            nome="Consumo dos contratos este mês"
+            orientacao="horizontal"
+            rotulos={props.rotulos}
+            subrotulos={props.subrotulos}
+            series={props.series}
+            eixo={EIXO_CONSUMO}
+            marcas={comFranquia ? MARCAS_CONSUMO : undefined}
+            formatar={(v) => `${v}%`}
+            aoEscolher={(i) => {
+                const c = contratos[i]
+                if (c) void navegar({ to: '/contratos/$id', params: { id: c.contratoId } })
+            }}
+            nomeDosItens="Contrato"
+            rotuloNaAlternativa={(i) => {
+                const c = contratos[i]!
+                return (
+                    <Link to="/contratos/$id" params={{ id: c.contratoId }} className="hover:underline">
+                        {c.cliente} <span className="text-xs text-suave">{TIPO_CONTRATO[c.tipo]}</span>
+                    </Link>
+                )
+            }}
+            colunas={[
+                { nome: 'Consumido', valor: (i) => formatarDuracao(Number(contratos[i]!.consumidoMinutos)) },
+                {
+                    nome: 'Franquia',
+                    valor: (i) => {
+                        const f = contratos[i]!.franquiaMinutos
+                        return f == null ? 'sem franquia' : formatarDuracao(Number(f))
+                    },
+                },
+                { nome: 'Consumo', valor: (i) => consumoEmTexto(props.pcts[i] ?? null) },
+            ]}
+        />
     )
 }
 
@@ -296,10 +347,25 @@ function Horas({
     horas: components['schemas']['HorasDashboardDto']
     relatorio?: { de: string; ate: string }
 }) {
+    const navegar = useNavigate()
     const faturavel = Number(horas.faturavelMinutos)
     const nao = Number(horas.naoFaturavelMinutos)
     const total = faturavel + nao
-    const maior = Math.max(1, ...horas.porCliente.map((c) => Number(c.minutos)))
+    // Os gráficos vão em horas (o eixo fica em números redondos); a dica e a alternativa voltam aos minutos exatos.
+    const divisao = useMemo(
+        () => ({
+            rotulos: ['Faturáveis', 'Não faturáveis'],
+            series: [{ nome: 'Horas', valores: [faturavel / 60, nao / 60] }],
+        }),
+        [faturavel, nao],
+    )
+    const porCliente = useMemo(
+        () => ({
+            rotulos: horas.porCliente.map((c) => c.nome),
+            series: [{ nome: 'Horas faturáveis', valores: horas.porCliente.map((c) => Number(c.minutos) / 60) }],
+        }),
+        [horas.porCliente],
+    )
     return (
         <Bloco titulo="Horas no período">
             <p className="text-sm">
@@ -307,41 +373,39 @@ function Horas({
                 <span className="tabular-nums">{formatarDuracao(faturavel)}</span> faturáveis e{' '}
                 <span className="tabular-nums">{formatarDuracao(nao)}</span> não faturáveis
             </p>
+            {/* Sem horas, só o total zero: nada de gráfico vazio (F19-69). */}
             {total > 0 && (
-                <Barra
-                    rotulo="Horas faturáveis"
-                    percentual={Math.round((faturavel / total) * 100)}
-                    texto={`${Math.round((faturavel / total) * 100)}% faturáveis`}
+                <GraficoSobDemanda
+                    nome="Horas faturáveis e não faturáveis no período"
+                    orientacao="horizontal"
+                    rotulos={divisao.rotulos}
+                    series={divisao.series}
+                    formatar={horasEmTexto}
                 />
             )}
             {horas.porCliente.length > 0 && (
                 <div className="flex flex-col gap-2">
                     <h3 className="text-xs font-semibold text-suave">Faturáveis por cliente</h3>
-                    <ul className="flex flex-col gap-2">
-                        {horas.porCliente.map((c) => {
-                            const minutos = Number(c.minutos)
+                    <GraficoSobDemanda
+                        nome="Horas faturáveis por cliente no período"
+                        orientacao="horizontal"
+                        rotulos={porCliente.rotulos}
+                        series={porCliente.series}
+                        formatar={horasEmTexto}
+                        aoEscolher={(i) => {
+                            const c = horas.porCliente[i]
+                            if (c) void navegar({ to: '/clientes/$id', params: { id: c.clienteId } })
+                        }}
+                        nomeDosItens="Cliente"
+                        rotuloNaAlternativa={(i) => {
+                            const c = horas.porCliente[i]!
                             return (
-                                <li
-                                    key={c.clienteId}
-                                    className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm"
-                                >
-                                    <Link
-                                        to="/clientes/$id"
-                                        params={{ id: c.clienteId }}
-                                        className="truncate hover:underline"
-                                    >
-                                        {c.nome}
-                                    </Link>
-                                    <Barra
-                                        rotulo={`Horas de ${c.nome}`}
-                                        percentual={(minutos / maior) * 100}
-                                        texto={formatarDuracao(minutos)}
-                                    />
-                                    <span className="text-xs text-suave tabular-nums">{formatarDuracao(minutos)}</span>
-                                </li>
+                                <Link to="/clientes/$id" params={{ id: c.clienteId }} className="hover:underline">
+                                    {c.nome}
+                                </Link>
                             )
-                        })}
-                    </ul>
+                        }}
+                    />
                 </div>
             )}
             {relatorio && (
