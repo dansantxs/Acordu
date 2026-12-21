@@ -39,7 +39,11 @@ export interface FiltrosFila {
     sla?: 'EM_RISCO' | 'VIOLADO'
     /** Só as que têm ao menos uma entrega formal sem nenhuma leitura (F17f; design do F17, D8). */
     entregaNaoLida?: boolean
-    ordem?: Ordem
+    /**
+     * Uma das `ORDENS` (o `validateSearch` confere). Texto, como em toda listagem: o parâmetro se repete entre as rotas
+     * e o roteador juntaria tipos diferentes (convenções §4, "parâmetro comum às listagens").
+     */
+    ordem?: string
     pagina?: number
     /** Abre a janela de nova solicitação (Ctrl+K, botão); não filtra. */
     nova?: boolean

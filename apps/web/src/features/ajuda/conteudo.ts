@@ -240,6 +240,9 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Ao fim do mês, feche o mês (no contrato ou em lote, pelo botão "Fechar o mês" da lista).',
         ],
         dicas: [
+            'Na lista, clique no cabeçalho Cliente ou Vigência para ordenar: o primeiro clique ordena do menor para o maior, o segundo inverte e o terceiro volta à ordem de sempre. A ordem vale para a lista inteira, não só para a página, e fica no endereço.',
+            'Para ver os contratos de um cliente, use o filtro (o funil) no cabeçalho Cliente. "Limpar filtros" tira o filtro e mantém a aba e a ordem.',
+            'Pelo teclado: Tab entra na tabela e as setas andam pelos cabeçalhos, pelos filtros e pelas linhas; Enter ou Espaço no cabeçalho ordena.',
             '"Ajustar saldo" registra horas extras compradas, cortesias ou correções, com motivo.',
             'Suspender pausa o contrato; encerrar é definitivo.',
         ],
@@ -356,7 +359,14 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Quando uma solicitação cresce, use "Criar projeto" no detalhe dela: o projeto já vem com o cliente, o contrato e o título, e leva as tarefas abertas da solicitação, que continuam ligadas a ela.',
             'Conclua ou cancele quando acabar. Se ainda houver tarefas abertas, a confirmação oferece concluí-las ou cancelá-las junto; ao concluir a última tarefa, o aviso oferece concluir o projeto.',
         ],
-        imagens: [{ captura: 'projetos', legenda: 'Os projetos com status, prazo e estimativa.' }],
+        dicas: [
+            'Clique no cabeçalho Projeto ou Prazo para ordenar: o primeiro clique ordena do menor para o maior, o segundo inverte e o terceiro volta à ordem de sempre. A ordem vale para a lista inteira, não só para a página, e fica no endereço.',
+            'Para ver os projetos de um cliente, use o filtro (o funil) no cabeçalho Projeto. "Limpar filtros" tira o filtro e mantém a aba e a ordem.',
+            'Pelo teclado: Tab entra na tabela e as setas andam pelos cabeçalhos, pelos filtros e pelas linhas; Enter ou Espaço no cabeçalho ordena.',
+        ],
+        imagens: [
+            { captura: 'projetos', legenda: 'Os projetos com status, prazo e estimativa, ordenáveis pelo cabeçalho.' },
+        ],
     },
     {
         id: 'recorrencias',
