@@ -1,11 +1,10 @@
 {
   "marco": "F19",
   "issue": 185,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19g-tabela-projetos-contratos",
+  "etapa": "REVISANDO",
+  "branch": "feat/F19h-colunas-csv-telas",
   "pr": {
-    "id": "F19g",
-    "numero": 305
+    "id": "F19h"
   },
   "feitos": [
     {
@@ -35,6 +34,10 @@
     {
       "id": "F19f",
       "numero": 304
+    },
+    {
+      "id": "F19g",
+      "pr": 305
     }
   ],
   "contadores": {
@@ -52,9 +55,9 @@
     "F19g (testador): F19-87 parcial na tela: \"Colunas\" e \"Exportar CSV\" entram no F19h, que os acrescenta ao teste das telas; a posição de \"Colunas\" antes da tabela está só no teste do invólucro.",
     "F19g (testador): F19-13 coberto só no invólucro; a primeira tela onde acontece é a fila (F19i).",
     "F19g (revisor): abas de projetos e contratos corrigidas para o axe (aria-controls sem painel; contraste 4,41:1 → text-tinta/80); as outras telas com abas iguais têm o mesmo problema até entrarem na fumaça: recorrências e clientes no F19h, fila no F19i, auditoria no F19j, as restantes no F19n.",
-    "F19g: `FiltrosFila.ordem` virou string (só tipo); dois testes novos de regressão da ordem na fila.",
-    "F19g (revisor): a ajuda de projetos e contratos fala do funil no cabeçalho Projeto/Cliente, que só aparece com `cliente.ver`; não diz isso."
+    "F19g (revisor): a ajuda de projetos e contratos fala do funil no cabeçalho Projeto/Cliente, que só aparece com `cliente.ver`; não diz isso.",
+    "F19h (testador): a coluna que some só por largura vai no CSV (premissa 1 do desenvolvedor, decisão de produto travada por teste); F19-26 depende do matchMedia simulado no jsdom, a conferência real a 375 px está na fumaça."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-21T09:13:20Z"
+  "atualizadoEm": "2026-12-21T10:21:02Z"
 }
