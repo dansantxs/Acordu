@@ -50,6 +50,15 @@ export const SITUACAO_SLA: Record<SituacaoSla, { rotulo: string; estilo: string 
     CUMPRIDO: { rotulo: 'Cumprido', estilo: 'border-2 border-verde' },
 }
 
+/**
+ * Prazo de quem espera o cliente (o SLA pausado), na coluna Prazo da fila e no CSV ("Situação do prazo"), com o mesmo
+ * texto da `Rotulos` da API (`tests/fixtures/rotulos-listas.json`).
+ */
+export const PAUSADO = 'Pausado'
+
+/** Responsável vazio na fila e no CSV (o mesmo texto da API). */
+export const SEM_RESPONSAVEL = 'Sem responsável'
+
 export type TipoContrato = components['schemas']['TipoContrato']
 
 export const TIPO_CONTRATO: Record<TipoContrato, string> = {

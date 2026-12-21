@@ -72,10 +72,13 @@ export function PainelSolicitacao({
     const consulta = useQuery(consultaSolicitacao(id))
 
     const fechar = useCallback(() => {
-        void navegar({ to: '/solicitacoes', search: (atual: FiltrosFila) => atual }).then(() =>
-            // O foco volta para a linha de onde a pessoa veio, se ela estiver na página.
-            document.querySelector<HTMLElement>(`[data-solicitacao="${id}"]`)?.focus(),
-        )
+        void navegar({ to: '/solicitacoes', search: (atual: FiltrosFila) => atual }).then(() => {
+            // O foco volta para a linha de onde a pessoa veio, se ela estiver na página (F19-51). Na grade da fila, a
+            // linha (e não o link dentro dela): focar o link pelo teclado não muda a célula focada da grade, e a grade
+            // devolveria o foco à última célula que teve (um cabeçalho, depois de ordenar ou filtrar).
+            const link = document.querySelector<HTMLElement>(`[data-solicitacao="${id}"]`)
+            ;(link?.closest<HTMLElement>('[role="row"]') ?? link)?.focus()
+        })
     }, [id, navegar])
 
     const carregada = consulta.isSuccess

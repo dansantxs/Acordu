@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import type { TarefasAbertas } from '@/features/tarefas/consultas'
 import { api, seVersao } from '@/shared/api/cliente'
-import type { components } from '@/shared/api/interno'
+import type { components, paths } from '@/shared/api/interno'
 import { EM_ABERTO, type Prioridade, type Status } from './rotulos'
 
 export type SolicitacaoResumo = components['schemas']['SolicitacaoResumoDto']
@@ -17,15 +17,18 @@ export const VISOES = {
 
 export type Visao = keyof typeof VISOES
 
-export const ORDENS = {
-    '-abertaEm': 'Mais recentes',
-    abertaEm: 'Mais antigas',
-    prazoResolucao: 'Prazo mais próximo',
-    '-prioridade': 'Mais urgentes',
-    '-numero': 'Número',
+/**
+ * Colunas ordenáveis da fila e o campo de `ordem` na API (design do F19, §1.2): #, Prioridade, Prazo e Aberta. A ordem
+ * padrão (`-abertaEm`, a mais recente primeiro) fica fora do endereço e não marca coluna. Os endereços salvos antes do
+ * F19 (`-abertaEm`, `abertaEm`, `prazoResolucao`, `-prioridade`, `-numero`) continuam válidos e vêm na mesma ordem,
+ * agora com o cabeçalho marcado (F19-05). A ordem por prioridade é a da API (issue #300: hoje segue o nome do enum).
+ */
+export const ORDENS_FILA = {
+    numero: 'numero',
+    prioridade: 'prioridade',
+    prazo: 'prazoResolucao',
+    abertaEm: 'abertaEm',
 } as const
-
-export type Ordem = keyof typeof ORDENS
 
 /** Filtros no endereço (`?visao=&cliente=&responsavel=&...`); valores padrão omitidos. */
 export interface FiltrosFila {
@@ -40,7 +43,7 @@ export interface FiltrosFila {
     /** Só as que têm ao menos uma entrega formal sem nenhuma leitura (F17f; design do F17, D8). */
     entregaNaoLida?: boolean
     /**
-     * Uma das `ORDENS` (o `validateSearch` confere). Texto, como em toda listagem: o parâmetro se repete entre as rotas
+     * Campo de `ORDENS_FILA`, com `-` para decrescente (o `validateSearch` confere, com `lerOrdem`). Texto, como em toda listagem: o parâmetro se repete entre as rotas
      * e o roteador juntaria tipos diferentes (convenções §4, "parâmetro comum às listagens").
      */
     ordem?: string
@@ -51,8 +54,34 @@ export interface FiltrosFila {
 
 export const TAMANHO_PAGINA = 50
 
-export function consultaFila({ nova, ...filtros }: FiltrosFila, usuarioId: string) {
+/** Colunas da fila, com os ids do catálogo da API (`coluna` do `/solicitacoes.csv`). */
+export type ColunaFila = NonNullable<
+    NonNullable<paths['/api/v1/solicitacoes.csv']['get']['parameters']['query']>['coluna']
+>[number]
+
+/** Filtros da fila na API (os mesmos na lista e no `.csv`, F19-27); "comigo" vira o Id de quem está na sessão. */
+function filtrosNaApi(filtros: FiltrosFila, usuarioId: string) {
     const status = VISOES[filtros.visao ?? 'abertas'].status
+    return {
+        status: status.length ? status.join(',') : undefined,
+        busca: filtros.busca,
+        clienteId: filtros.cliente,
+        responsavelId:
+            filtros.responsavel === 'eu'
+                ? usuarioId
+                : filtros.responsavel === 'ninguem'
+                  ? undefined
+                  : filtros.responsavel,
+        semResponsavel: filtros.responsavel === 'ninguem' || undefined,
+        prioridade: filtros.prioridade,
+        categoriaId: filtros.categoria,
+        situacaoSla: filtros.sla,
+        entregaNaoLida: filtros.entregaNaoLida ? 'true' : undefined,
+        ordem: filtros.ordem,
+    }
+}
+
+export function consultaFila({ nova, ...filtros }: FiltrosFila, usuarioId: string) {
     return queryOptions({
         queryKey: ['solicitacoes', 'lista', filtros, filtros.responsavel === 'eu' ? usuarioId : null],
         queryFn: async () =>
@@ -60,21 +89,7 @@ export function consultaFila({ nova, ...filtros }: FiltrosFila, usuarioId: strin
                 await api.GET('/api/v1/solicitacoes', {
                     params: {
                         query: {
-                            status: status.length ? status.join(',') : undefined,
-                            busca: filtros.busca,
-                            clienteId: filtros.cliente,
-                            responsavelId:
-                                filtros.responsavel === 'eu'
-                                    ? usuarioId
-                                    : filtros.responsavel === 'ninguem'
-                                      ? undefined
-                                      : filtros.responsavel,
-                            semResponsavel: filtros.responsavel === 'ninguem' || undefined,
-                            prioridade: filtros.prioridade,
-                            categoriaId: filtros.categoria,
-                            situacaoSla: filtros.sla,
-                            entregaNaoLida: filtros.entregaNaoLida ? 'true' : undefined,
-                            ordem: filtros.ordem,
+                            ...filtrosNaApi(filtros, usuarioId),
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
                         },
@@ -83,6 +98,15 @@ export function consultaFila({ nova, ...filtros }: FiltrosFila, usuarioId: strin
             ).data!,
         placeholderData: keepPreviousData,
     })
+}
+
+/** O CSV da fila inteira nos filtros e na ordem da tela, com as colunas da escolha (design do F19, §1.2). */
+export async function exportarFila(filtros: FiltrosFila, usuarioId: string, colunas: ColunaFila[]): Promise<Blob> {
+    const { data } = await api.GET('/api/v1/solicitacoes.csv', {
+        params: { query: { ...filtrosNaApi(filtros, usuarioId), coluna: colunas } },
+        parseAs: 'blob',
+    })
+    return data!
 }
 
 export const consultaCategorias = queryOptions({
