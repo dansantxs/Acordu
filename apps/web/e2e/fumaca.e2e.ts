@@ -12,6 +12,49 @@ const conta = {
     documento: cnpjNovo(),
 }
 
+/** O `GET /dashboard` de uma empresa com horas e contratos (o Panorama em gráficos, F19k), só na tela. */
+const painelSimulado = (de: string, ate: string) => ({
+    de,
+    ate,
+    fila: { abertas: 4, emAndamento: 2, aguardandoCliente: 1, aguardandoTerceiro: 0, semResponsavel: 1 },
+    sla: { emRisco: 1, violadas: 0, cumprimentoPeriodo: 90 },
+    horas: {
+        faturavelMinutos: 2400,
+        naoFaturavelMinutos: 300,
+        porCliente: [
+            { clienteId: '0199f0a0-0000-7000-8000-0000000000c1', nome: 'Padaria Bom Grão', minutos: 1500 },
+            { clienteId: '0199f0a0-0000-7000-8000-0000000000c2', nome: 'Oficina Roda Viva', minutos: 900 },
+        ],
+    },
+    contratos: [
+        {
+            contratoId: '0199f0a0-0000-7000-8000-0000000000e2',
+            cliente: 'Oficina Roda Viva',
+            tipo: 'BANCO_HORAS',
+            franquiaMinutos: 600,
+            consumidoMinutos: 780,
+            percentual: 130,
+        },
+        {
+            contratoId: '0199f0a0-0000-7000-8000-0000000000e1',
+            cliente: 'Padaria Bom Grão',
+            tipo: 'MENSAL_FIXO',
+            franquiaMinutos: 1200,
+            consumidoMinutos: 1035,
+            percentual: 86,
+        },
+        {
+            contratoId: '0199f0a0-0000-7000-8000-0000000000e4',
+            cliente: 'Clínica Sorriso',
+            tipo: 'AVULSO',
+            franquiaMinutos: null,
+            consumidoMinutos: 150,
+            percentual: null,
+        },
+    ],
+    tarefas: { vencidas: 0, proximasRecorrentes: [] },
+})
+
 const saudacao = (pagina: Page) => pagina.getByRole('heading', { level: 1, name: /, Ana$/ })
 
 test.describe.configure({ mode: 'serial' })
@@ -138,6 +181,49 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
     // Sem sessão, o app manda para o login e volta para onde se queria ir.
     await page.goto('/clientes')
     await expect(page).toHaveURL(/\/entrar\?voltar=%2Fclientes/)
+})
+
+test('Panorama_ContaNovaESimulada_GraficosEAlternativasSemViolacaoDeCspNemDeAxe', async ({ page }) => {
+    await page.goto('/entrar?voltar=%2Fpanorama')
+    await page.getByLabel('E-mail').fill(conta.email)
+    await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page).toHaveURL(/\/panorama$/)
+
+    // Panorama em gráficos (F19k): a conta nova não tem horas nem contrato, então vem o texto sem gráfico vazio
+    // (F19-69); com o painel simulado (os números de uma empresa com horas e contratos, um deles acima de 100% e um sem
+    // franquia), os três gráficos e as alternativas em texto abertas passam pela CSP de produção e pelo axe, e a troca
+    // de período (as abas) também.
+    await page.goto('/panorama')
+    const contratos = page.getByRole('region', { name: 'Contratos este mês' })
+    await expect(contratos.getByText('Nenhum contrato ativo.')).toBeVisible()
+    await expect(page.getByRole('img')).toHaveCount(0)
+    await conferirTela(page)
+    await page.route('**/api/v1/dashboard?*', (rota) => {
+        const url = new URL(rota.request().url())
+        return rota.fulfill({ json: painelSimulado(url.searchParams.get('de')!, url.searchParams.get('ate')!) })
+    })
+    await page.reload()
+    for (const nome of [
+        'Horas faturáveis e não faturáveis no período',
+        'Horas faturáveis por cliente no período',
+        'Consumo dos contratos este mês',
+    ]) {
+        const grafico = page.getByRole('img', { name: nome })
+        await expect(grafico).toBeVisible()
+        await page.locator('figure', { has: grafico }).getByText('Ver os números').click()
+        await expect(page.getByRole('table', { name: nome })).toBeVisible()
+    }
+    await expect(page.getByRole('table', { name: 'Consumo dos contratos este mês' })).toContainText(
+        '130% (passou do contratado)',
+    )
+    await conferirTela(page)
+    await page.getByRole('tab', { name: 'Mês passado' }).click()
+    await expect(page).toHaveURL(/periodo=anterior/)
+    await expect(page.getByRole('tabpanel', { name: 'Mês passado' })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Consumo dos contratos este mês' })).toBeVisible()
+    await conferirTela(page)
+    await page.unroute('**/api/v1/dashboard?*')
 })
 
 test('recusa a senha errada e entra com a certa', async ({ page }) => {

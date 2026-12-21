@@ -2,10 +2,10 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19j-tabela-auditoria",
+  "branch": "feat/F19k-graficos-panorama",
   "pr": {
-    "id": "F19j",
-    "numero": 308
+    "id": "F19k",
+    "numero": 309
   },
   "feitos": [
     {
@@ -47,6 +47,10 @@
     {
       "id": "F19i",
       "pr": 307
+    },
+    {
+      "id": "F19j",
+      "pr": 308
     }
   ],
   "contadores": {
@@ -62,9 +66,10 @@
   },
   "ressalvas": [
     "F19g–F19j: abas das seis listagens corrigidas para o axe (aria-controls sem painel; contraste text-tinta/80); as outras telas com abas iguais (tarefas, agenda, panorama, relatório, ficha do cliente, conversa, janela da recorrência, área de operação) ficam para o F19n.",
-    "F19h (revisor): a escolha de colunas não sincroniza entre abas e as chaves de quem saiu ficam no navegador; no celular, \"Colunas\" mostra desmarcada a coluna que some por largura e que ainda vai no arquivo.",
-    "F19i (revisor): só o painel da fila devolve o foco à linha da grade ao fechar; os painéis de projetos e recorrências ainda focam o link, contra a convenção nova (§4). Dono: F19n."
+    "F19i (revisor): só o painel da fila devolve o foco à linha da grade ao fechar; os painéis de projetos e recorrências ainda focam o link, contra a convenção nova (§4). Dono: F19n.",
+    "F19k (testador): cores e temas conferidos pela releitura dos tokens (jsdom não carrega tokens.css); contraste real e couros no F19n (F19-85, 86, 92, 93). As abas de projetos, contratos, recorrências e fila podem ter o mesmo aria-controls sem alvo ao trocar de aba (corrigido no Panorama com key={modo}); fica para o F19n.",
+    "F19k (revisor): consumo dos contratos em percentual (inclui os ajustes do mês), com as horas na segunda linha e \"contratado\" no lugar de \"franquia\"; contrato sem franquia sem barra e \"—\" na alternativa. Contraste dos papéis atencao e passou fica para o F19n."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-21T16:34:03Z"
+  "atualizadoEm": "2026-12-21T17:45:21Z"
 }
