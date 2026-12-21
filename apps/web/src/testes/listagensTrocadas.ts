@@ -29,8 +29,22 @@ export interface ListagemTrocada {
     /** Nome da tabela (`aria-label` da grade). */
     nome: string
     permissoes: string[]
-    /** Texto do link da coluna que identifica a linha `i`. */
+    /** Texto do link da coluna que identifica a linha `i` (na auditoria, a frase, sem link). */
     identificacao: (i: number) => string
+    /**
+     * Papel do que identifica a linha na grade: o link da coluna fixa (padrão) ou, na auditoria, a própria célula de
+     * cabeçalho da linha (`rowheader`, a frase do registro).
+     */
+    identificaPor?: 'link' | 'rowheader'
+    /** Link da linha que as setas alcançam (F19-87); sem ele, o link da identificação. */
+    linkDaLinha?: string
+    /**
+     * Campo de filtro da API cujo `400` a exportação avisa com a mensagem do campo (na auditoria, o período: `ate`); nas
+     * outras, nenhum (o `400` cai no aviso genérico).
+     */
+    campoDoFiltro?: string
+    /** Item do menu que leva à listagem (F19-40): na barra lateral ("Principal") ou nas seções de Configurações. */
+    menu: { navegacao: 'Principal' | 'Seções'; item: string }
     linha: (i: number) => Record<string, unknown>
     /**
      * Coluna ordenável e o campo dela na API. `inverte`: a ordem crescente dela inverte a ordem padrão (a primeira linha
@@ -55,13 +69,17 @@ export interface ListagemTrocada {
         api: string
         valor: string
     }
-    /** Visão de cima que "Limpar filtros" mantém (aba de situação; nos clientes, "Mostrar inativos"). */
-    aba: { nome: string; parametro: string; valor: string | boolean; papel: 'tab' | 'switch' }
     /**
-     * Último controle dos filtros de cima, quando não é a própria aba (na fila, "Entrega não lida", depois da busca, do
-     * cliente e da categoria): depois dele vêm "Colunas" e "Exportar CSV" (F19-87).
+     * Visão de cima que "Limpar filtros" mantém (aba de situação; nos clientes, "Mostrar inativos"). A auditoria não tem
+     * visão: todos os filtros dela ficam no cabeçalho.
      */
-    ultimoDeCima?: { papel: 'checkbox'; nome: string }
+    aba?: { nome: string; parametro: string; valor: string | boolean; papel: 'tab' | 'switch' }
+    /**
+     * Último controle antes de "Colunas" e "Exportar CSV" (F19-87), quando não é a própria aba: na fila, "Entrega não
+     * lida", depois da busca, do cliente e da categoria; na auditoria, sem filtros de cima, o último link do menu das
+     * seções de Configurações.
+     */
+    ultimoDeCima?: { papel: 'checkbox' | 'link'; nome: string }
     /**
      * Filtro de cliente no cabeçalho (o `filtro` dos testes): some sem `cliente.ver`, e o resto filtra (F19-16). Na fila,
      * o cliente fica acima da tabela (testado em `fila.test.tsx`); nos clientes, não há filtro de cliente.
@@ -76,7 +94,7 @@ export interface ListagemTrocada {
     vazioComFiltro: string
     /**
      * Catálogo de colunas na ordem de hoje (id da API e rótulo) (design do F19, §1.2). A fixa é a marcada (na fila, a
-     * segunda: Solicitação, depois de #); sem marca, a primeira.
+     * segunda: Solicitação, depois de #; na auditoria, a terceira: O que); sem marca, a primeira.
      */
     colunas: { id: string; rotulo: string; fixa?: boolean }[]
     /** Rótulos das colunas secundárias (somem em tela estreita, F19-26). */
@@ -99,6 +117,7 @@ const filtroDeCliente = (coluna: string, rotulo: string) => ({
 export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
     {
         listagem: 'projetos',
+        menu: { navegacao: 'Principal', item: 'Projetos' },
         rota: '/projetos',
         api: '/api/v1/projetos',
         csv: '/api/v1/projetos.csv',
@@ -134,6 +153,7 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
     },
     {
         listagem: 'contratos',
+        menu: { navegacao: 'Principal', item: 'Contratos' },
         rota: '/contratos',
         api: '/api/v1/contratos',
         csv: '/api/v1/contratos.csv',
@@ -170,6 +190,7 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
     },
     {
         listagem: 'clientes',
+        menu: { navegacao: 'Principal', item: 'Clientes' },
         rota: '/clientes',
         api: '/api/v1/clientes',
         csv: '/api/v1/clientes.csv',
@@ -213,6 +234,7 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
     },
     {
         listagem: 'recorrencias',
+        menu: { navegacao: 'Principal', item: 'Recorrências' },
         rota: '/recorrencias',
         api: '/api/v1/recorrencias',
         csv: '/api/v1/recorrencias.csv',
@@ -254,6 +276,7 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
     },
     {
         listagem: 'solicitacoes',
+        menu: { navegacao: 'Principal', item: 'Solicitações' },
         rota: '/solicitacoes',
         api: '/api/v1/solicitacoes',
         csv: '/api/v1/solicitacoes.csv',
@@ -306,7 +329,62 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
         escondivel: 'status',
         rotas: { 'GET /api/v1/categorias': () => json([]) },
     },
+    {
+        listagem: 'auditoria',
+        menu: { navegacao: 'Seções', item: 'Auditoria' },
+        rota: '/configuracoes/auditoria',
+        api: '/api/v1/auditoria',
+        csv: '/api/v1/auditoria.csv',
+        nome: 'Registros da auditoria',
+        permissoes: ['auditoria.ver'],
+        // A linha se identifica pela frase (O que, a coluna fixa), que não é link; o link da linha é o do Item.
+        identificacao: (i) => `Registro ${tres(i)}`,
+        identificaPor: 'rowheader',
+        linkDaLinha: 'Solicitação',
+        campoDoFiltro: 'ate',
+        linha: (i) => ({
+            id: `0199f0a0-0000-7000-8000-000000006${tres(i)}`,
+            // Anda para trás com `i`: a ordem padrão (o mais recente primeiro) começa por 1.
+            ocorridoEm: `${dataDe(i)}T12:00:00Z`,
+            acao: 'solicitacao.status',
+            frase: `Registro ${tres(i)}`,
+            usuario: noFiltro(i) ? { id: RAFAEL, nome: 'Rafael Lima' } : { id: 'u1', nome: 'Ana Prado' },
+            alvoTipo: 'solicitacao',
+            alvoId: `0199f0a0-0000-7000-8000-000000007${tres(i)}`,
+            dados: null,
+            ip: null,
+        }),
+        ordenavel: { coluna: 'Quando', campo: 'ocorridoEm', inverte: true },
+        ordenaveis: { Quando: 'ocorridoEm' },
+        naoOrdenaveis: ['Quem', 'O que', 'Item'],
+        padrao: '-ocorridoEm',
+        filtro: {
+            coluna: 'Quem',
+            rotulo: 'Quem',
+            campo: 'Quem',
+            digitar: 'raf',
+            opcao: 'Rafael Lima',
+            parametro: 'quem',
+            api: 'usuarioId',
+            valor: RAFAEL,
+        },
+        ultimoDeCima: { papel: 'link', nome: 'Auditoria' },
+        total: (n) => `${n} ${n === 1 ? 'registro' : 'registros'}`,
+        vazioComFiltro: 'Nada com esses filtros',
+        colunas: [
+            { id: 'ocorridoEm', rotulo: 'Quando' },
+            { id: 'quem', rotulo: 'Quem' },
+            { id: 'oQue', rotulo: 'O que', fixa: true },
+            { id: 'item', rotulo: 'Item' },
+        ],
+        secundarias: ['Item'],
+        escondivel: 'quem',
+    },
 ]
+
+/** O que identifica a linha `i` na grade (papel e nome, para `getByRole`). */
+export const linhaIdentificada = (l: ListagemTrocada, i: number) =>
+    [l.identificaPor ?? 'link', { name: l.identificacao(i) }] as const
 
 /** Coluna que identifica a linha (não se esconde). */
 export const colunaFixa = (l: ListagemTrocada) => l.colunas.find((c) => c.fixa) ?? l.colunas[0]!

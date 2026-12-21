@@ -166,3 +166,69 @@ describe('portal: base', () => {
         expect(await screen.findByText('As suas, em Padaria Bom Grão')).toBeInTheDocument()
     })
 })
+
+describe('portal: listas fora da tabela das listagens (F19)', () => {
+    beforeEach(() => reiniciarParaTestes())
+    afterEach(() => vi.unstubAllGlobals())
+
+    // F19-46
+    it('Portal_ListaEExtrato_SemOrdemPorColunaColunasNemExportacaoESoRotasDoPortal', async () => {
+        const K = '0199f0a0-0000-7000-8000-0000000000e1'
+        const chamadas = comContato({
+            'GET /api/v1/portal/solicitacoes': () => pagina([resumo('s1', 12, 'Site fora do ar', 'EM_ANDAMENTO')]),
+            '/api/v1/portal/contratos': () =>
+                json([{ id: K, tipo: 'MENSAL_FIXO', inicio: '2026-01-01', fim: null, franquiaMinutos: 1200 }]),
+            [`/api/v1/portal/contratos/${K}/extrato`]: (_, url) =>
+                json({
+                    contrato: { tipo: 'MENSAL_FIXO', franquiaMinutos: 1200 },
+                    periodo: url.searchParams.get('periodo'),
+                    consumidoMinutos: 90,
+                    saldoMinutos: 1110,
+                    percentual: 8,
+                    itens: [
+                        {
+                            data: `${url.searchParams.get('periodo')}-14`,
+                            solicitacaoNumero: 12,
+                            solicitacaoTitulo: 'Site fora do ar',
+                            descricao: 'Arte refeita',
+                            duracaoMinutos: 90,
+                        },
+                    ],
+                }),
+        })
+        const semTabelaDasListagens = () => {
+            expect(screen.queryByRole('grid')).toBeNull()
+            expect(document.querySelector('[aria-sort]')).toBeNull()
+            expect(screen.queryByRole('button', { name: 'Colunas' })).toBeNull()
+            expect(screen.queryByRole('button', { name: 'Exportar CSV' })).toBeNull()
+            expect(screen.queryByRole('button', { name: /^Filtrar / })).toBeNull()
+        }
+
+        // A lista de solicitações, como está.
+        await abrir('/portal')
+        expect(await screen.findByRole('link', { name: /Site fora do ar/ })).toBeInTheDocument()
+        semTabelaDasListagens()
+
+        // O extrato do contrato, como está.
+        await userEvent.setup().click(await screen.findByRole('link', { name: 'Contratos' }))
+        expect(await screen.findByText('Arte refeita')).toBeInTheDocument()
+        semTabelaDasListagens()
+
+        // Só as rotas do portal e da sessão: nenhuma lista interna, nenhuma exportação (sem item interno).
+        const caminhos = chamadas.map((c) => c.caminho)
+        expect(caminhos.filter((c) => !/^\/api\/v1\/(portal|auth|eventos)(\/|$)/.test(c))).toEqual([])
+        expect(caminhos.some((c) => c.endsWith('.csv'))).toBe(false)
+    })
+
+    // F19-46: as telas do portal não importam a tabela das listagens nem a ordem do endereço (ADR 0019, item 4).
+    it('Portal_Telas_NaoUsamATabelaNemAOrdemDasListagens', () => {
+        const fontes = import.meta.glob(['./*.tsx', './*.ts', '!./*.test.tsx'], {
+            query: '?raw',
+            import: 'default',
+            eager: true,
+        })
+        expect(Object.keys(fontes).length).toBeGreaterThan(0)
+        for (const [arquivo, fonte] of Object.entries(fontes))
+            expect(String(fonte), arquivo).not.toMatch(/shared\/tabela|shared\/listagens|exportacao/)
+    })
+})

@@ -6,6 +6,7 @@ import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, abrirComoNaProducao, comPerfil, comSessao, json, semSessao, type Rotas } from './app'
 import {
     colunaFixa,
+    linhaIdentificada,
     LINHAS_NO_FILTRO,
     LISTAGENS_TROCADAS,
     primeiraCrescente,
@@ -19,7 +20,7 @@ import {
  * Ordem e filtro pelo cabeçalho, total anunciado e teclado (F19g), colunas escolhidas e exportação (F19h) em todas as
  * listagens trocadas pela `Tabela` (design do F19, §1.2 e "Notas da divisão"). Cada PR de tela acrescenta a sua
  * listagem a `LISTAGENS_TROCADAS` (a fila entrou no F19i, com os endereços com filtro, F19-12, e o cliente sem
- * `cliente.ver`, F19-16).
+ * `cliente.ver`, F19-16; a auditoria no F19j, com o item do menu sem a permissão, F19-40).
  */
 
 const cabecalho = (rotulo: string) => screen.getByRole('columnheader', { name: new RegExp(`^${rotulo}`) })
@@ -43,6 +44,10 @@ async function abrirListagem(
 
 /** Endereço com o filtro de coluna dos testes já aplicado. */
 const comFiltro = (l: ListagemTrocada) => `${l.filtro.parametro}=${l.filtro.valor}`
+/** A visão de cima no endereço (`situacao=concluidos&`), onde a listagem tem uma (a auditoria não tem). */
+const comAba = (l: ListagemTrocada) => (l.aba ? `${l.aba.parametro}=${l.aba.valor}&` : '')
+/** A visão de cima como parâmetro do endereço, para conferir que ficou. */
+const abaNaBusca = (l: ListagemTrocada) => (l.aba ? { [l.aba.parametro]: l.aba.valor } : {})
 
 /** Abre o filtro de coluna do cabeçalho e escolhe a opção dos testes. */
 async function aplicarFiltro(l: ListagemTrocada, usuario: Usuario) {
@@ -61,18 +66,22 @@ async function irAoFiltro(l: ListagemTrocada, usuario: Usuario) {
 
 /** A visão de cima que "Limpar filtros" mantém: a aba escolhida ou "Mostrar inativos" ligado. */
 function abaMarcada(l: ListagemTrocada) {
+    if (!l.aba) return
     if (l.aba.papel === 'tab')
         expect(screen.getByRole('tab', { name: l.aba.nome })).toHaveAttribute('aria-selected', 'true')
     else expect(screen.getByRole('switch', { name: l.aba.nome })).toBeChecked()
 }
 
-/** O último controle dos filtros de cima: a aba escolhida, "Mostrar inativos" ou, na fila, "Entrega não lida". */
+/**
+ * O último controle antes de "Colunas": a aba escolhida, "Mostrar inativos", na fila "Entrega não lida" e, na auditoria
+ * (sem filtros de cima), o link da seção no menu de Configurações.
+ */
 const ultimoFiltroDeCima = (l: ListagemTrocada) =>
     l.ultimoDeCima
         ? screen.getByRole(l.ultimoDeCima.papel, { name: l.ultimoDeCima.nome })
-        : l.aba.papel === 'tab'
+        : l.aba!.papel === 'tab'
           ? screen.getByRole('tab', { selected: true })
-          : screen.getByRole('switch', { name: l.aba.nome })
+          : screen.getByRole('switch', { name: l.aba!.nome })
 
 /** Marca da ordem (a seta) no cabeçalho, fora do botão de filtro. */
 const marcasDeOrdem = (cabecalhoDaColuna: HTMLElement) =>
@@ -134,16 +143,14 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     // F19-01
     it('Listagem_CabecalhoOrdenavelComVariasPaginas_ListaInteiraNaOrdemAPartirDaPagina1', async () => {
         const { chamadas, roteador, usuario } = await abrirListagem(l, `${l.rota}?pagina=2`)
-        await within(grade(l)).findByRole('link', { name: l.identificacao(51) })
+        await within(grade(l)).findByRole(...linhaIdentificada(l, 51))
 
         await usuario.click(cabecalho(l.ordenavel.coluna))
 
         // A primeira linha da lista inteira na ordem crescente da coluna não estava na página da tela (a 2); onde a data
         // anda para trás, é a última da ordem padrão, que não estava nem na primeira página.
-        await within(grade(l)).findByRole('link', { name: l.identificacao(primeiraCrescente(l)) })
-        expect(
-            within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(primeiraCrescente(l)) }),
-        ).toBeVisible()
+        await within(grade(l)).findByRole(...linhaIdentificada(l, primeiraCrescente(l)))
+        expect(within(linhasDaGrade(l)[0]!).getByRole(...linhaIdentificada(l, primeiraCrescente(l)))).toBeVisible()
         expect(busca(roteador)).toEqual(expect.objectContaining({ ordem: l.ordenavel.campo }))
         expect(busca(roteador)).not.toHaveProperty('pagina')
         const ultima = chamadasDaLista(chamadas, l).at(-1)!
@@ -158,10 +165,8 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         await waitFor(() => expect(busca(roteador).ordem).toBe(l.ordenavel.campo))
         await usuario.click(cabecalho(l.ordenavel.coluna))
         await waitFor(() => expect(busca(roteador).ordem).toBe(`-${l.ordenavel.campo}`))
-        await within(grade(l)).findByRole('link', { name: l.identificacao(primeiraDecrescente(l)) })
-        expect(
-            within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(primeiraDecrescente(l)) }),
-        ).toBeVisible()
+        await within(grade(l)).findByRole(...linhaIdentificada(l, primeiraDecrescente(l)))
+        expect(within(linhasDaGrade(l)[0]!).getByRole(...linhaIdentificada(l, primeiraDecrescente(l)))).toBeVisible()
         expect(chamadasDaLista(chamadas, l).at(-1)!.consulta.get('ordem')).toBe(`-${l.ordenavel.campo}`)
 
         await usuario.click(cabecalho(l.ordenavel.coluna))
@@ -193,7 +198,7 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     // F19-04
     it('Listagem_EnderecoComOrdem_MesmaOrdemAoAbrirEPedidaAApi', async () => {
         const { chamadas } = await abrirListagem(l, `${l.rota}?ordem=-${l.ordenavel.campo}`)
-        await within(grade(l)).findByRole('link', { name: l.identificacao(primeiraDecrescente(l)) })
+        await within(grade(l)).findByRole(...linhaIdentificada(l, primeiraDecrescente(l)))
         expect(cabecalho(l.ordenavel.coluna)).toHaveAttribute('aria-sort', 'descending')
         expect(chamadasDaLista(chamadas, l).at(-1)!.consulta.get('ordem')).toBe(`-${l.ordenavel.campo}`)
     })
@@ -201,7 +206,7 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     // F19-07
     it('Listagem_EnderecoComOrdemDesconhecida_OrdemPadraoSemMandarAApi', async () => {
         const { chamadas, roteador } = await abrirListagem(l, `${l.rota}?ordem=xyz`)
-        await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
+        await within(grade(l)).findByRole(...linhaIdentificada(l, 1))
         expect(busca(roteador)).not.toHaveProperty('ordem')
         expect(chamadasDaLista(chamadas, l).every((c) => !c.consulta.has('ordem'))).toBe(true)
         for (const rotulo of Object.keys(l.ordenaveis)) expect(cabecalho(rotulo)).toHaveAttribute('aria-sort', 'none')
@@ -243,13 +248,11 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     it('Listagem_LimparFiltros_TiraOClienteEMantemAAbaEAOrdem', async () => {
         const { roteador, chamadas, usuario } = await abrirListagem(
             l,
-            `${l.rota}?${l.aba.parametro}=${l.aba.valor}&${comFiltro(l)}&ordem=${l.ordenavel.campo}`,
+            `${l.rota}?${comAba(l)}${comFiltro(l)}&ordem=${l.ordenavel.campo}`,
         )
         await usuario.click(await screen.findByRole('button', { name: 'Limpar filtros' }))
         await waitFor(() => expect(busca(roteador)).not.toHaveProperty(l.filtro.parametro))
-        expect(busca(roteador)).toEqual(
-            expect.objectContaining({ [l.aba.parametro]: l.aba.valor, ordem: l.ordenavel.campo }),
-        )
+        expect(busca(roteador)).toEqual(expect.objectContaining({ ...abaNaBusca(l), ordem: l.ordenavel.campo }))
         expect(chamadasDaLista(chamadas, l).at(-1)!.consulta.has(l.filtro.api)).toBe(false)
         abaMarcada(l)
         await waitFor(() => expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument())
@@ -259,7 +262,7 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
 
     // F19-12
     it('Listagem_EnderecoComFiltroAplicado_AoAbrirOuRecarregarMesmosFiltrosEMesmoResultado', async () => {
-        const endereco = `${l.rota}?${l.aba.parametro}=${l.aba.valor}&${comFiltro(l)}&ordem=${l.ordenavel.campo}`
+        const endereco = `${l.rota}?${comAba(l)}${comFiltro(l)}&ordem=${l.ordenavel.campo}`
         const { chamadas, roteador } = await abrirListagem(l, endereco)
         const conferir = async () => {
             await waitFor(() => expect(linhasDaGrade(l)).toHaveLength(LINHAS_NO_FILTRO))
@@ -288,12 +291,12 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
             const { chamadas, roteador, usuario } = await abrirListagem(l, l.rota, {
                 permissoes: l.permissoes.filter((p) => p !== 'cliente.ver'),
             })
-            await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
+            await within(grade(l)).findByRole(...linhaIdentificada(l, 1))
             expect(screen.queryByRole('button', { name: new RegExp(`^Filtrar ${l.filtro.rotulo}`) })).toBeNull()
             expect(within(cabecalho(l.filtro.coluna)).queryByRole('button')).toBeNull()
             const antes = chamadasDaLista(chamadas, l).length
-            await usuario.click(screen.getByRole('tab', { name: l.aba.nome }))
-            await waitFor(() => expect(busca(roteador)[l.aba.parametro]).toBe(l.aba.valor))
+            await usuario.click(screen.getByRole('tab', { name: l.aba!.nome }))
+            await waitFor(() => expect(busca(roteador)[l.aba!.parametro]).toBe(l.aba!.valor))
             await waitFor(() => expect(chamadasDaLista(chamadas, l).length).toBeGreaterThan(antes))
             expect(chamadas.some((c) => c.caminho === '/api/v1/clientes')).toBe(false)
         },
@@ -316,7 +319,7 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     // F19-87
     it('Listagem_SoTeclado_FiltrosDeCimaTabelaPelasSetasEPaginacaoComFocoAVista', async () => {
         const { roteador, usuario } = await abrirListagem(l)
-        await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
+        await within(grade(l)).findByRole(...linhaIdentificada(l, 1))
         // Filtros de cima: as abas de situação (nos clientes, a busca e "Mostrar inativos"; na fila, as visões, a busca,
         // o cliente e "Entrega não lida").
         ultimoFiltroDeCima(l).focus()
@@ -342,8 +345,10 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         expect(filtro).toHaveFocus()
         // Do filtro, a seta para baixo desce à primeira linha, e as setas chegam ao link dela.
         await usuario.keyboard('{ArrowDown}')
-        const link = within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(1) })
+        const link = within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.linkDaLinha ?? l.identificacao(1) })
         for (let i = 0; i < 10 && !link.matches(':focus'); i++) await usuario.keyboard('{ArrowLeft}')
+        // Na auditoria, o link (Item) fica à direita da coluna do filtro.
+        for (let i = 0; i < 10 && !link.matches(':focus'); i++) await usuario.keyboard('{ArrowRight}')
         await waitFor(() => expect(link).toHaveFocus())
         // Tab sai da tabela para a paginação.
         await usuario.tab()
@@ -433,6 +438,32 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
                 `Filtrar ${l.filtro.rotulo}, filtrado: ${l.filtro.opcao}`,
             ),
         )
+    })
+
+    // F19-40
+    it('Menu_SemAPermissaoDeVerAListagem_ItemNaoAparece', async () => {
+        // A permissão de ver a listagem é a primeira; a pessoa tem todas as das outras listagens. A tela aberta é a da
+        // auditoria (sem a permissão dela, a explicação de sempre), que mostra a barra lateral e o menu das seções.
+        const [permissao] = l.permissoes
+        const todas = [...new Set(LISTAGENS_TROCADAS.flatMap((o) => o.permissoes))]
+        const auditoria = LISTAGENS_TROCADAS.find((o) => o.listagem === 'auditoria')!
+        const menu = async () => (await screen.findAllByRole('navigation', { name: l.menu.navegacao }))[0]!
+
+        comPerfil(todas, rotasDaListagem(auditoria))
+        await abrir(auditoria.rota)
+        expect(within(await menu()).getByRole('link', { name: l.menu.item })).toBeInTheDocument()
+
+        cleanup()
+        const chamadas = comPerfil(
+            todas.filter((p) => p !== permissao),
+            rotasDaListagem(auditoria),
+        )
+        await abrir(auditoria.rota)
+        const semAPermissao = await menu()
+        expect(within(semAPermissao).getAllByRole('link').length).toBeGreaterThan(0)
+        expect(within(semAPermissao).queryByRole('link', { name: l.menu.item })).toBeNull()
+        // Nem a lista nem a exportação são pedidas à API.
+        expect(chamadas.some((c) => c.caminho === l.api || c.caminho === l.csv)).toBe(false)
     })
 
     // F19-18
@@ -591,7 +622,7 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         const { criar, clique } = vigiarDownload()
         const { chamadas, usuario } = await abrirListagem(
             l,
-            `${l.rota}?${l.aba.parametro}=${l.aba.valor}&${comFiltro(l)}&ordem=-${l.ordenavel.campo}`,
+            `${l.rota}?${comAba(l)}${comFiltro(l)}&ordem=-${l.ordenavel.campo}`,
             { rotas: { [`GET ${l.csv}`]: arquivoCsv } },
         )
         await esconder(l, usuario)
@@ -676,6 +707,21 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
             () => problema(500, 'erro-interno'),
             'O servidor não conseguiu concluir agora. Tente de novo em instantes.',
         ],
+        [
+            // Campo que a pessoa não escolheu como filtro (a coluna, a ordem): o aviso genérico, sem a mensagem técnica.
+            '400 em campo que não é filtro (coluna): o aviso genérico',
+            () =>
+                json(
+                    {
+                        type: 'https://acordu.app.br/erros/validacao',
+                        title: 'Dados inválidos',
+                        status: 400,
+                        errors: { coluna: ['A coluna xyz não existe nesta lista. Aceitas: nome.'] },
+                    },
+                    400,
+                ),
+            'Não deu para concluir.',
+        ],
     ])('Exportar_FalhaAoMontarOArquivo_AvisaOErroSemArquivoParcial (%s)', async (_caso, resposta, aviso) => {
         const { criar, clique } = vigiarDownload()
         const { usuario } = await abrirListagem(l, l.rota, { rotas: { [`GET ${l.csv}`]: resposta } })
@@ -685,6 +731,30 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         expect(clique).not.toHaveBeenCalled()
         // O botão volta a funcionar para tentar de novo.
         expect(screen.getByRole('button', { name: 'Exportar CSV' })).toBeEnabled()
+    })
+
+    // F19-64 (na auditoria, o período): 400 num campo de filtro da tela avisa a mensagem do campo.
+    it.runIf(Boolean(l.campoDoFiltro))('Exportar_FiltroRecusadoPelaApi_AvisaAMensagemDoCampoSemArquivo', async () => {
+        const { criar, clique } = vigiarDownload()
+        const { usuario } = await abrirListagem(l, l.rota, {
+            rotas: {
+                [`GET ${l.csv}`]: () =>
+                    json(
+                        {
+                            type: 'https://acordu.app.br/erros/validacao',
+                            title: 'Dados inválidos',
+                            status: 400,
+                            errors: { [l.campoDoFiltro!]: ['O filtro não vale para esta lista.'] },
+                        },
+                        400,
+                    ),
+            },
+        })
+        await usuario.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+        expect(await screen.findByText('O filtro não vale para esta lista.')).toBeVisible()
+        expect(screen.queryByText('Não deu para concluir.')).toBeNull()
+        expect(criar).not.toHaveBeenCalled()
+        expect(clique).not.toHaveBeenCalled()
     })
 
     // F19-48
