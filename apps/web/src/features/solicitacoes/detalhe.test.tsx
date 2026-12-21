@@ -103,7 +103,10 @@ describe('detalhe da solicitação', () => {
         await vi.waitFor(() => expect(roteador.state.location.pathname).toBe('/solicitacoes'))
         expect(roteador.state.location.search).toEqual({ prioridade: 'MEDIA' })
         expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
-        await vi.waitFor(() => expect(screen.getByRole('link', { name: 'Forno não liga' })).toHaveFocus())
+        // O foco volta à linha da solicitação, dentro da grade da fila (F19-51).
+        await vi.waitFor(() =>
+            expect(screen.getByRole('link', { name: 'Forno não liga' }).closest('[role="row"]')).toHaveFocus(),
+        )
     })
 
     it('a solicitação aberta por e-mail diz a origem no detalhe (F15-29)', async () => {

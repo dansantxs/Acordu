@@ -78,8 +78,10 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
     await expect(page.getByRole('button', { name: /^Avisos/ })).toBeVisible()
     await conferirTela(page)
 
-    // Listagens na tabela (F19g, F19h): ordem pelo cabeçalho, filtro de coluna e "Colunas" abertos, com a CSP e o axe.
+    // Listagens na tabela (F19g, F19h, F19i): ordem pelo cabeçalho, filtro de coluna e "Colunas" abertos, com a CSP e
+    // o axe.
     for (const [rota, nome, filtro, ordenavel] of [
+        ['/solicitacoes', 'Solicitações', 'Filtrar Responsável', '#'],
         ['/projetos', 'Projetos', 'Filtrar Projeto por cliente', 'Prazo'],
         ['/contratos', 'Contratos', 'Filtrar Cliente', 'Vigência'],
         ['/clientes', 'Clientes', 'Filtrar Responsável', 'Nome'],
@@ -113,6 +115,7 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
     // Tela estreita (F19-26): a tabela rola dentro da própria caixa e a página não rola de lado.
     await page.setViewportSize({ width: 375, height: 800 })
     for (const [rota, nome] of [
+        ['/solicitacoes', 'Solicitações'],
         ['/clientes', 'Clientes'],
         ['/recorrencias', 'Recorrências'],
     ] as const) {

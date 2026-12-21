@@ -331,6 +331,23 @@ describe('clientes', () => {
         )
     })
 
+    // F19-12 (endereço de filtro salvo antes do F19, nos clientes)
+    it('TelaClientes_EnderecoSalvoComEtiqueta_AbreAListaFiltradaComOFiltroNoCabecalho', async () => {
+        const chamadas = app(VER, {
+            'GET /api/v1/clientes': (_, url) => pagina(url.searchParams.get('etiqueta') === 'Varejo' ? [padaria] : []),
+        })
+        const roteador = await abrir('/clientes?etiqueta=Varejo')
+        expect(await screen.findByRole('link', { name: 'Padaria Bom Grão' })).toBeVisible()
+        expect(roteador.state.location.search).toEqual({ etiqueta: 'Varejo' })
+        expect(screen.getByRole('button', { name: 'Filtrar Etiquetas, filtrado: Varejo' })).toBeVisible()
+        expect(
+            chamadas
+                .filter((c) => c.caminho === '/api/v1/clientes')
+                .at(-1)
+                ?.consulta.get('etiqueta'),
+        ).toBe('Varejo')
+    })
+
     it('cliente inativo pode ser reativado, sem confirmação', async () => {
         const chamadas = app(GERENCIAR, {
             'GET /api/v1/clientes/c1': () =>
