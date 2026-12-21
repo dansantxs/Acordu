@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19h-colunas-csv-telas",
   "pr": {
-    "id": "F19h"
+    "id": "F19h",
+    "numero": 306
   },
   "feitos": [
     {
