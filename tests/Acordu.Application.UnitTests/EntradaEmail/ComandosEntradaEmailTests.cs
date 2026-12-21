@@ -1636,6 +1636,10 @@ public sealed class ComandosEntradaEmailTests
             Guid contratoId, MesReferencia periodo, DateOnly hoje, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task<SomasEvolucaoConsumo?> SomasEvolucaoAsync(
+            Guid contratoId, MesReferencia ultimoMes, DateOnly hoje, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<ResultadoPaginado<ContratoResumoDto>> ListarAsync(
             Guid? clienteId, StatusContrato? status, string? ordem, Paginacao paginacao, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
