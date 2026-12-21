@@ -2,10 +2,10 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19e-csv-listagens",
+  "branch": "feat/F19f-csv-restantes",
   "pr": {
-    "id": "F19e",
-    "numero": 303
+    "id": "F19f",
+    "numero": 304
   },
   "feitos": [
     {
@@ -27,10 +27,14 @@
     {
       "id": "F19d",
       "numero": 301
+    },
+    {
+      "id": "F19e",
+      "numero": 303
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 0,
+    "devolucoesNaEtapa": 1,
     "rodadasNoPr": 0
   },
   "verificacao": [
@@ -41,12 +45,12 @@
     "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [
-    "F19e (testador): o limite 10.000/10.001 é provado com o máximo parametrizado em 2; o padrão 10.000 só no unitário; volume real fica com o F19-36 (F19f).",
-    "F19e: a fixture rotulos-listas.json só é conferida pelo xUnit; o lado do Vitest fica para o F19h.",
-    "F19e (testador): filtro de enum inválido no CSV dá 400 sem `errors`, igual à lista.",
-    "F19e: \"Origem\" da fila por extenso em toda linha do CSV (a tela mostra só o E-mail).",
-    "F19e: a Infrastructure foi tocada (Paginacao.Exportacao, leitura LIMIT máximo+1 sem COUNT), embora o design liste só Application e Api."
+    "Daniel no chat em 21/12/2026, \"Recusar com 400\": no F19-64, `de` depois de `até` passa a dar 400 em errors.ate na lista da auditoria e no CSV (antes a lista respondia vazia).",
+    "F19f: a medida do F19-36 (pior caso 286 ms, contratos; teto 10 s) foi feita na Application com a Infrastructure, sem o HTTP, numa empresa separada com 10.000 linhas em cada listagem; recorrências semeadas sem responsável.",
+    "F19f (testador): filtro por Id de cliente, pessoa ou contrato de outra empresa dá 200 com lista vazia (como diz o F19-43), não 404.",
+    "F19f: a Infrastructure foi tocada de novo (projetos, recorrências e auditoria pulam o COUNT na exportação; leitura dos números das solicitações para a auditoria).",
+    "F19f: conferência manual pendente: abrir um CSV de cada listagem no Excel em português e no LibreOffice."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-18T20:29:29Z"
+  "atualizadoEm": "2026-12-21T00:22:56Z"
 }

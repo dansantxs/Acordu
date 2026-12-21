@@ -1,7 +1,14 @@
 namespace Acordu.Application.Common.Csv;
 
-/// <summary>O que uma coluna precisa para escrever a linha: hoje, só o fuso da empresa (instantes, RNF-LOC-01).</summary>
-public sealed record ContextoCsv(TimeZoneInfo Fuso);
+/// <summary>
+/// O que uma coluna precisa para escrever a linha: o fuso da empresa (instantes, RNF-LOC-01) e o dia de hoje nele (o projeto
+/// atrasado, F19-32), calculado por quem exporta a partir do relógio injetado.
+/// </summary>
+public sealed record ContextoCsv(TimeZoneInfo Fuso, DateOnly? Hoje = null)
+{
+    /// <summary>O dia de hoje no fuso da empresa; a coluna que o usa só é escrita pela <see cref="ExportacaoListagem"/>, que o passa.</summary>
+    public DateOnly DiaDeHoje => Hoje ?? throw new InvalidOperationException("O contexto do CSV não recebeu o dia de hoje.");
+}
 
 /// <summary>
 /// Uma coluna da listagem no arquivo (design do F19, §1.2; F19-28): o id do catálogo (o mesmo do front), os cabeçalhos

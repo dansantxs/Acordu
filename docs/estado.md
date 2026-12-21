@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 18/12/2026 (F19e em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 21/12/2026 (F19f em revisão).
 
 ## Em revisão
 
-- **F19e — CSV das listagens pela API** (#185, PR #303, branch `feat/F19e-csv-listagens`): `GET /solicitacoes.csv`, `/clientes.csv` e `/contratos.csv` com os filtros, a `ordem` e a permissão da lista; `coluna` repetido com `400` em `errors.coluna`; acima de 10.000 linhas, `422 exportacao-grande-demais` sem arquivo. Escritor CSV comum em `Application/Common/Csv` (o do relatório de horas, movido sem mudar o formato) e catálogo com os cabeçalhos do design §1.2.
+- **F19f — CSV de projetos, recorrências e auditoria** (#185, PR #304, branch `feat/F19f-csv-restantes`): as seis rotas `.csv` conferidas contra a lista JSON, com permissão, isolamento e portal; a auditoria sai sem IP e sem `dados`. Decisão do Daniel em 21/12: `de` depois de `até` passa a dar `400` em `errors.ate` também na lista `GET /auditoria` (antes respondia vazia). F19-36 medido com 10.000 linhas em cada listagem: pior caso 286 ms (teto 10 s). Conferência manual pendente: um CSV de cada listagem no Excel em português e no LibreOffice.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a a F19d mesclados (PRs #297 a #301); F19e em revisão.
+- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a a F19e mesclados (PRs #297 a #303); F19f em revisão.
 
 ## Marco concluído
 

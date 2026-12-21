@@ -51,7 +51,7 @@ public sealed class ExportacaoListagem
         var calendario = await _calendarios.DoTenantAsync(cancellationToken);
         var hoje = TimeZoneInfo.ConvertTime(_relogio.GetUtcNow(), calendario.Fuso);
         var nome = string.Create(CultureInfo.InvariantCulture, $"{catalogo.Listagem}-{hoje:yyyy-MM-dd}.csv");
-        var csv = catalogo.Escrever(escolhidas, lidas.Itens, new ContextoCsv(calendario.Fuso));
+        var csv = catalogo.Escrever(escolhidas, lidas.Itens, new ContextoCsv(calendario.Fuso, DateOnly.FromDateTime(hoje.DateTime)));
         return new ArquivoCsv(csv.ParaBytes(), nome);
     }
 }

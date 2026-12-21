@@ -70,6 +70,40 @@ public static class Rotulos
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
     };
 
+    public static string StatusProjeto(StatusProjeto status) => status switch
+    {
+        Domain.Enums.StatusProjeto.EmAndamento => "Em andamento",
+        Domain.Enums.StatusProjeto.Concluido => "Concluído",
+        Domain.Enums.StatusProjeto.Cancelado => "Cancelado",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
+    };
+
+    public static string Periodicidade(Periodicidade periodicidade) => periodicidade switch
+    {
+        Domain.Enums.Periodicidade.Semanal => "Toda semana",
+        Domain.Enums.Periodicidade.Mensal => "Todo mês",
+        Domain.Enums.Periodicidade.Trimestral => "A cada 3 meses",
+        Domain.Enums.Periodicidade.Anual => "Todo ano",
+        _ => throw new ArgumentOutOfRangeException(nameof(periodicidade), periodicidade, null),
+    };
+
+    public static string StatusRecorrencia(StatusRecorrencia status) => status switch
+    {
+        Domain.Enums.StatusRecorrencia.Ativa => "Ativa",
+        Domain.Enums.StatusRecorrencia.Pausada => "Pausada",
+        Domain.Enums.StatusRecorrencia.Encerrada => "Encerrada",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
+    };
+
+    /// <summary>Responsável da recorrência por etiqueta: a tarefa de cada cliente vai para o responsável dele (F18).</summary>
+    public const string ResponsavelDeCadaCliente = "O de cada cliente";
+
+    /// <summary>Responsável que não está mais na equipe, na lista de recorrências.</summary>
+    public const string PessoaQueSaiu = "Pessoa que saiu";
+
+    /// <summary>Autor de um registro da trilha sem pessoa (um job ou um link do portal), como a tela da auditoria.</summary>
+    public const string Sistema = "Sistema";
+
     /// <summary>Responsável vazio na fila, como a tela.</summary>
     public const string SemResponsavel = "Sem responsável";
 

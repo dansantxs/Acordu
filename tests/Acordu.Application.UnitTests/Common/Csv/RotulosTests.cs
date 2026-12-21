@@ -40,6 +40,27 @@ public sealed class RotulosTests
     public void StatusContrato_CadaValor_TextoDaFixture() =>
         Conferir<StatusContrato>("statusContrato", v => Rotulos.StatusContrato(v));
 
+    [Fact] // F19-31 (projetos, F19f)
+    public void StatusProjeto_CadaValor_TextoDaFixture() =>
+        Conferir<StatusProjeto>("statusProjeto", v => Rotulos.StatusProjeto(v));
+
+    [Fact] // F19-31 (recorrências, F19f)
+    public void Periodicidade_CadaValor_TextoDaFixture() =>
+        Conferir<Periodicidade>("periodicidade", v => Rotulos.Periodicidade(v));
+
+    [Fact] // F19-31 (recorrências, F19f)
+    public void StatusRecorrencia_CadaValor_TextoDaFixture() =>
+        Conferir<StatusRecorrencia>("statusRecorrencia", v => Rotulos.StatusRecorrencia(v));
+
+    [Fact] // F19-32 (F19f): o responsável da recorrência e o autor da trilha como a tela os diz
+    public void Constantes_ResponsavelDaRecorrenciaESistema_TextoDaFixture()
+    {
+        using var fixture = Ler();
+        Rotulos.ResponsavelDeCadaCliente.Should().Be(fixture.RootElement.GetProperty("responsavelDeCadaCliente").GetString());
+        Rotulos.PessoaQueSaiu.Should().Be(fixture.RootElement.GetProperty("pessoaQueSaiu").GetString());
+        Rotulos.Sistema.Should().Be(fixture.RootElement.GetProperty("sistema").GetString());
+    }
+
     [Fact]
     public void Constantes_PausadoESemResponsavel_TextoDaFixture()
     {

@@ -1,5 +1,6 @@
 using Acordu.Api.Seguranca;
 using Acordu.Application.Common;
+using Acordu.Application.Common.Csv;
 using Acordu.Application.Projetos;
 using Acordu.Application.Tarefas;
 using Acordu.Domain.Acesso;
@@ -22,6 +23,23 @@ internal static class ProjetosEndpoints
                 cancellationToken)))
             .RequirePermissao(Permissoes.ProjetoVer)
             .Produces<ResultadoPaginado<ProjetoResumoDto>>();
+
+        // A lista como CSV (F19f; design do F19, D4): os filtros e a ordem da lista, sem paginação, e as colunas pedidas.
+        interno.MapGet("/projetos.csv", async (
+            Guid? clienteId, string? status, string? ordem, string[]? coluna, IConsultasProjeto consultas,
+            ExportacaoListagem exportacao, HttpResponse resposta, CancellationToken cancellationToken) =>
+        {
+            var situacao = EnumsDaApi.Ler<StatusProjeto>(status, nameof(status));
+            var arquivo = await exportacao.ExportarAsync(
+                CsvProjetos.Catalogo,
+                coluna,
+                (paginacao, ct) => consultas.ListarAsync(clienteId, situacao, ordem, paginacao, ct),
+                cancellationToken);
+            return RotasCsv.Arquivo(arquivo, resposta);
+        })
+            .WithTags("Projetos")
+            .RequirePermissao(Permissoes.ProjetoVer)
+            .ExportaCsv(CsvProjetos.Catalogo);
 
         projetos.MapGet("/{id:guid}", async (Guid id, IConsultasProjeto consultas, CancellationToken cancellationToken) =>
             Results.Ok(await DetalheAsync(consultas, id, cancellationToken)))

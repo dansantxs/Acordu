@@ -25,6 +25,7 @@ public sealed class ConsultasAuditoria : IConsultasAuditoria
         FiltroAuditoria filtro, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);
+        filtro.Validar();
         var ordem = OrdemDaLista.Ler(filtro.Ordem, OrdensDasListagens.Auditoria);
         var consulta = _db.Set<RegistroAuditoria>().AsNoTracking();
         if (filtro.De is not null || filtro.Ate is not null)
@@ -54,7 +55,7 @@ public sealed class ConsultasAuditoria : IConsultasAuditoria
         if (filtro.AlvoId is { } alvoId)
             consulta = consulta.Where(r => r.AlvoId == alvoId);
 
-        var total = await consulta.CountAsync(cancellationToken);
+        var total = paginacao.SemTotal ? -1 : await consulta.CountAsync(cancellationToken);
         // Padrão: mais recente primeiro, Id desc. Do mais antigo: o espelho (Id asc). Os dois pelo índice (tenant_id, ocorrido_em).
         var comNome = from r in consulta
                       join u in _db.Users on r.UsuarioId equals u.Id into usuarios
@@ -85,7 +86,21 @@ public sealed class ConsultasAuditoria : IConsultasAuditoria
                 x.r.Ip))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
-            total);
+            paginacao.SemTotal ? linhas.Count : total);
+    }
+
+    /// <summary>Pelos filtros globais: só as solicitações do tenant do contexto (RNF-SEG-01).</summary>
+    public async Task<IReadOnlyDictionary<Guid, int>> NumerosDasSolicitacoesAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (ids.Count == 0)
+            return new Dictionary<Guid, int>();
+        var lista = ids.Distinct().ToList();
+        return await _db.Solicitacoes.AsNoTracking()
+            .Where(s => lista.Contains(s.Id))
+            .Select(s => new { s.Id, s.Numero })
+            .ToDictionaryAsync(s => s.Id, s => s.Numero, cancellationToken);
     }
 
     /// <summary>
