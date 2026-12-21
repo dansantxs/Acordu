@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19l-evolucao-contrato-api",
   "pr": {
-    "id": "F19l"
+    "id": "F19l",
+    "numero": 310
   },
   "feitos": [
     {
