@@ -8,7 +8,15 @@ import {
     SEM_RESPONSAVEL,
     STATUS_RECORRENCIA,
 } from '@/features/recorrencias/consultas'
-import { ORIGEM_NA_LISTA, PRIORIDADE, SITUACAO_SLA, STATUS, TIPO_CONTRATO } from '@/features/solicitacoes/rotulos'
+import {
+    ORIGEM_NA_LISTA,
+    PAUSADO,
+    PRIORIDADE,
+    SEM_RESPONSAVEL as SEM_RESPONSAVEL_NA_FILA,
+    SITUACAO_SLA,
+    STATUS,
+    TIPO_CONTRATO,
+} from '@/features/solicitacoes/rotulos'
 
 /**
  * Os rótulos que o CSV das listagens escreve (`Application/Common/Csv/Rotulos`, conferida pelo xUnit contra a mesma
@@ -55,5 +63,11 @@ describe('rótulos das listagens (fixture comum com a API)', () => {
         expect(SEM_RESPONSAVEL).toBe(fixture!.semResponsavel)
         expect(RESPONSAVEL_DE_CADA_CLIENTE).toBe(fixture!.responsavelDeCadaCliente)
         expect(PESSOA_QUE_SAIU).toBe(fixture!.pessoaQueSaiu)
+    })
+
+    it('RotulosSoltosDaFila_FixtureDaApi_MesmosTextos', () => {
+        // "Pausado" é a situação do prazo de quem espera o cliente (coluna Prazo e "Situação do prazo" no CSV).
+        expect(PAUSADO).toBe(fixture!.pausado)
+        expect(SEM_RESPONSAVEL_NA_FILA).toBe(fixture!.semResponsavel)
     })
 })

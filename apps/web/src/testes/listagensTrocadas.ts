@@ -57,11 +57,28 @@ export interface ListagemTrocada {
     }
     /** Visão de cima que "Limpar filtros" mantém (aba de situação; nos clientes, "Mostrar inativos"). */
     aba: { nome: string; parametro: string; valor: string | boolean; papel: 'tab' | 'switch' }
+    /**
+     * Último controle dos filtros de cima, quando não é a própria aba (na fila, "Entrega não lida", depois da busca, do
+     * cliente e da categoria): depois dele vêm "Colunas" e "Exportar CSV" (F19-87).
+     */
+    ultimoDeCima?: { papel: 'checkbox'; nome: string }
+    /**
+     * Filtro de cliente no cabeçalho (o `filtro` dos testes): some sem `cliente.ver`, e o resto filtra (F19-16). Na fila,
+     * o cliente fica acima da tabela (testado em `fila.test.tsx`); nos clientes, não há filtro de cliente.
+     */
+    clienteNoCabecalho?: boolean
+    /** Ordem padrão da API simulada (sem `ordem`); sem ela, a primeira das `ordenaveis`, crescente. */
+    padrao?: string
+    /** Rotas a mais que a tela pede (categorias da fila). */
+    rotas?: Rotas
     total: (n: number) => string
     /** Estado vazio de hoje com o filtro (F19-15). */
     vazioComFiltro: string
-    /** Catálogo de colunas na ordem de hoje (id da API e rótulo); a primeira é a fixa (design do F19, §1.2). */
-    colunas: { id: string; rotulo: string }[]
+    /**
+     * Catálogo de colunas na ordem de hoje (id da API e rótulo) (design do F19, §1.2). A fixa é a marcada (na fila, a
+     * segunda: Solicitação, depois de #); sem marca, a primeira.
+     */
+    colunas: { id: string; rotulo: string; fixa?: boolean }[]
     /** Rótulos das colunas secundárias (somem em tela estreita, F19-26). */
     secundarias: string[]
     /** Id da coluna que os testes de "Colunas" escondem. */
@@ -103,6 +120,7 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
         naoOrdenaveis: ['Status', 'Estimativa'],
         filtro: filtroDeCliente('Projeto', 'Projeto por cliente'),
         aba: { nome: 'Concluídos', parametro: 'situacao', valor: 'concluidos', papel: 'tab' },
+        clienteNoCabecalho: true,
         total: (n) => `${n} ${n === 1 ? 'projeto' : 'projetos'}`,
         vazioComFiltro: 'Nenhum projeto deste cliente aqui',
         colunas: [
@@ -137,6 +155,7 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
         naoOrdenaveis: ['Tipo', 'Horas', 'Situação'],
         filtro: filtroDeCliente('Cliente', 'Cliente'),
         aba: { nome: 'Encerrados', parametro: 'estado', valor: 'encerrados', papel: 'tab' },
+        clienteNoCabecalho: true,
         total: (n) => `${n} ${n === 1 ? 'contrato' : 'contratos'}`,
         vazioComFiltro: 'Nenhum contrato aqui',
         colunas: [
@@ -220,6 +239,7 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
         naoOrdenaveis: ['Tarefa', 'Repete', 'Responsável', 'Status'],
         filtro: filtroDeCliente('Tarefa', 'Tarefa por cliente'),
         aba: { nome: 'Pausadas', parametro: 'status', valor: 'pausadas', papel: 'tab' },
+        clienteNoCabecalho: true,
         total: (n) => `${n} ${n === 1 ? 'recorrência' : 'recorrências'}`,
         vazioComFiltro: 'Nenhuma recorrência deste cliente aqui',
         colunas: [
@@ -232,7 +252,64 @@ export const LISTAGENS_TROCADAS: ListagemTrocada[] = [
         secundarias: ['Repete', 'Responsável', 'Status'],
         escondivel: 'periodicidade',
     },
+    {
+        listagem: 'solicitacoes',
+        rota: '/solicitacoes',
+        api: '/api/v1/solicitacoes',
+        csv: '/api/v1/solicitacoes.csv',
+        nome: 'Solicitações',
+        permissoes: ['solicitacao.ver', 'cliente.ver'],
+        identificacao: (i) => `Solicitação ${tres(i)}`,
+        linha: (i) => ({
+            id: `0199f0a0-0000-7000-8000-000000005${tres(i)}`,
+            numero: i,
+            titulo: `Solicitação ${tres(i)}`,
+            cliente: { id: OUTRO, nome: 'Casa Verde' },
+            prioridade: 'MEDIA',
+            status: 'EM_ANDAMENTO',
+            statusExterno: 'EM_ANDAMENTO',
+            origem: 'PORTAL',
+            responsavel: noFiltro(i) ? { id: RAFAEL, nome: 'Rafael Lima' } : null,
+            // Aberta e prazo andam para trás com `i`: a ordem padrão (aberta mais recente primeiro) começa por 1.
+            abertaEm: `${dataDe(i)}T12:00:00Z`,
+            prazoResolucao: `${dataDe(i)}T18:00:00Z`,
+            situacaoSla: 'NO_PRAZO',
+        }),
+        ordenavel: { coluna: 'Prazo', campo: 'prazoResolucao', inverte: true },
+        ordenaveis: { '#': 'numero', Prioridade: 'prioridade', Prazo: 'prazoResolucao', Aberta: 'abertaEm' },
+        naoOrdenaveis: ['Solicitação', 'Status', 'Responsável'],
+        padrao: '-abertaEm',
+        filtro: {
+            coluna: 'Responsável',
+            rotulo: 'Responsável',
+            campo: 'Responsável',
+            digitar: 'raf',
+            opcao: 'Rafael Lima',
+            parametro: 'responsavel',
+            api: 'responsavelId',
+            valor: RAFAEL,
+        },
+        aba: { nome: 'Resolvidas', parametro: 'visao', valor: 'resolvidas', papel: 'tab' },
+        ultimoDeCima: { papel: 'checkbox', nome: 'Entrega não lida' },
+        total: (n) => `${n} ${n === 1 ? 'solicitação' : 'solicitações'}`,
+        vazioComFiltro: 'Nenhuma solicitação com esses filtros',
+        colunas: [
+            { id: 'numero', rotulo: '#' },
+            { id: 'titulo', rotulo: 'Solicitação', fixa: true },
+            { id: 'status', rotulo: 'Status' },
+            { id: 'prioridade', rotulo: 'Prioridade' },
+            { id: 'responsavel', rotulo: 'Responsável' },
+            { id: 'prazo', rotulo: 'Prazo' },
+            { id: 'abertaEm', rotulo: 'Aberta' },
+        ],
+        secundarias: ['Status', 'Prioridade', 'Responsável', 'Aberta'],
+        escondivel: 'status',
+        rotas: { 'GET /api/v1/categorias': () => json([]) },
+    },
 ]
+
+/** Coluna que identifica a linha (não se esconde). */
+export const colunaFixa = (l: ListagemTrocada) => l.colunas.find((c) => c.fixa) ?? l.colunas[0]!
 
 /** Primeira linha da lista inteira na ordem crescente e na decrescente da coluna ordenável (F19-01, F19-02, F19-04). */
 export const primeiraCrescente = (l: ListagemTrocada) => (l.ordenavel.inverte ? TOTAL_LINHAS : 1)
@@ -250,8 +327,9 @@ function valor(linha: Record<string, unknown>, campo: string): string {
  */
 export function rotasDaListagem(l: ListagemTrocada, { semLinhas = false } = {}): Rotas {
     const todas = Array.from({ length: TOTAL_LINHAS }, (_, n) => l.linha(n + 1))
-    const padrao = Object.values(l.ordenaveis)[0]!
+    const padrao = l.padrao ?? Object.values(l.ordenaveis)[0]!
     return {
+        ...l.rotas,
         'GET /api/v1/clientes': () =>
             json({ itens: [{ id: PADARIA, nome: 'Padaria Bom Grão' }], pagina: 1, tamanhoPagina: 20, total: 1 }),
         [`GET /api/v1/clientes/${PADARIA}`]: () => json({ id: PADARIA, nome: 'Padaria Bom Grão', contatos: [] }),

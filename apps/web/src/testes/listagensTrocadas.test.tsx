@@ -5,6 +5,7 @@ import { filaDeAvisos } from '@/shared/avisos/avisos'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, abrirComoNaProducao, comPerfil, comSessao, json, semSessao, type Rotas } from './app'
 import {
+    colunaFixa,
     LINHAS_NO_FILTRO,
     LISTAGENS_TROCADAS,
     primeiraCrescente,
@@ -17,7 +18,8 @@ import {
 /**
  * Ordem e filtro pelo cabeçalho, total anunciado e teclado (F19g), colunas escolhidas e exportação (F19h) em todas as
  * listagens trocadas pela `Tabela` (design do F19, §1.2 e "Notas da divisão"). Cada PR de tela acrescenta a sua
- * listagem a `LISTAGENS_TROCADAS`.
+ * listagem a `LISTAGENS_TROCADAS` (a fila entrou no F19i, com os endereços com filtro, F19-12, e o cliente sem
+ * `cliente.ver`, F19-16).
  */
 
 const cabecalho = (rotulo: string) => screen.getByRole('columnheader', { name: new RegExp(`^${rotulo}`) })
@@ -28,8 +30,12 @@ const chamadasDaLista = (chamadas: ReturnType<typeof comPerfil>, l: ListagemTroc
 const busca = (roteador: Awaited<ReturnType<typeof abrir>>) => roteador.state.location.search as Record<string, unknown>
 type Usuario = ReturnType<typeof userEvent.setup>
 
-async function abrirListagem(l: ListagemTrocada, endereco = l.rota, opcoes?: { semLinhas?: boolean; rotas?: Rotas }) {
-    const chamadas = comPerfil(l.permissoes, { ...rotasDaListagem(l, opcoes), ...opcoes?.rotas })
+async function abrirListagem(
+    l: ListagemTrocada,
+    endereco = l.rota,
+    opcoes?: { semLinhas?: boolean; rotas?: Rotas; permissoes?: string[] },
+) {
+    const chamadas = comPerfil(opcoes?.permissoes ?? l.permissoes, { ...rotasDaListagem(l, opcoes), ...opcoes?.rotas })
     const roteador = await abrir(endereco)
     await screen.findByRole('grid', { name: l.nome })
     return { chamadas, roteador, usuario: userEvent.setup() }
@@ -60,11 +66,13 @@ function abaMarcada(l: ListagemTrocada) {
     else expect(screen.getByRole('switch', { name: l.aba.nome })).toBeChecked()
 }
 
-/** O último controle dos filtros de cima: a aba escolhida ou "Mostrar inativos". */
+/** O último controle dos filtros de cima: a aba escolhida, "Mostrar inativos" ou, na fila, "Entrega não lida". */
 const ultimoFiltroDeCima = (l: ListagemTrocada) =>
-    l.aba.papel === 'tab'
-        ? screen.getByRole('tab', { selected: true })
-        : screen.getByRole('switch', { name: l.aba.nome })
+    l.ultimoDeCima
+        ? screen.getByRole(l.ultimoDeCima.papel, { name: l.ultimoDeCima.nome })
+        : l.aba.papel === 'tab'
+          ? screen.getByRole('tab', { selected: true })
+          : screen.getByRole('switch', { name: l.aba.nome })
 
 /** Marca da ordem (a seta) no cabeçalho, fora do botão de filtro. */
 const marcasDeOrdem = (cabecalhoDaColuna: HTMLElement) =>
@@ -249,6 +257,48 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         expect(grade(l)).toContainElement(document.activeElement as HTMLElement)
     })
 
+    // F19-12
+    it('Listagem_EnderecoComFiltroAplicado_AoAbrirOuRecarregarMesmosFiltrosEMesmoResultado', async () => {
+        const endereco = `${l.rota}?${l.aba.parametro}=${l.aba.valor}&${comFiltro(l)}&ordem=${l.ordenavel.campo}`
+        const { chamadas, roteador } = await abrirListagem(l, endereco)
+        const conferir = async () => {
+            await waitFor(() => expect(linhasDaGrade(l)).toHaveLength(LINHAS_NO_FILTRO))
+            expect(
+                await screen.findByRole('button', { name: `Filtrar ${l.filtro.rotulo}, filtrado: ${l.filtro.opcao}` }),
+            ).toBeVisible()
+            abaMarcada(l)
+            expect(cabecalho(l.ordenavel.coluna)).toHaveAttribute('aria-sort', 'ascending')
+            return filtrosEOrdem(chamadasDaLista(chamadas, l).at(-1)!.consulta)
+        }
+        const antes = await conferir()
+        expect(new URLSearchParams(antes).get(l.filtro.api)).toBe(l.filtro.valor)
+        // Recarregar (ou abrir o mesmo endereço em outra aba): os mesmos filtros e o mesmo pedido à API.
+        const href = roteador.state.location.href
+        cleanup()
+        chamadas.length = 0
+        await abrir(href)
+        await screen.findByRole('grid', { name: l.nome })
+        expect(await conferir()).toEqual(antes)
+    })
+
+    // F19-16 (na fila, o cliente fica acima da tabela: fila.test.tsx)
+    it.runIf(Boolean(l.clienteNoCabecalho))(
+        'Listagem_SemClienteVer_SemFiltroDeClienteNoCabecalhoEAAbaFiltra',
+        async () => {
+            const { chamadas, roteador, usuario } = await abrirListagem(l, l.rota, {
+                permissoes: l.permissoes.filter((p) => p !== 'cliente.ver'),
+            })
+            await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
+            expect(screen.queryByRole('button', { name: new RegExp(`^Filtrar ${l.filtro.rotulo}`) })).toBeNull()
+            expect(within(cabecalho(l.filtro.coluna)).queryByRole('button')).toBeNull()
+            const antes = chamadasDaLista(chamadas, l).length
+            await usuario.click(screen.getByRole('tab', { name: l.aba.nome }))
+            await waitFor(() => expect(busca(roteador)[l.aba.parametro]).toBe(l.aba.valor))
+            await waitFor(() => expect(chamadasDaLista(chamadas, l).length).toBeGreaterThan(antes))
+            expect(chamadas.some((c) => c.caminho === '/api/v1/clientes')).toBe(false)
+        },
+    )
+
     // F19-15
     it('Listagem_FiltroSemNenhumaLinha_EstadoVazioDeHojeComCabecalhoEFiltroAVista', async () => {
         await abrirListagem(l, `${l.rota}?${comFiltro(l)}`, { semLinhas: true })
@@ -267,7 +317,8 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     it('Listagem_SoTeclado_FiltrosDeCimaTabelaPelasSetasEPaginacaoComFocoAVista', async () => {
         const { roteador, usuario } = await abrirListagem(l)
         await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
-        // Filtros de cima: as abas de situação (nos clientes, a busca e "Mostrar inativos").
+        // Filtros de cima: as abas de situação (nos clientes, a busca e "Mostrar inativos"; na fila, as visões, a busca,
+        // o cliente e "Entrega não lida").
         ultimoFiltroDeCima(l).focus()
         // Depois deles, "Colunas" e "Exportar CSV", com o foco à vista.
         await usuario.tab()
@@ -391,7 +442,7 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         const menu = await abrirColunas(usuario)
         const marcadores = within(menu).getAllByRole('checkbox')
         expect(marcadores.map((m) => m.closest('label')?.textContent)).toEqual(
-            l.colunas.map((c, i) => (i === 0 ? `${c.rotulo} (sempre visível)` : c.rotulo)),
+            l.colunas.map((c) => (c === colunaFixa(l) ? `${c.rotulo} (sempre visível)` : c.rotulo)),
         )
         for (const marcador of marcadores) expect(marcador).toBeChecked()
     })
@@ -433,14 +484,14 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         const { usuario } = await abrirListagem(l)
         const menu = await abrirColunas(usuario)
         const fixa = within(menu).getByRole('checkbox', {
-            name: new RegExp(`^${l.colunas[0]!.rotulo}.*sempre visível`),
+            name: new RegExp(`^${colunaFixa(l).rotulo}.*sempre visível`),
         })
         expect(fixa).toBeChecked()
         expect(fixa).toBeDisabled()
         await usuario.click(fixa)
         expect(fixa).toBeChecked()
         await usuario.keyboard('{Escape}')
-        await waitFor(() => expect(rotulosNaTela(l)[0]).toBe(l.colunas[0]!.rotulo))
+        await waitFor(() => expect(rotulosNaTela(l)).toContain(colunaFixa(l).rotulo))
     })
 
     // F19-22
@@ -512,7 +563,7 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
             removeEventListener: () => {},
         })) as unknown as typeof window.matchMedia
         const { usuario } = await abrirListagem(l)
-        expect(cabecalho(l.colunas[0]!.rotulo)).not.toHaveClass('hidden')
+        expect(cabecalho(colunaFixa(l).rotulo)).not.toHaveClass('hidden')
         for (const rotulo of l.secundarias) expect(cabecalho(rotulo)).toHaveClass('hidden')
         for (const c of l.colunas.filter((c) => !l.secundarias.includes(c.rotulo)))
             expect(cabecalho(c.rotulo)).not.toHaveClass('hidden')

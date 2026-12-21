@@ -179,7 +179,7 @@ describe('tabela de listagem (invólucro do Table do React Aria)', () => {
 })
 
 /** Filtro de Prioridade com estado, "Limpar filtros" e a coluna secundária (some abaixo de `md`). */
-function ComFiltro({ largura }: { largura?: 'md' | 'lg' }) {
+function ComFiltro({ largura }: { largura?: 'md' | 'lg' | 'xl' }) {
     const [filtro, setFiltro] = useState<string | undefined>('Alta')
     const [ocultas, setOcultas] = useState<string[]>([])
     const colunas: ColunaTabela<Linha>[] = [
@@ -244,6 +244,26 @@ describe('F19-13: filtro em coluna escondida', () => {
         render(<ComFiltro largura="md" />)
         expect(screen.getByText('Filtros em colunas escondidas: Prioridade (Alta)')).toBeVisible()
         expect(cabecalho('Prioridade')).toHaveClass('hidden', 'md:table-cell')
+    })
+
+    it('Tabela_LarguraDe70rem_ColunaLgAparecePassaEXlFicaEscondidaComAviso', () => {
+        // Tela de 70rem: cabe até `lg` (64rem), não cabe `xl` (80rem).
+        const larguraRem = 70
+        window.matchMedia = vi.fn((consulta: string) => ({
+            matches: larguraRem >= Number(/min-width:\s*([\d.]+)rem/.exec(consulta)![1]),
+            media: consulta,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        })) as unknown as typeof window.matchMedia
+
+        const { unmount } = render(<ComFiltro largura="lg" />)
+        expect(cabecalho('Prioridade')).toHaveClass('hidden', 'lg:table-cell')
+        expect(screen.queryByText(/Filtros em colunas escondidas/)).not.toBeInTheDocument()
+        unmount()
+
+        render(<ComFiltro largura="xl" />)
+        expect(cabecalho('Prioridade')).toHaveClass('hidden', 'xl:table-cell')
+        expect(screen.getByText('Filtros em colunas escondidas: Prioridade (Alta)')).toBeVisible()
     })
 
     it('Tabela_FiltroEmColunaSecundariaQueCabe_SemAviso', () => {

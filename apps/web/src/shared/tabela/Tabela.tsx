@@ -36,8 +36,8 @@ export type ColunaTabela<T> = {
     ordenavel?: boolean
     /**
      * Coluna secundária, que some em tela estreita e só aparece a partir desta largura (`sm`, 40rem; `md`, 48rem; `lg`,
-     * 64rem, as do Tailwind), a menos que a pessoa a tenha mostrado em "Colunas" (F19-26). Com filtro ativo e sem caber,
-     * entra no aviso de filtros em colunas escondidas (F19-13).
+     * 64rem; `xl`, 80rem, as do Tailwind), a menos que a pessoa a tenha mostrado em "Colunas" (F19-26). Com filtro ativo
+     * e sem caber, entra no aviso de filtros em colunas escondidas (F19-13).
      */
     largura?: Largura
     /** Classes da célula e do cabeçalho. */
@@ -50,7 +50,7 @@ export type ColunaTabela<T> = {
     filtro?: { resumo?: string; rotulo?: string; conteudo: (fechar: () => void) => ReactNode }
 }
 
-export type Largura = 'sm' | 'md' | 'lg'
+export type Largura = 'sm' | 'md' | 'lg' | 'xl'
 
 export type PropsTabela<T> = {
     /** Nome da tabela para o leitor de tela. */
@@ -95,11 +95,13 @@ const CLASSE_LARGURA: Record<Largura, string> = {
     sm: 'hidden sm:table-cell',
     md: 'hidden md:table-cell',
     lg: 'hidden lg:table-cell',
+    xl: 'hidden xl:table-cell',
 }
 const CONSULTA_LARGURA: Record<Largura, string> = {
     sm: '(min-width: 40rem)',
     md: '(min-width: 48rem)',
     lg: '(min-width: 64rem)',
+    xl: '(min-width: 80rem)',
 }
 
 /** Quais larguras cabem agora (sem `matchMedia`, como no jsdom, tudo cabe). */
@@ -143,7 +145,7 @@ export function Tabela<T extends Record<string, unknown>>({
     const prefixo = useId()
     const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set())
     const grade = useRef<HTMLTableElement>(null)
-    const cabem = useSyncExternalStore(assinarLargura, cabeAgora, () => 'sm,md,lg')
+    const cabem = useSyncExternalStore(assinarLargura, cabeAgora, () => 'sm,md,lg,xl')
     const visiveis = colunas.filter((c) => c.fixa || !ocultas.includes(c.id))
     // A secundária que a pessoa mostrou aparece em qualquer largura; as outras, só a partir da largura delas.
     const cabe = (c: ColunaTabela<T>) => !c.largura || mostradas.includes(c.id) || cabem.split(',').includes(c.largura)

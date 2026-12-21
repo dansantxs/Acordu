@@ -129,7 +129,7 @@ export const PRIMEIROS_PASSOS: PassoInicial[] = [
  * filtro dependem das colunas de cada lista e ficam na seção dela.
  */
 const DICAS_DA_TABELA = [
-    '"Colunas" mostra ou esconde as colunas da lista; a primeira, que identifica a linha, fica sempre. A escolha vale só para você e só neste navegador (em outro aparelho, a lista abre com as colunas padrão), e "Restaurar colunas" volta ao padrão.',
+    '"Colunas" mostra ou esconde as colunas da lista; a que identifica a linha (o cliente, o projeto, a tarefa, a solicitação) fica sempre. A escolha vale só para você e só neste navegador (em outro aparelho, a lista abre com as colunas padrão), e "Restaurar colunas" volta ao padrão.',
     '"Exportar CSV" baixa a lista inteira, de todas as páginas, com os filtros, a ordem e as colunas que você não escondeu em "Colunas", num arquivo que o Excel abre. Até 10.000 linhas: acima disso, filtre antes de exportar.',
     'Pelo teclado: Tab passa pelos filtros de cima, por "Colunas" e "Exportar CSV" e entra na tabela; dentro dela, as setas andam pelos cabeçalhos, pelos filtros e pelas linhas, e Enter ou Espaço no cabeçalho ordena.',
 ]
@@ -277,9 +277,14 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Crie tarefas a partir da solicitação quando o trabalho tiver etapas.',
         ],
         dicas: [
-            'Os filtros (cliente, responsável, prioridade, SLA) ficam no endereço: "Em risco" e "Sem responsável" são bons atalhos para o começo do dia.',
+            'Clique nos cabeçalhos #, Prioridade, Prazo ou Aberta para ordenar: o primeiro clique ordena em ordem crescente, o segundo inverte e o terceiro volta à ordem de sempre (a aberta mais recente primeiro). A ordem vale para a fila inteira, de todas as páginas, e fica no endereço; os links salvos com a ordem de antes continuam abrindo na mesma ordem.',
+            'Responsável (inclusive "Comigo" e "Sem responsável"), Prioridade e Prazo ("Em risco", "Violado") filtram pelo funil no cabeçalho da coluna; as visões, a busca, o cliente, a categoria e "Entrega não lida" ficam acima da tabela. "Em risco" e "Sem responsável" são bons atalhos para o começo do dia. "Limpar filtros" tira todos os filtros e mantém a visão e a ordem.',
+            'Os filtros ficam no endereço: os links salvos antes continuam abrindo a fila filtrada. Se você esconder em "Colunas" uma coluna que está filtrando (ou ela não couber na tela), a fila avisa acima da tabela que há filtro numa coluna escondida.',
+            'Com uma solicitação aberta no painel, dá para ordenar, filtrar e escolher as colunas sem fechar o painel; a linha dela fica em destaque, e Esc fecha o painel e volta para a linha.',
+            'A fila se atualiza sozinha quando alguém da equipe cria ou muda uma solicitação, sem perder a ordem, os filtros, as colunas nem a página.',
             '"Semelhantes" mostra solicitações já resolvidas parecidas, para reaproveitar a solução.',
             'Para quem não tem conta no portal, "Link do portal" manda um acesso sem senha só àquela solicitação.',
+            ...DICAS_DA_TABELA,
         ],
         imagens: [
             { captura: 'solicitacoes', legenda: 'A fila com o prazo de SLA de cada solicitação.' },
