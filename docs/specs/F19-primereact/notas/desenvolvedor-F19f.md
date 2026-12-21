@@ -1,6 +1,6 @@
 # F19f — notas do desenvolvedor (etapa 4, 20/12/2026)
 
-API da exportação CSV das três listagens que faltavam (design D4 e §1.2): `GET /projetos.csv`, `/recorrencias.csv` e `/auditoria.csv` (sem IP nem `dados`); as seis rotas contra a lista JSON, permissão, isolamento e portal; a medição dos 10.000 (D9). Cenários F19-27, F19-28, F19-32, F19-36, F19-41, F19-42, F19-43, F19-45, F19-63 e F19-64 (este, só em parte: ver "Pendente").
+API da exportação CSV das três listagens que faltavam (design D4 e §1.2): `GET /projetos.csv`, `/recorrencias.csv` e `/auditoria.csv` (sem IP nem `dados`); as seis rotas contra a lista JSON, permissão, isolamento e portal; a medição dos 10.000 (D9). Cenários F19-27, F19-28, F19-32, F19-36, F19-41, F19-42, F19-43, F19-45, F19-63 e F19-64.
 
 ## Premissas (decisões técnicas sem portão)
 
@@ -20,13 +20,10 @@ API da exportação CSV das três listagens que faltavam (design D4 e §1.2): `G
 
 20/12/2026, nuvem (Linux, 4 vCPU Intel Xeon 2,1 GHz, 15 GB, Postgres 17 em Testcontainers), semeadura 31 s; cinco medidas depois de um aquecimento, pior / mediana até o arquivo completo (cabeçalho e 10.000 linhas): solicitações 248 / 172 ms (1,1 MiB); clientes 104 / 88 ms; contratos 286 / 181 ms; projetos 89 / 51 ms; recorrências 169 / 102 ms; auditoria 81 / 61 ms. Nenhum índice novo.
 
-## Pendente (NEEDS_CLARIFICATION)
+## F19-64, "período `de` depois de `até`" (decidido)
 
-**F19-64, "período `de` depois de `até`".** O cenário pede "a mesma recusa de hoje para a lista, sem arquivo", mas hoje a lista **não recusa**: `GET /auditoria?de=2026-12-10&ate=2026-12-01` responde `200` com a lista vazia (nem a API nem a tela conferem a ordem das datas). Seguindo o comportamento da lista, a exportação daria um arquivo só com o cabeçalho (F19-34), contra o "sem arquivo". Opções:
-- (a) a lista e a exportação passam a recusar com `400 validacao` em `errors.ate` ("O fim do período não pode ser anterior ao início.", o texto do relatório de horas, da agenda e do Panorama): muda a lista de hoje (contrato §11a), e a tela mostra o erro;
-- (b) o cenário muda para "a mesma resposta de hoje para a lista": lista vazia e arquivo só com o cabeçalho.
-Recomendo (a): é o que o cenário descreve e o que o período das outras rotas já faz (`LeituraRelatorioHoras`, `LeituraAgenda`, `LeituraDashboard`); é pequena (uma conferência na `ConsultasAuditoria` ou num filtro da Application, antes de ler) e cabe neste PR se o Daniel escolher. A parte da data inválida (`de=2026-13-01`, `ate=2026-02-30`, texto) está feita e testada: o mesmo `400` da lista, sem arquivo.
+O cenário pedia "a mesma recusa de hoje para a lista", mas a lista não recusava (`200` vazia). Levado ao Daniel com duas opções; decisão em 21/12/2026: **recusar com `400`** (opção a). `FiltroAuditoria.Validar()` (Application) recusa `ate` antes de `de` com `400 validacao` em `errors.ate` ("O fim do período não pode ser anterior ao início.", o texto do relatório de horas, da agenda e do Panorama), chamado no começo da `ConsultasAuditoria.ListarAsync`, antes da ordem e de qualquer leitura; vale para a lista e para o `.csv` (que não monta arquivo). O mesmo dia em `de` e `ate` continua valendo. Muda a lista de hoje: contrato §11a. A OpenAPI não mudou (o `400` não está no documento). O texto do cenário fica com o analista. A tela (F19j) passa a mostrar o erro do campo.
 
 ## Documentos
 
-Contrato §1 (as seis rotas e as colunas fixas), §8.2 (`/projetos.csv`), §10 (`/recorrencias.csv`), §11a (`/auditoria.csv`, sem IP nem `dados`); OpenAPI e `interno.d.ts` regerados; read side §6c (catálogos e leituras auxiliares), §9 (medição) e §11 (bordas); segurança §3.1 (permissões das seis) e §6 (o CSV da auditoria sem IP nem `dados`); convenções §3 ("Exportação CSV": linha própria e `ContextoCsv.Hoje`); spec, coluna Teste dos dez cenários.
+Contrato §1 (as seis rotas e as colunas fixas), §11a (`ate` antes de `de` → `400`), §8.2 (`/projetos.csv`), §10 (`/recorrencias.csv`), §11a (`/auditoria.csv`, sem IP nem `dados`); OpenAPI e `interno.d.ts` regerados; read side §6c (catálogos e leituras auxiliares), §9 (medição) e §11 (bordas); segurança §3.1 (permissões das seis) e §6 (o CSV da auditoria sem IP nem `dados`); convenções §3 ("Exportação CSV": linha própria e `ContextoCsv.Hoje`); spec, coluna Teste dos dez cenários.
