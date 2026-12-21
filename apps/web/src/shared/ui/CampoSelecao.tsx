@@ -31,6 +31,7 @@ export function CampoSelecao({
     isRequired = false,
     rotuloOculto = false,
     grava = false,
+    autoFocus = false,
     className = '',
 }: {
     rotulo: string
@@ -45,6 +46,8 @@ export function CampoSelecao({
     isRequired?: boolean
     rotuloOculto?: boolean
     grava?: boolean
+    /** Foco ao aparecer (o filtro do cabeçalho da tabela, que abre num *popover*). */
+    autoFocus?: boolean
     className?: string
 }) {
     const bloqueio = useBloqueioDeGravacao(grava)
@@ -70,6 +73,7 @@ export function CampoSelecao({
             <Rotulo texto={rotulo} obrigatorio={isRequired} oculto={rotuloOculto} />
             <div className="flex items-center rounded-couro border border-linha bg-superficie focus-within:outline-2 focus-within:outline-acento group-data-[disabled]:opacity-60">
                 <Input
+                    autoFocus={autoFocus}
                     placeholder={dica ?? vazio}
                     // Focar seleciona o texto: digitar já substitui a escolha atual pela busca.
                     onFocus={(e) => e.currentTarget.select()}

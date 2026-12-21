@@ -124,6 +124,16 @@ export const PRIMEIROS_PASSOS: PassoInicial[] = [
     },
 ]
 
+/**
+ * Dicas comuns às listagens na tabela (F19g, F19h): escolher as colunas, exportar e usar pelo teclado. A ordem e o
+ * filtro dependem das colunas de cada lista e ficam na seção dela.
+ */
+const DICAS_DA_TABELA = [
+    '"Colunas" mostra ou esconde as colunas da lista; a primeira, que identifica a linha, fica sempre. A escolha vale só para você e só neste navegador (em outro aparelho, a lista abre com as colunas padrão), e "Restaurar colunas" volta ao padrão.',
+    '"Exportar CSV" baixa a lista inteira, de todas as páginas, com os filtros, a ordem e as colunas que você não escondeu em "Colunas", num arquivo que o Excel abre. Até 10.000 linhas: acima disso, filtre antes de exportar.',
+    'Pelo teclado: Tab passa pelos filtros de cima, por "Colunas" e "Exportar CSV" e entra na tabela; dentro dela, as setas andam pelos cabeçalhos, pelos filtros e pelas linhas, e Enter ou Espaço no cabeçalho ordena.',
+]
+
 export const SECOES_AJUDA: SecaoAjuda[] = [
     {
         id: 'atalhos',
@@ -221,6 +231,9 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Inativar um cliente tira o acesso de todos os contatos ao portal; reativar não devolve: é preciso convidar de novo.',
             '"Arquivos" junta os anexos de todas as conversas e comentários do cliente.',
             'Cliente com a marca "exemplo" é dos dados de exemplo: fictício, e sai com tudo o que é dele quando os exemplos são apagados no Hoje.',
+            'Na lista, clique no cabeçalho Nome para ordenar: o primeiro clique ordena de A a Z, o segundo de Z a A e o terceiro volta à ordem de sempre. A ordem vale para a lista inteira, não só para a página, e fica no endereço.',
+            'Para ver os clientes de um responsável ou de uma etiqueta, use o filtro (o funil) no cabeçalho Responsável ou Etiquetas. A busca e "Mostrar inativos" ficam acima da lista. "Limpar filtros" tira a busca e os filtros e mantém "Mostrar inativos" e a ordem.',
+            ...DICAS_DA_TABELA,
         ],
         imagens: [
             { captura: 'cliente', legenda: 'A ficha de um cliente, com a régua do contrato e o que está em aberto.' },
@@ -241,8 +254,8 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         ],
         dicas: [
             'Na lista, clique no cabeçalho Cliente ou Vigência para ordenar: o primeiro clique ordena do menor para o maior, o segundo inverte e o terceiro volta à ordem de sempre. A ordem vale para a lista inteira, não só para a página, e fica no endereço.',
-            'Para ver os contratos de um cliente, use o filtro (o funil) no cabeçalho Cliente. "Limpar filtros" tira o filtro e mantém a aba e a ordem.',
-            'Pelo teclado: Tab entra na tabela e as setas andam pelos cabeçalhos, pelos filtros e pelas linhas; Enter ou Espaço no cabeçalho ordena.',
+            'Quem pode ver os clientes encontra o filtro por cliente (o funil) no cabeçalho Cliente. "Limpar filtros" tira o filtro e mantém a aba e a ordem.',
+            ...DICAS_DA_TABELA,
             '"Ajustar saldo" registra horas extras compradas, cortesias ou correções, com motivo.',
             'Suspender pausa o contrato; encerrar é definitivo.',
         ],
@@ -361,8 +374,8 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         ],
         dicas: [
             'Clique no cabeçalho Projeto ou Prazo para ordenar: o primeiro clique ordena do menor para o maior, o segundo inverte e o terceiro volta à ordem de sempre. A ordem vale para a lista inteira, não só para a página, e fica no endereço.',
-            'Para ver os projetos de um cliente, use o filtro (o funil) no cabeçalho Projeto. "Limpar filtros" tira o filtro e mantém a aba e a ordem.',
-            'Pelo teclado: Tab entra na tabela e as setas andam pelos cabeçalhos, pelos filtros e pelas linhas; Enter ou Espaço no cabeçalho ordena.',
+            'Quem pode ver os clientes encontra o filtro por cliente (o funil) no cabeçalho Projeto. "Limpar filtros" tira o filtro e mantém a aba e a ordem.',
+            ...DICAS_DA_TABELA,
         ],
         imagens: [
             { captura: 'projetos', legenda: 'Os projetos com status, prazo e estimativa, ordenáveis pelo cabeçalho.' },
@@ -390,9 +403,15 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Ao digitar a etiqueta, o formulário mostra quantos clientes ativos a têm hoje e a lista deles. No detalhe, "Clientes no alvo hoje" mostra cada cliente com o contrato e o responsável, e "Tarefas geradas" mostra as tarefas de cada data, com o filtro por cliente.',
             'Se nenhum cliente ativo tiver a etiqueta, a recorrência fica salva, mas nenhuma tarefa é gerada: o detalhe e a lista avisam. Confira a etiqueta nos clientes ou edite a recorrência.',
             'Pausar, retomar, editar e encerrar valem para todos os clientes da etiqueta de uma vez.',
+            'Na lista, clique no cabeçalho Próxima para ordenar pela próxima data: o primeiro clique ordena da mais próxima para a mais distante, o segundo inverte e o terceiro volta à ordem de sempre (situação, depois a próxima data). A ordem vale para a lista inteira e fica no endereço.',
+            'Quem pode ver os clientes encontra o filtro por cliente (o funil) no cabeçalho Tarefa: ele traz as recorrências do cliente e as por etiqueta que o alcançam hoje. "Limpar filtros" tira o filtro e mantém a aba e a ordem.',
+            ...DICAS_DA_TABELA,
         ],
         imagens: [
-            { captura: 'recorrencias', legenda: 'As recorrências com a regra e a próxima data.' },
+            {
+                captura: 'recorrencias',
+                legenda: 'As recorrências com a regra e a próxima data, ordenáveis pelo cabeçalho Próxima.',
+            },
             {
                 captura: 'recorrencia-etiqueta',
                 legenda: 'Nova recorrência para os clientes com uma etiqueta, com os clientes que ela alcança hoje.',

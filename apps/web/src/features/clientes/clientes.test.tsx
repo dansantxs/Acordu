@@ -316,6 +316,8 @@ describe('clientes', () => {
         const chamadas = app(VER, { 'GET /api/v1/clientes': () => pagina([]) })
         const roteador = await abrir('/clientes')
         const usuario = userEvent.setup()
+        // O filtro de etiqueta fica no cabeçalho da coluna Etiquetas (F19h).
+        await usuario.click(await screen.findByRole('button', { name: 'Filtrar Etiquetas' }))
         await usuario.type(await screen.findByRole('combobox', { name: 'Etiqueta' }), 'vare')
         await usuario.click(await screen.findByRole('option', { name: 'Varejo' }))
         await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ etiqueta: 'Varejo' }))
@@ -738,5 +740,107 @@ describe('clientes', () => {
             await usuario.type(campo('CPF ou CNPJ'), '11222333000181')
             expect(espioes.brasilApi).toHaveBeenCalledTimes(1)
         })
+    })
+})
+
+describe('lista de clientes na tabela (F19h)', () => {
+    const RAFAEL = '0199f0a0-0000-7000-8000-0000000000a1'
+    const lista = (url: URL) =>
+        pagina(
+            [
+                { ...padaria, id: 'c1', responsavel: { id: RAFAEL, nome: 'Rafael Lima' }, etiquetas: ['Varejo'] },
+                { ...padaria, id: 'c2', nome: 'Antiga Ltda', documento: null, ativo: false, exemplo: false },
+                { ...padaria, id: 'c3', nome: 'Casa Exemplo', documento: null, exemplo: true },
+            ].filter((c) => !url.searchParams.get('responsavelId') || c.responsavel?.id === RAFAEL),
+        )
+    const comEquipe = (rotas: Rotas = {}) =>
+        app(VER, {
+            'GET /api/v1/equipe': () =>
+                json([
+                    { id: 'u1', nome: 'Ana Prado' },
+                    { id: RAFAEL, nome: 'Rafael Lima' },
+                ]),
+            'GET /api/v1/clientes': (_, url) => lista(url),
+            ...rotas,
+        })
+    const cabecalho = (rotulo: string) => screen.getByRole('columnheader', { name: new RegExp(`^${rotulo}`) })
+    const ultimaLista = (chamadas: ReturnType<typeof app>) =>
+        chamadas.filter((c) => c.caminho === '/api/v1/clientes').at(-1)!.consulta
+
+    beforeEach(() => {
+        reiniciarParaTestes()
+        localStorage.clear()
+    })
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        vi.restoreAllMocks()
+    })
+
+    // F19-54
+    it('TelaClientes_Tabela_OrdenaPorNomeFiltraResponsavelEEtiquetasNoCabecalhoBuscaEInativosAcima', async () => {
+        const chamadas = comEquipe()
+        const roteador = await abrir('/clientes')
+        const grade = await screen.findByRole('grid', { name: 'Clientes' })
+        const usuario = userEvent.setup()
+
+        // Ordena só por Nome; Responsável e Etiquetas filtram no cabeçalho; a busca e "Mostrar inativos" ficam acima.
+        expect(cabecalho('Nome')).toHaveAttribute('aria-sort', 'none')
+        for (const rotulo of ['Documento', 'Responsável', 'Etiquetas'])
+            expect(cabecalho(rotulo)).not.toHaveAttribute('aria-sort')
+        expect(within(cabecalho('Responsável')).getByRole('button', { name: 'Filtrar Responsável' })).toBeVisible()
+        expect(within(cabecalho('Etiquetas')).getByRole('button', { name: 'Filtrar Etiquetas' })).toBeVisible()
+        expect(within(cabecalho('Nome')).queryByRole('button')).toBeNull()
+        expect(grade).not.toContainElement(screen.getByRole('searchbox', { name: 'Buscar clientes' }))
+        expect(grade).not.toContainElement(screen.getByRole('switch', { name: 'Mostrar inativos' }))
+        expect(screen.queryByRole('combobox', { name: 'Responsável' })).not.toBeInTheDocument()
+
+        await usuario.click(cabecalho('Nome'))
+        await vi.waitFor(() => expect(ultimaLista(chamadas).get('ordem')).toBe('nome'))
+        await usuario.click(cabecalho('Nome'))
+        await vi.waitFor(() => expect(ultimaLista(chamadas).get('ordem')).toBe('-nome'))
+
+        // Responsável: as pessoas da equipe (o responsável interno, RF-CLI-06), pelo id.
+        await usuario.click(screen.getByRole('button', { name: 'Filtrar Responsável' }))
+        await usuario.type(await screen.findByRole('combobox', { name: 'Responsável' }), 'raf')
+        await usuario.click(await screen.findByRole('option', { name: 'Rafael Lima' }))
+        await vi.waitFor(() => expect(ultimaLista(chamadas).get('responsavelId')).toBe(RAFAEL))
+        expect(roteador.state.location.search).toEqual({ ordem: '-nome', responsavel: RAFAEL })
+        expect(
+            await screen.findByRole('button', { name: 'Filtrar Responsável, filtrado: Rafael Lima' }),
+        ).toBeInTheDocument()
+
+        // Etiquetas: uma etiqueta, com a grafia exata (RF-CLI-07).
+        await usuario.click(screen.getByRole('button', { name: 'Filtrar Etiquetas' }))
+        await usuario.type(await screen.findByRole('combobox', { name: 'Etiqueta' }), 'vare')
+        await usuario.click(await screen.findByRole('option', { name: 'Varejo' }))
+        await vi.waitFor(() => expect(ultimaLista(chamadas).get('etiqueta')).toBe('Varejo'))
+        expect(ultimaLista(chamadas).get('responsavelId')).toBe(RAFAEL)
+        expect(ultimaLista(chamadas).get('ativo')).toBe('true')
+    })
+
+    // F19-55
+    it('TelaClientes_ClienteInativoOuDeExemplo_MarcasNaLinhaEOArquivoComOsCamposDaColunaNome', async () => {
+        const criar = vi.fn<(arquivo: Blob) => string>(() => 'blob:clientes')
+        vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: criar, revokeObjectURL: vi.fn() }))
+        const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+        const arquivo = '\uFEFFNome;Razão social;Inativo;Exemplo\r\nAntiga Ltda;;Sim;Não\r\nCasa Exemplo;;Não;Sim\r\n'
+        const chamadas = comEquipe({
+            'GET /api/v1/clientes.csv': () =>
+                new Response(arquivo, { headers: { 'content-type': 'text/csv; charset=utf-8' } }),
+        })
+        await abrir('/clientes?inativos=true')
+        const linha = (nome: string) => screen.getByRole('link', { name: nome }).closest('[role="row"]')!
+        await screen.findByRole('link', { name: 'Antiga Ltda' })
+        expect(within(linha('Antiga Ltda') as HTMLElement).getByText('inativo')).toBeVisible()
+        expect(within(linha('Casa Exemplo') as HTMLElement).getByText('exemplo')).toBeVisible()
+        expect(within(linha('Padaria Bom Grão') as HTMLElement).queryByText(/^(inativo|exemplo)$/)).toBeNull()
+
+        // As marcas saem no arquivo nos campos da coluna Nome (F19-32), que vai sempre.
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Exportar CSV' }))
+        await vi.waitFor(() => expect(clique).toHaveBeenCalledOnce())
+        const csv = chamadas.find((c) => c.caminho === '/api/v1/clientes.csv')!
+        expect(csv.consulta.getAll('coluna')).toEqual(['nome', 'documento', 'responsavel', 'etiquetas'])
+        expect(csv.consulta.has('ativo')).toBe(false)
+        expect(await criar.mock.calls[0]![0].text()).toContain('Antiga Ltda;;Sim;Não')
     })
 })

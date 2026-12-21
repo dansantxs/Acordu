@@ -78,10 +78,12 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
     await expect(page.getByRole('button', { name: /^Avisos/ })).toBeVisible()
     await conferirTela(page)
 
-    // Listagens na tabela (F19g): ordem pelo cabeçalho e filtro de coluna aberto, com a CSP e o axe.
+    // Listagens na tabela (F19g, F19h): ordem pelo cabeçalho, filtro de coluna e "Colunas" abertos, com a CSP e o axe.
     for (const [rota, nome, filtro, ordenavel] of [
         ['/projetos', 'Projetos', 'Filtrar Projeto por cliente', 'Prazo'],
         ['/contratos', 'Contratos', 'Filtrar Cliente', 'Vigência'],
+        ['/clientes', 'Clientes', 'Filtrar Responsável', 'Nome'],
+        ['/recorrencias', 'Recorrências', 'Filtrar Tarefa por cliente', 'Próxima'],
     ] as const) {
         await page.goto(rota)
         const grade = page.getByRole('grid', { name: nome })
@@ -100,7 +102,26 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
         await page.keyboard.press('Escape')
         await expect(page.getByRole('dialog', { name: filtro })).toBeHidden()
         await expect(page.getByRole('button', { name: filtro })).toBeFocused()
+        await page.getByRole('button', { name: 'Colunas' }).click()
+        await expect(page.getByRole('dialog', { name: 'Colunas' })).toBeVisible()
+        await conferirTela(page)
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog', { name: 'Colunas' })).toBeHidden()
+        await expect(page.getByRole('button', { name: 'Colunas' })).toBeFocused()
     }
+
+    // Tela estreita (F19-26): a tabela rola dentro da própria caixa e a página não rola de lado.
+    await page.setViewportSize({ width: 375, height: 800 })
+    for (const [rota, nome] of [
+        ['/clientes', 'Clientes'],
+        ['/recorrencias', 'Recorrências'],
+    ] as const) {
+        await page.goto(rota)
+        await expect(page.getByRole('grid', { name: nome })).toBeVisible()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+        await conferirTela(page)
+    }
+    await page.setViewportSize({ width: 1280, height: 720 })
 
     await page.getByRole('button', { name: new RegExp(conta.nome) }).click()
     await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeVisible()

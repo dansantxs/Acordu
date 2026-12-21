@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import type { TarefasAbertas } from '@/features/tarefas/consultas'
 import { api, seVersao } from '@/shared/api/cliente'
-import type { components } from '@/shared/api/interno'
+import type { components, paths } from '@/shared/api/interno'
 
 export type ProjetoResumo = components['schemas']['ProjetoResumoDto']
 export type Projeto = components['schemas']['ProjetoDto']
@@ -45,8 +45,27 @@ export const ORDENS_PROJETOS = { nome: 'nome', prazo: 'prazo' } as const
 
 export const TAMANHO_PAGINA = 50
 
-export function consultaProjetos({ novo, ...filtros }: FiltrosProjetos) {
+/** Colunas da lista, com os ids do catálogo da API (`coluna` do `/projetos.csv`). */
+export type ColunaProjetos = NonNullable<
+    NonNullable<paths['/api/v1/projetos.csv']['get']['parameters']['query']>['coluna']
+>[number]
+
+/** Filtros da lista na API (os mesmos na lista e no `.csv`, F19-27). */
+function filtrosNaApi(filtros: FiltrosProjetos) {
     const status = ABAS_PROJETO[filtros.situacao ?? 'andamento'].status
+    return { clienteId: filtros.cliente, status: status.length ? status.join(',') : undefined, ordem: filtros.ordem }
+}
+
+/** O CSV da lista inteira nos filtros e na ordem da tela, com as colunas da escolha (design do F19, §1.2). */
+export async function exportarProjetos(filtros: FiltrosProjetos, colunas: ColunaProjetos[]): Promise<Blob> {
+    const { data } = await api.GET('/api/v1/projetos.csv', {
+        params: { query: { ...filtrosNaApi(filtros), coluna: colunas } },
+        parseAs: 'blob',
+    })
+    return data!
+}
+
+export function consultaProjetos({ novo, ...filtros }: FiltrosProjetos) {
     return queryOptions({
         queryKey: ['projetos', 'lista', filtros],
         queryFn: async () =>
@@ -54,9 +73,7 @@ export function consultaProjetos({ novo, ...filtros }: FiltrosProjetos) {
                 await api.GET('/api/v1/projetos', {
                     params: {
                         query: {
-                            clienteId: filtros.cliente,
-                            status: status.length ? status.join(',') : undefined,
-                            ordem: filtros.ordem,
+                            ...filtrosNaApi(filtros),
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
                         },

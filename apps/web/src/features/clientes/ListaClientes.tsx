@@ -1,12 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Input, SearchField, Switch } from 'react-aria-components'
 import { pode } from '@/features/casca/navegacao'
 import { mensagemDeErro } from '@/shared/api/mensagens'
 import { consultaEquipe } from '@/shared/equipe/consultaEquipe'
 import { formatarDocumento } from '@/shared/format/mascaras'
 import { useAtrasado } from '@/shared/hooks/useAtrasado'
+import { ordemDaTabela, ordemDoEndereco } from '@/shared/listagens/ordem'
+import { useColunasEscolhidas } from '@/shared/tabela/colunasEscolhidas'
+import { useExportacao } from '@/shared/tabela/exportacao'
+import { Tabela, type ColunaTabela } from '@/shared/tabela/Tabela'
 import { CampoSelecao } from '@/shared/ui/CampoSelecao'
 import type { Perfil } from '@/shared/sessao/perfil'
 import { Alerta } from '@/shared/ui/Alerta'
@@ -15,11 +19,24 @@ import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Icone } from '@/shared/ui/Icone'
 import { Pagina } from '@/shared/ui/Pagina'
 import { Paginacao } from '@/shared/ui/Paginacao'
-import { consultaClientes, consultaEtiquetas, TAMANHO_PAGINA, type FiltrosClientes } from './consultas'
+import {
+    consultaClientes,
+    consultaEtiquetas,
+    exportarClientes,
+    ORDENS_CLIENTES,
+    TAMANHO_PAGINA,
+    type ClienteResumo,
+    type ColunaClientes,
+    type FiltrosClientes,
+} from './consultas'
 import { Etiquetas } from './Etiquetas'
 import { JanelaCliente } from './JanelaCliente'
 
-/** Lista de clientes com busca e "mostrar inativos" no endereço (`?busca=&inativos=&pagina=`). */
+/**
+ * Lista de clientes (F19h): a `Tabela` das listagens, com a ordem por Nome e os filtros de Responsável e Etiquetas no
+ * cabeçalho; a busca e "Mostrar inativos" ficam acima. Tudo no endereço (`?busca=&inativos=&etiqueta=&responsavel=
+ * &ordem=&pagina=`); as colunas escolhidas ficam no navegador e a exportação leva a lista inteira.
+ */
 export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: FiltrosClientes }) {
     const navegar = useNavigate()
     const [texto, setTexto] = useState(filtros.busca ?? '')
@@ -39,8 +56,12 @@ export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: Fi
             replace: !aberta,
         })
 
-    // A busca digitada vai para o endereço (sem empilhar no histórico) e volta para a primeira página.
+    // A busca digitada vai para o endereço (sem empilhar no histórico) e volta para a primeira página. Só quando a
+    // busca digitada muda: "Limpar filtros" apaga o endereço antes de o texto atrasado chegar a vazio.
+    const buscaAnterior = useRef(busca)
     useEffect(() => {
+        if (busca === buscaAnterior.current) return
+        buscaAnterior.current = busca
         if (busca === (filtros.busca ?? '')) return
         void navegar({
             to: '/clientes',
@@ -50,6 +71,96 @@ export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: Fi
     }, [busca, filtros, navegar])
 
     const filtrando = Boolean(filtros.busca || filtros.etiqueta || filtros.responsavel)
+    // "Limpar filtros" tira a busca e os filtros de coluna; "Mostrar inativos" (a visão) e a ordem ficam (F19-14).
+    const limparFiltros = () => {
+        setTexto('')
+        filtrar({ busca: undefined, etiqueta: undefined, responsavel: undefined })
+    }
+    const nomeDe = new Map((equipe.data ?? []).map((p) => [p.id, p.nome]))
+    // Colunas de hoje (design do F19, §1.2): ordena por Nome; Responsável e Etiquetas filtram pelo cabeçalho, com a
+    // regra de hoje (responsável interno; uma etiqueta, grafia exata).
+    const colunas: ColunaTabela<ClienteResumo>[] = [
+        {
+            id: 'nome',
+            rotulo: 'Nome',
+            fixa: true,
+            ordenavel: true,
+            celula: (cliente) => (
+                <>
+                    <Link to="/clientes/$id" params={{ id: cliente.id }} className="font-semibold hover:underline">
+                        {cliente.nome}
+                    </Link>
+                    {!cliente.ativo && (
+                        <span className="ml-2 rounded-couro bg-trilho px-1.5 py-0.5 text-xs text-suave">inativo</span>
+                    )}
+                    {cliente.exemplo && (
+                        <span className="ml-2 rounded-couro bg-acento-suave px-1.5 py-0.5 text-xs text-acento-texto">
+                            exemplo
+                        </span>
+                    )}
+                    {cliente.razaoSocial && cliente.razaoSocial !== cliente.nome && (
+                        <span className="block text-xs text-suave">{cliente.razaoSocial}</span>
+                    )}
+                </>
+            ),
+        },
+        {
+            id: 'documento',
+            rotulo: 'Documento',
+            largura: 'sm',
+            classe: 'text-suave tabular-nums',
+            celula: (cliente) => (cliente.documento ? formatarDocumento(cliente.documento) : '—'),
+        },
+        {
+            id: 'responsavel',
+            rotulo: 'Responsável',
+            largura: 'md',
+            classe: 'text-suave',
+            filtro: {
+                resumo: filtros.responsavel ? (nomeDe.get(filtros.responsavel) ?? 'pessoa escolhida') : undefined,
+                conteudo: (fechar) => (
+                    <CampoSelecao
+                        rotulo="Responsável"
+                        opcoes={(equipe.data ?? []).map((p) => ({ id: p.id, rotulo: p.nome }))}
+                        valor={filtros.responsavel ?? null}
+                        aoMudar={(r) => {
+                            filtrar({ responsavel: r ?? undefined })
+                            fechar()
+                        }}
+                        vazio="Qualquer responsável"
+                        autoFocus
+                    />
+                ),
+            },
+            celula: (cliente) => cliente.responsavel?.nome ?? '—',
+        },
+        {
+            id: 'etiquetas',
+            rotulo: 'Etiquetas',
+            largura: 'lg',
+            filtro: {
+                resumo: filtros.etiqueta,
+                conteudo: (fechar) => (
+                    <CampoSelecao
+                        rotulo="Etiqueta"
+                        opcoes={(etiquetas.data ?? []).map((e) => ({ id: e, rotulo: e }))}
+                        valor={filtros.etiqueta ?? null}
+                        aoMudar={(e) => {
+                            filtrar({ etiqueta: e ?? undefined })
+                            fechar()
+                        }}
+                        vazio="Todas as etiquetas"
+                        autoFocus
+                    />
+                ),
+            },
+            celula: (cliente) => <Etiquetas etiquetas={cliente.etiquetas} />,
+        },
+    ]
+    const escolha = useColunasEscolhidas('clientes', perfil.usuarioId, colunas)
+    const exportacao = useExportacao('clientes', perfil.tenant.fusoHorario, () =>
+        exportarClientes(filtros, escolha.noArquivo as ColunaClientes[]),
+    )
     return (
         <Pagina
             ajuda="clientes"
@@ -91,101 +202,49 @@ export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: Fi
                     </span>
                     Mostrar inativos
                 </Switch>
-                {(etiquetas.data?.length ?? 0) > 0 && (
-                    <CampoSelecao
-                        rotulo="Etiqueta"
-                        rotuloOculto
-                        opcoes={(etiquetas.data ?? []).map((e) => ({ id: e, rotulo: e }))}
-                        valor={filtros.etiqueta ?? null}
-                        aoMudar={(e) => filtrar({ etiqueta: e ?? undefined })}
-                        vazio="Todas as etiquetas"
-                        className="min-w-44"
-                    />
-                )}
-                <CampoSelecao
-                    rotulo="Responsável"
-                    rotuloOculto
-                    opcoes={(equipe.data ?? []).map((p) => ({ id: p.id, rotulo: p.nome }))}
-                    valor={filtros.responsavel ?? null}
-                    aoMudar={(r) => filtrar({ responsavel: r ?? undefined })}
-                    vazio="Qualquer responsável"
-                    className="min-w-48"
-                />
             </div>
 
             {lista.isPending ? (
                 <p className="text-sm text-suave">Carregando…</p>
             ) : lista.isError ? (
                 <Alerta>{mensagemDeErro(lista.error)}</Alerta>
-            ) : lista.data.itens.length === 0 ? (
-                filtrando ? (
-                    <EstadoVazio titulo="Nenhum cliente encontrado">
-                        Confira a busca ou tente outra parte do nome.
-                    </EstadoVazio>
-                ) : (
-                    <EstadoVazio
-                        titulo="Nenhum cliente ainda"
-                        acao={
-                            podeGerenciar && (
-                                <Botao grava onPress={() => setNovo(true)}>
-                                    Cadastrar o primeiro cliente
-                                </Botao>
-                            )
-                        }
-                    >
-                        Cada solicitação, contrato e projeto pertence a um cliente. Comece por aqui.
-                    </EstadoVazio>
-                )
             ) : (
-                <div className="overflow-hidden rounded-couro border border-linha bg-superficie">
-                    <table className="w-full text-sm">
-                        <thead className="border-b border-linha text-left text-xs text-suave">
-                            <tr>
-                                <th className="px-4 py-2.5 font-semibold">Nome</th>
-                                <th className="hidden px-4 py-2.5 font-semibold sm:table-cell">Documento</th>
-                                <th className="hidden px-4 py-2.5 font-semibold md:table-cell">Responsável</th>
-                                <th className="hidden px-4 py-2.5 font-semibold lg:table-cell">Etiquetas</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {lista.data.itens.map((cliente) => (
-                                <tr key={cliente.id} className="border-b border-linha last:border-0 hover:bg-trilho/50">
-                                    <td className="px-4 py-2.5">
-                                        <Link
-                                            to="/clientes/$id"
-                                            params={{ id: cliente.id }}
-                                            className="font-semibold hover:underline"
-                                        >
-                                            {cliente.nome}
-                                        </Link>
-                                        {!cliente.ativo && (
-                                            <span className="ml-2 rounded-couro bg-trilho px-1.5 py-0.5 text-xs text-suave">
-                                                inativo
-                                            </span>
-                                        )}
-                                        {cliente.exemplo && (
-                                            <span className="ml-2 rounded-couro bg-acento-suave px-1.5 py-0.5 text-xs text-acento-texto">
-                                                exemplo
-                                            </span>
-                                        )}
-                                        {cliente.razaoSocial && cliente.razaoSocial !== cliente.nome && (
-                                            <span className="block text-xs text-suave">{cliente.razaoSocial}</span>
-                                        )}
-                                    </td>
-                                    <td className="hidden px-4 py-2.5 text-suave tabular-nums sm:table-cell">
-                                        {cliente.documento ? formatarDocumento(cliente.documento) : '—'}
-                                    </td>
-                                    <td className="hidden px-4 py-2.5 text-suave md:table-cell">
-                                        {cliente.responsavel?.nome ?? '—'}
-                                    </td>
-                                    <td className="hidden px-4 py-2.5 lg:table-cell">
-                                        <Etiquetas etiquetas={cliente.etiquetas} />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <Tabela
+                    nome="Clientes"
+                    colunas={colunas}
+                    linhas={lista.data.itens}
+                    chave="id"
+                    ordem={ordemDaTabela(filtros.ordem, ORDENS_CLIENTES)}
+                    aoOrdenar={(o) => filtrar({ ordem: ordemDoEndereco(o, ORDENS_CLIENTES) })}
+                    total={`${Number(lista.data.total)} ${Number(lista.data.total) === 1 ? 'cliente' : 'clientes'}`}
+                    pagina={{ atual: filtros.pagina ?? 1, de: Math.ceil(Number(lista.data.total) / TAMANHO_PAGINA) }}
+                    limparFiltros={filtrando ? limparFiltros : undefined}
+                    ocultas={escolha.ocultas}
+                    mostradas={escolha.mostradas}
+                    aoMudarOcultas={escolha.aoMudarOcultas}
+                    restaurarColunas={escolha.restaurarColunas}
+                    exportar={exportacao}
+                    vazio={
+                        filtrando ? (
+                            <EstadoVazio titulo="Nenhum cliente encontrado">
+                                Confira a busca ou tente outra parte do nome.
+                            </EstadoVazio>
+                        ) : (
+                            <EstadoVazio
+                                titulo="Nenhum cliente ainda"
+                                acao={
+                                    podeGerenciar && (
+                                        <Botao grava onPress={() => setNovo(true)}>
+                                            Cadastrar o primeiro cliente
+                                        </Botao>
+                                    )
+                                }
+                            >
+                                Cada solicitação, contrato e projeto pertence a um cliente. Comece por aqui.
+                            </EstadoVazio>
+                        )
+                    }
+                />
             )}
 
             {lista.data && (

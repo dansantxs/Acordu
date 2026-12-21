@@ -1,20 +1,23 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { filaDeAvisos } from '@/shared/avisos/avisos'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
-import { abrir, comPerfil } from './app'
+import { abrir, abrirComoNaProducao, comPerfil, comSessao, json, semSessao, type Rotas } from './app'
 import {
-    LINHAS_DA_PADARIA,
+    LINHAS_NO_FILTRO,
     LISTAGENS_TROCADAS,
-    PADARIA,
+    primeiraCrescente,
+    primeiraDecrescente,
     rotasDaListagem,
     TOTAL_LINHAS,
     type ListagemTrocada,
 } from './listagensTrocadas'
 
 /**
- * Ordem e filtro pelo cabeçalho, total anunciado e teclado em todas as listagens trocadas pela `Tabela` (F19g; design
- * do F19, §1.2 e "Notas da divisão"). Cada PR de tela acrescenta a sua listagem a `LISTAGENS_TROCADAS`.
+ * Ordem e filtro pelo cabeçalho, total anunciado e teclado (F19g), colunas escolhidas e exportação (F19h) em todas as
+ * listagens trocadas pela `Tabela` (design do F19, §1.2 e "Notas da divisão"). Cada PR de tela acrescenta a sua
+ * listagem a `LISTAGENS_TROCADAS`.
  */
 
 const cabecalho = (rotulo: string) => screen.getByRole('columnheader', { name: new RegExp(`^${rotulo}`) })
@@ -23,25 +26,102 @@ const linhasDaGrade = (l: ListagemTrocada) => within(grade(l)).getAllByRole('row
 const chamadasDaLista = (chamadas: ReturnType<typeof comPerfil>, l: ListagemTrocada) =>
     chamadas.filter((c) => c.metodo === 'GET' && c.caminho === l.api)
 const busca = (roteador: Awaited<ReturnType<typeof abrir>>) => roteador.state.location.search as Record<string, unknown>
+type Usuario = ReturnType<typeof userEvent.setup>
 
-async function abrirListagem(l: ListagemTrocada, endereco = l.rota, opcoes?: { semLinhas?: boolean }) {
-    const chamadas = comPerfil(l.permissoes, rotasDaListagem(l, opcoes))
+async function abrirListagem(l: ListagemTrocada, endereco = l.rota, opcoes?: { semLinhas?: boolean; rotas?: Rotas }) {
+    const chamadas = comPerfil(l.permissoes, { ...rotasDaListagem(l, opcoes), ...opcoes?.rotas })
     const roteador = await abrir(endereco)
     await screen.findByRole('grid', { name: l.nome })
     return { chamadas, roteador, usuario: userEvent.setup() }
 }
 
-/** Abre o filtro de cliente do cabeçalho e escolhe a Padaria. */
-async function filtrarPelaPadaria(l: ListagemTrocada, usuario: ReturnType<typeof userEvent.setup>) {
-    await usuario.click(screen.getByRole('button', { name: `Filtrar ${l.filtroCliente.rotulo}` }))
-    const filtro = await screen.findByRole('dialog', { name: `Filtrar ${l.filtroCliente.rotulo}` })
-    await usuario.type(within(filtro).getByRole('combobox', { name: 'Cliente' }), 'pada')
-    await usuario.click(await screen.findByRole('option', { name: 'Padaria Bom Grão' }))
+/** Endereço com o filtro de coluna dos testes já aplicado. */
+const comFiltro = (l: ListagemTrocada) => `${l.filtro.parametro}=${l.filtro.valor}`
+
+/** Abre o filtro de coluna do cabeçalho e escolhe a opção dos testes. */
+async function aplicarFiltro(l: ListagemTrocada, usuario: Usuario) {
+    await usuario.click(screen.getByRole('button', { name: `Filtrar ${l.filtro.rotulo}` }))
+    const filtro = await screen.findByRole('dialog', { name: `Filtrar ${l.filtro.rotulo}` })
+    await usuario.type(within(filtro).getByRole('combobox', { name: l.filtro.campo }), l.filtro.digitar)
+    await usuario.click(await screen.findByRole('option', { name: l.filtro.opcao }))
 }
 
+/** Na grade, do cabeçalho focado: pela seta para a direita, o botão do filtro de coluna (onde quer que esteja). */
+async function irAoFiltro(l: ListagemTrocada, usuario: Usuario) {
+    const botao = screen.getByRole('button', { name: new RegExp(`^Filtrar ${l.filtro.rotulo}`) })
+    for (let i = 0; i < 10 && !botao.matches(':focus'); i++) await usuario.keyboard('{ArrowRight}')
+    return botao
+}
+
+/** A visão de cima que "Limpar filtros" mantém: a aba escolhida ou "Mostrar inativos" ligado. */
+function abaMarcada(l: ListagemTrocada) {
+    if (l.aba.papel === 'tab')
+        expect(screen.getByRole('tab', { name: l.aba.nome })).toHaveAttribute('aria-selected', 'true')
+    else expect(screen.getByRole('switch', { name: l.aba.nome })).toBeChecked()
+}
+
+/** O último controle dos filtros de cima: a aba escolhida ou "Mostrar inativos". */
+const ultimoFiltroDeCima = (l: ListagemTrocada) =>
+    l.aba.papel === 'tab'
+        ? screen.getByRole('tab', { selected: true })
+        : screen.getByRole('switch', { name: l.aba.nome })
+
+/** Marca da ordem (a seta) no cabeçalho, fora do botão de filtro. */
+const marcasDeOrdem = (cabecalhoDaColuna: HTMLElement) =>
+    [...cabecalhoDaColuna.querySelectorAll('svg')].filter((svg) => !svg.closest('button'))
+
+/** Rótulos dos cabeçalhos da grade, na ordem da tela. */
+const rotulosNaTela = (l: ListagemTrocada) =>
+    within(grade(l))
+        .getAllByRole('columnheader')
+        .map((c) => c.textContent?.trim())
+const rotuloDe = (l: ListagemTrocada, id: string) => l.colunas.find((c) => c.id === id)!.rotulo
+const chaveDasColunas = (l: ListagemTrocada, usuario = 'u1') => `acordu.colunas.${l.listagem}.${usuario}`
+
+/** Abre "Colunas" e devolve o *popover*. */
+async function abrirColunas(usuario: Usuario) {
+    await usuario.click(screen.getByRole('button', { name: 'Colunas' }))
+    return screen.findByRole('dialog', { name: 'Colunas' })
+}
+
+/** Esconde a coluna em "Colunas" e fecha o *popover*. */
+async function esconder(l: ListagemTrocada, usuario: Usuario, id = l.escondivel) {
+    const menu = await abrirColunas(usuario)
+    await usuario.click(within(menu).getByRole('checkbox', { name: rotuloDe(l, id) }))
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Colunas' })).not.toBeInTheDocument())
+}
+
+/** O que a tela baixa: a URL do arquivo criada e o clique no `<a download>` temporário. */
+function vigiarDownload() {
+    const criar = vi.fn<(arquivo: Blob) => string>(() => 'blob:lista')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: criar, revokeObjectURL: vi.fn() }))
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    return { criar, clique }
+}
+
+const CONTEUDO_CSV = '\uFEFFColuna;Outra\r\n'
+const arquivoCsv = () => new Response(CONTEUDO_CSV, { headers: { 'content-type': 'text/csv; charset=utf-8' } })
+const problema = (status: number, tipo: string, detail?: string) =>
+    json({ type: `https://acordu.app.br/erros/${tipo}`, title: tipo, status, detail }, status)
+
+/** Parâmetros de uma chamada, sem os que não são filtro nem ordem, em ordem de nome. */
+const filtrosEOrdem = (consulta: URLSearchParams) =>
+    [...consulta.entries()].filter(([nome]) => !['pagina', 'tamanhoPagina', 'coluna'].includes(nome)).sort()
+
 describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
-    beforeEach(() => reiniciarParaTestes())
-    afterEach(() => vi.unstubAllGlobals())
+    beforeEach(() => {
+        reiniciarParaTestes()
+        localStorage.clear()
+        // Os avisos de erro ficam até serem fechados: os de um teste não passam para o seguinte.
+        for (const aviso of filaDeAvisos.visibleToasts) filaDeAvisos.close(aviso.key)
+    })
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        vi.restoreAllMocks()
+        vi.useRealTimers()
+        Reflect.deleteProperty(window, 'matchMedia')
+    })
 
     // F19-01
     it('Listagem_CabecalhoOrdenavelComVariasPaginas_ListaInteiraNaOrdemAPartirDaPagina1', async () => {
@@ -50,10 +130,12 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
 
         await usuario.click(cabecalho(l.ordenavel.coluna))
 
-        // A última linha da lista inteira na ordem padrão é a primeira na ordem crescente da coluna (a data anda para
-        // trás): não estava nem na página da tela nem na primeira.
-        await within(grade(l)).findByRole('link', { name: l.identificacao(TOTAL_LINHAS) })
-        expect(within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(TOTAL_LINHAS) })).toBeVisible()
+        // A primeira linha da lista inteira na ordem crescente da coluna não estava na página da tela (a 2); onde a data
+        // anda para trás, é a última da ordem padrão, que não estava nem na primeira página.
+        await within(grade(l)).findByRole('link', { name: l.identificacao(primeiraCrescente(l)) })
+        expect(
+            within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(primeiraCrescente(l)) }),
+        ).toBeVisible()
         expect(busca(roteador)).toEqual(expect.objectContaining({ ordem: l.ordenavel.campo }))
         expect(busca(roteador)).not.toHaveProperty('pagina')
         const ultima = chamadasDaLista(chamadas, l).at(-1)!
@@ -68,8 +150,10 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         await waitFor(() => expect(busca(roteador).ordem).toBe(l.ordenavel.campo))
         await usuario.click(cabecalho(l.ordenavel.coluna))
         await waitFor(() => expect(busca(roteador).ordem).toBe(`-${l.ordenavel.campo}`))
-        await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
-        expect(within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(1) })).toBeVisible()
+        await within(grade(l)).findByRole('link', { name: l.identificacao(primeiraDecrescente(l)) })
+        expect(
+            within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(primeiraDecrescente(l)) }),
+        ).toBeVisible()
         expect(chamadasDaLista(chamadas, l).at(-1)!.consulta.get('ordem')).toBe(`-${l.ordenavel.campo}`)
 
         await usuario.click(cabecalho(l.ordenavel.coluna))
@@ -94,14 +178,14 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         for (const rotulo of Object.keys(l.ordenaveis)) expect(cabecalho(rotulo)).toHaveAttribute('aria-sort')
         for (const rotulo of l.naoOrdenaveis) {
             expect(cabecalho(rotulo)).not.toHaveAttribute('aria-sort')
-            expect(cabecalho(rotulo).querySelector('svg')).toBeNull()
+            expect(marcasDeOrdem(cabecalho(rotulo))).toHaveLength(0)
         }
     })
 
     // F19-04
     it('Listagem_EnderecoComOrdem_MesmaOrdemAoAbrirEPedidaAApi', async () => {
         const { chamadas } = await abrirListagem(l, `${l.rota}?ordem=-${l.ordenavel.campo}`)
-        await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
+        await within(grade(l)).findByRole('link', { name: l.identificacao(primeiraDecrescente(l)) })
         expect(cabecalho(l.ordenavel.coluna)).toHaveAttribute('aria-sort', 'descending')
         expect(chamadasDaLista(chamadas, l).at(-1)!.consulta.get('ordem')).toBe(`-${l.ordenavel.campo}`)
     })
@@ -120,15 +204,15 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         const { chamadas, roteador, usuario } = await abrirListagem(l, `${l.rota}?pagina=2`)
         expect(await screen.findByText(`Página 2 de 3 · ${TOTAL_LINHAS} no total`)).toBeInTheDocument()
 
-        await filtrarPelaPadaria(l, usuario)
+        await aplicarFiltro(l, usuario)
 
-        await waitFor(() => expect(busca(roteador).cliente).toBe(PADARIA))
+        await waitFor(() => expect(busca(roteador)[l.filtro.parametro]).toBe(l.filtro.valor))
         expect(busca(roteador)).not.toHaveProperty('pagina')
         const ultima = chamadasDaLista(chamadas, l).at(-1)!
-        expect(ultima.consulta.get('clienteId')).toBe(PADARIA)
+        expect(ultima.consulta.get(l.filtro.api)).toBe(l.filtro.valor)
         expect(ultima.consulta.get('pagina')).toBe('1')
-        await waitFor(() => expect(linhasDaGrade(l)).toHaveLength(LINHAS_DA_PADARIA))
-        expect(screen.getByText(l.total(LINHAS_DA_PADARIA))).toBeInTheDocument()
+        await waitFor(() => expect(linhasDaGrade(l)).toHaveLength(LINHAS_NO_FILTRO))
+        expect(screen.getByText(l.total(LINHAS_NO_FILTRO))).toBeInTheDocument()
         // Uma página só no filtro: a paginação some (como hoje com uma página).
         expect(screen.queryByRole('navigation', { name: 'Páginas' })).not.toBeInTheDocument()
     })
@@ -137,13 +221,13 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     it('Listagem_FiltroAplicado_CabecalhoMostraEmTextoELimparFiltrosAparece', async () => {
         const { usuario } = await abrirListagem(l)
         expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument()
-        await filtrarPelaPadaria(l, usuario)
+        await aplicarFiltro(l, usuario)
         const botao = await screen.findByRole('button', {
-            name: `Filtrar ${l.filtroCliente.rotulo}, filtrado: Padaria Bom Grão`,
+            name: `Filtrar ${l.filtro.rotulo}, filtrado: ${l.filtro.opcao}`,
         })
-        // O sinal não depende só de cor: o nome do cliente aparece em texto no cabeçalho.
-        expect(within(cabecalho(l.filtroCliente.coluna)).getByText('Padaria Bom Grão')).toBeVisible()
-        expect(cabecalho(l.filtroCliente.coluna)).toContainElement(botao)
+        // O sinal não depende só de cor: o valor do filtro aparece em texto no cabeçalho.
+        expect(within(cabecalho(l.filtro.coluna)).getByText(l.filtro.opcao)).toBeVisible()
+        expect(cabecalho(l.filtro.coluna)).toContainElement(botao)
         expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeInTheDocument()
     })
 
@@ -151,15 +235,15 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     it('Listagem_LimparFiltros_TiraOClienteEMantemAAbaEAOrdem', async () => {
         const { roteador, chamadas, usuario } = await abrirListagem(
             l,
-            `${l.rota}?${l.aba.parametro}=${l.aba.valor}&cliente=${PADARIA}&ordem=${l.ordenavel.campo}`,
+            `${l.rota}?${l.aba.parametro}=${l.aba.valor}&${comFiltro(l)}&ordem=${l.ordenavel.campo}`,
         )
         await usuario.click(await screen.findByRole('button', { name: 'Limpar filtros' }))
-        await waitFor(() => expect(busca(roteador)).not.toHaveProperty('cliente'))
+        await waitFor(() => expect(busca(roteador)).not.toHaveProperty(l.filtro.parametro))
         expect(busca(roteador)).toEqual(
             expect.objectContaining({ [l.aba.parametro]: l.aba.valor, ordem: l.ordenavel.campo }),
         )
-        expect(chamadasDaLista(chamadas, l).at(-1)!.consulta.has('clienteId')).toBe(false)
-        expect(screen.getByRole('tab', { name: l.aba.nome })).toHaveAttribute('aria-selected', 'true')
+        expect(chamadasDaLista(chamadas, l).at(-1)!.consulta.has(l.filtro.api)).toBe(false)
+        abaMarcada(l)
         await waitFor(() => expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument())
         // O botão some com os filtros, e o foco vai para a tabela (não se perde).
         expect(grade(l)).toContainElement(document.activeElement as HTMLElement)
@@ -167,12 +251,12 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
 
     // F19-15
     it('Listagem_FiltroSemNenhumaLinha_EstadoVazioDeHojeComCabecalhoEFiltroAVista', async () => {
-        await abrirListagem(l, `${l.rota}?cliente=${PADARIA}`, { semLinhas: true })
+        await abrirListagem(l, `${l.rota}?${comFiltro(l)}`, { semLinhas: true })
         expect(await within(grade(l)).findByText(l.vazioComFiltro)).toBeVisible()
-        expect(cabecalho(l.filtroCliente.coluna)).toBeVisible()
+        expect(cabecalho(l.filtro.coluna)).toBeVisible()
         expect(
             await screen.findByRole('button', {
-                name: `Filtrar ${l.filtroCliente.rotulo}, filtrado: Padaria Bom Grão`,
+                name: `Filtrar ${l.filtro.rotulo}, filtrado: ${l.filtro.opcao}`,
             }),
         ).toBeVisible()
         expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeVisible()
@@ -183,8 +267,17 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     it('Listagem_SoTeclado_FiltrosDeCimaTabelaPelasSetasEPaginacaoComFocoAVista', async () => {
         const { roteador, usuario } = await abrirListagem(l)
         await within(grade(l)).findByRole('link', { name: l.identificacao(1) })
-        // Filtros de cima: as abas de situação.
-        screen.getByRole('tab', { selected: true }).focus()
+        // Filtros de cima: as abas de situação (nos clientes, a busca e "Mostrar inativos").
+        ultimoFiltroDeCima(l).focus()
+        // Depois deles, "Colunas" e "Exportar CSV", com o foco à vista.
+        await usuario.tab()
+        const colunas = screen.getByRole('button', { name: 'Colunas' })
+        expect(colunas).toHaveFocus()
+        expect(colunas).toHaveAttribute('data-focus-visible')
+        await usuario.tab()
+        const exportar = screen.getByRole('button', { name: 'Exportar CSV' })
+        expect(exportar).toHaveFocus()
+        expect(exportar).toHaveAttribute('data-focus-visible')
         // Tab entra na tabela numa parada só (a primeira linha).
         await usuario.tab()
         expect(linhasDaGrade(l)[0]).toHaveFocus()
@@ -194,11 +287,12 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         const primeiro = within(grade(l)).getAllByRole('columnheader')[0]!
         expect(primeiro).toHaveFocus()
         expect(primeiro).toHaveAttribute('data-focus-visible')
-        await usuario.keyboard('{ArrowRight}')
-        expect(screen.getByRole('button', { name: `Filtrar ${l.filtroCliente.rotulo}` })).toHaveFocus()
-        // Do filtro, a seta para baixo chega ao link da primeira linha.
+        const filtro = await irAoFiltro(l, usuario)
+        expect(filtro).toHaveFocus()
+        // Do filtro, a seta para baixo desce à primeira linha, e as setas chegam ao link dela.
         await usuario.keyboard('{ArrowDown}')
         const link = within(linhasDaGrade(l)[0]!).getByRole('link', { name: l.identificacao(1) })
+        for (let i = 0; i < 10 && !link.matches(':focus'); i++) await usuario.keyboard('{ArrowLeft}')
         await waitFor(() => expect(link).toHaveFocus())
         // Tab sai da tabela para a paginação.
         await usuario.tab()
@@ -212,38 +306,38 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
     // F19-88
     it('Listagem_FiltroAbertoPeloTeclado_EscOuEscolherFechaEFocoVoltaAoBotao', async () => {
         const { roteador, usuario } = await abrirListagem(l)
-        const botao = screen.getByRole('button', { name: `Filtrar ${l.filtroCliente.rotulo}` })
-        // Na grade: da primeira linha, o cabeçalho e o botão do filtro dele.
+        const botao = screen.getByRole('button', { name: `Filtrar ${l.filtro.rotulo}` })
+        // Na grade: da primeira linha, o cabeçalho e o botão do filtro de coluna.
         linhasDaGrade(l)[0]!.focus()
-        await usuario.keyboard('{ArrowUp}{ArrowRight}')
+        await usuario.keyboard('{ArrowUp}')
+        await irAoFiltro(l, usuario)
         expect(botao).toHaveFocus()
         await usuario.keyboard('{Enter}')
-        const filtro = await screen.findByRole('dialog', { name: `Filtrar ${l.filtroCliente.rotulo}` })
-        const campo = within(filtro).getByRole('combobox', { name: 'Cliente' })
+        const filtro = await screen.findByRole('dialog', { name: `Filtrar ${l.filtro.rotulo}` })
+        const campo = within(filtro).getByRole('combobox', { name: l.filtro.campo })
         await waitFor(() => expect(campo).toHaveFocus())
-        // Esc fecha a lista de clientes e, de novo, o filtro; o foco volta ao botão.
+        // Esc fecha a lista de opções e, de novo, o filtro; o foco volta ao botão.
         await usuario.keyboard('{Escape}')
-        if (screen.queryByRole('dialog', { name: `Filtrar ${l.filtroCliente.rotulo}` }))
-            await usuario.keyboard('{Escape}')
+        if (screen.queryByRole('dialog', { name: `Filtrar ${l.filtro.rotulo}` })) await usuario.keyboard('{Escape}')
         await waitFor(() =>
-            expect(screen.queryByRole('dialog', { name: `Filtrar ${l.filtroCliente.rotulo}` })).not.toBeInTheDocument(),
+            expect(screen.queryByRole('dialog', { name: `Filtrar ${l.filtro.rotulo}` })).not.toBeInTheDocument(),
         )
         await waitFor(() => expect(botao).toHaveFocus())
-        expect(busca(roteador)).not.toHaveProperty('cliente')
+        expect(busca(roteador)).not.toHaveProperty(l.filtro.parametro)
 
         // Escolher pelo teclado fecha e devolve o foco ao botão, que agora diz o filtro.
         await usuario.keyboard('{Enter}')
-        const deNovo = await screen.findByRole('dialog', { name: `Filtrar ${l.filtroCliente.rotulo}` })
-        await usuario.type(within(deNovo).getByRole('combobox', { name: 'Cliente' }), 'pada')
-        await screen.findByRole('option', { name: 'Padaria Bom Grão' })
-        const padaria = screen.getByRole('option', { name: 'Padaria Bom Grão' })
-        for (let i = 0; i < 3 && !padaria.hasAttribute('data-focused'); i++) await usuario.keyboard('{ArrowDown}')
-        expect(padaria).toHaveAttribute('data-focused')
+        const deNovo = await screen.findByRole('dialog', { name: `Filtrar ${l.filtro.rotulo}` })
+        await usuario.type(within(deNovo).getByRole('combobox', { name: l.filtro.campo }), l.filtro.digitar)
+        await screen.findByRole('option', { name: l.filtro.opcao })
+        const opcao = screen.getByRole('option', { name: l.filtro.opcao })
+        for (let i = 0; i < 3 && !opcao.hasAttribute('data-focused'); i++) await usuario.keyboard('{ArrowDown}')
+        expect(opcao).toHaveAttribute('data-focused')
         await usuario.keyboard('{Enter}')
-        await waitFor(() => expect(busca(roteador).cliente).toBe(PADARIA))
+        await waitFor(() => expect(busca(roteador)[l.filtro.parametro]).toBe(l.filtro.valor))
         await waitFor(() =>
             expect(
-                screen.getByRole('button', { name: `Filtrar ${l.filtroCliente.rotulo}, filtrado: Padaria Bom Grão` }),
+                screen.getByRole('button', { name: `Filtrar ${l.filtro.rotulo}, filtrado: ${l.filtro.opcao}` }),
             ).toHaveFocus(),
         )
     })
@@ -273,20 +367,292 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         await waitFor(() => expect(total).toHaveTextContent(`${l.total(TOTAL_LINHAS)}, página 2 de 3`))
 
         // Filtrar: o novo total na mesma região.
-        await filtrarPelaPadaria(l, usuario)
-        await waitFor(() => expect(total).toHaveTextContent(new RegExp(`^${l.total(LINHAS_DA_PADARIA)}$`)))
+        await aplicarFiltro(l, usuario)
+        await waitFor(() => expect(total).toHaveTextContent(new RegExp(`^${l.total(LINHAS_NO_FILTRO)}$`)))
     })
 
     // F19-91
     it('Listagem_BotaoDeFiltroDeColuna_NomeComAColunaEOFiltroAtivo', async () => {
         const { usuario } = await abrirListagem(l)
-        const botao = within(cabecalho(l.filtroCliente.coluna)).getByRole('button')
-        expect(botao).toHaveAccessibleName(`Filtrar ${l.filtroCliente.rotulo}`)
-        await filtrarPelaPadaria(l, usuario)
+        const botao = within(cabecalho(l.filtro.coluna)).getByRole('button')
+        expect(botao).toHaveAccessibleName(`Filtrar ${l.filtro.rotulo}`)
+        await aplicarFiltro(l, usuario)
         await waitFor(() =>
-            expect(within(cabecalho(l.filtroCliente.coluna)).getByRole('button')).toHaveAccessibleName(
-                `Filtrar ${l.filtroCliente.rotulo}, filtrado: Padaria Bom Grão`,
+            expect(within(cabecalho(l.filtro.coluna)).getByRole('button')).toHaveAccessibleName(
+                `Filtrar ${l.filtro.rotulo}, filtrado: ${l.filtro.opcao}`,
             ),
         )
+    })
+
+    // F19-18
+    it('Colunas_PessoaQueNuncaEscolheu_ColunasDeHojeNaOrdemDeHoje', async () => {
+        const { usuario } = await abrirListagem(l)
+        expect(rotulosNaTela(l)).toEqual(l.colunas.map((c) => c.rotulo))
+        const menu = await abrirColunas(usuario)
+        const marcadores = within(menu).getAllByRole('checkbox')
+        expect(marcadores.map((m) => m.closest('label')?.textContent)).toEqual(
+            l.colunas.map((c, i) => (i === 0 ? `${c.rotulo} (sempre visível)` : c.rotulo)),
+        )
+        for (const marcador of marcadores) expect(marcador).toBeChecked()
+    })
+
+    // F19-19
+    it('Colunas_EsconderUmaColuna_SomeDaTabelaSemMudarOEndereco', async () => {
+        const { roteador, usuario } = await abrirListagem(l, `${l.rota}?ordem=${l.ordenavel.campo}`)
+        const antes = roteador.state.location.href
+        await esconder(l, usuario)
+        expect(rotulosNaTela(l)).toEqual(l.colunas.filter((c) => c.id !== l.escondivel).map((c) => c.rotulo))
+        expect(within(grade(l)).queryByRole('columnheader', { name: rotuloDe(l, l.escondivel) })).toBeNull()
+        expect(roteador.state.location.href).toBe(antes)
+    })
+
+    // F19-20
+    it('Colunas_ColunaEscondidaAoVoltarOuReabrirONavegador_ContinuaEscondidaSoNaquelaListagem', async () => {
+        const { usuario } = await abrirListagem(l)
+        await esconder(l, usuario)
+        const semAEscondida = l.colunas.filter((c) => c.id !== l.escondivel).map((c) => c.rotulo)
+
+        // Sai e volta (ou recarrega, ou fecha e abre o navegador): a escolha está no armazenamento do navegador.
+        cleanup()
+        await abrir(l.rota)
+        await screen.findByRole('grid', { name: l.nome })
+        expect(rotulosNaTela(l)).toEqual(semAEscondida)
+        expect(Object.keys(localStorage)).toEqual([chaveDasColunas(l)])
+
+        // Outra listagem continua com as colunas padrão dela.
+        cleanup()
+        const outra = LISTAGENS_TROCADAS.find((o) => o !== l)!
+        comPerfil([...l.permissoes, ...outra.permissoes], rotasDaListagem(outra))
+        await abrir(outra.rota)
+        await screen.findByRole('grid', { name: outra.nome })
+        expect(rotulosNaTela(outra)).toEqual(outra.colunas.map((c) => c.rotulo))
+    })
+
+    // F19-21
+    it('Colunas_ColunaQueIdentificaALinha_MarcadaETravadaComOMotivo', async () => {
+        const { usuario } = await abrirListagem(l)
+        const menu = await abrirColunas(usuario)
+        const fixa = within(menu).getByRole('checkbox', {
+            name: new RegExp(`^${l.colunas[0]!.rotulo}.*sempre visível`),
+        })
+        expect(fixa).toBeChecked()
+        expect(fixa).toBeDisabled()
+        await usuario.click(fixa)
+        expect(fixa).toBeChecked()
+        await usuario.keyboard('{Escape}')
+        await waitFor(() => expect(rotulosNaTela(l)[0]).toBe(l.colunas[0]!.rotulo))
+    })
+
+    // F19-22
+    it('Colunas_RestaurarColunas_VoltaAsColunasPadraoDaListagem', async () => {
+        const { usuario } = await abrirListagem(l)
+        await esconder(l, usuario)
+        expect(localStorage.getItem(chaveDasColunas(l))).not.toBeNull()
+        const menu = await abrirColunas(usuario)
+        await usuario.click(within(menu).getByRole('button', { name: 'Restaurar colunas' }))
+        expect(within(menu).getByRole('checkbox', { name: rotuloDe(l, l.escondivel) })).toBeChecked()
+        expect(localStorage.getItem(chaveDasColunas(l))).toBeNull()
+        await usuario.keyboard('{Escape}')
+        await waitFor(() => expect(rotulosNaTela(l)).toEqual(l.colunas.map((c) => c.rotulo)))
+    })
+
+    // F19-23
+    it('Colunas_OutraPessoaNoMesmoNavegador_ColunasPadraoSemAEscolhaDaPrimeira', async () => {
+        // A pessoa A escondeu colunas neste navegador; a Ana (B) entra.
+        const escolhaDeA = JSON.stringify({ versao: 1, ocultas: [l.escondivel], mostradas: [] })
+        localStorage.setItem(chaveDasColunas(l, 'pessoa-a'), escolhaDeA)
+        const { usuario } = await abrirListagem(l)
+        expect(rotulosNaTela(l)).toEqual(l.colunas.map((c) => c.rotulo))
+
+        // A escolha de B fica com B; a de A não muda.
+        const outraColuna = l.colunas.at(-1)!.id
+        await esconder(l, usuario, outraColuna)
+        expect(JSON.parse(localStorage.getItem(chaveDasColunas(l))!)).toEqual({
+            versao: 1,
+            ocultas: [outraColuna],
+            mostradas: [],
+        })
+        expect(localStorage.getItem(chaveDasColunas(l, 'pessoa-a'))).toBe(escolhaDeA)
+    })
+
+    // F19-24
+    it('Colunas_MesmaPessoaEmOutroAparelho_ColunasPadrao', async () => {
+        const { roteador, usuario } = await abrirListagem(l)
+        await esconder(l, usuario)
+        // O endereço não leva a escolha: o mesmo endereço, noutro navegador (sem nada guardado), abre o padrão.
+        const endereco = roteador.state.location.href
+        expect(endereco).toBe(l.rota)
+        cleanup()
+        localStorage.clear()
+        await abrir(endereco)
+        await screen.findByRole('grid', { name: l.nome })
+        expect(rotulosNaTela(l)).toEqual(l.colunas.map((c) => c.rotulo))
+    })
+
+    // F19-25
+    it('Colunas_EscolhaComColunaQueDeixouDeExistir_IgnoraAColunaVelhaEMostraAsNovas', async () => {
+        localStorage.setItem(
+            chaveDasColunas(l),
+            JSON.stringify({ versao: 1, ocultas: ['coluna-que-saiu', l.escondivel], mostradas: ['outra-que-saiu'] }),
+        )
+        const { usuario } = await abrirListagem(l)
+        // As válidas da escolha valem; a que não existe é ignorada; as que a escolha não cita (novas) aparecem.
+        expect(rotulosNaTela(l)).toEqual(l.colunas.filter((c) => c.id !== l.escondivel).map((c) => c.rotulo))
+        const menu = await abrirColunas(usuario)
+        expect(within(menu).getAllByRole('checkbox')).toHaveLength(l.colunas.length)
+    })
+
+    // F19-26
+    it('Colunas_TelaEstreita_IdentificacaoAVistaSecundariasSomemETabelaRolaDentroDaCaixa', async () => {
+        // 375 px: nenhuma largura do Tailwind (40, 48 e 64rem) cabe.
+        window.matchMedia = vi.fn((consulta: string) => ({
+            matches: false,
+            media: consulta,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        })) as unknown as typeof window.matchMedia
+        const { usuario } = await abrirListagem(l)
+        expect(cabecalho(l.colunas[0]!.rotulo)).not.toHaveClass('hidden')
+        for (const rotulo of l.secundarias) expect(cabecalho(rotulo)).toHaveClass('hidden')
+        for (const c of l.colunas.filter((c) => !l.secundarias.includes(c.rotulo)))
+            expect(cabecalho(c.rotulo)).not.toHaveClass('hidden')
+        // Se não couber, a tabela rola de lado dentro da própria caixa, não a página.
+        expect(grade(l).parentElement).toHaveClass('overflow-x-auto')
+
+        // A secundária que a pessoa mostra aparece também na tela estreita.
+        const secundaria = l.secundarias[0]!
+        const menu = await abrirColunas(usuario)
+        const marcador = within(menu).getByRole('checkbox', { name: secundaria })
+        expect(marcador).not.toBeChecked()
+        await usuario.click(marcador)
+        expect(marcador).toBeChecked()
+        await usuario.keyboard('{Escape}')
+        await waitFor(() => expect(cabecalho(secundaria)).not.toHaveClass('hidden'))
+        const id = l.colunas.find((c) => c.rotulo === secundaria)!.id
+        expect(JSON.parse(localStorage.getItem(chaveDasColunas(l))!).mostradas).toEqual([id])
+    })
+
+    // F19-33 (e a parte do front do F19-27 e do F19-28: os mesmos filtros e ordem da lista e as colunas visíveis)
+    it('Exportar_ComFiltroOrdemEColunaEscondida_RotaCsvComOsParametrosDaListaENomeComADataDaEmpresa', async () => {
+        // 18/12 às 01h30 em UTC ainda é 17/12 em São Paulo (o fuso da empresa).
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date('2026-12-18T01:30:00Z'))
+        const { criar, clique } = vigiarDownload()
+        const { chamadas, usuario } = await abrirListagem(
+            l,
+            `${l.rota}?${l.aba.parametro}=${l.aba.valor}&${comFiltro(l)}&ordem=-${l.ordenavel.campo}`,
+            { rotas: { [`GET ${l.csv}`]: arquivoCsv } },
+        )
+        await esconder(l, usuario)
+        await usuario.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+        await waitFor(() => expect(clique).toHaveBeenCalledOnce())
+
+        const csv = chamadas.find((c) => c.caminho === l.csv)!
+        const lista = chamadasDaLista(chamadas, l).at(-1)!
+        expect(filtrosEOrdem(csv.consulta)).toEqual(filtrosEOrdem(lista.consulta))
+        expect(csv.consulta.get(l.filtro.api)).toBe(l.filtro.valor)
+        expect(csv.consulta.get('ordem')).toBe(`-${l.ordenavel.campo}`)
+        expect(csv.consulta.has('pagina')).toBe(false)
+        expect(csv.consulta.getAll('coluna')).toEqual(l.colunas.map((c) => c.id).filter((id) => id !== l.escondivel))
+        // O nome é o da API (listagem e data de hoje no fuso da empresa), sem o nome do fornecedor.
+        expect((clique.mock.contexts[0] as HTMLAnchorElement).download).toBe(`${l.listagem}-2026-12-17.csv`)
+        expect(criar).toHaveBeenCalledOnce()
+        // O arquivo é o da API, byte a byte (com o BOM).
+        expect([...new Uint8Array(await criar.mock.calls[0]![0].arrayBuffer())]).toEqual([
+            ...new TextEncoder().encode(CONTEUDO_CSV),
+        ])
+        expect(document.querySelector('a[download]')).toBeNull()
+    })
+
+    // F19-33 (premissa do desenvolvedor: a coluna que só some por falta de largura vai no arquivo)
+    it('Exportar_TelaEstreitaComColunaSecundariaSumida_ArquivoLevaTodasAsColunasNaoEscondidas', async () => {
+        window.matchMedia = vi.fn((consulta: string) => ({
+            matches: false,
+            media: consulta,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        })) as unknown as typeof window.matchMedia
+        const { criar, clique } = vigiarDownload()
+        const { chamadas, usuario } = await abrirListagem(l, l.rota, { rotas: { [`GET ${l.csv}`]: arquivoCsv } })
+        for (const rotulo of l.secundarias) expect(cabecalho(rotulo)).toHaveClass('hidden')
+        await usuario.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+        await waitFor(() => expect(clique).toHaveBeenCalledOnce())
+        expect(criar).toHaveBeenCalledOnce()
+        const csv = chamadas.find((c) => c.caminho === l.csv)!
+        expect(csv.consulta.getAll('coluna')).toEqual(l.colunas.map((c) => c.id))
+    })
+
+    // F19-35
+    it('Exportar_ListaAcimaDoLimite_AvisaQuePassouEPedeParaFiltrarSemArquivo', async () => {
+        const { criar, clique } = vigiarDownload()
+        const { usuario } = await abrirListagem(l, l.rota, {
+            rotas: {
+                [`GET ${l.csv}`]: () =>
+                    problema(422, 'exportacao-grande-demais', 'A lista passou de 10.000 linhas. Filtre para exportar.'),
+            },
+        })
+        await usuario.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+        expect(await screen.findByText('A lista passou de 10.000 linhas. Filtre para exportar.')).toBeVisible()
+        expect(criar).not.toHaveBeenCalled()
+        expect(clique).not.toHaveBeenCalled()
+    })
+
+    // F19-37
+    it.each([
+        [
+            'sem rede',
+            () => {
+                throw new TypeError('Failed to fetch')
+            },
+            'Sem conexão com o servidor. Confira a internet e tente de novo.',
+        ],
+        [
+            'conexão que cai no meio do arquivo',
+            () =>
+                new Response(
+                    new ReadableStream({
+                        start(controle) {
+                            controle.enqueue(new TextEncoder().encode('Coluna;Outra\r\nmetade;'))
+                            controle.error(new TypeError('network error'))
+                        },
+                    }),
+                    { headers: { 'content-type': 'text/csv; charset=utf-8' } },
+                ),
+            'Sem conexão com o servidor. Confira a internet e tente de novo.',
+        ],
+        [
+            'erro da API',
+            () => problema(500, 'erro-interno'),
+            'O servidor não conseguiu concluir agora. Tente de novo em instantes.',
+        ],
+    ])('Exportar_FalhaAoMontarOArquivo_AvisaOErroSemArquivoParcial (%s)', async (_caso, resposta, aviso) => {
+        const { criar, clique } = vigiarDownload()
+        const { usuario } = await abrirListagem(l, l.rota, { rotas: { [`GET ${l.csv}`]: resposta } })
+        await usuario.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+        expect(await screen.findByText(aviso)).toBeVisible()
+        expect(criar).not.toHaveBeenCalled()
+        expect(clique).not.toHaveBeenCalled()
+        // O botão volta a funcionar para tentar de novo.
+        expect(screen.getByRole('button', { name: 'Exportar CSV' })).toBeEnabled()
+    })
+
+    // F19-48
+    it('Exportar_SessaoEncerradaNoMeio_SemArquivoEVaiAoLogin', async () => {
+        const { criar, clique } = vigiarDownload()
+        let renovacoes = 0
+        comPerfil(l.permissoes, {
+            ...rotasDaListagem(l),
+            // A primeira renovação abre a sessão; a do meio da exportação é recusada.
+            '/api/v1/auth/refresh': () => (renovacoes++ === 0 ? comSessao() : semSessao()),
+            [`GET ${l.csv}`]: () => new Response(null, { status: 401 }),
+        })
+        const { roteador } = abrirComoNaProducao(l.rota)
+        await screen.findByRole('grid', { name: l.nome })
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Exportar CSV' }))
+        await waitFor(() => expect(roteador.state.location.pathname).toBe('/entrar'))
+        expect(roteador.state.location.search).toEqual({ voltar: l.rota })
+        expect(criar).not.toHaveBeenCalled()
+        expect(clique).not.toHaveBeenCalled()
+        expect(screen.queryByText('Erro 401')).not.toBeInTheDocument()
     })
 })

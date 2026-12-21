@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { TIPO_CONTRATO } from '@/features/solicitacoes/rotulos'
 import { api, seVersao } from '@/shared/api/cliente'
-import type { components } from '@/shared/api/interno'
+import type { components, paths } from '@/shared/api/interno'
 import { dataCurta } from '@/shared/format/datas'
 
 export type RecorrenciaResumo = components['schemas']['RecorrenciaResumoDto']
@@ -50,14 +50,47 @@ export type AbaRecorrencia = keyof typeof ABAS_RECORRENCIA
 export interface FiltrosRecorrencias {
     status?: AbaRecorrencia
     cliente?: string
+    /** `proximaData` ou `-proximaData` (`ORDENS_RECORRENCIAS`); a ordem padrão (situação, próxima) fica fora (F19-04). */
+    ordem?: string
     pagina?: number
     nova?: boolean
 }
 
 export const TAMANHO_PAGINA = 50
 
-export function consultaRecorrencias({ nova, ...filtros }: FiltrosRecorrencias) {
+/** Colunas ordenáveis da tabela e o campo de `ordem` na API (design do F19, §1.2): Próxima. */
+export const ORDENS_RECORRENCIAS = { proximaData: 'proximaData' } as const
+
+/** Responsável da linha na lista e no CSV (os mesmos textos da `Rotulos` da API, `tests/fixtures/rotulos-listas.json`). */
+export const SEM_RESPONSAVEL = 'Sem responsável'
+export const RESPONSAVEL_DE_CADA_CLIENTE = 'O de cada cliente'
+export const PESSOA_QUE_SAIU = 'Pessoa que saiu'
+
+/** Colunas da lista, com os ids do catálogo da API (`coluna` do `/recorrencias.csv`). */
+export type ColunaRecorrencias = NonNullable<
+    NonNullable<paths['/api/v1/recorrencias.csv']['get']['parameters']['query']>['coluna']
+>[number]
+
+/** Filtros da lista na API (os mesmos na lista e no `.csv`, F19-27). */
+function filtrosNaApi(filtros: FiltrosRecorrencias) {
     const status = ABAS_RECORRENCIA[filtros.status ?? 'ativas'].status
+    return {
+        clienteId: filtros.cliente,
+        status: status.length ? status.join(',') : undefined,
+        ordem: filtros.ordem,
+    }
+}
+
+/** O CSV da lista inteira nos filtros e na ordem da tela, com as colunas da escolha (design do F19, §1.2). */
+export async function exportarRecorrencias(filtros: FiltrosRecorrencias, colunas: ColunaRecorrencias[]): Promise<Blob> {
+    const { data } = await api.GET('/api/v1/recorrencias.csv', {
+        params: { query: { ...filtrosNaApi(filtros), coluna: colunas } },
+        parseAs: 'blob',
+    })
+    return data!
+}
+
+export function consultaRecorrencias({ nova, ...filtros }: FiltrosRecorrencias) {
     return queryOptions({
         queryKey: ['recorrencias', 'lista', filtros],
         queryFn: async () =>
@@ -65,8 +98,7 @@ export function consultaRecorrencias({ nova, ...filtros }: FiltrosRecorrencias) 
                 await api.GET('/api/v1/recorrencias', {
                     params: {
                         query: {
-                            clienteId: filtros.cliente,
-                            status: status.length ? status.join(',') : undefined,
+                            ...filtrosNaApi(filtros),
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
                         },

@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api, seVersao } from '@/shared/api/cliente'
-import type { components } from '@/shared/api/interno'
+import type { components, paths } from '@/shared/api/interno'
 import type { Prioridade } from '@/features/solicitacoes/rotulos'
 
 export type Contrato = components['schemas']['ContratoDto']
@@ -55,6 +55,27 @@ export const ORDENS_CONTRATOS = { cliente: 'clienteNome', vigencia: 'inicio' } a
 
 export const TAMANHO_PAGINA = 50
 
+/** Colunas da lista, com os ids do catálogo da API (`coluna` do `/contratos.csv`). */
+export type ColunaContratos = NonNullable<
+    NonNullable<paths['/api/v1/contratos.csv']['get']['parameters']['query']>['coluna']
+>[number]
+
+/** Filtros da lista na API (os mesmos na lista e no `.csv`, F19-27). */
+const filtrosNaApi = (filtros: FiltrosContratos) => ({
+    clienteId: filtros.cliente,
+    status: ABAS_CONTRATO[filtros.estado ?? 'ativos'].status,
+    ordem: filtros.ordem,
+})
+
+/** O CSV da lista inteira nos filtros e na ordem da tela, com as colunas da escolha (design do F19, §1.2). */
+export async function exportarContratos(filtros: FiltrosContratos, colunas: ColunaContratos[]): Promise<Blob> {
+    const { data } = await api.GET('/api/v1/contratos.csv', {
+        params: { query: { ...filtrosNaApi(filtros), coluna: colunas } },
+        parseAs: 'blob',
+    })
+    return data!
+}
+
 export function consultaContratos({ novo, ...filtros }: FiltrosContratos) {
     return queryOptions({
         queryKey: ['contratos', 'lista', filtros],
@@ -63,9 +84,7 @@ export function consultaContratos({ novo, ...filtros }: FiltrosContratos) {
                 await api.GET('/api/v1/contratos', {
                     params: {
                         query: {
-                            clienteId: filtros.cliente,
-                            status: ABAS_CONTRATO[filtros.estado ?? 'ativos'].status,
-                            ordem: filtros.ordem,
+                            ...filtrosNaApi(filtros),
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
                         },

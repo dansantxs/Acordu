@@ -35,8 +35,9 @@ export type ColunaTabela<T> = {
     fixa?: boolean
     ordenavel?: boolean
     /**
-     * Coluna secundária, que some em tela estreita e só aparece a partir desta largura (`md`, 48rem; `lg`, 64rem, as do
-     * Tailwind). Com filtro ativo e sem caber, entra no aviso de filtros em colunas escondidas (F19-13).
+     * Coluna secundária, que some em tela estreita e só aparece a partir desta largura (`sm`, 40rem; `md`, 48rem; `lg`,
+     * 64rem, as do Tailwind), a menos que a pessoa a tenha mostrado em "Colunas" (F19-26). Com filtro ativo e sem caber,
+     * entra no aviso de filtros em colunas escondidas (F19-13).
      */
     largura?: Largura
     /** Classes da célula e do cabeçalho. */
@@ -49,7 +50,7 @@ export type ColunaTabela<T> = {
     filtro?: { resumo?: string; rotulo?: string; conteudo: (fechar: () => void) => ReactNode }
 }
 
-export type Largura = 'md' | 'lg'
+export type Largura = 'sm' | 'md' | 'lg'
 
 export type PropsTabela<T> = {
     /** Nome da tabela para o leitor de tela. */
@@ -68,8 +69,16 @@ export type PropsTabela<T> = {
      */
     pagina?: { atual: number; de: number }
     vazio: ReactNode
+    /** Colunas que a pessoa escondeu em "Colunas" (a fixa nunca). */
     ocultas?: string[]
-    aoMudarOcultas?: (ocultas: string[]) => void
+    /** Colunas secundárias que a pessoa mostrou em "Colunas": aparecem em qualquer largura (F19-26). */
+    mostradas?: string[]
+    /** Com ele, o botão "Colunas" aparece; recebe a escolha nova (`shared/tabela/colunasEscolhidas`). */
+    aoMudarOcultas?: (ocultas: string[], mostradas: string[]) => void
+    /** "Restaurar colunas", dentro de "Colunas": volta às colunas padrão da listagem (F19-22). */
+    restaurarColunas?: () => void
+    /** "Exportar CSV", depois de "Colunas" e antes da tabela (F19-87; `shared/tabela/exportacao`). */
+    exportar?: { aoExportar: () => void; exportando: boolean }
     /** Conteúdo da linha aberta (Detalhes), mostrado numa linha logo abaixo dela. */
     detalhes?: (linha: T) => ReactNode
     /**
@@ -82,14 +91,22 @@ export type PropsTabela<T> = {
 }
 
 /** Classes das colunas secundárias, por largura (literais, para o Tailwind as achar). */
-const CLASSE_LARGURA: Record<Largura, string> = { md: 'hidden md:table-cell', lg: 'hidden lg:table-cell' }
-const CONSULTA_LARGURA: Record<Largura, string> = { md: '(min-width: 48rem)', lg: '(min-width: 64rem)' }
+const CLASSE_LARGURA: Record<Largura, string> = {
+    sm: 'hidden sm:table-cell',
+    md: 'hidden md:table-cell',
+    lg: 'hidden lg:table-cell',
+}
+const CONSULTA_LARGURA: Record<Largura, string> = {
+    sm: '(min-width: 40rem)',
+    md: '(min-width: 48rem)',
+    lg: '(min-width: 64rem)',
+}
 
 /** Quais larguras cabem agora (sem `matchMedia`, como no jsdom, tudo cabe). */
 function cabeAgora(): string {
     const cabe = (l: Largura) =>
         typeof window === 'undefined' ? true : (window.matchMedia?.(CONSULTA_LARGURA[l])?.matches ?? true)
-    return `${cabe('md') ? 'md' : ''},${cabe('lg') ? 'lg' : ''}`
+    return (Object.keys(CONSULTA_LARGURA) as Largura[]).filter(cabe).join(',')
 }
 
 function assinarLargura(avisar: () => void) {
@@ -115,7 +132,10 @@ export function Tabela<T extends Record<string, unknown>>({
     pagina,
     vazio,
     ocultas = [],
+    mostradas = [],
     aoMudarOcultas,
+    restaurarColunas,
+    exportar,
     detalhes,
     limparFiltros,
     linhaAtual,
@@ -123,12 +143,15 @@ export function Tabela<T extends Record<string, unknown>>({
     const prefixo = useId()
     const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set())
     const grade = useRef<HTMLTableElement>(null)
-    const cabem = useSyncExternalStore(assinarLargura, cabeAgora, () => 'md,lg')
+    const cabem = useSyncExternalStore(assinarLargura, cabeAgora, () => 'sm,md,lg')
     const visiveis = colunas.filter((c) => c.fixa || !ocultas.includes(c.id))
+    // A secundária que a pessoa mostrou aparece em qualquer largura; as outras, só a partir da largura delas.
+    const cabe = (c: ColunaTabela<T>) => !c.largura || mostradas.includes(c.id) || cabem.split(',').includes(c.largura)
+    const aVista = (c: ColunaTabela<T>) => visiveis.includes(c) && cabe(c)
     // Filtro ativo em coluna que não está à vista, por escolha (Colunas) ou por largura (F19-13).
-    const filtradasEscondidas = colunas.filter(
-        (c) => c.filtro?.resumo && (!visiveis.includes(c) || (c.largura && !cabem.split(',').includes(c.largura))),
-    )
+    const filtradasEscondidas = colunas.filter((c) => c.filtro?.resumo && !aVista(c))
+    const classes = (c: ColunaTabela<T>) =>
+        `${c.largura && !mostradas.includes(c.id) ? CLASSE_LARGURA[c.largura] : ''} ${c.classe ?? ''}`
     const alternar = (id: string) =>
         setAbertas((atuais) => {
             const novas = new Set(atuais)
@@ -169,7 +192,34 @@ export function Tabela<T extends Record<string, unknown>>({
                             Limpar filtros
                         </Button>
                     )}
-                    {aoMudarOcultas && <MenuColunas colunas={colunas} ocultas={ocultas} aoMudar={aoMudarOcultas} />}
+                    {aoMudarOcultas && (
+                        <MenuColunas
+                            colunas={colunas}
+                            aVista={aVista}
+                            aoMudar={(c, ver) =>
+                                ver
+                                    ? aoMudarOcultas(
+                                          ocultas.filter((id) => id !== c.id),
+                                          // Marcar a secundária a mostra também em tela estreita (F19-26).
+                                          c.largura && !mostradas.includes(c.id) ? [...mostradas, c.id] : mostradas,
+                                      )
+                                    : aoMudarOcultas(
+                                          [...ocultas, c.id],
+                                          mostradas.filter((id) => id !== c.id),
+                                      )
+                            }
+                            restaurar={restaurarColunas}
+                        />
+                    )}
+                    {exportar && (
+                        <Button
+                            isPending={exportar.exportando}
+                            onPress={exportar.aoExportar}
+                            className={`${BOTAO_BARRA} data-[pending]:cursor-wait data-[pending]:opacity-70`}
+                        >
+                            Exportar CSV
+                        </Button>
+                    )}
                 </div>
             </div>
             {filtradasEscondidas.length > 0 && (
@@ -261,8 +311,6 @@ export function Tabela<T extends Record<string, unknown>>({
     )
 }
 
-const classes = <T,>(c: ColunaTabela<T>) => `${c.largura ? CLASSE_LARGURA[c.largura] : ''} ${c.classe ?? ''}`
-
 /**
  * Ao fechar o *popover*, o React Aria devolve o foco a quem o abriu, mas avisa antes com este evento, e a grade o
  * intercepta para focar a célula (pensado para listas que reaproveitam linhas). O filtro para o aviso no próprio botão,
@@ -306,22 +354,26 @@ function FiltroColuna({
     )
 }
 
+const BOTAO_BARRA = `rounded-couro border border-linha bg-superficie px-3 py-1.5 text-sm text-tinta hover:bg-trilho ${FOCO}`
+
+/**
+ * "Colunas": um `Marcador` por coluna, marcado quando a coluna está à vista agora (escolha e largura). A fixa aparece
+ * marcada e indisponível, com o motivo no texto (F19-21). "Restaurar colunas" volta ao padrão da listagem (F19-22).
+ */
 function MenuColunas<T>({
     colunas,
-    ocultas,
+    aVista,
     aoMudar,
+    restaurar,
 }: {
     colunas: ColunaTabela<T>[]
-    ocultas: string[]
-    aoMudar: (ocultas: string[]) => void
+    aVista: (c: ColunaTabela<T>) => boolean
+    aoMudar: (coluna: ColunaTabela<T>, ver: boolean) => void
+    restaurar?: () => void
 }) {
     return (
         <DialogTrigger>
-            <Button
-                className={`rounded-couro border border-linha bg-superficie px-3 py-1.5 text-sm text-tinta hover:bg-trilho ${FOCO}`}
-            >
-                Colunas
-            </Button>
+            <Button className={BOTAO_BARRA}>Colunas</Button>
             <Popover
                 placement="bottom end"
                 className="min-w-56 rounded-couro border border-linha bg-superficie p-3 text-tinta shadow-lg"
@@ -330,14 +382,22 @@ function MenuColunas<T>({
                     {colunas.map((c) => (
                         <Marcador
                             key={c.id}
-                            valor={c.fixa || !ocultas.includes(c.id)}
+                            valor={Boolean(c.fixa) || aVista(c)}
                             isDisabled={c.fixa}
-                            aoMudar={(ver) => aoMudar(ver ? ocultas.filter((id) => id !== c.id) : [...ocultas, c.id])}
+                            aoMudar={(ver) => aoMudar(c, ver)}
                         >
                             {c.rotulo}
                             {c.fixa && <span className="text-suave"> (sempre visível)</span>}
                         </Marcador>
                     ))}
+                    {restaurar && (
+                        <Button
+                            onPress={restaurar}
+                            className={`mt-1 self-start rounded-couro px-1 text-sm font-semibold text-acento-texto underline-offset-4 hover:underline ${FOCO}`}
+                        >
+                            Restaurar colunas
+                        </Button>
+                    )}
                 </Dialog>
             </Popover>
         </DialogTrigger>

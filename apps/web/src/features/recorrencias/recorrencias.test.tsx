@@ -72,7 +72,7 @@ describe('recorrências', () => {
         })
         const roteador = await abrir('/recorrencias')
         expect(await screen.findByRole('link', { name: 'Fechamento mensal' })).toBeInTheDocument()
-        expect(screen.getByRole('cell', { name: 'Ana Prado' })).toBeInTheDocument()
+        expect(screen.getByRole('gridcell', { name: 'Ana Prado' })).toBeInTheDocument()
         expect(chamadas.find((c) => c.caminho === '/api/v1/recorrencias')?.consulta.get('status')).toBe('ATIVA')
         const usuario = userEvent.setup()
 
@@ -917,7 +917,7 @@ describe('detalhe, lista e encerrar da recorrência por etiqueta (F18i)', () => 
         await within(painel).findByText(/nenhuma tarefa é gerada/)
         await within(painel).findByRole('list', { name: 'Ocorrências' })
         semFornecedor(painel.textContent)
-        semFornecedor(screen.getByRole('table').textContent)
+        semFornecedor(screen.getByRole('grid', { name: 'Recorrências' }).textContent)
 
         await userEvent.setup().click(within(painel).getByRole('button', { name: 'Encerrar' }))
         semFornecedor((await screen.findByRole('dialog', { name: 'Encerrar a recorrência?' })).textContent)
@@ -933,5 +933,92 @@ describe('detalhe, lista e encerrar da recorrência por etiqueta (F18i)', () => 
         )
         const nota = NOTAS.find((n) => n.titulo === 'Recorrência por etiqueta')!
         semFornecedor([nota.titulo, ...nota.itens].join(' '))
+    })
+})
+
+describe('lista de recorrências na tabela (F19h)', () => {
+    const PADARIA = '0199f0a0-0000-7000-8000-0000000000d1'
+    const base = {
+        contratoId: null,
+        tipoContrato: null,
+        responsavelId: 'u1',
+        periodicidade: 'MENSAL',
+        status: 'ATIVA',
+    }
+    const porCliente = {
+        ...base,
+        id: 'r1',
+        tipoAlvo: 'CLIENTE',
+        clienteId: PADARIA,
+        clienteNome: 'Padaria Bom Grão',
+        etiqueta: null,
+        quantidadeClientes: null,
+        titulo: 'Fechamento da padaria',
+        proximaData: '2026-11-05',
+    }
+    const porEtiqueta = {
+        ...base,
+        id: 'r2',
+        tipoAlvo: 'ETIQUETA',
+        clienteId: null,
+        clienteNome: null,
+        etiqueta: 'Varejo',
+        quantidadeClientes: 3,
+        tipoContrato: 'MENSAL_FIXO',
+        titulo: 'Balancete do varejo',
+        proximaData: '2026-10-31',
+    }
+    const semAlvo = { ...porEtiqueta, id: 'r3', etiqueta: 'sumida', quantidadeClientes: 0, titulo: 'Revisão sem alvo' }
+    const linha = (titulo: string) => screen.getByRole('link', { name: titulo }).closest('[role="row"]') as HTMLElement
+    const ultimaLista = (chamadas: ReturnType<typeof app>) =>
+        chamadas.filter((c) => c.caminho === '/api/v1/recorrencias').at(-1)!.consulta
+
+    beforeEach(() => reiniciarParaTestes())
+    afterEach(() => vi.unstubAllGlobals())
+
+    // F19-58
+    it('TelaRecorrencias_Tabela_OrdenaPorProximaFiltraClienteNaTarefaEAPorEtiquetaComoHoje', async () => {
+        const chamadas = app(TUDO, {
+            // A API aplica a regra de hoje: com o cliente, a por cliente dele e a por etiqueta que ele tem (read side §8f).
+            'GET /api/v1/recorrencias': (_, url) =>
+                pagina(
+                    url.searchParams.get('clienteId') ? [porEtiqueta, porCliente] : [porEtiqueta, semAlvo, porCliente],
+                ),
+            'GET /api/v1/clientes': () => pagina([{ id: PADARIA, nome: 'Padaria Bom Grão' }]),
+            [`GET /api/v1/clientes/${PADARIA}`]: () => json({ id: PADARIA, nome: 'Padaria Bom Grão', contatos: [] }),
+        })
+        const roteador = await abrir('/recorrencias')
+        await screen.findByRole('grid', { name: 'Recorrências' })
+        const cabecalho = (rotulo: string) => screen.getByRole('columnheader', { name: new RegExp(`^${rotulo}`) })
+        const usuario = userEvent.setup()
+
+        // Só Próxima ordena; a ordem padrão (situação, próxima) não marca coluna.
+        expect(cabecalho('Próxima')).toHaveAttribute('aria-sort', 'none')
+        for (const rotulo of ['Tarefa', 'Repete', 'Responsável', 'Status'])
+            expect(cabecalho(rotulo)).not.toHaveAttribute('aria-sort')
+        await usuario.click(cabecalho('Próxima'))
+        await vi.waitFor(() => expect(ultimaLista(chamadas).get('ordem')).toBe('proximaData'))
+        expect(roteador.state.location.search).toEqual({ ordem: 'proximaData' })
+
+        // A por etiqueta mostra a etiqueta, a quantidade de clientes e o aviso de alvo vazio, como hoje.
+        expect(linha('Balancete do varejo')).toHaveTextContent('Etiqueta "Varejo" · 3 clientes')
+        expect(linha('Balancete do varejo')).toHaveTextContent('O de cada cliente')
+        expect(linha('Revisão sem alvo')).toHaveTextContent(
+            'Nenhum cliente ativo tem a etiqueta: nenhuma tarefa é gerada.',
+        )
+        expect(linha('Fechamento da padaria')).toHaveTextContent('Padaria Bom Grão')
+
+        // O cliente filtra pelo cabeçalho de Tarefa, com a regra de hoje (vai à API como antes).
+        await usuario.click(within(cabecalho('Tarefa')).getByRole('button', { name: 'Filtrar Tarefa por cliente' }))
+        await usuario.type(await screen.findByRole('combobox', { name: 'Cliente' }), 'pada')
+        await usuario.click(await screen.findByRole('option', { name: 'Padaria Bom Grão' }))
+        await vi.waitFor(() => expect(ultimaLista(chamadas).get('clienteId')).toBe(PADARIA))
+        expect(ultimaLista(chamadas).get('ordem')).toBe('proximaData')
+        expect(ultimaLista(chamadas).get('status')).toBe('ATIVA')
+        await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Revisão sem alvo' })).not.toBeInTheDocument())
+        expect(screen.getByRole('link', { name: 'Balancete do varejo' })).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', { name: 'Filtrar Tarefa por cliente, filtrado: Padaria Bom Grão' }),
+        ).toBeInTheDocument()
     })
 })
