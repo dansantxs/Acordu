@@ -395,6 +395,25 @@ public sealed partial class ExportacaoSeisListagensTests(ApiFixture api)
         erro.GetProperty("detail").GetString().Should().Be(lista.GetProperty("detail").GetString());
     }
 
+    [Fact] // F19-64 (decisão de 21/12/2026): `de` depois de `ate` → 400 em errors.ate na lista e na exportação, sem arquivo
+    public async Task ListarEExportarAuditoria_DeDepoisDeAte_400EmErrorsAteSemArquivo()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        await SemearUmaAsync(equipe);
+        const string consulta = "de=2026-12-10&ate=2026-12-01";
+
+        var lista = await equipe.EsperarAsync(HttpStatusCode.BadRequest, HttpMethod.Get, $"/api/v1/auditoria?{consulta}");
+        using var resposta = await equipe.GetAsync($"/api/v1/auditoria.csv?{consulta}&coluna=oQue");
+        using var mesmoDia = await equipe.GetAsync("/api/v1/auditoria.csv?de=2026-12-01&ate=2026-12-01");
+
+        lista.GetProperty("type").GetString().Should().EndWith("/validacao");
+        lista.GetProperty("errors").EnumerateObject().Select(p => p.Name).Should().Equal("ate");
+        lista.GetProperty("errors").GetProperty("ate")[0].GetString().Should().Be("O fim do período não pode ser anterior ao início.");
+        var erro = await RecusaAsync(resposta, HttpStatusCode.BadRequest, consulta);
+        erro.GetProperty("errors").GetRawText().Should().Be(lista.GetProperty("errors").GetRawText());
+        mesmoDia.StatusCode.Should().Be(HttpStatusCode.OK, "o período de um dia só continua valendo");
+    }
+
     // ---- regras do F19e nas três rotas novas (F19-29, F19-34, F19-38, F19-102, F19-103) ----
 
     [Theory] // F19-29: UTF-8 com BOM, ";", \r\n, nome com a data no fuso, no-store
