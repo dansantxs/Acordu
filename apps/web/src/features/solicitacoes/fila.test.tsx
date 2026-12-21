@@ -155,6 +155,22 @@ describe('fila de solicitações', () => {
         expect(ultimaFila(chamadas)?.consulta.get('prioridade')).toBeNull()
     })
 
+    // F19g: `FiltrosFila.ordem` virou texto; a fila não muda de comportamento.
+    it('Fila_OrdemValidaNoEndereco_VaiAApiEFicaNoEnderecoEAPadraoFicaFora', async () => {
+        const chamadas = app({ 'GET /api/v1/solicitacoes': () => pagina([impressora]) })
+        const roteador = await abrir('/solicitacoes?ordem=prazoResolucao')
+        await screen.findByText('Impressora da recepção')
+        expect(ultimaFila(chamadas)?.consulta.get('ordem')).toBe('prazoResolucao')
+        expect(roteador.state.location.search).toEqual({ ordem: 'prazoResolucao' })
+    })
+
+    it('Fila_OrdemPadraoNoEndereco_NaoVaiAApi', async () => {
+        const chamadas = app({ 'GET /api/v1/solicitacoes': () => pagina([impressora]) })
+        await abrir('/solicitacoes')
+        await screen.findByText('Impressora da recepção')
+        expect(ultimaFila(chamadas)?.consulta.has('ordem')).toBe(false)
+    })
+
     it('com filtro e sem resultado, oferece limpar', async () => {
         app({ 'GET /api/v1/solicitacoes': () => pagina([]) })
         const roteador = await abrir('/solicitacoes?visao=todas&prioridade=ALTA')

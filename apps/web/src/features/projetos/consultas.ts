@@ -30,13 +30,18 @@ export const ABAS_PROJETO = {
 
 export type AbaProjeto = keyof typeof ABAS_PROJETO
 
-/** Filtros no endereço (`/projetos?situacao=&cliente=&pagina=`); `novo` abre a janela de criar. */
+/** Filtros no endereço (`/projetos?situacao=&cliente=&ordem=&pagina=`); `novo` abre a janela de criar. */
 export interface FiltrosProjetos {
     situacao?: AbaProjeto
     cliente?: string
+    /** `nome`, `prazo` ou os dois com `-` (`ORDENS_PROJETOS`); a ordem padrão (nome) fica fora (F19-04). */
+    ordem?: string
     pagina?: number
     novo?: boolean
 }
+
+/** Colunas ordenáveis da tabela e o campo de `ordem` na API (design do F19, §1.2). */
+export const ORDENS_PROJETOS = { nome: 'nome', prazo: 'prazo' } as const
 
 export const TAMANHO_PAGINA = 50
 
@@ -51,6 +56,7 @@ export function consultaProjetos({ novo, ...filtros }: FiltrosProjetos) {
                         query: {
                             clienteId: filtros.cliente,
                             status: status.length ? status.join(',') : undefined,
+                            ordem: filtros.ordem,
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
                         },

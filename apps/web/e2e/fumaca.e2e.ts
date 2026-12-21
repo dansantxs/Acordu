@@ -78,6 +78,30 @@ test('cria a conta, mantém a sessão, navega e sai', async ({ page }) => {
     await expect(page.getByRole('button', { name: /^Avisos/ })).toBeVisible()
     await conferirTela(page)
 
+    // Listagens na tabela (F19g): ordem pelo cabeçalho e filtro de coluna aberto, com a CSP e o axe.
+    for (const [rota, nome, filtro, ordenavel] of [
+        ['/projetos', 'Projetos', 'Filtrar Projeto por cliente', 'Prazo'],
+        ['/contratos', 'Contratos', 'Filtrar Cliente', 'Vigência'],
+    ] as const) {
+        await page.goto(rota)
+        const grade = page.getByRole('grid', { name: nome })
+        await expect(grade).toBeVisible()
+        await grade.getByRole('columnheader', { name: new RegExp(`^${ordenavel}`) }).click()
+        await expect(page).toHaveURL(/ordem=/)
+        await expect(grade.getByRole('columnheader', { name: new RegExp(`^${ordenavel}`) })).toHaveAttribute(
+            'aria-sort',
+            'ascending',
+        )
+        await conferirTela(page)
+        await page.getByRole('button', { name: filtro }).click()
+        await expect(page.getByRole('dialog', { name: filtro })).toBeVisible()
+        await conferirTela(page)
+        await page.keyboard.press('Escape')
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog', { name: filtro })).toBeHidden()
+        await expect(page.getByRole('button', { name: filtro })).toBeFocused()
+    }
+
     await page.getByRole('button', { name: new RegExp(conta.nome) }).click()
     await expect(page.getByRole('menuitem', { name: 'Sair' })).toBeVisible()
     await conferirTela(page)

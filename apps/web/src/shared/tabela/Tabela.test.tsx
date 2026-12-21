@@ -178,6 +178,87 @@ describe('tabela de listagem (invólucro do Table do React Aria)', () => {
     })
 })
 
+/** Filtro de Prioridade com estado, "Limpar filtros" e a coluna secundária (some abaixo de `md`). */
+function ComFiltro({ largura }: { largura?: 'md' | 'lg' }) {
+    const [filtro, setFiltro] = useState<string | undefined>('Alta')
+    const [ocultas, setOcultas] = useState<string[]>([])
+    const colunas: ColunaTabela<Linha>[] = [
+        { id: 'nome', rotulo: 'Projeto', fixa: true, celula: (l) => l.nome },
+        {
+            id: 'prioridade',
+            rotulo: 'Prioridade',
+            largura,
+            celula: (l) => l.prioridade,
+            filtro: { resumo: filtro, conteudo: () => <p>Campo do filtro</p> },
+        },
+    ]
+    return (
+        <Tabela
+            nome="Projetos"
+            colunas={colunas}
+            linhas={LINHAS}
+            chave="id"
+            ordem={null}
+            aoOrdenar={() => {}}
+            total="2 projetos"
+            vazio="Nenhum projeto aqui"
+            ocultas={ocultas}
+            aoMudarOcultas={setOcultas}
+            limparFiltros={filtro ? () => setFiltro(undefined) : undefined}
+        />
+    )
+}
+
+describe('F19-13: filtro em coluna escondida', () => {
+    afterEach(() => {
+        Reflect.deleteProperty(window, 'matchMedia')
+    })
+
+    it('Tabela_FiltroEmColunaEscondidaPelaPessoa_AvisaAcimaDaTabelaELimparFiltrosTira', async () => {
+        render(<ComFiltro />)
+        const usuario = userEvent.setup()
+        expect(screen.queryByText(/Filtros em colunas escondidas/)).not.toBeInTheDocument()
+        await usuario.click(screen.getByRole('button', { name: 'Colunas' }))
+        await usuario.click(
+            within(await screen.findByRole('dialog', { name: 'Colunas' })).getByRole('checkbox', {
+                name: 'Prioridade',
+            }),
+        )
+        await usuario.keyboard('{Escape}')
+        // O filtro continua valendo (o resumo não muda) e a tela diz que está numa coluna escondida.
+        expect(screen.getByText('Filtros em colunas escondidas: Prioridade (Alta)')).toBeVisible()
+        await usuario.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+        expect(screen.queryByText(/Filtros em colunas escondidas/)).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Limpar filtros' })).not.toBeInTheDocument()
+        expect(screen.getByRole('grid', { name: 'Projetos' })).toContainElement(document.activeElement as HTMLElement)
+    })
+
+    it('Tabela_FiltroEmColunaQueNaoCabeNaLargura_AvisaAcimaDaTabela', () => {
+        // Tela estreita: nada a partir de 48rem cabe.
+        window.matchMedia = vi.fn((consulta: string) => ({
+            matches: false,
+            media: consulta,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        })) as unknown as typeof window.matchMedia
+        render(<ComFiltro largura="md" />)
+        expect(screen.getByText('Filtros em colunas escondidas: Prioridade (Alta)')).toBeVisible()
+        expect(cabecalho('Prioridade')).toHaveClass('hidden', 'md:table-cell')
+    })
+
+    it('Tabela_FiltroEmColunaSecundariaQueCabe_SemAviso', () => {
+        window.matchMedia = vi.fn((consulta: string) => ({
+            matches: true,
+            media: consulta,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        })) as unknown as typeof window.matchMedia
+        render(<ComFiltro largura="md" />)
+        expect(screen.queryByText(/Filtros em colunas escondidas/)).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeInTheDocument()
+    })
+})
+
 describe('F19-84: sem folha de tema de biblioteca', () => {
     it('FontesDoApp_QualquerArquivo_NaoImportaFolhaDeEstiloDeBiblioteca', () => {
         const fontes = import.meta.glob<string>(['/src/**/*.{ts,tsx,css}', '!/src/**/*.test.tsx'], {

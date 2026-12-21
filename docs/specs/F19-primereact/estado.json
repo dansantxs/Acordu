@@ -2,10 +2,10 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19f-csv-restantes",
+  "branch": "feat/F19g-tabela-projetos-contratos",
   "pr": {
-    "id": "F19f",
-    "numero": 304
+    "id": "F19g",
+    "numero": 305
   },
   "feitos": [
     {
@@ -31,10 +31,14 @@
     {
       "id": "F19e",
       "numero": 303
+    },
+    {
+      "id": "F19f",
+      "numero": 304
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
   },
   "verificacao": [
@@ -45,12 +49,12 @@
     "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [
-    "Daniel no chat em 21/12/2026, \"Recusar com 400\": no F19-64, `de` depois de `até` passa a dar 400 em errors.ate na lista da auditoria e no CSV (antes a lista respondia vazia).",
-    "F19f: a medida do F19-36 (pior caso 286 ms, contratos; teto 10 s) foi feita na Application com a Infrastructure, sem o HTTP, numa empresa separada com 10.000 linhas em cada listagem; recorrências semeadas sem responsável.",
-    "F19f (testador): filtro por Id de cliente, pessoa ou contrato de outra empresa dá 200 com lista vazia (como diz o F19-43), não 404.",
-    "F19f: a Infrastructure foi tocada de novo (projetos, recorrências e auditoria pulam o COUNT na exportação; leitura dos números das solicitações para a auditoria).",
-    "F19f: conferência manual pendente: abrir um CSV de cada listagem no Excel em português e no LibreOffice."
+    "F19g (testador): F19-87 parcial na tela: \"Colunas\" e \"Exportar CSV\" entram no F19h, que os acrescenta ao teste das telas; a posição de \"Colunas\" antes da tabela está só no teste do invólucro.",
+    "F19g (testador): F19-13 coberto só no invólucro; a primeira tela onde acontece é a fila (F19i).",
+    "F19g (revisor): abas de projetos e contratos corrigidas para o axe (aria-controls sem painel; contraste 4,41:1 → text-tinta/80); as outras telas com abas iguais têm o mesmo problema até entrarem na fumaça: recorrências e clientes no F19h, fila no F19i, auditoria no F19j, as restantes no F19n.",
+    "F19g: `FiltrosFila.ordem` virou string (só tipo); dois testes novos de regressão da ordem na fila.",
+    "F19g (revisor): a ajuda de projetos e contratos fala do funil no cabeçalho Projeto/Cliente, que só aparece com `cliente.ver`; não diz isso."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-21T00:22:56Z"
+  "atualizadoEm": "2026-12-21T09:13:20Z"
 }

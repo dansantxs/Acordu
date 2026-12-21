@@ -40,13 +40,18 @@ export const ABAS_CONTRATO = {
 
 export type AbaContrato = keyof typeof ABAS_CONTRATO
 
-/** Filtros no endereço (`/contratos?estado=&cliente=`); `novo` abre a janela de criar. */
+/** Filtros no endereço (`/contratos?estado=&cliente=&ordem=&pagina=`); `novo` abre a janela de criar. */
 export interface FiltrosContratos {
     estado?: AbaContrato
     cliente?: string
+    /** `clienteNome`, `inicio` ou os dois com `-` (`ORDENS_CONTRATOS`); a ordem padrão fica fora (F19-04). */
+    ordem?: string
     pagina?: number
     novo?: boolean
 }
+
+/** Colunas ordenáveis da tabela e o campo de `ordem` na API (design do F19, §1.2): Cliente e Vigência (início). */
+export const ORDENS_CONTRATOS = { cliente: 'clienteNome', vigencia: 'inicio' } as const
 
 export const TAMANHO_PAGINA = 50
 
@@ -60,6 +65,7 @@ export function consultaContratos({ novo, ...filtros }: FiltrosContratos) {
                         query: {
                             clienteId: filtros.cliente,
                             status: ABAS_CONTRATO[filtros.estado ?? 'ativos'].status,
+                            ordem: filtros.ordem,
                             pagina: filtros.pagina ?? 1,
                             tamanhoPagina: TAMANHO_PAGINA,
                         },

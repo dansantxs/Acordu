@@ -121,6 +121,36 @@ describe('contratos', () => {
         })
     })
 
+    // F19-56
+    it('TelaContratos_Tabela_OrdenaPorClienteEVigenciaFiltraClienteNoCabecalhoEAbasComoHoje', async () => {
+        const chamadas = app(GESTAO)
+        await abrir('/contratos')
+        const grade = await screen.findByRole('grid', { name: 'Contratos' })
+        await within(grade).findByRole('link', { name: 'Padaria Bom Grão' })
+        const cabecalho = (rotulo: string) =>
+            within(grade).getByRole('columnheader', { name: new RegExp(`^${rotulo}`) })
+        const ultima = () => chamadas.filter((c) => c.caminho === '/api/v1/contratos').at(-1)!.consulta
+        const usuario = userEvent.setup()
+
+        expect(cabecalho('Cliente')).toHaveAttribute('aria-sort', 'none')
+        expect(cabecalho('Vigência')).toHaveAttribute('aria-sort', 'none')
+        for (const rotulo of ['Tipo', 'Horas', 'Situação']) expect(cabecalho(rotulo)).not.toHaveAttribute('aria-sort')
+        // O cliente filtra no cabeçalho da coluna, não mais acima da tabela.
+        expect(screen.queryByRole('combobox', { name: 'Cliente' })).not.toBeInTheDocument()
+        expect(within(cabecalho('Cliente')).getByRole('button', { name: 'Filtrar Cliente' })).toBeInTheDocument()
+
+        await usuario.click(cabecalho('Cliente'))
+        await vi.waitFor(() => expect(ultima().get('ordem')).toBe('clienteNome'))
+        await usuario.click(cabecalho('Vigência'))
+        await vi.waitFor(() => expect(ultima().get('ordem')).toBe('inicio'))
+
+        // As abas de situação ficam como hoje, acima da tabela, e a ordem continua.
+        await usuario.click(screen.getByRole('tab', { name: 'Encerrados' }))
+        await vi.waitFor(() => expect(ultima().get('status')).toBe('ENCERRADO'))
+        expect(ultima().get('ordem')).toBe('inicio')
+        expect(cabecalho('Vigência')).toHaveAttribute('aria-sort', 'ascending')
+    })
+
     it('novo contrato já vem com o SLA padrão da empresa', async () => {
         app(GESTAO, {
             'GET /api/v1/configuracoes/empresa': () =>

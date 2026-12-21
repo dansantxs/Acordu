@@ -33,6 +33,7 @@ export function CampoCliente({
     name,
     isRequired = false,
     rotuloOculto = false,
+    autoFocus = false,
     className = '',
 }: {
     rotulo: string
@@ -44,6 +45,8 @@ export function CampoCliente({
     name?: string
     isRequired?: boolean
     rotuloOculto?: boolean
+    /** Foco ao aparecer (o filtro do cabeçalho da tabela, que abre num *popover*). */
+    autoFocus?: boolean
     className?: string
 }) {
     // Nome do escolhido (para o texto do campo quando o valor vem do endereço ou do formulário).
@@ -96,6 +99,7 @@ export function CampoCliente({
             <Rotulo texto={rotulo} obrigatorio={isRequired} oculto={rotuloOculto} />
             <div className="flex items-center rounded-couro border border-linha bg-superficie focus-within:outline-2 focus-within:outline-acento">
                 <Input
+                    autoFocus={autoFocus}
                     placeholder={dica ?? vazio ?? 'Buscar cliente'}
                     onFocus={(e) => e.currentTarget.select()}
                     className="w-full min-w-0 bg-transparent px-3 py-2 text-tinta outline-none placeholder:text-suave"
