@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **F19k — Panorama em gráficos** (#185, branch `feat/F19k-graficos-panorama`): horas e consumo dos contratos em gráficos, cada um com a alternativa "Ver os números"; o consumo vai em percentual (com os ajustes do mês), e o Chart.js só carrega no Panorama (60,22 kB gzip). As abas das outras listagens e o contraste das cores novas ficam para o F19n.
+- **F19k — Panorama em gráficos** (#185, PR #309, branch `feat/F19k-graficos-panorama`): horas e consumo dos contratos em gráficos, cada um com a alternativa "Ver os números"; o consumo vai em percentual (com os ajustes do mês), e o Chart.js só carrega no Panorama (60,22 kB gzip). As abas das outras listagens e o contraste das cores novas ficam para o F19n.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 

@@ -4,7 +4,8 @@
   "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F19k-graficos-panorama",
   "pr": {
-    "id": "F19k"
+    "id": "F19k",
+    "numero": 309
   },
   "feitos": [
     {
