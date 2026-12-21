@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **F19g — tabela em projetos e contratos** (#185, branch `feat/F19g-tabela-projetos-contratos`): as duas listagens passam para a `Tabela` do React Aria, com ordenação pela API, filtro de cliente no cabeçalho da coluna e o total anunciado com a página; abas das duas telas corrigidas para o axe. F19-87 fica parcial até o F19h ("Colunas" e "Exportar CSV") e F19-13 só no invólucro até o F19i (fila).
+- **F19g — tabela em projetos e contratos** (#185, PR #305, branch `feat/F19g-tabela-projetos-contratos`): as duas listagens passam para a `Tabela` do React Aria, com ordenação pela API, filtro de cliente no cabeçalho da coluna e o total anunciado com a página; abas das duas telas corrigidas para o axe. F19-87 fica parcial até o F19h ("Colunas" e "Exportar CSV") e F19-13 só no invólucro até o F19i (fila).
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
