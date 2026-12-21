@@ -52,6 +52,50 @@ describe('projetos', () => {
         expect(screen.queryByRole('button', { name: 'Novo projeto' })).not.toBeInTheDocument()
     })
 
+    // F19-57
+    it('TelaProjetos_Tabela_OrdenaPorProjetoEPrazoFiltraClienteEmProjetoAbasEAtrasadoComoHoje', async () => {
+        const chamadas = app(['projeto.ver', 'cliente.ver'])
+        await abrir('/projetos')
+        const grade = await screen.findByRole('grid', { name: 'Projetos' })
+        const link = await within(grade).findByRole('link', { name: 'Campanha de Natal' })
+        const cabecalho = (rotulo: string) =>
+            within(grade).getByRole('columnheader', { name: new RegExp(`^${rotulo}`) })
+        const ultima = () => chamadas.filter((c) => c.caminho === '/api/v1/projetos').at(-1)!.consulta
+        const usuario = userEvent.setup()
+
+        expect(cabecalho('Projeto')).toHaveAttribute('aria-sort', 'none')
+        expect(cabecalho('Prazo')).toHaveAttribute('aria-sort', 'none')
+        for (const rotulo of ['Status', 'Estimativa']) expect(cabecalho(rotulo)).not.toHaveAttribute('aria-sort')
+        // O cliente filtra no cabeçalho da coluna Projeto, não mais acima da tabela.
+        expect(screen.queryByRole('combobox', { name: 'Cliente' })).not.toBeInTheDocument()
+        expect(
+            within(cabecalho('Projeto')).getByRole('button', { name: 'Filtrar Projeto por cliente' }),
+        ).toBeInTheDocument()
+
+        await usuario.click(cabecalho('Projeto'))
+        await vi.waitFor(() => expect(ultima().get('ordem')).toBe('nome'))
+        await usuario.click(cabecalho('Prazo'))
+        await vi.waitFor(() => expect(ultima().get('ordem')).toBe('prazo'))
+
+        // O atrasado continua em vermelho e com "(atrasado)" para o leitor de tela.
+        const prazo = within(link.closest('tr')!).getByText('(atrasado)')
+        expect(prazo).toHaveClass('sr-only')
+        expect(prazo.parentElement).toHaveClass('text-vermelho')
+
+        // As abas de situação ficam como hoje, acima da tabela, e a ordem continua.
+        await usuario.click(screen.getByRole('tab', { name: 'Concluídos' }))
+        await vi.waitFor(() => expect(ultima().get('status')).toBe('CONCLUIDO'))
+        expect(ultima().get('ordem')).toBe('prazo')
+    })
+
+    it('TelaProjetos_SemClienteVer_SemFiltroDeClienteNoCabecalho', async () => {
+        app(['projeto.ver'])
+        await abrir('/projetos')
+        const grade = await screen.findByRole('grid', { name: 'Projetos' })
+        await within(grade).findByRole('link', { name: 'Campanha de Natal' })
+        expect(within(grade).queryByRole('button', { name: /^Filtrar/ })).not.toBeInTheDocument()
+    })
+
     it('cria com cliente, contrato, datas e estimativa em horas, e abre o criado', async () => {
         let tentativa = 0
         const chamadas = app(GERENCIA, {
