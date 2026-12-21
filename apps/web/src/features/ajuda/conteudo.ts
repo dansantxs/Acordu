@@ -506,10 +506,11 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Categorias: para organizar e filtrar as solicitações.',
             'Equipe: convites, papel e capacidade semanal de cada pessoa.',
             'Papéis: os padrões e os sob medida, com as permissões por área.',
-            'Auditoria: quem fez o quê, com filtros e o histórico de cada item.',
+            'Auditoria: quem fez o quê, numa tabela com Quando, Quem, O que e Item, do mais recente para o mais antigo. Clique em Quando para ver o mais antigo primeiro; o funil de Quando filtra pelo período, o de Quem pela pessoa e o de O que pela ação. "Detalhes" abre, logo abaixo da linha, o que mudou e o IP; "Histórico deste item" mostra só os registros daquele item.',
         ],
         dicas: [
             'Mudar o calendário vale para as solicitações novas; as abertas mantêm o prazo que tinham.',
+            'Na auditoria, "Colunas" esconde Quando, Quem ou Item (O que fica sempre) e "Exportar CSV" baixa a trilha inteira com os filtros e a ordem da tela, sem o IP e sem o que está em "Detalhes". Se o fim do período vier antes do início, o campo "Até" avisa e nada é baixado.',
             textoDoFornecedor(
                 'A situação da conta só aparece para ler: para ativar ou cancelar, fale com {{a fornecedor}} (veja "Teste, conta ativa e só leitura").',
             ),

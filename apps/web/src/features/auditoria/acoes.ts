@@ -3,6 +3,28 @@ import type { components } from '@/shared/api/interno'
 /** Registro da trilha; a frase (`frase`) vem pronta da API (F19, design D5): o SPA não monta frase. */
 export type Registro = components['schemas']['RegistroAuditoriaDto']
 
+/** Quem, no registro sem pessoa (o mesmo texto do CSV, `tests/fixtures/rotulos-listas.json`). */
+export const SISTEMA = 'Sistema'
+
+/** Quem, no registro de uma pessoa sem nome (conta apagada). */
+export const PESSOA_REMOVIDA = 'Pessoa removida'
+
+/** Item: o tipo do alvo por extenso (os mesmos nomes do Item do CSV, `CsvAuditoria`); tipo sem nome sai como veio. */
+const ROTULOS_ALVO: Record<string, string> = {
+    solicitacao: 'Solicitação',
+    contrato: 'Contrato',
+    contato: 'Contato',
+    usuario: 'Pessoa',
+    convite_equipe: 'Convite da equipe',
+    apontamento: 'Apontamento',
+    empresa: 'Empresa',
+    'triagem-email': 'Triagem de e-mail',
+    convite: 'Convite',
+    documento: 'Documento',
+    'lista-espera': 'Lista de espera',
+}
+export const rotuloAlvo = (tipo: string) => ROTULOS_ALVO[tipo] ?? tipo
+
 /** As ações da trilha (contrato §11a) por área, com o rótulo do filtro. */
 export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string][] }[] = [
     {
