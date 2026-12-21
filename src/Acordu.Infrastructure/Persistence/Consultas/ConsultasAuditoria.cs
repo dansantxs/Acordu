@@ -25,6 +25,7 @@ public sealed class ConsultasAuditoria : IConsultasAuditoria
         FiltroAuditoria filtro, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);
+        filtro.Validar();
         var ordem = OrdemDaLista.Ler(filtro.Ordem, OrdensDasListagens.Auditoria);
         var consulta = _db.Set<RegistroAuditoria>().AsNoTracking();
         if (filtro.De is not null || filtro.Ate is not null)
