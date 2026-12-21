@@ -228,6 +228,7 @@ Decidido no marco 16 (14/10):
 | POST | `/contratos/{id}/suspensao` · `/reativacao` · `/encerramento` | Transições. | `contrato.gerenciar` |
 | POST | `/contratos/{id}/ajustes` | Ajuste de saldo (banco de horas). | `contrato.ajustar_saldo` |
 | GET | `/contratos/{id}/consumo` | Consumo de um período (`?periodo=2026-09`). | `contrato.ver` |
+| GET | `/contratos/{id}/evolucao` | Evolução do consumo: os meses de `[ate − 11, ate]` na vigência, cada um igual ao `/consumo` daquele mês (`?ate=2026-09`; F19l). | `contrato.ver` |
 | POST | `/contratos/{id}/periodos/{periodo}/fechamento` | Fecha o mês para edição de apontamentos. | `contrato.fechar_periodo` |
 
 **POST `/contratos`** → `201`
@@ -266,6 +267,21 @@ Decidido no marco 16 (14/10):
 }
 ```
 Para `BANCO_HORAS`, `saldoMinutos` é o saldo **acumulado** desde o início do contrato (ver read side §3.2) e `periodo` só delimita o detalhamento.
+
+**GET `/contratos/{id}/evolucao?ate=2026-10`** (F19l; design do F19, D6; read side §3.6) → `200`
+```json
+{
+  "contratoId": "k9...", "tipo": "MENSAL_FIXO", "ate": "2026-10",
+  "meses": [
+    { "contratoId": "k9...", "tipo": "MENSAL_FIXO", "periodo": "2026-05", "franquiaMinutos": 600, "consumidoMinutos": 700, "...": "..." },
+    { "contratoId": "k9...", "tipo": "MENSAL_FIXO", "periodo": "2026-10", "franquiaMinutos": 600, "consumidoMinutos": 120, "...": "..." }
+  ]
+}
+```
+- `ate` (`yyyy-MM`, opcional): o último mês; sem ele, o mês corrente no fuso da empresa. A janela é `[ate − 11, ate]` (12 meses).
+- `meses`: do mais antigo ao mais novo, só os meses da janela com algum dia na vigência do contrato (o mês do início e o do fim contam; nenhum antes do início nem depois do fim). Contrato com menos de 12 meses de vigência, encerrado ou com a janela toda fora da vigência traz menos meses, ou nenhum (`[]`, sem erro).
+- Cada item é **o mesmo objeto** do `GET /contratos/{id}/consumo?periodo=` daquele mês (`ConsumoContratoDto`, com `periodoFechado`): no `BANCO_HORAS`, o saldo acumulado até o fim do mês, ou até hoje no mês corrente e nos seguintes.
+- Ordem das recusas: sem `contrato.ver` → `403` (o contato do portal também, como em toda rota interna) → `ate` que não é `yyyy-MM` (`2026-13`, `13/2026`, `2026-1`, `abc`) → `400 validacao` em `errors.ate` → contrato de outra empresa ou que não existe → `404`, como o contrato. Só lê; a empresa só leitura responde normalmente.
 
 ---
 
