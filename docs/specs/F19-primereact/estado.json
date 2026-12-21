@@ -2,10 +2,9 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19i-tabela-fila",
+  "branch": "feat/F19j-tabela-auditoria",
   "pr": {
-    "id": "F19i",
-    "numero": 307
+    "id": "F19j"
   },
   "feitos": [
     {
@@ -43,11 +42,15 @@
     {
       "id": "F19h",
       "pr": 306
+    },
+    {
+      "id": "F19i",
+      "pr": 307
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -57,11 +60,10 @@
     "G2": "PR #296 mesclado em 17/12/2026"
   },
   "ressalvas": [
-    "F19g (revisor): abas de projetos e contratos corrigidas para o axe (aria-controls sem painel; contraste 4,41:1 → text-tinta/80); as outras telas com abas iguais têm o mesmo problema até entrarem na fumaça: recorrências e clientes no F19h, fila no F19i, auditoria no F19j, as restantes no F19n.",
+    "F19g–F19j: abas das seis listagens corrigidas para o axe (aria-controls sem painel; contraste text-tinta/80); as outras telas com abas iguais (tarefas, agenda, panorama, relatório, ficha do cliente, conversa, janela da recorrência, área de operação) ficam para o F19n.",
     "F19h (revisor): a escolha de colunas não sincroniza entre abas e as chaves de quem saiu ficam no navegador; no celular, \"Colunas\" mostra desmarcada a coluna que some por largura e que ainda vai no arquivo.",
-    "F19i (revisor): só o painel da fila devolve o foco à linha da grade ao fechar; os painéis de projetos e recorrências ainda focam o link, contra a convenção nova (§4). Dono: F19n.",
-    "F19i: `?ordem=prioridade` crescente passou de descartado a aceito, na ordem do nome do enum (#300, fora do F19)."
+    "F19i (revisor): só o painel da fila devolve o foco à linha da grade ao fechar; os painéis de projetos e recorrências ainda focam o link, contra a convenção nova (§4). Dono: F19n."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-21T14:12:49Z"
+  "atualizadoEm": "2026-12-21T16:34:03Z"
 }
