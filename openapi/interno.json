@@ -2521,6 +2521,43 @@
         }
       }
     },
+    "/api/v1/contratos/{id}/evolucao": {
+      "get": {
+        "tags": [
+          "Contratos"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvolucaoConsumoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contratos/{id}/periodos/{periodo}/fechamento": {
       "post": {
         "tags": [
@@ -8948,6 +8985,33 @@
         "properties": {
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "EvolucaoConsumoDto": {
+        "required": [
+          "contratoId",
+          "tipo",
+          "ate",
+          "meses"
+        ],
+        "type": "object",
+        "properties": {
+          "contratoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoContrato"
+          },
+          "ate": {
+            "$ref": "#/components/schemas/MesReferencia"
+          },
+          "meses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsumoContratoDto"
+            }
           }
         }
       },

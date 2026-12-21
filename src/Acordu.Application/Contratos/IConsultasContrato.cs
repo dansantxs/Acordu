@@ -11,6 +11,15 @@ public interface IConsultasContrato
     Task<ConsumoContratoDto?> ConsumoAsync(
         Guid contratoId, MesReferencia periodo, DateOnly hoje, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Somas da evolução do consumo (read side §3.6; design do F19, D6): o contrato e, das duas consultas agrupadas por mês
+    /// (apontamentos e ajustes), cada mês com alguma soma até o fim de <paramref name="ultimoMes"/>. Nulo quando o contrato
+    /// não existe ou não é visível no contexto. A conta é do <see cref="LeituraEvolucaoConsumo"/>, pelo <see cref="CalculoConsumo"/>.
+    /// </summary>
+    /// <param name="hoje">Data de hoje no fuso do tenant: corta os acumulados do banco de horas, como no <see cref="ConsumoAsync"/>.</param>
+    Task<SomasEvolucaoConsumo?> SomasEvolucaoAsync(
+        Guid contratoId, MesReferencia ultimoMes, DateOnly hoje, CancellationToken cancellationToken = default);
+
     /// <param name="ordem">
     /// <see cref="OrdensDasListagens.Contratos"/> (<c>-</c> para decrescente); nula, a padrão (nome do cliente, início desc, Id).
     /// </param>
