@@ -130,7 +130,7 @@ export const PRIMEIROS_PASSOS: PassoInicial[] = [
  */
 const DICAS_DA_TABELA = [
     '"Colunas" mostra ou esconde as colunas da lista; a primeira, que identifica a linha, fica sempre. A escolha vale só para você e só neste navegador (em outro aparelho, a lista abre com as colunas padrão), e "Restaurar colunas" volta ao padrão.',
-    '"Exportar CSV" baixa a lista inteira, de todas as páginas, com os filtros, a ordem e as colunas que você está vendo, num arquivo que o Excel abre. Até 10.000 linhas: acima disso, filtre antes de exportar.',
+    '"Exportar CSV" baixa a lista inteira, de todas as páginas, com os filtros, a ordem e as colunas que você não escondeu em "Colunas", num arquivo que o Excel abre. Até 10.000 linhas: acima disso, filtre antes de exportar.',
     'Pelo teclado: Tab passa pelos filtros de cima, por "Colunas" e "Exportar CSV" e entra na tabela; dentro dela, as setas andam pelos cabeçalhos, pelos filtros e pelas linhas, e Enter ou Espaço no cabeçalho ordena.',
 ]
 
