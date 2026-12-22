@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest'
 /**
  * Issue #359: três pares do tema claro abaixo do WCAG AA em telas reais. O conserto troca a classe nos componentes, sem
  * mexer em token: o selo cinza passa de `text-suave` para `text-tinta/80` sobre o `bg-trilho` (como as abas do F19n);
- * a barra de consumo a partir de 80% ganha um contorno `ring-ambar-texto` por dentro (o âmbar de marca fica, e a borda
- * separa a barra do trilho); e a contagem do "Esperando você" no portal fica com `text-superficie` sobre
- * `bg-ambar-texto` (antes branco sobre `bg-ambar`). Este arquivo fica à parte do `tokensEContraste.test.ts` para não
- * conflitar com a #204, que mexe nele; as funções de contraste são as mesmas de lá.
+ * a barra de consumo a partir de 80% (e a do SLA em risco, no detalhe da solicitação) ganha um contorno
+ * `ring-ambar-texto` por dentro (o âmbar de marca fica, e a borda separa a barra do trilho); e a contagem do "Esperando
+ * você" no portal fica com `text-superficie` sobre `bg-ambar-texto` (antes branco sobre `bg-ambar`). Este arquivo
+ * nasceu à parte do `tokensEContraste.test.ts` enquanto a #204 mexia nele; com a #204 já na main, fica separado por
+ * tratar das classes dos componentes (o outro trata dos tokens), com as mesmas funções de contraste de lá.
  */
 
 const COMBINACOES = (['claro', 'escuro'] as const).flatMap((tema) =>
@@ -101,6 +102,16 @@ describe('#359: contraste do selo cinza, da barra de consumo e da contagem do po
     it('BarraDeConsumo_AcimaDeOitentaPorCento_AmbarComContornoAmbarTextoNaEquipeENoPortal', () => {
         for (const arquivo of ['/src/features/contratos/Regua.tsx', '/src/features/portal/ContratosPortal.tsx'])
             expect(fonte(arquivo), arquivo).toContain("pct >= 80 ? 'bg-ambar ring-1 ring-ambar-texto ring-inset'")
+    })
+
+    it('BarraDoSla_EmRiscoSemPausa_AmbarComContornoAmbarTexto', () => {
+        // `SITUACAO_SLA.EM_RISCO` é `bg-ambar`: o painel troca pela versão com contorno quando o relógio anda.
+        expect(fonte('/src/features/solicitacoes/rotulos.ts')).toContain(
+            "EM_RISCO: { rotulo: 'Em risco', estilo: 'bg-ambar' }",
+        )
+        expect(fonte('/src/features/solicitacoes/PainelSolicitacao.tsx')).toContain(
+            "sla.situacao === 'EM_RISCO' ? 'bg-ambar ring-1 ring-ambar-texto ring-inset'",
+        )
     })
 
     it('ContagemDoPortal_EsperandoVoce_TextoSuperficieSobreAmbarTextoSemBranco', () => {
