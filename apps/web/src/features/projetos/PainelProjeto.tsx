@@ -44,9 +44,12 @@ export function PainelProjeto({
     const titulo = useRef<HTMLHeadingElement>(null)
     const consulta = useQuery(consultaProjeto(id))
     const fechar = useCallback(() => {
-        void navegar({ to: '/projetos', search: (atual: FiltrosProjetos) => atual }).then(() =>
-            document.querySelector<HTMLElement>(`[data-projeto="${id}"]`)?.focus(),
-        )
+        void navegar({ to: '/projetos', search: (atual: FiltrosProjetos) => atual }).then(() => {
+            // O foco volta à linha da grade de onde a pessoa veio (convenções §4, como o painel da fila, F19-51): focar o
+            // link pelo teclado não muda a célula focada da grade, que devolveria o foco ao último cabeçalho usado.
+            const link = document.querySelector<HTMLElement>(`[data-projeto="${id}"]`)
+            ;(link?.closest<HTMLElement>('[role="row"]') ?? link)?.focus()
+        })
     }, [id, navegar])
     const carregado = consulta.isSuccess
     useEffect(() => {

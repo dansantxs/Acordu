@@ -4,7 +4,7 @@
 // uma listagem alcançando o que não deve, falham e dizem o quê. O último confere o teto gravado no tamanho.json.
 import { randomBytes } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +18,12 @@ const LIMITES = {
     arquivos: ['tabela', 'graficos'],
     semTabelaNemGraficos: ['index.html', 'src/routes/portal/', 'src/routes/_app/index.tsx'],
     semGraficos: ['src/routes/_app/clientes/index.tsx'],
+}
+/** Com as telas que usam a tabela e os gráficos (F19n). */
+const COM_AS_TELAS = {
+    ...LIMITES,
+    comTabela: ['src/routes/_app/clientes/index.tsx'],
+    comGraficos: ['src/routes/_app/panorama.tsx'],
 }
 
 // Manifesto como o do Vite: rotas sob demanda a partir da entrada, que importam peças comuns e a própria entrada.
@@ -182,6 +188,76 @@ describe('conferir-tamanho', () => {
         }
         expect(saida).toBe(1)
         expect(texto).toContain('rode o pnpm build antes')
+    })
+
+    it('ConferirTamanho_TelasQueUsamATabelaEOsGraficosNumArquivoSoCada_Passa', () => {
+        const { saida, texto } = conferir({ limites: COM_AS_TELAS })
+        expect(texto).toContain('Tamanho ok')
+        expect(saida).toBe(0)
+    })
+
+    // F19-97 (no conjunto, F19n): a tabela é um arquivo só, que serve a todas as listagens.
+    it('ConferirTamanho_TabelaEmDoisArquivos_FalhaDizendoQueAsTelasBaixariamMaisDeUm', () => {
+        const manifesto = manifestoBase()
+        manifesto['_tabela-b.js'] = { file: 'assets/tabela-b.js', name: 'tabela', imports: ['index.html'] }
+        const { saida, texto } = conferir({ manifesto, limites: COM_AS_TELAS })
+        expect(saida).toBe(1)
+        expect(texto).toContain('o arquivo tabela saiu em 2 partes (assets/tabela-a.js, assets/tabela-b.js)')
+    })
+
+    it('ConferirTamanho_ListagemQueDeixouDeUsarATabela_FalhaPeloComTabela', () => {
+        const manifesto = manifestoBase()
+        manifesto['src/routes/_app/clientes/index.tsx?tsr-split=component'].imports = ['index.html']
+        const { saida, texto } = conferir({ manifesto, limites: COM_AS_TELAS })
+        expect(saida).toBe(1)
+        expect(texto).toContain(
+            'src/routes/_app/clientes/index.tsx (comTabela do tamanho.json) não alcança o arquivo tabela',
+        )
+    })
+
+    it('ConferirTamanho_GraficoForaDoPanorama_FalhaPeloComGraficos', () => {
+        const manifesto = manifestoBase()
+        manifesto['src/routes/_app/panorama.tsx?tsr-split=component'].imports = ['index.html']
+        const { saida, texto } = conferir({ manifesto, limites: COM_AS_TELAS })
+        expect(saida).toBe(1)
+        expect(texto).toContain(
+            'src/routes/_app/panorama.tsx (comGraficos do tamanho.json) não alcança o arquivo graficos',
+        )
+    })
+
+    // F19-96 a F19-98 (no conjunto, F19n): as listas do tamanho.json cobrem as telas do marco, e cada caminho existe.
+    it('TamanhoJson_Listas_CobremHojeTarefasPortalOperacaoAsSeisListagensEOsDoisGraficos', () => {
+        const limites = JSON.parse(readFileSync(join(web, 'tamanho.json'), 'utf8'))
+        const LISTAGENS = [
+            'src/routes/_app/solicitacoes/route.tsx',
+            'src/routes/_app/clientes/index.tsx',
+            'src/routes/_app/contratos/index.tsx',
+            'src/routes/_app/projetos/route.tsx',
+            'src/routes/_app/recorrencias/route.tsx',
+            'src/routes/_app/configuracoes/auditoria.tsx',
+        ]
+        expect(limites.semTabelaNemGraficos).toEqual(
+            expect.arrayContaining([
+                'index.html',
+                'src/routes/portal/',
+                'src/routes/operacao/',
+                'src/routes/_app/index.tsx',
+                'src/routes/_app/tarefas/',
+            ]),
+        )
+        expect(limites.semGraficos).toEqual(expect.arrayContaining(LISTAGENS))
+        expect([...limites.comTabela].sort()).toEqual([...LISTAGENS].sort())
+        expect([...limites.comGraficos].sort()).toEqual(
+            ['src/routes/_app/contratos/$id.tsx', 'src/routes/_app/panorama.tsx'].sort(),
+        )
+        expect(limites.arquivos).toEqual(['tabela', 'graficos'])
+        for (const caminho of [
+            ...limites.semTabelaNemGraficos,
+            ...limites.semGraficos,
+            ...limites.comTabela,
+            ...limites.comGraficos,
+        ])
+            if (caminho !== 'index.html') expect(existsSync(join(web, caminho)), caminho).toBe(true)
     })
 
     it('TamanhoJson_TetoDaEntrada_EABaseMaisCincoKb', () => {

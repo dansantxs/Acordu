@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrirSessaoOperacao, reiniciarSessaoOperacaoParaTestes, sessaoOperacao } from '@/shared/sessao/sessaoOperacao'
 import { abrir, comPerfil, daquiA, json, semSessao, servidor, type Rotas } from '@/testes/app'
+import { conferirPainelDeCadaAba } from '@/testes/abas'
 
 // Spec do F14, área de operação (F14m): F14-64 e as telas sobre o que a API do F14k e do F14l entrega.
 
@@ -213,6 +214,17 @@ describe('área de operação', () => {
             await usuario.click(screen.getByRole('tab', { name: 'Vencidas' }))
             await waitFor(() => expect(chamadas.some((c) => c.consulta.get('situacao') === 'VENCIDA')).toBe(true))
             expect(roteador.state.location.search).toMatchObject({ fase: 'VENCIDA' })
+        })
+
+        // F19-94 (axe, `aria-valid-attr-value`): o painel da aba acompanha a aba escolhida.
+        it('Abas_TrocarSituacao_AriaControlsDaAbaEscolhidaTemOPainel', async () => {
+            operando()
+            semEmpresa({ '/api/v1/operacao/empresas': () => lista() })
+            await abrir('/operacao/empresas')
+            await screen.findByRole('link', { name: 'Estúdio Traço' })
+            const nomes = screen.getAllByRole('tab').map((aba) => aba.textContent!.trim())
+            expect(nomes.length).toBeGreaterThan(1)
+            await conferirPainelDeCadaAba(userEvent.setup(), [...nomes.slice(1), nomes[0]!])
         })
 
         it('Detalhe_SemDadoDeNegocio_SoOsCamposDaRelacaoEAsAcoesDaSituacao', async () => {

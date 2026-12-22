@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
+import { FORNECEDOR, NOME_PADRAO_FORNECEDOR } from '@/shared/config/fornecedor'
 import { abrir, comContato, comPerfil, json } from '@/testes/app'
 import { NOTAS, notasDo } from './notas'
 import { marcarVistas, reiniciarVistasParaTestes } from './vistas'
@@ -78,5 +79,35 @@ describe('novidades', () => {
         await screen.findByRole('navigation', { name: 'Portal' })
         expect(document.documentElement.dataset.couro).toBeUndefined()
         localStorage.removeItem('acordu.couro')
+    })
+
+    // F19-101: a equipe vê, em linguagem de quem usa, o que o F19 trouxe (ordenar, filtrar, escolher colunas e exportar
+    // as listas, e os gráficos); o portal não ganha item, e o texto não escreve o nome do fornecedor.
+    it('Novidades_DepoisDoF19_ItemDaEquipeSobreListasEGraficosESemItemNoPortal', async () => {
+        const nota = NOTAS.find((n) => n.titulo === 'Listas em tabela e gráficos')!
+        expect(nota.publico).toBe('equipe')
+        const texto = nota.itens.join(' ')
+        for (const trecho of [
+            'ordenar',
+            'filtra',
+            '"Colunas"',
+            'neste navegador',
+            '"Exportar CSV"',
+            '10.000 linhas',
+            'gráficos',
+            '"Ver os números"',
+            'teclado',
+        ])
+            expect(texto).toContain(trecho)
+        for (const lista of ['Solicitações', 'Clientes', 'Contratos', 'Projetos', 'Recorrências', 'Auditoria'])
+            expect(texto).toContain(lista)
+        expect(texto).not.toContain(FORNECEDOR.nome)
+        expect(texto).not.toContain(NOME_PADRAO_FORNECEDOR)
+        expect(texto).not.toMatch(/\{\{.*fornecedor\}\}/)
+        expect(notasDo('cliente').some((n) => n.data === nota.data)).toBe(false)
+
+        comPerfil(['solicitacao.ver'])
+        await abrir('/novidades')
+        expect(await screen.findByRole('heading', { name: 'Listas em tabela e gráficos' })).toBeInTheDocument()
     })
 })

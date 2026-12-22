@@ -6,7 +6,9 @@
 // - pelo grafo de importação, falha se a entrada (o que toda tela baixa), o portal, a área de operação ou as rotas
 //   Hoje e Tarefas alcançarem a tabela ou os gráficos, ou se uma listagem alcançar os gráficos (listas em
 //   `tamanho.json`). A entrada vale pelas importações estáticas; as rotas, pelas estáticas e pelas sob demanda (o que
-//   a tela pode baixar), sem seguir as rotas que a entrada importa sob demanda.
+//   a tela pode baixar), sem seguir as rotas que a entrada importa sob demanda;
+// - falha se a tabela ou os gráficos saírem em mais de um arquivo, ou se uma tela de `comTabela` ou `comGraficos`
+//   (as seis listagens; o Panorama e a página do contrato) não alcançar o seu (F19-97, no conjunto no F19n).
 // Uso: `node scripts/conferir-tamanho.mjs [pasta] [tamanho.json]` (padrão `dist` e `tamanho.json` de apps/web).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -124,6 +126,25 @@ for (const { origens, nomes } of regras)
         for (const nome of nomes)
             for (const caminho of caminhoAte(origem, porNome(nome)))
                 erros.push(`${origem} alcança o arquivo ${nome}, que só a tela que o usa pode baixar: ${caminho}`)
+
+// Tudo no lugar (F19-97, conferido no conjunto no F19n): a tabela e os gráficos são um arquivo só cada um, que toda
+// tela que os usa baixa (o mesmo arquivo serve às seis listagens), e as telas de `comTabela` e `comGraficos` alcançam
+// o deles (uma listagem que parasse de usar a `Tabela`, ou uma tabela partida em dois, não passaria calada).
+for (const nome of limites.arquivos) {
+    const partes = porNome(nome)
+    if (partes.length > 1)
+        erros.push(
+            `o arquivo ${nome} saiu em ${partes.length} partes (${partes.map((c) => manifesto[c].file).join(', ')}); ` +
+                'as telas que o usam baixariam mais de um. Confira o agrupamento do vite.config.ts',
+        )
+}
+for (const [chave, nome] of [
+    ['comTabela', 'tabela'],
+    ['comGraficos', 'graficos'],
+])
+    for (const origem of limites[chave] ?? [])
+        if (daOrigem(origem).length > 0 && caminhoAte(origem, porNome(nome)).length === 0)
+            erros.push(`${origem} (${chave} do tamanho.json) não alcança o arquivo ${nome}: a tela deixou de usá-lo?`)
 
 // Registro (console e resumo do job).
 const celula = (v) => (v === undefined ? '—' : `${formatar(v)} kB`)

@@ -46,9 +46,12 @@ export function PainelRecorrencia({ perfil, id }: { perfil: Perfil; id: string }
     const titulo = useRef<HTMLHeadingElement>(null)
     const consulta = useQuery(consultaRecorrencia(id))
     const fechar = useCallback(() => {
-        void navegar({ to: '/recorrencias', search: (atual: FiltrosRecorrencias) => atual }).then(() =>
-            document.querySelector<HTMLElement>(`[data-recorrencia="${id}"]`)?.focus(),
-        )
+        void navegar({ to: '/recorrencias', search: (atual: FiltrosRecorrencias) => atual }).then(() => {
+            // O foco volta à linha da grade de onde a pessoa veio (convenções §4, como o painel da fila, F19-51): focar o
+            // link pelo teclado não muda a célula focada da grade, que devolveria o foco ao último cabeçalho usado.
+            const link = document.querySelector<HTMLElement>(`[data-recorrencia="${id}"]`)
+            ;(link?.closest<HTMLElement>('[role="row"]') ?? link)?.focus()
+        })
     }, [id, navegar])
     const carregado = consulta.isSuccess
     useEffect(() => {

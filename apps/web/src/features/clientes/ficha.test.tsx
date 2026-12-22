@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mesAtual } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json } from '@/testes/app'
+import { conferirPainelDeCadaAba } from '@/testes/abas'
 
 const C = '0199f0a0-0000-7000-8000-0000000000c1'
 const K = '0199f0a0-0000-7000-8000-0000000000e1'
@@ -111,6 +112,16 @@ describe('ficha do cliente', () => {
         await usuario.click(screen.getByRole('button', { name: 'Novo contrato' }))
         const janela = await screen.findByRole('dialog', { name: 'Novo contrato' })
         expect(await within(janela).findByRole('combobox', { name: 'Cliente' })).toHaveValue('Padaria Bom Grão')
+    })
+
+    // F19-94 (axe, `aria-valid-attr-value`): o painel da aba acompanha a aba escolhida.
+    it('Abas_TrocarSecaoDaFicha_AriaControlsDaAbaEscolhidaTemOPainel', async () => {
+        app(TUDO)
+        await abrir(`/clientes/${C}`)
+        await screen.findByText('12h usadas de 30h')
+        const nomes = screen.getAllByRole('tab').map((aba) => aba.textContent!.trim())
+        expect(nomes.length).toBeGreaterThan(1)
+        await conferirPainelDeCadaAba(userEvent.setup(), [...nomes.slice(1), nomes[0]!])
     })
 
     it('sem contrato.ver, não há aba de contratos nem régua', async () => {

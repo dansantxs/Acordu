@@ -279,7 +279,8 @@ export function FilaSolicitacoes({ perfil, filtros }: { perfil: Perfil; filtros:
                         </Tab>
                     ))}
                 </TabList>
-                <TabPanel id={visao} className="flex flex-col gap-6 outline-none">
+                {/* `key`: um painel por aba, para o `aria-controls` da aba escolhida ter alvo (como no Panorama). */}
+                <TabPanel key={visao} id={visao} className="flex flex-col gap-6 outline-none">
                     <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
                         <SearchField
                             aria-label="Buscar solicitações"

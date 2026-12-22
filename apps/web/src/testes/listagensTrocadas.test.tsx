@@ -140,6 +140,25 @@ describe.each(LISTAGENS_TROCADAS)('listagem trocada: $listagem', (l) => {
         Reflect.deleteProperty(window, 'matchMedia')
     })
 
+    // F19-94 (axe: `aria-valid-attr-value`): a aba escolhida aponta, pelo `aria-controls`, para o painel que existe na
+    // tela, também depois de trocar de aba (o `TabPanel` com `key`, como no Panorama).
+    it.runIf(l.aba?.papel === 'tab')('Listagem_TrocarDeAba_AriaControlsDaAbaEscolhidaTemOPainel', async () => {
+        const { usuario } = await abrirListagem(l)
+        const nomes = screen.getAllByRole('tab').map((aba) => aba.textContent!.trim())
+        expect(nomes.length).toBeGreaterThan(1)
+        for (const nome of [...nomes.slice(1), nomes[0]!]) {
+            await usuario.click(screen.getByRole('tab', { name: nome }))
+            await waitFor(() =>
+                expect(screen.getByRole('tab', { name: nome })).toHaveAttribute('aria-selected', 'true'),
+            )
+            const aba = screen.getByRole('tab', { name: nome })
+            const alvo = document.getElementById(aba.getAttribute('aria-controls')!)
+            expect(alvo).not.toBeNull()
+            expect(alvo).toHaveAttribute('role', 'tabpanel')
+            expect(alvo).toContainElement(screen.getByRole('grid', { name: l.nome }))
+        }
+    })
+
     // F19-01
     it('Listagem_CabecalhoOrdenavelComVariasPaginas_ListaInteiraNaOrdemAPartirDaPagina1', async () => {
         const { chamadas, roteador, usuario } = await abrirListagem(l, `${l.rota}?pagina=2`)

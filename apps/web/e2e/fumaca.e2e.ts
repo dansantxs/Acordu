@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { semViolacaoCsp, semViolacaoSeria, vigiarCsp } from './conferencias'
+import { criarDadosDaFumaca, type DadosDaFumaca } from './dadosDaFumaca'
 import { cnpjNovo } from './documentoDeTeste'
 
 // Cada execução cria a própria conta: o banco da CI é novo, mas localmente o teste pode rodar várias vezes.
@@ -276,4 +277,367 @@ test('duas abas renovando ao mesmo tempo não derrubam a sessão', async ({ page
 
     await page.reload()
     await expect(saudacao(page)).toBeVisible()
+})
+
+// ---- Conferências do conjunto (F19n) ---------------------------------------------------------------------------------
+// O passeio completo com dados de verdade (F19-83, F19-94): as seis listagens com linhas, a troca de aba e a exportação;
+// as telas com abas e escolhas fora das listagens; a página do contrato e o Panorama com os gráficos; os dois temas e os
+// três couros; e o que cada tela baixa (F19-96 a F19-98). Sempre com a CSP de produção e o axe.
+
+let dados: DadosDaFumaca | undefined
+
+const LISTAGENS = [
+    { rota: '/solicitacoes', nome: 'Solicitações', listagem: 'solicitacoes', linha: 'Forno não liga' },
+    { rota: '/clientes', nome: 'Clientes', listagem: 'clientes', linha: 'Padaria Bom Grão' },
+    { rota: '/contratos', nome: 'Contratos', listagem: 'contratos', linha: 'Padaria Bom Grão' },
+    { rota: '/projetos', nome: 'Projetos', listagem: 'projetos', linha: 'Cardápio novo' },
+    { rota: '/recorrencias', nome: 'Recorrências', listagem: 'recorrencias', linha: 'Revisão mensal do forno' },
+    { rota: '/configuracoes/auditoria', nome: 'Registros da auditoria', listagem: 'auditoria', linha: null },
+] as const
+
+const GRAFICOS_DO_PANORAMA = [
+    'Horas faturáveis e não faturáveis no período',
+    'Horas faturáveis por cliente no período',
+    'Consumo dos contratos este mês',
+]
+
+async function entrar(page: Page, voltar = '/') {
+    await page.goto(`/entrar?voltar=${encodeURIComponent(voltar)}`)
+    await page.getByLabel('E-mail').fill(conta.email)
+    await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page).toHaveURL(new RegExp(`${voltar === '/' ? '/$' : voltar.replace(/[?]/g, '\\?')}`))
+}
+
+/** Tab (só o teclado) até o elemento receber o foco; falha se não chegar em `maximo` toques. */
+async function tabAte(page: Page, alvo: ReturnType<Page['locator']>, maximo = 120) {
+    for (let i = 0; i < maximo; i++) {
+        if (await alvo.evaluate((e) => e === document.activeElement)) return
+        await page.keyboard.press('Tab')
+    }
+    await expect(alvo).toBeFocused()
+}
+
+/** As alternativas em texto abertas (cada "Ver os números"), com a tabela do mesmo nome do gráfico. */
+async function abrirAlternativas(page: Page, nomes: string[]) {
+    for (const nome of nomes) {
+        const grafico = page.getByRole('img', { name: nome })
+        await expect(grafico).toBeVisible()
+        const figura = page.locator('figure', { has: grafico })
+        if (!(await figura.locator('details').evaluate((d) => (d as HTMLDetailsElement).open)))
+            await figura.getByText('Ver os números').click()
+        await expect(page.getByRole('table', { name: nome })).toBeVisible()
+    }
+}
+
+test('Passeio_ListagensComLinhasAbasJanelasEGraficos_SemViolacaoDeCspNemDeAxeESoComOTeclado', async ({
+    page,
+    request,
+}) => {
+    test.setTimeout(240_000)
+    dados = await criarDadosDaFumaca(request, conta)
+    await entrar(page)
+
+    // As seis listagens com linhas: cada aba aponta para o painel que existe (axe: aria-controls com alvo) e "Exportar
+    // CSV" baixa o arquivo da lista com a data no nome, sem violação de CSP.
+    for (const l of LISTAGENS) {
+        await page.goto(l.rota)
+        const grade = page.getByRole('grid', { name: l.nome })
+        await expect(grade).toBeVisible()
+        if (l.linha) await expect(grade.getByRole('link', { name: l.linha })).toBeVisible()
+        else await expect(grade.getByRole('rowheader').first()).toBeVisible()
+        const abas = page.getByRole('tab')
+        if ((await abas.count()) > 1) {
+            await abas.nth(1).click()
+            await expect(abas.nth(1)).toHaveAttribute('aria-selected', 'true')
+            await expect(page.getByRole('tabpanel')).toBeVisible()
+            await conferirTela(page)
+            await abas.nth(0).click()
+            await expect(grade).toBeVisible()
+        }
+        const baixando = page.waitForEvent('download')
+        await page.getByRole('button', { name: 'Exportar CSV' }).click()
+        const arquivo = await baixando
+        expect(arquivo.suggestedFilename()).toMatch(new RegExp(`^${l.listagem}-\\d{4}-\\d{2}-\\d{2}\\.csv$`))
+        await conferirTela(page)
+    }
+
+    // Escolher um valor no menu de filtro (não só abri-lo), com a CSP e o axe (F19-83).
+    await page.goto('/solicitacoes')
+    await page.getByRole('button', { name: /^Filtrar Prioridade/ }).click()
+    await page.getByRole('dialog', { name: 'Filtrar Prioridade' }).getByRole('combobox').fill('Alta')
+    await page.getByRole('option', { name: 'Alta', exact: true }).click()
+    await expect(page).toHaveURL(/[?&]prioridade=/)
+    await expect(page.getByRole('button', { name: 'Filtrar Prioridade, filtrado: Alta' })).toBeVisible()
+    await conferirTela(page)
+
+    // Abas e escolhas das outras telas (o mesmo par de cores e o mesmo painel das listagens).
+    await page.goto('/tarefas')
+    await page.getByRole('tab', { name: 'Concluídas' }).click()
+    await expect(page.getByRole('tabpanel', { name: 'Concluídas' })).toBeVisible()
+    await conferirTela(page)
+    await page.goto('/agenda')
+    // O rádio do React Aria fica sob o rótulo: clica-se no rótulo, como a pessoa.
+    await page.locator('label', { hasText: 'Por cliente' }).click()
+    await expect(page.getByRole('radio', { name: 'Por cliente' })).toBeChecked()
+    await conferirTela(page)
+    await page.getByRole('tab', { name: 'Plano da semana' }).click()
+    await expect(page.getByRole('tabpanel', { name: 'Plano da semana' })).toBeVisible()
+    await conferirTela(page)
+    await page.goto('/relatorios/horas')
+    await page.getByRole('tab', { name: 'Contrato' }).click()
+    await expect(page.getByRole('tabpanel', { name: 'Contrato' })).toBeVisible()
+    await conferirTela(page)
+    await page.goto(`/clientes/${dados.clienteId}`)
+    await page.getByRole('tab', { name: 'Contratos' }).click()
+    await expect(page.getByRole('tabpanel', { name: 'Contratos' })).toBeVisible()
+    await conferirTela(page)
+    await page.goto(`/solicitacoes/${dados.solicitacaoId}`)
+    await expect(page.getByRole('radiogroup', { name: 'Tipo de mensagem' })).toBeVisible()
+    await conferirTela(page)
+    await page.goto('/recorrencias?nova=1')
+    await expect(page.getByRole('dialog', { name: 'Nova recorrência' })).toBeVisible()
+    await conferirTela(page)
+
+    // Página do contrato (F19m): o gráfico com nome e a alternativa em texto; só o teclado chega a "Ver os números" e ao
+    // link de um mês (F19-92, F19-93); a janela de ajuste (com a escolha do sentido) também passa.
+    await page.goto(`/contratos/${dados.contratoId}`)
+    const evolucao = page.getByRole('img', { name: 'Evolução do consumo' })
+    await expect(evolucao).toBeVisible()
+    expect(await evolucao.evaluate((e) => e.tagName)).toBe('CANVAS')
+    await conferirTela(page)
+    const verOsNumeros = page.locator('figure', { has: evolucao }).locator('summary')
+    await page.getByRole('heading', { level: 1 }).click()
+    await tabAte(page, verOsNumeros)
+    await page.keyboard.press('Enter')
+    const numeros = page.getByRole('table', { name: 'Evolução do consumo' })
+    await expect(numeros).toBeVisible()
+    await expect(numeros.getByRole('rowheader').first()).toBeVisible()
+    await conferirTela(page)
+    const primeiroMes = numeros.getByRole('link').first()
+    await page.keyboard.press('Tab')
+    await expect(primeiroMes).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/[?&]mes=\d{4}-\d{2}/)
+    await page.getByRole('button', { name: 'Ajustar saldo' }).click()
+    await expect(page.getByRole('dialog', { name: 'Ajustar saldo' })).toBeVisible()
+    await conferirTela(page)
+    await page.keyboard.press('Escape')
+
+    // Panorama com os números de verdade (F19k): os três gráficos e as alternativas; só o teclado chega ao link do
+    // cliente na alternativa das horas por cliente e abre a ficha (F19-93).
+    await page.goto('/panorama')
+    for (const nome of GRAFICOS_DO_PANORAMA) await expect(page.getByRole('img', { name: nome })).toBeVisible()
+    await abrirAlternativas(page, GRAFICOS_DO_PANORAMA)
+    await conferirTela(page)
+    await page.reload()
+    const porCliente = page.getByRole('img', { name: 'Horas faturáveis por cliente no período' })
+    await expect(porCliente).toBeVisible()
+    await page.getByRole('heading', { level: 1 }).click()
+    await tabAte(page, page.locator('figure', { has: porCliente }).locator('summary'))
+    await page.keyboard.press('Enter')
+    const cliente = page.getByRole('table', { name: 'Horas faturáveis por cliente no período' }).getByRole('link', {
+        name: 'Padaria Bom Grão',
+    })
+    await tabAte(page, cliente, 5)
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`/clientes/${dados.clienteId}$`))
+
+    // E ao link do contrato, na alternativa do consumo (o terceiro dos links do F19-93).
+    await page.goto('/panorama')
+    const consumo = page.getByRole('img', { name: 'Consumo dos contratos este mês' })
+    await expect(consumo).toBeVisible()
+    await page.getByRole('heading', { level: 1 }).click()
+    await tabAte(page, page.locator('figure', { has: consumo }).locator('summary'))
+    await page.keyboard.press('Enter')
+    const contrato = page.getByRole('table', { name: 'Consumo dos contratos este mês' }).getByRole('link').first()
+    await tabAte(page, contrato, 5)
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`/contratos/${dados.contratoId}$`))
+})
+
+test('TemasECouros_ListagensEGraficosNasSeisCombinacoes_SemViolacaoDeCspNemDeAxeEOGraficoMudaSemRecarregar', async ({
+    page,
+}) => {
+    test.setTimeout(420_000)
+    expect(dados, 'o passeio anterior cria os dados').toBeDefined()
+    // Sem transição de cor (estilos.css): o axe mede o contraste das cores finais logo depois de trocar.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await entrar(page, `/contratos/${dados!.contratoId}`)
+    const evolucao = page.getByRole('img', { name: 'Evolução do consumo' })
+    await expect(evolucao).toBeVisible()
+
+    const menu = async () => {
+        await page.getByRole('button', { name: new RegExp(conta.nome) }).click()
+        await expect(page.getByRole('menu')).toBeVisible()
+    }
+    const escolher = async (tema: 'claro' | 'escuro', couro: 'Café' | 'Conhaque' | 'Bordô') => {
+        const atual = await page.locator('html').getAttribute('data-tema')
+        if ((atual ?? 'claro') !== tema) {
+            await menu()
+            await page.getByRole('menuitem', { name: /^Tema escuro/ }).click()
+            await expect(page.locator('html')).toHaveAttribute('data-tema', tema)
+        }
+        await menu()
+        await page.getByRole('menuitem', { name: new RegExp(`^Couro ${couro}`) }).click()
+        await expect(page.getByRole('menu')).toBeHidden()
+        const valor = { Café: null, Conhaque: 'conhaque', Bordô: 'bordo' }[couro]
+        if (valor) await expect(page.locator('html')).toHaveAttribute('data-couro', valor)
+        else await expect(page.locator('html')).not.toHaveAttribute('data-couro')
+    }
+
+    // A tabela e o gráfico mudam junto com o tema e o couro, sem recarregar (F19-86): a marca na página continua, e o
+    // desenho do gráfico muda.
+    await page.evaluate(() => Object.assign(window, { semRecarregar: true }))
+    let antes = await evolucao.screenshot()
+    for (const [tema, couro] of [
+        ['escuro', 'Café'],
+        ['escuro', 'Bordô'],
+        ['claro', 'Conhaque'],
+    ] as const) {
+        await escolher(tema, couro)
+        await expect.poll(async () => (await evolucao.screenshot()).equals(antes)).toBe(false)
+        antes = await evolucao.screenshot()
+    }
+    expect(await page.evaluate(() => (window as { semRecarregar?: boolean }).semRecarregar)).toBe(true)
+
+    for (const tema of ['claro', 'escuro'] as const)
+        for (const couro of ['Café', 'Conhaque', 'Bordô'] as const) {
+            await escolher(tema, couro)
+            for (const l of LISTAGENS) {
+                await page.goto(l.rota)
+                await expect(page.getByRole('grid', { name: l.nome })).toBeVisible()
+                await conferirTela(page)
+            }
+            // Um menu de filtro e "Colunas" abertos em cada combinação (a fila).
+            await page.goto('/solicitacoes')
+            await page.getByRole('button', { name: /^Filtrar Prioridade/ }).click()
+            await expect(page.getByRole('dialog', { name: /^Filtrar Prioridade/ })).toBeVisible()
+            await conferirTela(page)
+            await page.keyboard.press('Escape')
+            await page.keyboard.press('Escape')
+            await page.getByRole('button', { name: 'Colunas' }).click()
+            await expect(page.getByRole('dialog', { name: 'Colunas' })).toBeVisible()
+            await conferirTela(page)
+            await page.keyboard.press('Escape')
+
+            await page.goto('/panorama')
+            await abrirAlternativas(page, GRAFICOS_DO_PANORAMA)
+            await conferirTela(page)
+            await page.goto(`/contratos/${dados!.contratoId}`)
+            await abrirAlternativas(page, ['Evolução do consumo'])
+            await conferirTela(page)
+        }
+})
+
+/** Arquivos `tabela` e `graficos` pedidos pela página (o agrupamento do build, ADR 0019, item 6). */
+function vigiarArquivos(page: Page) {
+    const pedidos: string[] = []
+    page.on('request', (r) => {
+        const nome = /\/assets\/(tabela|graficos)-[\w-]+\.js$/.exec(new URL(r.url()).pathname)?.[1]
+        if (nome) pedidos.push(nome)
+    })
+    return pedidos
+}
+
+test('Tamanho_TelasSemTabelaNemGraficosListagensComUmaTabelaSoEGraficosSoOndeHa_ArquivosBaixadosNaTela', async ({
+    page,
+    browser,
+}) => {
+    expect(dados, 'o passeio cria o contrato com horas, para o Panorama ter gráfico').toBeDefined()
+    const pedidos = vigiarArquivos(page)
+    await entrar(page)
+    const lateral = page.getByRole('navigation', { name: 'Principal' })
+
+    // Hoje e Tarefas não baixam a tabela nem os gráficos (F19-96).
+    await expect(saudacao(page)).toBeVisible()
+    await lateral.getByRole('link', { name: 'Tarefas' }).click()
+    // A tela já montou: o que ela importa (estático ou sob demanda ao abrir) já foi pedido. Sem `networkidle`: a
+    // conexão do tempo real fica aberta.
+    await expect(page.getByRole('heading', { level: 1, name: 'Tarefas' })).toBeVisible()
+    expect(pedidos).toEqual([])
+
+    // As listagens baixam a tabela uma vez só, a mesma para todas, e nenhuma baixa os gráficos (F19-97).
+    for (const [item, nome] of [
+        ['Clientes', 'Clientes'],
+        ['Contratos', 'Contratos'],
+        ['Solicitações', 'Solicitações'],
+        ['Projetos', 'Projetos'],
+        ['Recorrências', 'Recorrências'],
+    ] as const) {
+        await lateral.getByRole('link', { name: item }).click()
+        await expect(page.getByRole('grid', { name: nome })).toBeVisible()
+    }
+    await lateral.getByRole('link', { name: 'Configurações' }).click()
+    await page.getByRole('navigation', { name: 'Seções' }).getByRole('link', { name: 'Auditoria' }).click()
+    await expect(page.getByRole('grid', { name: 'Registros da auditoria' })).toBeVisible()
+    expect(pedidos).toEqual(['tabela'])
+
+    // Os gráficos só no Panorama (e na página do contrato).
+    await lateral.getByRole('link', { name: 'Panorama' }).click()
+    await expect(page.getByRole('img', { name: 'Consumo dos contratos este mês' })).toBeVisible()
+    expect(pedidos).toEqual(['tabela', 'graficos'])
+
+    // O portal e a área de operação, sem sessão da equipe, não baixam nenhum dos dois (F19-98).
+    for (const rota of ['/portal', '/operacao']) {
+        const contexto = await browser.newContext()
+        const outra = await contexto.newPage()
+        const deles = vigiarArquivos(outra)
+        await outra.goto(rota)
+        await expect(outra.getByRole('heading', { level: 1 }).first()).toBeVisible()
+        expect(deles, rota).toEqual([])
+        await contexto.close()
+    }
+})
+
+/** A área de operação com a API simulada (a fumaça não tem operador: `Operacao__Operadores` fica vazio na CI). */
+const empresaSimulada = (id: string, nome: string, situacao: string) => ({
+    id,
+    nome,
+    documento: null,
+    situacao,
+    demonstracao: false,
+    criadaEm: '2026-10-06T13:00:00Z',
+    fimDoTeste: null,
+    somenteLeituraDesde: null,
+    canceladaEm: null,
+    expurgoPrevistoEm: null,
+    criador: { nome: 'Ana Prado', email: 'ana@exemplo.com' },
+    pessoasNaEquipe: 3,
+})
+
+test('AreaDeOperacao_AbasDasEmpresas_SemViolacaoDeCspNemDeAxeESemTabelaNemGraficos', async ({ page }) => {
+    const pedidos = vigiarArquivos(page)
+    await page.route('**/api/v1/operacao/**', (rota) => {
+        const url = new URL(rota.request().url())
+        if (url.pathname.endsWith('/operacao/sessao'))
+            return rota.fulfill({
+                json: {
+                    accessToken: 'token-de-teste',
+                    expiraEm: new Date(Date.now() + 30 * 60_000).toISOString(),
+                    tipo: 'OPERACAO',
+                },
+            })
+        if (url.pathname.endsWith('/operacao/empresas')) {
+            const fase = url.searchParams.get('situacao') ?? url.searchParams.get('fase')
+            const itens = [
+                empresaSimulada('0193a1b2-0000-7000-8000-000000000001', 'Estúdio Traço', 'ATIVA'),
+                empresaSimulada('0193a1b2-0000-7000-8000-000000000002', 'Oficina Roda Viva', 'VENCIDA'),
+            ].filter((e) => !fase || e.situacao === fase)
+            return rota.fulfill({ json: { itens, pagina: 1, tamanhoPagina: 25, total: itens.length } })
+        }
+        return rota.fulfill({ json: { itens: [], pagina: 1, tamanhoPagina: 25, total: 0 } })
+    })
+    await page.goto('/operacao')
+    await page.getByLabel('E-mail').fill('operacao@exemplo.com')
+    await page.getByLabel('Senha', { exact: true }).fill('umasenhaboa')
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page.getByRole('link', { name: 'Estúdio Traço' })).toBeVisible()
+    await conferirTela(page)
+    const abas = page.getByRole('tab')
+    await abas.nth(1).click()
+    await expect(abas.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tabpanel')).toBeVisible()
+    await conferirTela(page)
+    expect(pedidos).toEqual([])
 })

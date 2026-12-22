@@ -15,6 +15,19 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-22',
+        publico: 'equipe',
+        titulo: 'Listas em tabela e gráficos',
+        itens: [
+            'Solicitações, Clientes, Contratos, Projetos, Recorrências e a Auditoria (em Configurações) viraram tabelas: clique no cabeçalho de uma coluna para ordenar (o primeiro clique ordena, o segundo inverte e o terceiro volta à ordem de sempre). A ordem vale para a lista inteira, de todas as páginas, e fica no endereço.',
+            'O funil no cabeçalho filtra pela coluna (o responsável, a prioridade, o prazo, o cliente, a etiqueta, o período…). Os links salvos com filtros continuam abrindo a lista filtrada, e "Limpar filtros" tira todos de uma vez.',
+            '"Colunas" mostra ou esconde as colunas de cada lista; a escolha vale só para você e só neste navegador, e "Restaurar colunas" volta ao padrão.',
+            '"Exportar CSV" baixa a lista inteira, com os filtros, a ordem e as colunas que você não escondeu em "Colunas", num arquivo que o Excel abre. Até 10.000 linhas: acima disso, filtre antes.',
+            'No Panorama, as horas do período e o consumo dos contratos viraram gráficos; na página do contrato, um gráfico mostra a evolução do consumo nos últimos 12 meses. Clique numa barra para abrir o cliente, o contrato ou o mês, e use "Ver os números" para ler os mesmos números em texto.',
+            'Tudo funciona também só pelo teclado: dentro da tabela, as setas andam pelos cabeçalhos, pelos filtros e pelas linhas.',
+        ],
+    },
+    {
         data: '2026-12-17',
         publico: 'equipe',
         titulo: 'Recorrência por etiqueta',

@@ -51,6 +51,12 @@ export async function semViolacaoSeria(page: Page) {
         .analyze()
     const graves = violations
         .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
+        // Com a página e a mensagem do axe (no contraste, as cores e a razão): a falha diz onde e por quê.
+        .map(
+            (v) =>
+                `${v.id} em ${new URL(page.url()).pathname}: ${v.nodes
+                    .map((n) => `${n.target.join(' ')} (${n.any[0]?.message ?? n.failureSummary ?? ''})`)
+                    .join(' | ')}`,
+        )
     expect(graves).toEqual([])
 }

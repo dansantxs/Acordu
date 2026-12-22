@@ -30,3 +30,16 @@ export function lerCores(raiz: Element = document.documentElement): Cores {
         cores[papel] = estilo.getPropertyValue(variavel).trim()
     return cores
 }
+
+/**
+ * Medidas do gráfico tiradas do tema, como as tabelas (F19-85): o raio das barras e da dica é metade do `--raio` dos
+ * tokens, e a fonte é a do documento no tamanho do texto pequeno das tabelas (o `text-xs` do Tailwind, 0,75 rem).
+ */
+export function lerMedidas(raiz: Element = document.documentElement) {
+    const estilo = getComputedStyle(raiz)
+    const rem = Number.parseFloat(estilo.fontSize) || 16
+    return {
+        raio: (Number.parseFloat(estilo.getPropertyValue('--raio')) || 0) / 2,
+        fonte: { family: estilo.fontFamily, size: rem * 0.75 },
+    }
+}

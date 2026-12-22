@@ -96,6 +96,25 @@ describe('projetos', () => {
         expect(within(grade).queryByRole('button', { name: /^Filtrar/ })).not.toBeInTheDocument()
     })
 
+    // Convenções §4 ("tabela de listagem"; pendência do F19i fechada no F19n): como o painel da fila (F19-51).
+    it('PainelProjeto_EscDepoisDeOrdenarPeloCabecalho_FocoVoltaALinhaDaGrade', async () => {
+        app(['projeto.ver', 'cliente.ver'])
+        const roteador = await abrir(`/projetos/${ID}`)
+        const usuario = userEvent.setup()
+        await screen.findByRole('complementary', { name: 'Campanha de Natal' })
+        const grade = await screen.findByRole('grid', { name: 'Projetos' })
+        const linha = () => within(grade).getByRole('link', { name: 'Campanha de Natal' }).closest('[role="row"]')!
+
+        await usuario.click(within(grade).getByRole('columnheader', { name: /^Prazo/ }))
+        await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ ordem: 'prazo' }))
+        await usuario.keyboard('{Escape}')
+
+        await vi.waitFor(() => expect(roteador.state.location.pathname).toBe('/projetos'))
+        expect(roteador.state.location.search).toEqual({ ordem: 'prazo' })
+        await vi.waitFor(() => expect(linha()).toHaveFocus())
+        expect(grade).toContainElement(document.activeElement as HTMLElement)
+    })
+
     it('cria com cliente, contrato, datas e estimativa em horas, e abre o criado', async () => {
         let tentativa = 0
         const chamadas = app(GERENCIA, {

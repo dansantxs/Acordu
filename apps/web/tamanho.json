@@ -1,5 +1,5 @@
 {
-  "$comentario": "Teto do arquivo de entrada do app (RNF-DES-04, ADR 0019 item 6, convenções §4 'Tamanho do app'), conferido por scripts/conferir-tamanho.mjs (pnpm tamanho:conferir) depois do build. Medida: gzip do zlib do Node (nível 6), em kB de 1000 bytes; a base é medida do mesmo jeito, por isso fica abaixo do número do relatório do Vite (referenciaVite). Subir o teto é decisão escrita no PR que o sobe: mude teto, data e motivo juntos.",
+  "$comentario": "Teto do arquivo de entrada do app (RNF-DES-04, ADR 0019 item 6, convenções §4 'Tamanho do app'), conferido por scripts/conferir-tamanho.mjs (pnpm tamanho:conferir) depois do build. Medida: gzip do zlib do Node (nível 6), em kB de 1000 bytes; a base é medida do mesmo jeito, por isso fica abaixo do número do relatório do Vite (referenciaVite). Subir o teto é decisão escrita no PR que o sobe: mude teto, data e motivo juntos. Grafo: as rotas de semTabelaNemGraficos não alcançam a tabela nem os gráficos, as de semGraficos não alcançam os gráficos, e as de comTabela e comGraficos alcançam o seu (cada um num arquivo só).",
   "entrada": {
     "base": 92.13,
     "teto": 97.13,
@@ -23,5 +23,14 @@
     "src/routes/_app/projetos/route.tsx",
     "src/routes/_app/recorrencias/route.tsx",
     "src/routes/_app/configuracoes/auditoria.tsx"
-  ]
+  ],
+  "comTabela": [
+    "src/routes/_app/solicitacoes/route.tsx",
+    "src/routes/_app/clientes/index.tsx",
+    "src/routes/_app/contratos/index.tsx",
+    "src/routes/_app/projetos/route.tsx",
+    "src/routes/_app/recorrencias/route.tsx",
+    "src/routes/_app/configuracoes/auditoria.tsx"
+  ],
+  "comGraficos": ["src/routes/_app/panorama.tsx", "src/routes/_app/contratos/$id.tsx"]
 }

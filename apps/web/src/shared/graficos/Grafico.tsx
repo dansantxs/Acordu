@@ -11,7 +11,7 @@ import {
     type Plugin,
 } from 'chart.js'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { lerCores, type Cores } from './cores'
+import { lerCores, lerMedidas, type Cores } from './cores'
 
 // Só o que os gráficos do Acordu usam: barras, eixos, legenda e dica, nunca o `chart.js/auto` (ADR 0019, item 3).
 // Tipo novo de gráfico é registrado aqui, no PR que o usa, com a medida de tamanho.
@@ -150,7 +150,7 @@ export function Grafico({
                         const tom = s.tons?.[j]
                         return tom ? cores[tom] : cor
                     }),
-                    borderRadius: 3,
+                    borderRadius: lerMedidas().raio,
                 }
             }),
         }),
@@ -160,7 +160,7 @@ export function Grafico({
     const minimo = eixo?.min
     const maximoSugerido = eixo?.maxSugerido
     const opcoes = useMemo<ChartOptions<'bar'>>(() => {
-        const fonte = { family: getComputedStyle(document.documentElement).fontFamily, size: 12 }
+        const { fonte, raio } = lerMedidas()
         const ticks = { color: cores.eixo, font: fonte }
         const valores = { ...ticks, callback: (v: string | number) => funcoes.current.formatar(Number(v)) }
         const base = { grid: { color: cores.grade }, border: { color: cores.eixo }, stacked: empilhado }
@@ -177,7 +177,15 @@ export function Grafico({
             },
             plugins: {
                 legend: { display: series.length > 1, labels: { color: cores.texto, font: fonte } },
+                // A dica também vem dos tokens (o padrão do Chart.js é preto e branco fixos): texto do fundo sobre a tinta.
                 tooltip: {
+                    backgroundColor: cores.texto,
+                    titleColor: cores.fundo,
+                    bodyColor: cores.fundo,
+                    titleFont: { ...fonte, weight: 'bold' },
+                    bodyFont: fonte,
+                    cornerRadius: raio,
+                    multiKeyBackground: cores.texto,
                     callbacks: { label: (c) => `${c.dataset.label}: ${funcoes.current.formatar(Number(c.raw))}` },
                 },
             },

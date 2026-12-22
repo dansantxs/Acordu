@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hojeNoFuso, segundaDaSemana, somarDias } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json } from '@/testes/app'
+import { conferirPainelDeCadaAba } from '@/testes/abas'
 import type { Agenda, ItemAgenda } from './consultas'
 import { alvoDoItem, colunasDaJanela, montarFaixas } from './LinhaDoTempo'
 
@@ -137,7 +138,7 @@ describe('agenda: linha do tempo', () => {
         const usuario = userEvent.setup()
         await usuario.click(screen.getByRole('button', { name: 'Semana seguinte' }))
         await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ inicio: dia(7) }))
-        await usuario.click(screen.getByRole('tab', { name: 'Por cliente' }))
+        await usuario.click(screen.getByRole('radio', { name: 'Por cliente' }))
         await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ inicio: dia(7), faixas: 'cliente' }))
         expect(
             await within(screen.getByRole('table', { name: 'Linha do tempo' })).findByRole('row', {
@@ -209,6 +210,18 @@ describe('agenda: linha do tempo', () => {
             planejadaPara: null,
             responsavelId: 'u2',
         })
+    })
+
+    // F19-94 (axe, `aria-valid-attr-value`): o painel da aba acompanha a aba escolhida.
+    it('Abas_TrocarVistaEAgrupamento_AriaControlsComPainelEAgrupamentoComoEscolha', async () => {
+        comPerfil(['tarefa.ver'], { 'GET /api/v1/agenda': () => json(agenda(itens)) })
+        await abrir('/agenda')
+        const usuario = userEvent.setup()
+        await screen.findByRole('table', { name: 'Linha do tempo' })
+        // "Agrupar por" não troca de conteúdo: é rádio, não aba sem painel.
+        expect(screen.getByRole('radiogroup', { name: 'Agrupar por' })).toBeInTheDocument()
+        expect(screen.queryByRole('tab', { name: 'Por cliente' })).not.toBeInTheDocument()
+        await conferirPainelDeCadaAba(usuario, ['Plano da semana', 'Linha do tempo'])
     })
 
     it('plano da semana sem tarefa.editar: só leitura', async () => {
