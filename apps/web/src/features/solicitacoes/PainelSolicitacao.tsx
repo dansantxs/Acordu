@@ -533,8 +533,9 @@ function Prazos({ solicitacao: s, fuso }: { solicitacao: Solicitacao; fuso: stri
                         aria-valuetext={`${Number(sla.percentualConsumido)}% · ${situacao.rotulo}`}
                         className="h-2 overflow-hidden rounded-full bg-trilho"
                     >
+                        {/* Em risco, o âmbar sobre o trilho fica abaixo de 3:1: o contorno separa a barra (#359). */}
                         <div
-                            className={`h-full ${sla.pausado ? 'bg-suave' : situacao.estilo}`}
+                            className={`h-full ${sla.pausado ? 'bg-suave' : sla.situacao === 'EM_RISCO' ? 'bg-ambar ring-1 ring-ambar-texto ring-inset' : situacao.estilo}`}
                             style={{ width: `${cumprido ? 100 : percentual}%` }}
                         />
                     </div>
