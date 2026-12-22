@@ -221,6 +221,7 @@ public sealed class ComandosApontamento
             descricaoExterna,
             faturavel,
             visivelCliente,
+            tarefa.VisivelCliente,
             await FechadosAsync(contratoId, cancellationToken));
         _apontamentos.Adicionar(apontamento);
         return apontamento;
