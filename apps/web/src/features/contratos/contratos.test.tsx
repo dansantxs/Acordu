@@ -65,6 +65,8 @@ const app = (permissoes: string[], rotas: Rotas = {}) =>
             ]),
         [`GET /api/v1/contratos/${ID}`]: () => json(contrato()),
         [`GET /api/v1/contratos/${ID}/consumo`]: (_, url) => json(consumo(url.searchParams.get('periodo')!)),
+        [`GET /api/v1/contratos/${ID}/evolucao`]: (_, url) =>
+            json({ contratoId: ID, tipo: 'BANCO_HORAS', ate: url.searchParams.get('ate'), meses: [] }),
         'GET /api/v1/apontamentos': () => json({ itens: [], pagina: 1, tamanhoPagina: 200, total: 0 }),
         ...rotas,
     })
