@@ -30,7 +30,7 @@ public sealed class ConsultasContratoTests(BancoFixture banco)
         {
             db.Add(Apontamento.Registrar(
                 Guid.NewGuid(), _tenant, tarefa.Id, _cliente, Guid.NewGuid(), contrato.Id, new DateOnly(2026, mes, dia),
-                Duracao.FromMinutos(minutos), "Trabalho", null, faturavel, null, []));
+                Duracao.FromMinutos(minutos), "Trabalho", null, faturavel, null, tarefaVisivelCliente: true, []));
         }
 
         await db.SaveChangesAsync();

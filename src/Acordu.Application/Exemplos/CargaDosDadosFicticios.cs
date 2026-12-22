@@ -347,7 +347,10 @@ public sealed class CargaDosDadosFicticios
                 dado.Descricao,
                 null,
                 faturavel: true,
-                visivelCliente: null,
+                // Explícito: as horas fictícias aparecem no extrato do portal mesmo nas tarefas internas da solicitação,
+                // como antes do #295 (o padrão agora deixaria oculto o apontamento de tarefa que o cliente não vê).
+                visivelCliente: true,
+                tarefaVisivelCliente: tarefa.VisivelCliente,
                 periodosFechados: []));
         }
 

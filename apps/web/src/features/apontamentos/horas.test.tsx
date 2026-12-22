@@ -113,6 +113,7 @@ describe('horas', () => {
                                   clienteNome: 'Padaria Bom Grão',
                                   solicitacaoNumero: 1042,
                                   projetoNome: null,
+                                  visivelCliente: true,
                               },
                           ]
                         : [],
@@ -220,6 +221,154 @@ describe('horas', () => {
                 tarefaId: ID,
                 duracaoMinutos: 30,
                 visivelCliente: false,
+            }),
+        )
+    })
+    it('na tarefa com cliente que ele não vê, o visível começa desmarcado e sem descrição para o cliente (#295)', async () => {
+        const ID = '0199f0a0-0000-7000-8000-0000000000b2'
+        const chamadas = app([...APONTAR, 'tarefa.ver'], {
+            'GET /api/v1/apontamentos': () => pagina([]),
+            'GET /api/v1/tarefas': () => pagina([]),
+            [`GET /api/v1/tarefas/${ID}`]: () =>
+                json({
+                    id: ID,
+                    versao: '1',
+                    titulo: 'Trocar a senha do servidor',
+                    descricao: null,
+                    status: 'FAZENDO',
+                    clienteId: 'c1',
+                    solicitacaoId: 's1',
+                    projetoId: null,
+                    recorrenciaId: null,
+                    responsavel: null,
+                    prazo: null,
+                    estimativaMinutos: null,
+                    visivelCliente: false,
+                    planejadaPara: null,
+                    apontadoMinutos: 0,
+                    checklist: [],
+                    concluidaEm: null,
+                    clienteNome: 'Padaria Bom Grão',
+                    solicitacaoNumero: 1042,
+                    projetoNome: null,
+                }),
+            [`GET /api/v1/tarefas/${ID}/comentarios`]: () => json([]),
+            [`GET /api/v1/tarefas/${ID}/seguidores`]: () => json([]),
+            'GET /api/v1/cronometro': () => new Response(null, { status: 204 }),
+            'POST /api/v1/apontamentos': () => json(apontamento({ duracaoMinutos: 30 }), 201),
+        })
+        await abrir(`/tarefas/${ID}`)
+        const aside = await screen.findByRole('complementary', { name: 'Trocar a senha do servidor' })
+        const horas = within(await within(aside).findByRole('region', { name: /Horas/ }))
+
+        const usuario = userEvent.setup()
+        await usuario.click(await horas.findByRole('button', { name: 'Lançar horas' }))
+        const janela = await screen.findByRole('dialog', { name: 'Lançar horas' })
+        expect(within(janela).getByRole('checkbox', { name: /Faturável/ })).toBeChecked()
+        expect(within(janela).getByRole('checkbox', { name: 'Visível ao cliente' })).not.toBeChecked()
+        expect(within(janela).queryByLabelText('Descrição para o cliente')).not.toBeInTheDocument()
+        await usuario.type(within(janela).getByLabelText(/Duração/), '30')
+        await usuario.type(within(janela).getByLabelText('O que foi feito'), 'Senha trocada')
+        await usuario.click(within(janela).getByRole('button', { name: 'Lançar' }))
+        await vi.waitFor(() =>
+            expect(
+                chamadas.find((c) => c.metodo === 'POST' && c.caminho === '/api/v1/apontamentos')?.corpo,
+            ).toMatchObject({
+                tarefaId: ID,
+                descricaoExterna: null,
+                faturavel: true,
+                visivelCliente: false,
+            }),
+        )
+    })
+
+    it('escolhendo tarefa que o cliente não vê, começa desmarcado; marcado à mão, leva a descrição para ele (#295)', async () => {
+        const chamadas = app(APONTAR, {
+            'GET /api/v1/tarefas': () =>
+                pagina([
+                    {
+                        id: 't9',
+                        titulo: 'Trocar a senha',
+                        status: 'FAZENDO',
+                        clienteId: 'c1',
+                        clienteNome: 'Padaria Bom Grão',
+                        solicitacaoNumero: 1042,
+                        projetoNome: null,
+                        visivelCliente: false,
+                    },
+                ]),
+            'POST /api/v1/apontamentos': () => json(apontamento({ duracaoMinutos: 30 }), 201),
+        })
+        await abrir('/horas')
+        const usuario = userEvent.setup()
+
+        await usuario.click(await screen.findByRole('button', { name: 'Lançar horas' }))
+        const janela = await screen.findByRole('dialog', { name: 'Lançar horas' })
+        await usuario.type(within(janela).getByRole('combobox', { name: 'Tarefa' }), 'troc')
+        await usuario.click(await screen.findByRole('option', { name: /Trocar a senha/ }))
+        const visivel = within(janela).getByRole('checkbox', { name: 'Visível ao cliente' })
+        expect(visivel).not.toBeChecked()
+        expect(within(janela).queryByLabelText('Descrição para o cliente')).not.toBeInTheDocument()
+
+        await usuario.click(visivel)
+        expect(visivel).toBeChecked()
+        await usuario.type(within(janela).getByLabelText(/Duração/), '30')
+        await usuario.type(within(janela).getByLabelText('O que foi feito'), 'Senha trocada')
+        await usuario.type(within(janela).getByLabelText('Descrição para o cliente'), 'Ajuste de acesso')
+        await usuario.click(within(janela).getByRole('button', { name: 'Lançar' }))
+
+        await vi.waitFor(() =>
+            expect(
+                chamadas.find((c) => c.metodo === 'POST' && c.caminho === '/api/v1/apontamentos')?.corpo,
+            ).toMatchObject({
+                tarefaId: 't9',
+                descricaoExterna: 'Ajuste de acesso',
+                visivelCliente: true,
+            }),
+        )
+    })
+
+    it('desmarcar e marcar de novo o visível não perde a descrição para o cliente digitada (#295)', async () => {
+        const chamadas = app(APONTAR, {
+            'GET /api/v1/tarefas': () =>
+                pagina([
+                    {
+                        id: 't9',
+                        titulo: 'Trocar a senha',
+                        status: 'FAZENDO',
+                        clienteId: 'c1',
+                        clienteNome: 'Padaria Bom Grão',
+                        solicitacaoNumero: 1042,
+                        projetoNome: null,
+                        visivelCliente: true,
+                    },
+                ]),
+            'POST /api/v1/apontamentos': () => json(apontamento({ duracaoMinutos: 30 }), 201),
+        })
+        await abrir('/horas')
+        const usuario = userEvent.setup()
+
+        await usuario.click(await screen.findByRole('button', { name: 'Lançar horas' }))
+        const janela = await screen.findByRole('dialog', { name: 'Lançar horas' })
+        await usuario.type(within(janela).getByRole('combobox', { name: 'Tarefa' }), 'troc')
+        await usuario.click(await screen.findByRole('option', { name: /Trocar a senha/ }))
+        await usuario.type(within(janela).getByLabelText(/Duração/), '30')
+        await usuario.type(within(janela).getByLabelText('O que foi feito'), 'Senha trocada')
+        await usuario.type(within(janela).getByLabelText('Descrição para o cliente'), 'Ajuste de acesso')
+        const visivel = within(janela).getByRole('checkbox', { name: 'Visível ao cliente' })
+        await usuario.click(visivel)
+        expect(within(janela).queryByLabelText('Descrição para o cliente')).not.toBeInTheDocument()
+        await usuario.click(visivel)
+        expect(within(janela).getByLabelText('Descrição para o cliente')).toHaveValue('Ajuste de acesso')
+        await usuario.click(within(janela).getByRole('button', { name: 'Lançar' }))
+
+        await vi.waitFor(() =>
+            expect(
+                chamadas.find((c) => c.metodo === 'POST' && c.caminho === '/api/v1/apontamentos')?.corpo,
+            ).toMatchObject({
+                tarefaId: 't9',
+                descricaoExterna: 'Ajuste de acesso',
+                visivelCliente: true,
             }),
         )
     })

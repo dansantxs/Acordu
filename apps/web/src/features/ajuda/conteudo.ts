@@ -440,7 +440,7 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         resumo: 'Os apontamentos da semana, agrupados por dia, com os totais.',
         passos: [
             'Aponte pelo cronômetro (parar = apontar) ou à mão, no painel da tarefa.',
-            'Cada apontamento tem descrição interna e, se quiser, uma descrição para o cliente; marque se é faturável e se o cliente vê.',
+            'Cada apontamento tem descrição interna e, se quiser, uma descrição para o cliente; marque se é faturável e se o cliente vê. Em tarefa que o cliente não vê, o apontamento começa oculto para ele.',
             'Navegue de semana em semana. Quem vê as horas da equipe filtra por pessoa e por cliente.',
         ],
         dicas: [

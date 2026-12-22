@@ -217,7 +217,7 @@ Convenções: **RF** = requisito funcional, **RNF** = não funcional. Verificaç
 | RF-APT-01 | Registrar apontamento numa tarefa: data, **duração em minutos** (ou início/fim), descrição, faturável (sim/não). | T |
 | RF-APT-02 | Cronômetro na tarefa (iniciar/parar) que gera o apontamento ao parar; no máximo **um cronômetro ativo por usuário**. Pode começar num horário de até 12 h atrás e ter a duração ajustada ao parar; pode ser iniciado ao criar a tarefa; lembrete opcional no expediente e aviso de cronômetro esquecido (F12). | T |
 | RF-APT-03 | Apontamento faturável consome o **contrato da solicitação/projeto** da tarefa; sem contrato, é registrado como avulso. | T |
-| RF-APT-04 | Apontamento tem visibilidade ao cliente (padrão: visível se faturável); a descrição externa pode diferir da interna. | T |
+| RF-APT-04 | Apontamento tem visibilidade ao cliente (padrão: visível se faturável e se a tarefa é visível ao cliente; o de tarefa não visível nasce não visível, no lançamento e no cronômetro, salvo se vier com descrição externa, e pode ser marcado visível; ajustado, #295); a descrição externa pode diferir da interna. | T |
 | RF-APT-05 | Editar/excluir apontamento apenas pelo autor ou por quem tem permissão; **período fechado** (mês já apurado e marcado como fechado pelo gestor) bloqueia edição. | T |
 
 **Tarefas recorrentes**

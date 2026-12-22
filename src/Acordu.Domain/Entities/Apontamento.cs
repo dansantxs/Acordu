@@ -49,8 +49,10 @@ public sealed class Apontamento : EntidadeBase
     public bool VisivelCliente { get; private set; }
 
     /// <summary>
-    /// Registra o apontamento. <paramref name="visivelCliente"/> nulo assume o padrão do RF-APT-04: visível se faturável
-    /// (e se houver cliente).
+    /// Registra o apontamento. <paramref name="visivelCliente"/> nulo assume o padrão do RF-APT-04: visível se faturável,
+    /// se houver cliente e se a tarefa for visível ao cliente (<paramref name="tarefaVisivelCliente"/>, issue #295: o
+    /// apontamento de tarefa interna nasce interno), ou, na tarefa não visível, se veio a descrição externa (que só existe
+    /// no visível: quem a escreveu quer mostrá-la). Informado, vale o informado.
     /// </summary>
     public static Apontamento Registrar(
         Guid id,
@@ -65,6 +67,7 @@ public sealed class Apontamento : EntidadeBase
         string? descricaoExterna,
         bool faturavel,
         bool? visivelCliente,
+        bool tarefaVisivelCliente,
         IReadOnlyCollection<MesReferencia> periodosFechados)
     {
         ArgumentNullException.ThrowIfNull(periodosFechados);
@@ -75,7 +78,8 @@ public sealed class Apontamento : EntidadeBase
             UsuarioId = Ids.Obrigatorio(usuarioId, nameof(usuarioId)),
             ContratoId = Ids.Opcional(contratoId, nameof(contratoId)),
         };
-        var visivel = visivelCliente ?? (faturavel && apontamento.ClienteId is not null);
+        var visivel = visivelCliente
+            ?? (faturavel && apontamento.ClienteId is not null && (tarefaVisivelCliente || !string.IsNullOrWhiteSpace(descricaoExterna)));
         apontamento.Aplicar(data, duracao, descricao, descricaoExterna, faturavel, visivel, periodosFechados);
         apontamento.Registrar(new ApontamentoRegistrado(
             id, tenantId, apontamento.ClienteId, apontamento.ContratoId, apontamento.Data, apontamento.Duracao, faturavel));

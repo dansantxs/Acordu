@@ -20,7 +20,7 @@ public sealed class ConsultasProjetoESqlTests(BancoFixture banco)
     private Apontamento Apontar(Tarefa tarefa, int minutos, bool faturavel) =>
         Apontamento.Registrar(
             Guid.NewGuid(), _tenant, tarefa.Id, _cliente, Guid.NewGuid(), null, Dados.Hoje, Duracao.FromMinutos(minutos),
-            "Trabalho", null, faturavel, null, []);
+            "Trabalho", null, faturavel, null, tarefaVisivelCliente: true, []);
 
     private async Task<Projeto> ProjetoAsync(Duracao? estimativa)
     {

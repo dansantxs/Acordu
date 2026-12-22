@@ -24,11 +24,12 @@ public sealed class ApontamentoTests
         Guid? cliente = null,
         bool semCliente = false,
         bool semContrato = false,
+        bool tarefaVisivel = true,
         IReadOnlyCollection<MesReferencia>? fechados = null) =>
         Apontamento.Registrar(
             Guid.NewGuid(), Calendarios.Tenant, Tarefa, semCliente ? null : cliente ?? Contratos.Cliente, Usuario,
             semContrato ? null : Contrato, data ?? Dia1Out, Duracao.FromMinutos(minutos), "Ajuste de layout", externa,
-            faturavel, visivel, fechados ?? NenhumFechado);
+            faturavel, visivel, tarefaVisivel, fechados ?? NenhumFechado);
 
     public sealed class RegistrarApontamento
     {
@@ -51,6 +52,30 @@ public sealed class ApontamentoTests
         {
             Registrar(faturavel: true).VisivelCliente.Should().BeTrue();
             Registrar(faturavel: false).VisivelCliente.Should().BeFalse();
+        }
+
+        [Fact]
+        public void Padrao_TarefaNaoVisivelAoCliente_NasceNaoVisivel()
+        {
+            Registrar(faturavel: true, tarefaVisivel: false).VisivelCliente.Should().BeFalse();
+        }
+
+        [Fact]
+        public void Padrao_TarefaNaoVisivelComDescricaoExterna_NasceVisivel()
+        {
+            var apontamento = Registrar(faturavel: true, tarefaVisivel: false, externa: "Manutenção preventiva");
+
+            apontamento.VisivelCliente.Should().BeTrue();
+            apontamento.DescricaoExterna.Should().Be("Manutenção preventiva");
+        }
+
+        [Fact]
+        public void TarefaNaoVisivel_VisivelInformado_ValeOInformado()
+        {
+            var apontamento = Registrar(faturavel: true, visivel: true, tarefaVisivel: false, externa: "Arte refeita");
+
+            apontamento.VisivelCliente.Should().BeTrue();
+            apontamento.DescricaoExterna.Should().Be("Arte refeita");
         }
 
         [Fact]
@@ -102,7 +127,7 @@ public sealed class ApontamentoTests
         {
             var acao = () => Apontamento.Registrar(
                 Guid.NewGuid(), Calendarios.Tenant, Tarefa, null, Usuario, null, Dia1Out, Duracao.FromMinutos(30), " ",
-                null, false, null, NenhumFechado);
+                null, false, null, true, NenhumFechado);
 
             acao.Should().Throw<ArgumentException>().WithParameterName("descricao");
         }
@@ -112,7 +137,7 @@ public sealed class ApontamentoTests
         {
             var acao = () => Apontamento.Registrar(
                 Guid.NewGuid(), Calendarios.Tenant, Guid.Empty, null, Usuario, null, Dia1Out, Duracao.FromMinutos(30), "x",
-                null, false, null, NenhumFechado);
+                null, false, null, true, NenhumFechado);
 
             acao.Should().Throw<ArgumentException>().WithParameterName("tarefaId");
         }

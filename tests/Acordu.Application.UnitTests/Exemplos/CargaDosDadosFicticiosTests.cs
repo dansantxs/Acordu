@@ -146,6 +146,18 @@ public sealed class CargaDosDadosFicticiosTests
         _memoria.Apontamentos.Itens.Should().HaveCount(esperados);
     }
 
+    [Fact]
+    public async Task MontarAsync_ApontamentosDeTarefaInterna_ContinuamVisiveisAoCliente()
+    {
+        await MontarAsync();
+
+        // Issue #295: o padrão deixaria oculto o apontamento de tarefa interna; a carga marca visível de propósito, para o
+        // extrato do portal da demonstração (e dos exemplos) não ficar vazio.
+        var internas = _memoria.Tarefas.Itens.Where(t => !t.VisivelCliente).Select(t => t.Id).ToHashSet();
+        _memoria.Apontamentos.Itens.Should().Contain(a => internas.Contains(a.TarefaId), "a carga tem horas em tarefa interna");
+        _memoria.Apontamentos.Itens.Should().OnlyContain(a => a.Faturavel && a.VisivelCliente);
+    }
+
     private Solicitacao Solicitacao(string titulo) => _memoria.Solicitacoes.Itens.Single(s => s.Titulo == titulo);
 
     private Tarefa Tarefa(string titulo) => _memoria.Tarefas.Itens.Single(t => t.Titulo == titulo);

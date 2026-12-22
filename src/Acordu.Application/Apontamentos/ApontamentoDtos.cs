@@ -17,7 +17,7 @@ public sealed record ApontamentoDto(
     bool Faturavel,
     bool VisivelCliente);
 
-/// <summary>Corpo do <c>POST /apontamentos</c>; <see cref="VisivelCliente"/> nulo segue o padrão (visível se faturável).</summary>
+/// <summary>Corpo do <c>POST /apontamentos</c>; <see cref="VisivelCliente"/> nulo segue o padrão do RF-APT-04 (visível se faturável e a tarefa for visível ao cliente, ou se veio a descrição externa).</summary>
 public sealed record NovoApontamentoRequest(
     Guid TarefaId, DateOnly Data, int DuracaoMinutos, string Descricao, string? DescricaoExterna, bool Faturavel, bool? VisivelCliente);
 

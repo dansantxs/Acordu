@@ -304,7 +304,12 @@ function Detalhe({
             />
 
             <HorasDaTarefa
-                tarefa={{ id: t.id, titulo: t.titulo, temCliente: t.clienteId !== null }}
+                tarefa={{
+                    id: t.id,
+                    titulo: t.titulo,
+                    temCliente: t.clienteId !== null,
+                    visivelCliente: t.visivelCliente,
+                }}
                 perfil={perfil}
                 aceitaLancamento={t.status !== 'CANCELADA'}
             />
