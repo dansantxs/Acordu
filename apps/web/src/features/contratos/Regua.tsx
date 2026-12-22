@@ -22,7 +22,7 @@ function Barra({ rotulo, valor, maximo, texto }: { rotulo: string; valor: number
                 className="h-2.5 overflow-hidden rounded-full bg-trilho"
             >
                 <div
-                    className={`h-full ${estourou ? 'bg-vermelho' : pct >= 80 ? 'bg-ambar' : 'bg-acento'}`}
+                    className={`h-full ${estourou ? 'bg-vermelho' : pct >= 80 ? 'bg-ambar ring-1 ring-ambar-texto ring-inset' : 'bg-acento'}`}
                     style={{ width: `${pct}%` }}
                 />
             </div>

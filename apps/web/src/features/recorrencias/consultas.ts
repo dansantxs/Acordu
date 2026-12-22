@@ -31,7 +31,7 @@ export const STATUS_RECORRENCIA: Record<StatusRecorrencia, string> = {
 export const ESTILO_STATUS_RECORRENCIA: Record<StatusRecorrencia, string> = {
     ATIVA: 'bg-verde-suave text-verde',
     PAUSADA: 'bg-ambar-suave text-ambar-texto',
-    ENCERRADA: 'bg-trilho text-suave',
+    ENCERRADA: 'bg-trilho text-tinta/80',
 }
 
 export const ABAS_RECORRENCIA = {

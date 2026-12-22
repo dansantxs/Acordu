@@ -222,7 +222,7 @@ export function LinhaDoTempo({
                         <span
                             role="columnheader"
                             key={d.data}
-                            className={`px-2 py-2 ${d.data === agenda.hoje ? 'font-semibold text-acento-texto' : 'text-suave'} ${d.feriado ? 'bg-trilho' : ''}`}
+                            className={`px-2 py-2 ${d.data === agenda.hoje ? 'font-semibold text-acento-texto' : d.feriado ? 'text-tinta/80' : 'text-suave'} ${d.feriado ? 'bg-trilho' : ''}`}
                         >
                             {diaPorExtenso(d.data)}
                             {d.feriado && <span className="block text-[10px]">feriado</span>}

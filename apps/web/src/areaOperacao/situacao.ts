@@ -29,7 +29,7 @@ export const ESTILO_SITUACAO: Record<SituacaoEmpresa, string> = {
     TESTE: 'bg-ambar-suave text-ambar-texto',
     ATIVA: 'bg-verde-suave text-verde',
     VENCIDA: 'bg-vermelho-suave text-vermelho',
-    CANCELADA: 'bg-trilho text-suave',
+    CANCELADA: 'bg-trilho text-tinta/80',
 }
 
 /** Etiqueta da empresa de demonstração (#225), ao lado da situação: ela é ATIVA, mas fora do ciclo. */

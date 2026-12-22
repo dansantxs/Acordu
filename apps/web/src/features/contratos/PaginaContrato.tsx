@@ -323,7 +323,7 @@ function ConsumoDoMes({
                     </p>
                     <div className="flex flex-wrap items-center gap-3">
                         {consumo.data.periodoFechado && (
-                            <span className="rounded-couro bg-trilho px-2 py-0.5 text-xs text-suave">
+                            <span className="rounded-couro bg-trilho px-2 py-0.5 text-xs text-tinta/80">
                                 Mês fechado: as horas não podem mais ser editadas
                             </span>
                         )}

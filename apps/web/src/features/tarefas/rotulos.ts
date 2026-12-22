@@ -10,10 +10,10 @@ export const STATUS_TAREFA: Record<StatusTarefa, string> = {
 }
 
 export const ESTILO_STATUS_TAREFA: Record<StatusTarefa, string> = {
-    A_FAZER: 'bg-trilho text-suave',
+    A_FAZER: 'bg-trilho text-tinta/80',
     FAZENDO: 'bg-acento-suave text-acento-texto',
     CONCLUIDA: 'bg-verde-suave text-verde',
-    CANCELADA: 'bg-trilho text-suave line-through',
+    CANCELADA: 'bg-trilho text-tinta/80 line-through',
 }
 
 export type AcaoStatusTarefa = 'inicio' | 'retorno' | 'conclusao' | 'reabertura' | 'cancelamento'

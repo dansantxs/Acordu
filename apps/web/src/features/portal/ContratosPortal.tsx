@@ -187,7 +187,7 @@ function ConteudoExtrato({
                         className="relative h-2.5 rounded-full bg-trilho"
                     >
                         <div
-                            className={`h-full rounded-full ${pct >= 100 ? 'bg-vermelho' : pct >= 80 ? 'bg-ambar' : 'bg-acento'}`}
+                            className={`h-full rounded-full ${pct >= 100 ? 'bg-vermelho' : pct >= 80 ? 'bg-ambar ring-1 ring-ambar-texto ring-inset' : 'bg-acento'}`}
                             style={{ width: `${Math.min(pct, 100)}%` }}
                         />
                         <span aria-hidden="true" className="absolute inset-y-[-2px] left-[80%] w-px bg-tinta/30" />

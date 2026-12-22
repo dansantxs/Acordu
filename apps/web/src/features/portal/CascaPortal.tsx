@@ -20,7 +20,7 @@ export const envioIndisponivel = (prestador: string) =>
     `No momento não é possível enviar por aqui; fale com ${prestador}.`
 
 const estiloLink =
-    'rounded-couro px-3 py-1.5 text-sm text-suave hover:bg-trilho data-[status=active]:bg-trilho data-[status=active]:font-semibold data-[status=active]:text-tinta'
+    'rounded-couro px-3 py-1.5 text-sm text-suave hover:bg-trilho hover:text-tinta data-[status=active]:bg-trilho data-[status=active]:font-semibold data-[status=active]:text-tinta'
 
 /**
  * Moldura do portal (decisão 1 do F7): pensada primeiro para o celular. Barra no topo com o logotipo e o nome do

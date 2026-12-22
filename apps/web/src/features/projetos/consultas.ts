@@ -18,7 +18,7 @@ export const STATUS_PROJETO: Record<StatusProjeto, string> = {
 export const ESTILO_STATUS_PROJETO: Record<StatusProjeto, string> = {
     EM_ANDAMENTO: 'bg-acento-suave text-acento-texto',
     CONCLUIDO: 'bg-verde-suave text-verde',
-    CANCELADO: 'bg-trilho text-suave line-through',
+    CANCELADO: 'bg-trilho text-tinta/80 line-through',
 }
 
 export const ABAS_PROJETO = {

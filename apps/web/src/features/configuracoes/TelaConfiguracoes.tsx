@@ -6,7 +6,7 @@ import { Pagina } from '@/shared/ui/Pagina'
 import { podeVer, secoesDe, type CaminhoSecao } from './secoes'
 
 const estiloLink =
-    'block rounded-couro px-3 py-1.5 text-sm whitespace-nowrap text-suave hover:bg-trilho data-[status=active]:bg-trilho data-[status=active]:font-semibold data-[status=active]:text-tinta'
+    'block rounded-couro px-3 py-1.5 text-sm whitespace-nowrap text-suave hover:bg-trilho hover:text-tinta data-[status=active]:bg-trilho data-[status=active]:font-semibold data-[status=active]:text-tinta'
 
 /** Configurações (F5): menu de seções à esquerda (no celular, em cima, rolando de lado) e a seção aberta ao lado. */
 export function TelaConfiguracoes({ perfil, children }: { perfil: Perfil; children: ReactNode }) {

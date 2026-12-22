@@ -91,7 +91,9 @@ export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: Fi
                         {cliente.nome}
                     </Link>
                     {!cliente.ativo && (
-                        <span className="ml-2 rounded-couro bg-trilho px-1.5 py-0.5 text-xs text-suave">inativo</span>
+                        <span className="ml-2 rounded-couro bg-trilho px-1.5 py-0.5 text-xs text-tinta/80">
+                            inativo
+                        </span>
                     )}
                     {cliente.exemplo && (
                         <span className="ml-2 rounded-couro bg-acento-suave px-1.5 py-0.5 text-xs text-acento-texto">

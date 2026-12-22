@@ -38,7 +38,7 @@ export function FaixaSituacao({ tenant, agora = new Date() }: { tenant: Tenant; 
 /** A demonstração: dados fictícios, nada sai por e-mail, e o fornecedor pode voltar tudo ao início. */
 function FaixaDemonstracao() {
     return (
-        <div role="status" className="rounded-couro border border-linha bg-trilho px-4 py-3 text-sm text-suave">
+        <div role="status" className="rounded-couro border border-linha bg-trilho px-4 py-3 text-sm text-tinta/80">
             <strong className="font-semibold text-tinta">Empresa de demonstração.</strong> Os dados são fictícios e nada
             sai daqui por e-mail: convites e avisos não são enviados, e o link de acesso do portal sai só para copiar.{' '}
             {textoDoFornecedor('{{A fornecedor}} pode voltar os dados ao início a qualquer momento.')}

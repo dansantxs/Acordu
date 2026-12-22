@@ -20,7 +20,7 @@ export const STATUS_CONTRATO: Record<StatusContrato, string> = {
 export const ESTILO_STATUS_CONTRATO: Record<StatusContrato, string> = {
     ATIVO: 'bg-verde-suave text-verde',
     SUSPENSO: 'bg-ambar-suave text-ambar-texto',
-    ENCERRADO: 'bg-trilho text-suave',
+    ENCERRADO: 'bg-trilho text-tinta/80',
 }
 
 /** SLA sugerido ao criar (plano do F4, decisão 3), em minutos de horas úteis; a pessoa ajusta. */

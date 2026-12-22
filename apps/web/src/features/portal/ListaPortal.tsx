@@ -63,11 +63,11 @@ export function ListaPortal({ eu, filtros, fuso }: { eu: PortalEu; filtros: Filt
                         <Tab
                             key={g}
                             id={g}
-                            className="cursor-default rounded-couro px-3 py-1.5 text-sm whitespace-nowrap text-suave outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
+                            className="cursor-default rounded-couro px-3 py-1.5 text-sm whitespace-nowrap text-tinta/80 outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
                         >
                             {GRUPOS[g].rotulo}
                             {g === 'esperando' && quantasEsperando > 0 && (
-                                <span className="ml-1.5 rounded-full bg-ambar px-1.5 text-xs font-semibold text-white tabular-nums">
+                                <span className="ml-1.5 rounded-full bg-ambar-texto px-1.5 text-xs font-semibold text-superficie tabular-nums">
                                     {quantasEsperando}
                                 </span>
                             )}
