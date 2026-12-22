@@ -164,6 +164,9 @@ describe('conversa da solicitação', () => {
         expect(within(nota!).queryByText('Pessoa removida')).not.toBeInTheDocument()
         expect(within(nota!).getByText('E-mail')).toBeInTheDocument()
         expect(within(nota!).getByText(/programa\.exe: tipo de arquivo não permitido/)).toBeInTheDocument()
+        // A nota do sistema tem fundo `bg-trilho`: o cabeçalho não pode usar `text-suave` (4,41:1, #359).
+        expect(nota).toHaveClass('bg-trilho')
+        expect(nota!.querySelector('.text-suave')).toBeNull()
     })
 
     it('intercala abertura, responsável e status entre as mensagens', async () => {

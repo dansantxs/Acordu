@@ -67,6 +67,20 @@ describe('portal: base', () => {
             expect(String(fonte), arquivo).not.toMatch(/LinkWhatsApp|linkWhatsApp|wa\.me/)
     })
 
+    it('AbasDaLista_NaoSelecionadas_TextoTintaNuncaSuaveSobreOTrilho (#359)', async () => {
+        comContato({ 'GET /api/v1/portal/solicitacoes': () => pagina([]) })
+        await abrir('/portal')
+        const abas = await screen.findAllByRole('tab')
+        const soltas = abas.filter((a) => a.getAttribute('aria-selected') !== 'true')
+        expect(soltas.length).toBeGreaterThan(0)
+        // As abas ficam dentro da lista `bg-trilho`: `text-suave` ali dá 4,41:1.
+        expect(screen.getByRole('tablist')).toHaveClass('bg-trilho')
+        for (const aba of soltas) {
+            expect(aba).not.toHaveClass('text-suave')
+            expect(aba).toHaveClass('text-tinta/80')
+        }
+    })
+
     it('lista em andamento, conta o que espera o contato e troca de grupo pelo endereço', async () => {
         const chamadas = comContato({
             'GET /api/v1/portal/solicitacoes': (_, url) =>
@@ -81,7 +95,10 @@ describe('portal: base', () => {
             '/portal/solicitacoes/s1',
         )
         const aba = screen.getByRole('tab', { name: /Esperando você/ })
-        expect(await within(aba).findByText('1')).toBeInTheDocument()
+        const contagem = await within(aba).findByText('1')
+        // Texto claro sobre o âmbar escuro (#359; branco sobre bg-ambar dava 3,72:1).
+        expect(contagem).toHaveClass('bg-ambar-texto', 'text-superficie')
+        expect(contagem).not.toHaveClass('text-white')
         expect(
             chamadas
                 .find(
