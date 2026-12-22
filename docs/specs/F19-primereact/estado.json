@@ -2,10 +2,10 @@
   "marco": "F19",
   "issue": 185,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F19l-evolucao-contrato-api",
+  "branch": "feat/F19m-grafico-evolucao",
   "pr": {
-    "id": "F19l",
-    "numero": 310
+    "id": "F19m",
+    "numero": 311
   },
   "feitos": [
     {
@@ -55,6 +55,10 @@
     {
       "id": "F19k",
       "pr": 309
+    },
+    {
+      "id": "F19l",
+      "pr": 310
     }
   ],
   "contadores": {
@@ -73,8 +77,9 @@
     "F19i (revisor): só o painel da fila devolve o foco à linha da grade ao fechar; os painéis de projetos e recorrências ainda focam o link, contra a convenção nova (§4). Dono: F19n.",
     "F19k (testador): cores e temas conferidos pela releitura dos tokens (jsdom não carrega tokens.css); contraste real e couros no F19n (F19-85, 86, 92, 93). As abas de projetos, contratos, recorrências e fila podem ter o mesmo aria-controls sem alvo ao trocar de aba (corrigido no Panorama com key={modo}); fica para o F19n.",
     "F19k (revisor): consumo dos contratos em percentual (inclui os ajustes do mês), com as horas na segunda linha e \"contratado\" no lugar de \"franquia\"; contrato sem franquia sem barra e \"—\" na alternativa. Contraste dos papéis atencao e passou fica para o F19n.",
-    "F19l (revisor): `ate` só com espaços conta como ausente (mês corrente), coerente com \"opcional\" no contrato §5, que não diz isso; a consulta não é index-only por causa do predicado de cliente, que nesta rota nunca filtra (o portal recebe 403)."
+    "F19l (revisor): `ate` só com espaços conta como ausente (mês corrente), coerente com \"opcional\" no contrato §5, que não diz isso; a consulta não é index-only por causa do predicado de cliente, que nesta rota nunca filtra (o portal recebe 403).",
+    "F19m: o lançamento manual de horas atualiza o gráfico pelo mesmo `atualizar` da edição, sem teste próprio; horas lançadas por outra pessoa só aparecem na próxima busca (decisão do Daniel); `Apontamentos.tsx` e o cronômetro invalidam `contratos` em toda gravação."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-21T18:38:51Z"
+  "atualizadoEm": "2026-12-22T12:26:00Z"
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Form, Radio, RadioGroup } from 'react-aria-components'
 import { LinhasApontamento } from '@/features/apontamentos/Apontamentos'
 import { consultaApontamentos } from '@/features/apontamentos/consultas'
@@ -30,16 +30,20 @@ import {
     STATUS_CONTRATO,
     transicionarContrato,
     type AcaoContrato,
-    type Consumo,
     type Contrato,
 } from './consultas'
 import { JanelaCadastroContrato } from './JanelaCadastroContrato'
+import { Regua } from './Regua'
+
+// A evolução do consumo traz o arquivo dos gráficos (Chart.js): carregada sob demanda, só nesta página (ADR 0019;
+// convenções §4, "Gráficos"); a régua do mês e o resto da página não esperam por ela.
+const EvolucaoConsumo = lazy(() => import('./EvolucaoConsumo'))
 
 const PRIORIDADES: Prioridade[] = ['URGENTE', 'ALTA', 'MEDIA', 'BAIXA']
 
 /**
- * Detalhe do contrato (F4a, página própria): dados, consumo por mês com navegação, fechamento do mês, ajuste de saldo
- * do banco de horas, SLA e as horas do mês. Suspender e reativar valem na hora; encerrar pede confirmação (é final).
+ * Detalhe do contrato (F4a, página própria): dados, consumo por mês com navegação, a evolução do consumo até o mês
+ * aberto (F19m), fechamento do mês, ajuste de saldo do banco de horas, SLA e as horas do mês. Suspender e reativar valem na hora; encerrar pede confirmação (é final).
  */
 export function PaginaContrato({ perfil, id, mes }: { perfil: Perfil; id: string; mes?: string }) {
     const consulta = useQuery(consultaContrato(id))
@@ -76,12 +80,10 @@ function Detalhe({ contrato: c, perfil, mes }: { contrato: Contrato; perfil: Per
         },
     })
 
+    // O mês corrente fica fora do endereço (`?mes=` só para os outros).
+    const paraMes = (novo: string) => (novo === mesAtual(fuso) ? undefined : novo)
     const irParaMes = (novo: string) =>
-        void navegar({
-            to: '/contratos/$id',
-            params: { id: c.id },
-            search: { mes: novo === mesAtual(fuso) ? undefined : novo },
-        })
+        void navegar({ to: '/contratos/$id', params: { id: c.id }, search: { mes: paraMes(novo) } })
 
     return (
         <Pagina
@@ -171,6 +173,19 @@ function Detalhe({ contrato: c, perfil, mes }: { contrato: Contrato; perfil: Per
                 }
             />
 
+            <section
+                aria-labelledby="evolucao"
+                className="flex flex-col gap-3 rounded-couro border border-linha bg-superficie p-5"
+            >
+                <h2 id="evolucao" className="font-titulo text-xl font-semibold">
+                    Evolução do consumo{' '}
+                    <span className="text-sm font-normal text-suave">(12 meses até {nomeDoMes(mes)})</span>
+                </h2>
+                <Suspense fallback={<p className="text-sm text-suave">Carregando o gráfico…</p>}>
+                    <EvolucaoConsumo contrato={c} ate={mes} paraMes={paraMes} aoEscolherMes={irParaMes} />
+                </Suspense>
+            </section>
+
             <section aria-labelledby="sla" className="flex flex-col gap-2">
                 <h2 id="sla" className="font-titulo text-xl font-semibold">
                     Prazos de SLA <span className="text-sm font-normal text-suave">(horas úteis)</span>
@@ -225,80 +240,6 @@ function Detalhe({ contrato: c, perfil, mes }: { contrato: Contrato; perfil: Per
                 aoEncerrar={(data) => transicao.mutate({ acao: 'encerramento', data })}
             />
         </Pagina>
-    )
-}
-
-function Barra({ rotulo, valor, maximo, texto }: { rotulo: string; valor: number; maximo: number; texto: string }) {
-    const pct = maximo > 0 ? Math.min(Math.round((valor / maximo) * 100), 100) : 0
-    const estourou = valor > maximo
-    return (
-        <div className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between text-sm">
-                <span className="font-semibold">{rotulo}</span>
-                <span className={estourou ? 'text-vermelho' : 'text-suave'}>{texto}</span>
-            </div>
-            <div
-                role="meter"
-                aria-label={rotulo}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={pct}
-                aria-valuetext={texto}
-                className="h-2.5 overflow-hidden rounded-full bg-trilho"
-            >
-                <div
-                    className={`h-full ${estourou ? 'bg-vermelho' : pct >= 80 ? 'bg-ambar' : 'bg-acento'}`}
-                    style={{ width: `${pct}%` }}
-                />
-            </div>
-        </div>
-    )
-}
-
-/** Régua do mês: franquia × consumo (mensal), saldo acumulado (banco de horas) ou só o consumo (avulso). */
-export function Regua({ contrato: c, consumo: k }: { contrato: Contrato; consumo: Consumo }) {
-    const consumido = Number(k.consumidoMinutos)
-    const franquia = k.franquiaMinutos != null ? Number(k.franquiaMinutos) : null
-    if (c.tipo === 'BANCO_HORAS' && franquia != null) {
-        const saldo = Number(k.saldoMinutos ?? 0)
-        const total = franquia + Number(k.ajustesMinutos)
-        const usado = Number(k.consumidoAcumuladoMinutos ?? consumido)
-        return (
-            <div className="flex flex-col gap-3">
-                <Barra
-                    rotulo="Banco de horas"
-                    valor={usado}
-                    maximo={total}
-                    texto={`${formatarDuracao(usado)} usadas de ${formatarDuracao(total)}`}
-                />
-                <p className="text-sm">
-                    Saldo:{' '}
-                    <span className={saldo < 0 ? 'font-semibold text-vermelho' : 'font-semibold'}>
-                        {formatarDuracao(saldo)}
-                    </span>
-                    <span className="text-suave"> · {formatarDuracao(consumido)} neste mês</span>
-                </p>
-            </div>
-        )
-    }
-    if (franquia != null)
-        return (
-            <div className="flex flex-col gap-3">
-                <Barra
-                    rotulo="Franquia do mês"
-                    valor={consumido}
-                    maximo={franquia}
-                    texto={`${formatarDuracao(consumido)} de ${formatarDuracao(franquia)}`}
-                />
-                {consumido > franquia && (
-                    <p className="text-sm text-vermelho">Excedente: {formatarDuracao(consumido - franquia)}</p>
-                )}
-            </div>
-        )
-    return (
-        <p className="text-sm">
-            <span className="font-semibold">{formatarDuracao(consumido)}</span> faturáveis neste mês
-        </p>
     )
 }
 

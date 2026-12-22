@@ -24,9 +24,11 @@ export interface TarefaDoApontamento {
     temCliente: boolean
 }
 
+/** Depois de lançar, editar ou excluir: as horas, e o consumo do contrato (a régua e a evolução, F19-79). */
 async function atualizar(consultas: ReturnType<typeof useQueryClient>) {
     await Promise.all([
         consultas.invalidateQueries({ queryKey: ['apontamentos'] }),
+        consultas.invalidateQueries({ queryKey: ['contratos'] }),
         consultas.invalidateQueries({ queryKey: ['tarefas'] }),
         consultas.invalidateQueries({ queryKey: ['solicitacoes'] }),
     ])

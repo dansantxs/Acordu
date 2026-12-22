@@ -24,12 +24,13 @@ import { Confirmacao } from '@/shared/ui/Confirmacao'
 import { Janela } from '@/shared/ui/Janela'
 import { Marcador } from '@/shared/ui/Marcador'
 
-/** Depois de parar ou descartar: o cronômetro some e as horas da tarefa e das listas mudam. */
+/** Depois de parar ou descartar: o cronômetro some e as horas da tarefa, das listas e do consumo do contrato mudam. */
 async function atualizar(consultas: ReturnType<typeof useQueryClient>) {
     await Promise.all([
         consultas.invalidateQueries({ queryKey: ['cronometro'] }),
         consultas.invalidateQueries({ queryKey: ['tarefas'] }),
         consultas.invalidateQueries({ queryKey: ['apontamentos'] }),
+        consultas.invalidateQueries({ queryKey: ['contratos'] }),
         consultas.invalidateQueries({ queryKey: ['solicitacoes'] }),
     ])
 }
