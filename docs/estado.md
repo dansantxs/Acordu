@@ -5,7 +5,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 ## Em revisão
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
-- **Correção da #300 — fila ordenada por prioridade pela gravidade** (PR a abrir, branch `fix/300-prioridade-por-gravidade`): `ordem=prioridade` e `-prioridade` passam de BAIXA a URGENTE e o inverso, pelo `CASE` na consulta, sem migration; o CSV acompanha. Endereços salvos com essa ordem mudam de resultado (exceção ao F19-05).
+- **Correção da #300 — fila ordenada por prioridade pela gravidade** (PR #315, branch `fix/300-prioridade-por-gravidade`): `ordem=prioridade` e `-prioridade` passam de BAIXA a URGENTE e o inverso, pelo `CASE` na consulta, sem migration; o CSV acompanha. Endereços salvos com essa ordem mudam de resultado (exceção ao F19-05).
 
 ## Marco em andamento
 
