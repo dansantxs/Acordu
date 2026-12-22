@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Infrastructure.Persistence.Auditoria;
+using Microsoft.EntityFrameworkCore;
 using static Acordu.Api.FunctionalTests.Apoio.Cenarios;
 
 namespace Acordu.Api.FunctionalTests;
@@ -104,9 +105,46 @@ public sealed class OrdemDasListagensTests(ApiFixture api)
         decrescente.Should().Equal(depois, antes, semProxima);
     }
 
+    [Theory] // issue #300
+    [InlineData("-prioridade")]
+    [InlineData("prioridade")]
+    public async Task Listar_FilaPelaPrioridade_PelaGravidadeComODesempateDaAberturaEDoNumero(string ordem)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        var numeros = new Dictionary<string, int>();
+        foreach (var (chave, prioridade) in new[]
+        {
+            ("baixa", "BAIXA"), ("urgente antiga", "URGENTE"), ("media", "MEDIA"), ("alta", "ALTA"), ("urgente nova", "URGENTE"),
+            ("outra alta", "ALTA"),
+        })
+        {
+            var criada = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/solicitacoes", new
+            {
+                clienteId = cliente, titulo = "Pedido " + chave, prioridade,
+            });
+            numeros[chave] = criada.GetProperty("numero").GetInt32();
+        }
+
+        // O relógio dos testes está parado: a "urgente antiga" recua duas horas; as duas ALTA empatam na abertura.
+        await using (var db = api.DaEquipe(equipe.TenantId))
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE solicitacoes SET aberta_em = aberta_em - interval '2 hours' WHERE numero = {numeros["urgente antiga"]}");
+        }
+
+        var lidos = Itens(await PaginaAsync(equipe, "/api/v1/solicitacoes", ordem, 1, 50)).Select(i => i.GetProperty("numero").GetInt32());
+
+        string[] esperado = ordem.StartsWith('-')
+            ? ["urgente nova", "urgente antiga", "outra alta", "alta", "media", "baixa"]
+            : ["baixa", "media", "outra alta", "alta", "urgente nova", "urgente antiga"];
+        lidos.Should().Equal(esperado.Select(c => numeros[c]), "na mesma prioridade, a abertura mais recente e o maior número primeiro");
+    }
+
     /// <summary>
     /// Caracterização da fila (F19-05, do F19g): as oito ordens que o <c>GET /solicitacoes</c> já aceitava antes do F19c
-    /// continuam aceitas e dão a mesma ordem, para os endereços salvos não mudarem de resultado.
+    /// continuam aceitas e dão a mesma ordem, para os endereços salvos não mudarem de resultado; a exceção é a ordem pela
+    /// prioridade, que passou a seguir a gravidade (issue #300).
     /// </summary>
     [Fact]
     public async Task Listar_FilaComAsOrdensDeAntesDoF19c_ContinuaAceitaEnaMesmaOrdem()
@@ -138,9 +176,10 @@ public sealed class OrdemDasListagensTests(ApiFixture api)
         (await NumerosAsync("abertaEm")).Should().Equal(N("1", "2", "3", "4", "5"));
         (await NumerosAsync("numero")).Should().Equal(N("1", "2", "3", "4", "5"));
         (await NumerosAsync("-numero")).Should().Equal(N("5", "4", "3", "2", "1"));
-        (await NumerosAsync("prioridade")).Should().Equal(N("5", "1", "3", "4", "2"),
-            "a prioridade é guardada como texto: ALTA, BAIXA, MEDIA, URGENTE, como antes do F19c (ver as notas do testador)");
-        (await NumerosAsync("-prioridade")).Should().Equal(N("4", "2", "3", "1", "5"));
+        // A prioridade segue a gravidade desde a issue #300 (antes ia pelo texto gravado: ALTA, BAIXA, MEDIA, URGENTE): os
+        // endereços salvos com ordem por prioridade mudam de resultado de propósito.
+        (await NumerosAsync("prioridade")).Should().Equal(N("1", "3", "5", "4", "2"), "da BAIXA à URGENTE, empate pelo número");
+        (await NumerosAsync("-prioridade")).Should().Equal(N("4", "2", "5", "3", "1"), "da URGENTE à BAIXA, empate pelo número");
         (await NumerosAsync("prazoResolucao")).Should().Equal(N("1", "2", "3", "4", "5"), "sem SLA no fim");
         (await NumerosAsync("-prazoResolucao")).Should().Equal(N("4", "5", "1", "2", "3"), "sem SLA no começo, como antes");
     }
