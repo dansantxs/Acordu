@@ -105,7 +105,7 @@ public sealed class ConsultasAuditoria : IConsultasAuditoria
 
     /// <summary>
     /// Nomes de quem a frase cita e ainda está na equipe deste tenant (vínculo sem cliente, pelo filtro global), numa consulta
-    /// só para a página; quem saiu fica de fora e vira "pessoa que saiu da equipe" (D5 do F19, como o <c>GET /equipe</c>).
+    /// só para a página; quem saiu fica de fora e vira "uma pessoa que já saiu da equipe" (D5 do F19, como o <c>GET /equipe</c>).
     /// </summary>
     private async Task<IReadOnlyDictionary<Guid, string>> NomesDaEquipeAsync(List<Guid> ids, CancellationToken cancellationToken)
     {
