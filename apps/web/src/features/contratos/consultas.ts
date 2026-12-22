@@ -112,6 +112,22 @@ export function consultaConsumo(id: string, periodo: string) {
     })
 }
 
+export type EvolucaoConsumo = components['schemas']['EvolucaoConsumoDto']
+
+/**
+ * Evolução do consumo (F19m; design do F19, D6): os meses de `[ate − 11, ate]` na vigência, cada um igual ao
+ * `/consumo` daquele mês. A chave começa por `contratos`: o que invalida o consumo (ajuste, apontamento, sinal do
+ * contrato) invalida o gráfico junto (F19-79).
+ */
+export function consultaEvolucao(id: string, ate: string) {
+    return queryOptions({
+        queryKey: ['contratos', id, 'evolucao', ate],
+        queryFn: async () =>
+            (await api.GET('/api/v1/contratos/{id}/evolucao', { params: { path: { id }, query: { ate } } })).data!,
+        placeholderData: keepPreviousData,
+    })
+}
+
 export async function criarContrato(dados: NovoContrato): Promise<Contrato> {
     return (await api.POST('/api/v1/contratos', { body: dados })).data!
 }

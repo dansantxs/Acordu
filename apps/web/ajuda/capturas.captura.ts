@@ -59,7 +59,11 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
     'tarefas-quadro': { rota: () => '/tarefas?modo=quadro', pronto: texto('Catálogo de produtos') },
     horas: { rota: () => '/horas', pronto: texto('Caixa de e-mail criada') },
     cliente: { rota: (d) => `/clientes/${d.clienteId}`, pronto: titulo('Padaria Grão Dourado') },
-    contrato: { rota: (d) => `/contratos/${d.contratoId}`, pronto: texto('Padaria Grão Dourado') },
+    // A evolução do consumo baixa sob demanda (F19m): a foto espera o gráfico.
+    contrato: {
+        rota: (d) => `/contratos/${d.contratoId}`,
+        pronto: (p) => p.getByRole('img', { name: 'Evolução do consumo' }),
+    },
     projetos: { rota: () => '/projetos', pronto: texto('Novo site da Casa Verde') },
     recorrencias: { rota: () => '/recorrencias', pronto: texto('Conferir o backup dos processos') },
     // O formulário com o alvo por etiqueta (F18i), sem salvar: a demonstração não tem recorrência por etiqueta (spec do

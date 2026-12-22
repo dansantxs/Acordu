@@ -250,6 +250,8 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Crie o contrato: mensal fixo (franquia por mês, opcional), banco de horas (horas compradas que acumulam) ou avulso.',
             'Os prazos de SLA já vêm com o padrão da empresa; ajuste ao combinado.',
             'Na página do contrato, acompanhe o consumo do mês na régua (marcas de 80% e 100%), as horas e os ajustes.',
+            'Abaixo da régua, "Evolução do consumo" mostra os últimos 12 meses da vigência até o mês aberto: no mensal fixo com franquia, o consumido e o contratado (franquia mais ajustes); no banco de horas, o consumido no mês e o saldo no fim dele; no avulso ou sem franquia, só o consumido. O mês que passou do contratado, ou que terminou com saldo negativo, fica em vermelho e com "passou" escrito.',
+            'Clique ou toque num mês do gráfico para abrir aquele mês na página (a régua, os ajustes e o fechamento dele). Pelo teclado, abra "Ver os números" abaixo do gráfico: cada mês é um link, e a tabela traz todos os números e o excedente de quem passou.',
             'Ao fim do mês, feche o mês (no contrato ou em lote, pelo botão "Fechar o mês" da lista).',
         ],
         dicas: [
@@ -259,7 +261,13 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             '"Ajustar saldo" registra horas extras compradas, cortesias ou correções, com motivo.',
             'Suspender pausa o contrato; encerrar é definitivo.',
         ],
-        imagens: [{ captura: 'contrato', legenda: 'A página de um contrato de banco de horas, com o consumo do mês.' }],
+        imagens: [
+            {
+                captura: 'contrato',
+                legenda:
+                    'A página de um contrato de banco de horas, com o consumo do mês e a evolução dos últimos meses.',
+            },
+        ],
     },
     {
         id: 'solicitacoes',
