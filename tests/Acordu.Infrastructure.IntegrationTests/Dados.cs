@@ -43,7 +43,7 @@ internal static class Dados
     public static Apontamento Apontamento(Guid tenant, Guid? cliente, Guid tarefaId, Guid? contratoId = null) =>
         Domain.Entities.Apontamento.Registrar(
             Guid.NewGuid(), tenant, tarefaId, cliente, Guid.NewGuid(), contratoId, Hoje, Duracao.FromMinutos(90),
-            "Ajuste de layout", null, faturavel: true, visivelCliente: null, []);
+            "Ajuste de layout", null, faturavel: true, visivelCliente: null, tarefaVisivelCliente: true, []);
 
     public static Projeto Projeto(Guid tenant, Guid cliente) =>
         Domain.Entities.Projeto.Criar(Guid.NewGuid(), tenant, cliente, "Site", null, null, Duracao.FromHoras(40));

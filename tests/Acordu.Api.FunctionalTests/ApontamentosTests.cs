@@ -298,6 +298,81 @@ public sealed class ApontamentosTests(ApiFixture api)
         }
     }
 
+    [Fact]
+    public async Task Registrar_SemVisivelInformado_SegueAVisibilidadeDaTarefa() // #295
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        await ContratoAsync(equipe, cliente);
+        var solicitacao = await SolicitacaoAsync(equipe, cliente);
+        var visivel = await TarefaAsync(equipe, solicitacao);
+        var interna = await TarefaInternaAsync(equipe, solicitacao);
+        object Faturavel(Guid tarefa) => new
+        {
+            tarefaId = tarefa, data = "2026-10-05", duracaoMinutos = 30, descricao = "Ajuste", faturavel = true,
+        };
+
+        var naVisivel = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/apontamentos", Faturavel(visivel));
+        var naInterna = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/apontamentos", Faturavel(interna));
+
+        naVisivel.GetProperty("visivelCliente").GetBoolean().Should().BeTrue("tarefa visível: o padrão segue o faturável");
+        naInterna.GetProperty("visivelCliente").GetBoolean().Should().BeFalse("tarefa não visível: o apontamento nasce não visível");
+    }
+
+    [Fact]
+    public async Task Registrar_TarefaNaoVisivelComVisivelInformado_ValeOInformadoEEdicaoMudaDepois() // #295
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        var interna = await TarefaInternaAsync(equipe, await SolicitacaoAsync(equipe, cliente));
+
+        var marcado = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/apontamentos", Apontamento(interna));
+        var padrao = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/apontamentos", new
+        {
+            tarefaId = interna, data = "2026-10-05", duracaoMinutos = 30, descricao = "Ajuste", faturavel = true,
+        });
+        var editado = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Patch, $"/api/v1/apontamentos/{Id(padrao)}", new
+        {
+            data = "2026-10-05", duracaoMinutos = 30, descricao = "Ajuste", descricaoExterna = "Ajuste no site", faturavel = true,
+            visivelCliente = true,
+        });
+
+        marcado.GetProperty("visivelCliente").GetBoolean().Should().BeTrue();
+        padrao.GetProperty("visivelCliente").GetBoolean().Should().BeFalse();
+        editado.GetProperty("visivelCliente").GetBoolean().Should().BeTrue();
+        editado.GetProperty("descricaoExterna").GetString().Should().Be("Ajuste no site");
+    }
+
+    [Fact]
+    public async Task Cronometro_PararSemVisivelInformado_SegueAVisibilidadeDaTarefa() // #295
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        await ContratoAsync(equipe, cliente);
+        var solicitacao = await SolicitacaoAsync(equipe, cliente);
+        var visivel = await TarefaAsync(equipe, solicitacao);
+        var interna = await TarefaInternaAsync(equipe, solicitacao);
+
+        async Task<JsonElement> CronometrarAsync(Guid tarefa)
+        {
+            await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/cronometro/inicio", new { tarefaId = tarefa });
+            return await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/cronometro/parada", new { duracaoMinutos = 45 });
+        }
+
+        var naVisivel = await CronometrarAsync(visivel);
+        var naInterna = await CronometrarAsync(interna);
+
+        naVisivel.GetProperty("visivelCliente").GetBoolean().Should().BeTrue();
+        naInterna.GetProperty("visivelCliente").GetBoolean().Should().BeFalse();
+        naInterna.GetProperty("faturavel").GetBoolean().Should().BeTrue();
+    }
+
+    private static async Task<Guid> TarefaInternaAsync(Equipe equipe, Guid solicitacao) =>
+        Id(await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/tarefas", new
+        {
+            titulo = "Trocar a senha do servidor", solicitacaoId = solicitacao, visivelCliente = false,
+        }));
+
     private static DateTimeOffset NoFuso(DateTimeOffset referencia, int diasDepois, int hora, int minuto)
     {
         var local = TimeZoneInfo.ConvertTime(referencia, SaoPaulo);

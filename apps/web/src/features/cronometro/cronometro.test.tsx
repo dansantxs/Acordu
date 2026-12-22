@@ -103,6 +103,7 @@ describe('cronômetro', () => {
     it('parar abre o formulário preenchido; sem faturável, desmarca o visível', async () => {
         let ativo: ReturnType<typeof cronometro> | null = cronometro()
         const chamadas = app({
+            [`GET /api/v1/tarefas/${ID}`]: () => json({ ...tarefa, visivelCliente: true }),
             'GET /api/v1/cronometro': () => (ativo ? json(ativo) : semCronometro()),
             'POST /api/v1/cronometro/parada': () => {
                 ativo = null
@@ -120,18 +121,105 @@ describe('cronômetro', () => {
         expect(within(janela).getByRole('checkbox', { name: 'Visível ao cliente' })).toBeChecked()
         await usuario.click(within(janela).getByRole('checkbox', { name: /Faturável/ }))
         expect(within(janela).getByRole('checkbox', { name: 'Visível ao cliente' })).not.toBeChecked()
+        // Não visível não leva descrição para o cliente (a API recusaria).
+        expect(within(janela).queryByLabelText('Descrição para o cliente')).not.toBeInTheDocument()
         await usuario.click(within(janela).getByRole('button', { name: 'Parar e apontar' }))
 
         expect(await screen.findByText('1h05 apontadas em "Trocar resistência".')).toBeInTheDocument()
         expect(chamadas.find((c) => c.caminho === '/api/v1/cronometro/parada')?.corpo).toEqual({
             descricao: 'Trocar resistência',
-            descricaoExterna: 'Peça trocada',
+            descricaoExterna: null,
             faturavel: false,
             visivelCliente: false,
         })
         await vi.waitFor(() =>
             expect(screen.queryByRole('status', { name: 'Cronômetro ativo' })).not.toBeInTheDocument(),
         )
+    })
+
+    it('parar em tarefa que o cliente não vê: faturável, mas o visível começa desmarcado (#295)', async () => {
+        let ativo: ReturnType<typeof cronometro> | null = cronometro()
+        const chamadas = app({
+            'GET /api/v1/cronometro': () => (ativo ? json(ativo) : semCronometro()),
+            'POST /api/v1/cronometro/parada': () => {
+                ativo = null
+                return json({ id: 'a1', duracaoMinutos: 65, tarefa: { id: ID, nome: 'Trocar resistência' } }, 201)
+            },
+        })
+        await abrir('/tarefas')
+        const usuario = userEvent.setup()
+
+        await usuario.click(within(await indicador()).getByRole('button', { name: 'Parar' }))
+        const janela = await screen.findByRole('dialog', { name: 'Parar cronômetro' })
+        const visivel = await within(janela).findByRole('checkbox', { name: 'Visível ao cliente' })
+        expect(within(janela).getByRole('checkbox', { name: /Faturável/ })).toBeChecked()
+        expect(visivel).not.toBeChecked()
+        expect(within(janela).queryByLabelText('Descrição para o cliente')).not.toBeInTheDocument()
+        await usuario.click(within(janela).getByRole('button', { name: 'Parar e apontar' }))
+
+        expect(await screen.findByText('1h05 apontadas em "Trocar resistência".')).toBeInTheDocument()
+        expect(chamadas.find((c) => c.caminho === '/api/v1/cronometro/parada')?.corpo).toEqual({
+            descricao: 'Trocar resistência',
+            descricaoExterna: null,
+            faturavel: true,
+            visivelCliente: false,
+        })
+    })
+
+    it('parar em tarefa que o cliente não vê: marcado à mão, vai visível com a descrição para ele (#295)', async () => {
+        let ativo: ReturnType<typeof cronometro> | null = cronometro()
+        const chamadas = app({
+            'GET /api/v1/cronometro': () => (ativo ? json(ativo) : semCronometro()),
+            'POST /api/v1/cronometro/parada': () => {
+                ativo = null
+                return json({ id: 'a1', duracaoMinutos: 65, tarefa: { id: ID, nome: 'Trocar resistência' } }, 201)
+            },
+        })
+        await abrir('/tarefas')
+        const usuario = userEvent.setup()
+
+        await usuario.click(within(await indicador()).getByRole('button', { name: 'Parar' }))
+        const janela = await screen.findByRole('dialog', { name: 'Parar cronômetro' })
+        await usuario.click(await within(janela).findByRole('checkbox', { name: 'Visível ao cliente' }))
+        await usuario.type(within(janela).getByLabelText('Descrição para o cliente'), 'Peça trocada')
+        await usuario.click(within(janela).getByRole('button', { name: 'Parar e apontar' }))
+
+        expect(await screen.findByText('1h05 apontadas em "Trocar resistência".')).toBeInTheDocument()
+        expect(chamadas.find((c) => c.caminho === '/api/v1/cronometro/parada')?.corpo).toMatchObject({
+            descricaoExterna: 'Peça trocada',
+            visivelCliente: true,
+        })
+    })
+
+    it('desmarcar e marcar o visível guarda a descrição para o cliente, mas sem visível não a envia (#295)', async () => {
+        let ativo: ReturnType<typeof cronometro> | null = cronometro()
+        const chamadas = app({
+            [`GET /api/v1/tarefas/${ID}`]: () => json({ ...tarefa, visivelCliente: true }),
+            'GET /api/v1/cronometro': () => (ativo ? json(ativo) : semCronometro()),
+            'POST /api/v1/cronometro/parada': () => {
+                ativo = null
+                return json({ id: 'a1', duracaoMinutos: 65, tarefa: { id: ID, nome: 'Trocar resistência' } }, 201)
+            },
+        })
+        await abrir('/tarefas')
+        const usuario = userEvent.setup()
+
+        await usuario.click(within(await indicador()).getByRole('button', { name: 'Parar' }))
+        const janela = await screen.findByRole('dialog', { name: 'Parar cronômetro' })
+        await usuario.type(await within(janela).findByLabelText('Descrição para o cliente'), 'Peça trocada')
+        const visivel = within(janela).getByRole('checkbox', { name: 'Visível ao cliente' })
+        await usuario.click(visivel)
+        expect(within(janela).queryByLabelText('Descrição para o cliente')).not.toBeInTheDocument()
+        await usuario.click(visivel)
+        expect(within(janela).getByLabelText('Descrição para o cliente')).toHaveValue('Peça trocada')
+        await usuario.click(visivel)
+        await usuario.click(within(janela).getByRole('button', { name: 'Parar e apontar' }))
+
+        expect(await screen.findByText('1h05 apontadas em "Trocar resistência".')).toBeInTheDocument()
+        expect(chamadas.find((c) => c.caminho === '/api/v1/cronometro/parada')?.corpo).toMatchObject({
+            descricaoExterna: null,
+            visivelCliente: false,
+        })
     })
 
     it('em outra tarefa, avisa em vez de oferecer iniciar; descartar pede confirmação', async () => {

@@ -258,7 +258,7 @@ public sealed class RelatorioHorasTests(ApiFixture api)
             var tarefa = await db.Tarefas.SingleAsync(t => t.Id == tarefaB);
             db.Add(Apontamento.Registrar(
                 Guid.NewGuid(), b.TenantId, tarefaB, tarefa.ClienteId, pessoa, null, new DateOnly(2026, 10, 3), Duracao.FromMinutos(240),
-                "Trabalho em B", null, true, null, []));
+                "Trabalho em B", null, true, null, tarefaVisivelCliente: true, []));
             await db.SaveChangesAsync();
         }
 

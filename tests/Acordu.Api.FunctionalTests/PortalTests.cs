@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
+using Jobs = Acordu.Api.Jobs;
 
 namespace Acordu.Api.FunctionalTests;
 
@@ -299,6 +300,138 @@ public sealed class PortalTests(ApiFixture api)
 
     private static List<Guid> Ids(JsonElement pagina) =>
         [.. pagina.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("id").GetGuid())];
+
+    [Fact]
+    public async Task Extrato_TarefaNaoVisivelComCronometroSemDescricao_NaoMostraOTituloDaTarefa() // #295, R1
+    {
+        const string titulo = "Trocar a senha do servidor de e-mail";
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var contrato = await Cenarios.ContratoAsync(equipe, cliente);
+        var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente);
+        var solicitacao = await Cenarios.SolicitacaoAsync(equipe, cliente);
+        var tarefa = Cenarios.Id(await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/tarefas", new
+        {
+            titulo, solicitacaoId = solicitacao, visivelCliente = false,
+        }));
+        await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/cronometro/inicio", new { tarefaId = tarefa });
+        var apontamento = await equipe.EsperarAsync(
+            HttpStatusCode.Created, HttpMethod.Post, "/api/v1/cronometro/parada", new { duracaoMinutos = 45 });
+
+        var extrato = await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Portal}/contratos/{contrato}/extrato?periodo={apontamento.GetProperty("data").GetString()![..7]}",
+            token: contato.Token);
+
+        apontamento.GetProperty("descricao").GetString().Should().Be(titulo, "sem descrição, o cronômetro usa o título da tarefa");
+        var itens = extrato.GetProperty("itens");
+        itens.GetArrayLength().Should().Be(1, "as horas faturáveis continuam no extrato");
+        itens[0].GetProperty("duracaoMinutos").GetInt32().Should().Be(45);
+        itens[0].GetProperty("descricao").GetString().Should().Be("Atendimento");
+        extrato.GetRawText().Should().NotContain(titulo);
+    }
+
+    [Fact]
+    public async Task Extrato_TarefaNaoVisivel_SoMostraOQueFoiMarcadoParaOCliente() // #295
+    {
+        const string titulo = "Trocar a senha do servidor de e-mail";
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var contrato = await Cenarios.ContratoAsync(equipe, cliente);
+        var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente);
+        var solicitacao = await Cenarios.SolicitacaoAsync(equipe, cliente);
+        var tarefa = Cenarios.Id(await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/tarefas", new
+        {
+            titulo, solicitacaoId = solicitacao, visivelCliente = false,
+        }));
+        var manual = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/apontamentos", new
+        {
+            tarefaId = tarefa, data = "2026-10-05", duracaoMinutos = 30, descricao = "Senha antiga do admin", faturavel = true,
+        });
+        await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/apontamentos", new
+        {
+            tarefaId = tarefa, data = "2026-10-06", duracaoMinutos = 60, descricao = "Nota de bastidor",
+            descricaoExterna = "Manutenção do e-mail", faturavel = true,
+        });
+        await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/apontamentos", new
+        {
+            tarefaId = tarefa, data = "2026-10-07", duracaoMinutos = 15, descricao = "Conversa interna", faturavel = false,
+        });
+        var recusado = await equipe.EsperarAsync(HttpStatusCode.BadRequest, HttpMethod.Post, "/api/v1/apontamentos", new
+        {
+            tarefaId = tarefa, data = "2026-10-07", duracaoMinutos = 15, descricao = "Conversa interna",
+            descricaoExterna = "Reunião", faturavel = false,
+        });
+        var rota = $"{Portal}/contratos/{contrato}/extrato?periodo=2026-10";
+
+        var antes = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota, token: contato.Token);
+        var detalheAntes = await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Portal}/solicitacoes/{solicitacao}", token: contato.Token);
+        await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Patch, $"/api/v1/apontamentos/{Cenarios.Id(manual)}", new
+        {
+            data = "2026-10-05", duracaoMinutos = 30, descricao = "Senha antiga do admin", descricaoExterna = "Ajuste de acesso",
+            faturavel = true, visivelCliente = true,
+        });
+        var depois = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota, token: contato.Token);
+
+        recusado.GetProperty("errors").TryGetProperty("descricaoExterna", out _).Should().BeTrue();
+        antes.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("descricao").GetString())
+            .Should().Equal("Atendimento", "Manutenção do e-mail");
+        antes.GetRawText().Should().NotContain(titulo).And.NotContain("Senha antiga")
+            .And.NotContain("Nota de bastidor").And.NotContain("Conversa interna");
+        detalheAntes.GetProperty("tempoVisivelMinutos").GetInt32().Should().Be(60, "o não visível não conta no pedido");
+        depois.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("descricao").GetString())
+            .Should().Equal("Ajuste de acesso", "Manutenção do e-mail");
+        depois.GetRawText().Should().NotContain(titulo);
+    }
+
+    [Fact]
+    public async Task Extrato_TarefaRecorrenteNaoVisivelComCronometroSemDescricao_NaoMostraOTitulo() // #295
+    {
+        const string titulo = "Rodar o backup do financeiro";
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var contrato = await Cenarios.ContratoAsync(equipe, cliente);
+        var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente);
+        var hoje = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(api.Relogio.Agora, TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo")).DateTime);
+        await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/recorrencias", new
+        {
+            clienteId = cliente,
+            contratoId = contrato,
+            modelo = new { titulo, visivelCliente = false },
+            regra = new
+            {
+                periodicidade = "SEMANAL",
+                diaReferencia = hoje.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)hoje.DayOfWeek,
+                antecedenciaDias = 0,
+                inicio = hoje.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            },
+        });
+        using (var http = api.NovoHttp())
+        using (var tick = new HttpRequestMessage(HttpMethod.Post, new Uri("/internal/jobs/tick", UriKind.Relative)))
+        {
+            tick.Headers.Add(Jobs.JobsEndpoints.CabecalhoToken, ApiFixture.TokenJobs);
+            using var resposta = await http.SendAsync(tick);
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        var tarefa = (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/tarefas?clienteId={cliente}"))
+            .GetProperty("itens")[0];
+        await equipe.EsperarAsync(
+            HttpStatusCode.Created, HttpMethod.Post, "/api/v1/cronometro/inicio", new { tarefaId = Cenarios.Id(tarefa) });
+        var apontamento = await equipe.EsperarAsync(
+            HttpStatusCode.Created, HttpMethod.Post, "/api/v1/cronometro/parada", new { duracaoMinutos = 45 });
+
+        var extrato = await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Get, $"{Portal}/contratos/{contrato}/extrato?periodo={apontamento.GetProperty("data").GetString()![..7]}",
+            token: contato.Token);
+
+        apontamento.GetProperty("contratoId").GetGuid().Should().Be(contrato);
+        apontamento.GetProperty("visivelCliente").GetBoolean().Should().BeFalse();
+        extrato.GetProperty("itens").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("descricao").GetString().Should().Be("Atendimento");
+        extrato.GetRawText().Should().NotContain(titulo);
+    }
 
     private static Task<JsonElement> Apontar(
         Equipe equipe, Guid tarefa, int minutos, bool visivelCliente, string? descricaoExterna = null) =>

@@ -49,7 +49,7 @@ public sealed class ConsultaExtratoPortalTests(BancoFixture banco)
         Tarefa tarefa, Contrato contrato, int dia, int minutos, string descricao, string? externa, bool faturavel, bool visivel, int mes = 10) =>
         Apontamento.Registrar(
             Guid.NewGuid(), _tenant, tarefa.Id, _cliente, Guid.NewGuid(), contrato.Id, new DateOnly(2026, mes, dia),
-            Duracao.FromMinutos(minutos), descricao, externa, faturavel, visivel, []);
+            Duracao.FromMinutos(minutos), descricao, externa, faturavel, visivel, tarefa.VisivelCliente, []);
 
     [Fact]
     public async Task Extrato_SoFaturaveisDoMes_ComLinhasConferiveis()
@@ -69,6 +69,35 @@ public sealed class ConsultaExtratoPortalTests(BancoFixture banco)
             new DateOnly(2026, 10, 6), null, "Fechamento mensal", "Conciliação", 60));
         extrato.Linhas[2].Should().Be(new Application.Portal.Extrato.LinhaExtratoDto(
             new DateOnly(2026, 10, 7), null, null, ConsultaExtratoPortal.DescricaoGenerica, 45));
+    }
+
+    [Fact] // #295, R1
+    public async Task Extrato_ApontamentoPadraoDeTarefaNaoVisivelComOTituloComoDescricao_NaoMostraOTitulo()
+    {
+        var contrato = Contrato.Criar(
+            Guid.NewGuid(), _tenant, _cliente, TipoContrato.BancoHoras, new Periodo(new DateOnly(2026, 10, 1)),
+            Duracao.FromHoras(20), Dados.Politica());
+        var solicitacao = Dados.Solicitacao(_tenant, _cliente, contrato.Id);
+        var tarefa = Tarefa.Criar(
+            Guid.NewGuid(), _tenant, "Trocar a senha do servidor", null, _cliente, solicitacao.Id, null, null, null, null,
+            visivelCliente: false);
+        // Como o cronômetro parado sem descrição: o título da tarefa vira a descrição, e a visibilidade fica no padrão.
+        var apontamento = Apontamento.Registrar(
+            Guid.NewGuid(), _tenant, tarefa.Id, _cliente, Guid.NewGuid(), contrato.Id, new DateOnly(2026, 10, 5),
+            Duracao.FromMinutos(45), tarefa.Titulo, null, faturavel: true, visivelCliente: null, tarefa.VisivelCliente, []);
+        await using (var equipe = banco.DaEquipe(_tenant))
+        {
+            equipe.AddRange(contrato, solicitacao, tarefa, apontamento);
+            await equipe.SaveChangesAsync();
+        }
+
+        await using var db = banco.DoCliente(_tenant, _cliente);
+        var extrato = await Consulta(db, Quem.DoCliente(_tenant, _cliente)).ExtratoAsync(contrato.Id, Outubro);
+
+        apontamento.VisivelCliente.Should().BeFalse();
+        var linha = extrato!.Linhas.Should().ContainSingle().Subject;
+        linha.Should().Be(new Application.Portal.Extrato.LinhaExtratoDto(
+            new DateOnly(2026, 10, 5), solicitacao.Numero, null, ConsultaExtratoPortal.DescricaoGenerica, 45));
     }
 
     [Fact]
