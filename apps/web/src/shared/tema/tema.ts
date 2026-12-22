@@ -40,8 +40,8 @@ export function escolherTema(tema: Tema | null): Tema {
 }
 
 /**
- * Couro da capa e do acento (decidido em 23/10): Café é o padrão; Conhaque e Bordô são escolha de cada pessoa, guardada
- * no navegador. Só no app da equipe: o portal mostra o prestador e fica sempre no Café.
+ * Couro da capa, do acento e do tom do papel (decidido em 23/10; o papel no #204): Café é o padrão; Conhaque e Bordô
+ * são escolha de cada pessoa, guardada no navegador. Só no app da equipe: o portal mostra o prestador e fica sempre no Café.
  */
 export type Couro = 'cafe' | 'conhaque' | 'bordo'
 

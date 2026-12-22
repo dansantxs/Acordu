@@ -17,6 +17,14 @@ export const NOTAS: NotaVersao[] = [
     {
         data: '2026-12-22',
         publico: 'equipe',
+        titulo: 'O fundo acompanha o couro',
+        itens: [
+            'Ao escolher o couro Conhaque ou Bordô, no menu com o seu nome, o fundo da tela e dos cartões também ganha um tom leve do couro, no tema claro e no escuro. O Café continua como antes.',
+        ],
+    },
+    {
+        data: '2026-12-22',
+        publico: 'equipe',
         titulo: 'Listas em tabela e gráficos',
         itens: [
             'Solicitações, Clientes, Contratos, Projetos, Recorrências e a Auditoria (em Configurações) viraram tabelas: clique no cabeçalho de uma coluna para ordenar (o primeiro clique ordena, o segundo inverte e o terceiro volta à ordem de sempre). A ordem vale para a lista inteira, de todas as páginas, e fica no endereço.',
