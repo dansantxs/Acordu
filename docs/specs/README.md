@@ -16,4 +16,4 @@ Uma pasta por marco: `docs/specs/<marco>-<nome-curto>/`, com `spec.md` (o quê) 
 | F16 | [Relatório de horas por pessoa, cliente e contrato](F16-relatorio-horas/spec.md) | [design](F16-relatorio-horas/design.md) | Concluída |
 | F17 | [Entrega formal de documento com confirmação de leitura](F17-entrega-formal/spec.md) | [design](F17-entrega-formal/design.md) | Concluída |
 | F18 | [Recorrência aplicada a todos os clientes com uma etiqueta](F18-recorrencia-etiqueta/spec.md) | [design](F18-recorrencia-etiqueta/design.md) | Concluída |
-| F19 | [Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos](F19-primereact/spec.md) | [design](F19-primereact/design.md) | Aprovada |
+| F19 | [Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos](F19-primereact/spec.md) | [design](F19-primereact/design.md) | Concluída |

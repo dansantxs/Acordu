@@ -148,7 +148,7 @@ acordu/
 ├─ apps/
 │  └─ web/                             # React + Vite + TypeScript (SPA)
 │     ├─ bancada.html                  # entrada da bancada dos componentes, só no modo `bancada` (F19a)
-│     ├─ e2e/                          # Playwright: fumaça e bancada (`bancada.e2e.ts`, projeto `bancada`); conferencias.ts (CSP e axe, F19b)
+│     ├─ e2e/                          # Playwright: fumaça e bancada (`bancada.e2e.ts`, projeto `bancada`); conferencias.ts (CSP e axe, F19b); dadosDaFumaca.ts (os dados do passeio, semeados pela API, F19n)
 │     ├─ scripts/                      # conferir-csp.mjs (dist e dist-bancada), conferir-tamanho.mjs (F19b), conferir-nomes.mjs
 │     ├─ tamanho.json                  # teto do arquivo de entrada e telas que não baixam tabela nem gráficos (F19b)
 │     └─ src/
