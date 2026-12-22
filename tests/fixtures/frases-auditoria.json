@@ -1,5 +1,5 @@
 {
-  "$comentario": "Paridade da frase da trilha (F19, design D5; convenções §3, 'Frase da trilha'). Um caso por ação auditada que a tela mostra, com variações, e nomes de quem está na equipe ('nomes') e de quem saiu (ids fora de 'nomes'). O xUnit confere a FraseAuditoria da Application contra estes casos; ação auditada nova ganha o caso aqui no mesmo PR.",
+  "$comentario": "Paridade da frase da trilha (F19, design D5; convenções §3, 'Frase da trilha'). Um caso por ação auditada que a tela mostra, com variações, e nomes de quem está na equipe ('nomes') e de quem saiu (ids fora de 'nomes'). O xUnit confere a FraseAuditoria da Application contra estes casos; o texto de quem saiu mudou depois da troca (issue #302) e deixou de ser o do SPA antigo; ação auditada nova ganha o caso aqui no mesmo PR.",
   "nomes": {
     "0199f0a0-0000-7000-8000-0000000000a2": "Rafael Moura",
     "0199f0a0-0000-7000-8000-0000000000a3": "Bia Lemos"
@@ -10,12 +10,12 @@
     { "acao": "equipe.convite", "alvoId": "0199f0a0-0000-7000-8000-0000000000f1", "dados": { "email": "bia@exemplo.com.br", "papel": "Membro" }, "frase": "convidou bia@exemplo.com.br como Membro" },
     { "acao": "equipe.convite.revogacao", "alvoId": "0199f0a0-0000-7000-8000-0000000000f1", "dados": { "email": "bia@exemplo.com.br", "papel": "Membro" }, "frase": "cancelou o convite de bia@exemplo.com.br" },
     { "acao": "equipe.papel.troca", "alvoId": "0199f0a0-0000-7000-8000-0000000000a2", "dados": { "de": "Membro", "para": "Leitor" }, "frase": "trocou o papel de Rafael Moura de Membro para Leitor" },
-    { "acao": "equipe.papel.troca", "alvoId": "0199f0a0-0000-7000-8000-0000000000a9", "dados": { "de": null, "para": "Administrador" }, "frase": "trocou o papel de pessoa que saiu da equipe de — para Administrador" },
+    { "acao": "equipe.papel.troca", "alvoId": "0199f0a0-0000-7000-8000-0000000000a9", "dados": { "de": null, "para": "Administrador" }, "frase": "trocou o papel de uma pessoa que já saiu da equipe de — para Administrador" },
     { "acao": "equipe.papel.troca", "alvoId": null, "dados": { "de": "Leitor", "para": "Membro" }, "frase": "trocou o papel de ninguém de Leitor para Membro" },
     { "acao": "equipe.capacidade", "alvoId": "0199f0a0-0000-7000-8000-0000000000a2", "dados": { "de": 2400, "para": 1890 }, "frase": "mudou a capacidade de Rafael Moura de 40h para 31h30 por semana" },
     { "acao": "equipe.capacidade", "alvoId": "0199f0a0-0000-7000-8000-0000000000a3", "dados": { "de": 2400, "para": 1800 }, "frase": "mudou a capacidade de Bia Lemos de 40h para 30h por semana" },
-    { "acao": "equipe.capacidade", "alvoId": "0199f0a0-0000-7000-8000-0000000000a9", "dados": { "de": 45, "para": 0 }, "frase": "mudou a capacidade de pessoa que saiu da equipe de 45min para 0min por semana" },
-    { "acao": "equipe.remocao", "alvoId": "0199f0a0-0000-7000-8000-0000000000a9", "dados": { "papel": "Membro" }, "frase": "removeu pessoa que saiu da equipe da equipe (era Membro)" },
+    { "acao": "equipe.capacidade", "alvoId": "0199f0a0-0000-7000-8000-0000000000a9", "dados": { "de": 45, "para": 0 }, "frase": "mudou a capacidade de uma pessoa que já saiu da equipe de 45min para 0min por semana" },
+    { "acao": "equipe.remocao", "alvoId": "0199f0a0-0000-7000-8000-0000000000a9", "dados": { "papel": "Membro" }, "frase": "removeu da equipe uma pessoa que já saiu (era Membro)" },
     { "acao": "equipe.remocao", "alvoId": "0199f0a0-0000-7000-8000-0000000000a3", "dados": {}, "frase": "removeu Bia Lemos da equipe" },
     { "acao": "agenda.link.emissao", "alvoId": "0199f0a0-0000-7000-8000-0000000000a2", "dados": { "discreta": true }, "frase": "criou o link da agenda em modo discreto" },
     { "acao": "agenda.link.emissao", "alvoId": "0199f0a0-0000-7000-8000-0000000000a2", "dados": { "discreta": false }, "frase": "criou o link da agenda" },
@@ -42,7 +42,7 @@
     { "acao": "solicitacao.status", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": "ABERTA", "para": "EM_ANDAMENTO" }, "frase": "mudou a solicitação de aberta para em andamento" },
     { "acao": "solicitacao.status", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": "AGUARDANDO_CLIENTE", "para": "FECHADA" }, "frase": "mudou a solicitação de aguardando cliente para fechada" },
     { "acao": "solicitacao.responsavel", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": null, "para": "0199f0a0-0000-7000-8000-0000000000a2" }, "frase": "passou a solicitação para Rafael Moura" },
-    { "acao": "solicitacao.responsavel", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": "0199f0a0-0000-7000-8000-0000000000a2", "para": "0199f0a0-0000-7000-8000-0000000000a9" }, "frase": "passou a solicitação para pessoa que saiu da equipe" },
+    { "acao": "solicitacao.responsavel", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": "0199f0a0-0000-7000-8000-0000000000a2", "para": "0199f0a0-0000-7000-8000-0000000000a9" }, "frase": "passou a solicitação para uma pessoa que já saiu da equipe" },
     { "acao": "solicitacao.responsavel", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": "0199f0a0-0000-7000-8000-0000000000a2", "para": null }, "frase": "tirou o responsável da solicitação" },
     { "acao": "solicitacao.contrato", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": null, "para": "0199f0a0-0000-7000-8000-0000000000b9" }, "frase": "trocou o contrato da solicitação" },
     { "acao": "solicitacao.contrato", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "de": "0199f0a0-0000-7000-8000-0000000000b9", "para": null }, "frase": "tirou a solicitação do contrato" },

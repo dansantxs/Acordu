@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using Acordu.Application.Abstractions;
 using Acordu.Application.Anexos;
 using Acordu.Application.Common;
@@ -283,8 +284,23 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
     }
 
     /// <summary>
+    /// Peso da prioridade pela gravidade, na ordem do enum (BAIXA 1 … URGENTE 4): a prioridade é gravada como texto, e a
+    /// ordem pela coluna seguiria o alfabeto (ALTA, BAIXA, MEDIA, URGENTE; issue #300). O Npgsql traduz para um
+    /// <c>CASE</c> na consulta, sem coluna nova nem migration. Cada valor do enum tem o seu ramo; um valor novo sem ramo
+    /// cai no 0, e <c>OrdemFilaPorPrioridadeTests.Gravidade_CadaValorDoEnum_PesoIgualAoValor</c> falha.
+    /// </summary>
+    internal static readonly Expression<Func<Solicitacao, int>> Gravidade = s =>
+        s.Prioridade == Prioridade.Urgente ? (int)Prioridade.Urgente
+        : s.Prioridade == Prioridade.Alta ? (int)Prioridade.Alta
+        : s.Prioridade == Prioridade.Media ? (int)Prioridade.Media
+        : s.Prioridade == Prioridade.Baixa ? (int)Prioridade.Baixa
+        : 0;
+
+    /// <summary>
     /// Empate pela ordem padrão e, por fim, pelo número, único na empresa (F19-06: nenhuma linha repete nem some entre
-    /// páginas). As ordens da fila são as de antes do F19, para os endereços salvos não mudarem de resultado (F19-05).
+    /// páginas). As ordens da fila são as de antes do F19, para os endereços salvos não mudarem de resultado (F19-05),
+    /// menos a da prioridade, que segue a gravidade (issue #300): <c>prioridade</c> da BAIXA à URGENTE, <c>-prioridade</c>
+    /// da URGENTE à BAIXA, e nos dois o empate pela abertura mais recente e pelo número.
     /// </summary>
     private static IQueryable<Solicitacao> Ordenar(IQueryable<Solicitacao> consulta, OrdemDaLista? ordem) => ordem switch
     {
@@ -293,9 +309,9 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
         { Campo: "numero", Decrescente: false } => consulta.OrderBy(s => s.Numero),
         { Campo: "numero" } => consulta.OrderByDescending(s => s.Numero),
         { Campo: "prioridade", Decrescente: false } =>
-            consulta.OrderBy(s => s.Prioridade).ThenByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
+            consulta.OrderBy(Gravidade).ThenByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
         { Campo: "prioridade" } =>
-            consulta.OrderByDescending(s => s.Prioridade).ThenByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
+            consulta.OrderByDescending(Gravidade).ThenByDescending(s => s.AbertaEm).ThenByDescending(s => s.Numero),
         // Sem SLA (prazo nulo) vai para o fim no crescente e para o começo no decrescente (NULLS LAST do Postgres), como antes.
         { Campo: "prazoResolucao", Decrescente: false } => consulta.OrderBy(s => s.Sla!.PrazoResolucao).ThenBy(s => s.Numero),
         _ => consulta.OrderByDescending(s => s.Sla!.PrazoResolucao).ThenBy(s => s.Numero),

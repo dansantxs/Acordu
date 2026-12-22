@@ -326,7 +326,7 @@ describe('fila de solicitações na tabela (F19i)', () => {
         await vi.waitFor(() => expect(ultimaFila(chamadas)?.consulta.has('ordem')).toBe(false))
     })
 
-    // F19-05. A ordem por prioridade é a que a API devolve (issue #300: hoje segue o nome do enum, não a gravidade);
+    // F19-05. A ordem por prioridade é a que a API devolve (pela gravidade desde a issue #300);
     // a tela só repassa o valor salvo, como antes.
     it.each([
         ['-abertaEm', 'Aberta', 'descending'],

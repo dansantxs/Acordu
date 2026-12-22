@@ -7,12 +7,13 @@ namespace Acordu.Application.Auditoria;
 /// O que aconteceu num registro da trilha, numa frase sem o autor ("trocou o papel de Ana de Membro para Leitor"; decisão 6
 /// do F5). Nasce aqui e vai no <c>frase</c> do <see cref="RegistroAuditoriaDto"/>: a tela e o CSV a usam, o SPA não monta
 /// frase (F19, design D5; convenções §3, "Frase da trilha"). Pura: os nomes de quem é citado vêm de quem chama, só das
-/// pessoas que estão na equipe; quem saiu vira "pessoa que saiu da equipe". Ação sem frase cai no próprio código. Ação
+/// pessoas que estão na equipe; quem saiu vira "uma pessoa que já saiu da equipe" (na remoção, "removeu da equipe uma pessoa
+/// que já saiu", para não repetir "da equipe"; issue #302). Ação sem frase cai no próprio código. Ação
 /// auditada nova ganha o caso aqui e na fixture <c>tests/fixtures/frases-auditoria.json</c> no mesmo PR.
 /// </summary>
 public static class FraseAuditoria
 {
-    private const string QuemSaiu = "pessoa que saiu da equipe";
+    private const string QuemSaiu = "uma pessoa que já saiu da equipe";
 
     private static readonly Dictionary<string, string> Status = new(StringComparer.Ordinal)
     {
@@ -66,7 +67,8 @@ public static class FraseAuditoria
     {
         ArgumentNullException.ThrowIfNull(acao);
         ArgumentNullException.ThrowIfNull(nomes);
-        var alvo = alvoId is { } a ? (nomes.TryGetValue(a, out var nome) ? nome : QuemSaiu) : "ninguém";
+        var nomeDoAlvo = alvoId is { } a && nomes.TryGetValue(a, out var nome) ? nome : null;
+        var alvo = nomeDoAlvo ?? (alvoId is null ? "ninguém" : QuemSaiu);
         string Pessoa(JsonElement? id) => id is { ValueKind: JsonValueKind.String } texto
             ? Guid.TryParse(texto.GetString(), out var g) && nomes.TryGetValue(g, out var n) ? n : QuemSaiu
             : "ninguém";
@@ -88,7 +90,10 @@ public static class FraseAuditoria
             case AcoesAuditoria.EquipeCapacidade:
                 return $"mudou a capacidade de {alvo} de {Duracao(Numero(C("de")))} para {Duracao(Numero(C("para")))} por semana";
             case AcoesAuditoria.EquipeRemocao:
-                return $"removeu {alvo} da equipe{(Verdadeiro(C("papel")) ? $" (era {Texto(C("papel"))})" : string.Empty)}";
+                var era = Verdadeiro(C("papel")) ? $" (era {Texto(C("papel"))})" : string.Empty;
+                return nomeDoAlvo is null && alvoId is not null
+                    ? $"removeu da equipe uma pessoa que já saiu{era}"
+                    : $"removeu {alvo} da equipe{era}";
             case AcoesAuditoria.AgendaLinkEmissao:
                 return $"criou o link da agenda{(Verdadeiro(C("discreta")) ? " em modo discreto" : string.Empty)}";
             case AcoesAuditoria.AgendaLinkRevogacao:

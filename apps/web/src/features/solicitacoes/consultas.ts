@@ -21,7 +21,7 @@ export type Visao = keyof typeof VISOES
  * Colunas ordenáveis da fila e o campo de `ordem` na API (design do F19, §1.2): #, Prioridade, Prazo e Aberta. A ordem
  * padrão (`-abertaEm`, a mais recente primeiro) fica fora do endereço e não marca coluna. Os endereços salvos antes do
  * F19 (`-abertaEm`, `abertaEm`, `prazoResolucao`, `-prioridade`, `-numero`) continuam válidos e vêm na mesma ordem,
- * agora com o cabeçalho marcado (F19-05). A ordem por prioridade é a da API (issue #300: hoje segue o nome do enum).
+ * agora com o cabeçalho marcado (F19-05). A ordem por prioridade é a da API, pela gravidade (issue #300).
  */
 export const ORDENS_FILA = {
     numero: 'numero',
