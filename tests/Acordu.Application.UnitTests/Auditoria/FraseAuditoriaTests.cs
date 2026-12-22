@@ -6,7 +6,8 @@ namespace Acordu.Application.UnitTests.Auditoria;
 /// <summary>
 /// Frase da trilha (F19, design D5; convenções §3, "Frase da trilha"): a <see cref="FraseAuditoria"/> dá, para cada caso da
 /// fixture <c>tests/fixtures/frases-auditoria.json</c>, a mesma frase que o SPA montava antes de passar a mostrar a da API
-/// (a fixture foi conferida contra a função do SPA antes da troca).
+/// (a fixture foi conferida contra a função do SPA antes da troca). Exceção depois da troca: o texto de quem saiu da equipe
+/// (issue #302), que não repete "da equipe".
 /// </summary>
 public sealed class FraseAuditoriaTests
 {
@@ -42,6 +43,24 @@ public sealed class FraseAuditoriaTests
             .Where(a => !a.StartsWith("operacao.", StringComparison.Ordinal) && !semTenant.Contains(a));
 
         acoes.Should().BeSubsetOf(Dados.Value.Casos.Select(c => c.Acao));
+    }
+
+    [Fact] // issue #302: quem saiu da equipe não faz a frase repetir "da equipe"
+    public void Montar_AlvoQueSaiuDaEquipe_FraseSemRepetirDaEquipe()
+    {
+        var saiu = Guid.NewGuid();
+        var semNomes = new Dictionary<Guid, string>();
+        var papel = JsonDocument.Parse("""{ "papel": "Membro" }""").RootElement;
+        var capacidade = JsonDocument.Parse("""{ "de": 45, "para": 0 }""").RootElement;
+
+        FraseAuditoria.Montar(AcoesAuditoria.EquipeRemocao, saiu, papel, semNomes)
+            .Should().Be("removeu da equipe uma pessoa que já saiu (era Membro)");
+        FraseAuditoria.Montar(AcoesAuditoria.EquipeCapacidade, saiu, capacidade, semNomes)
+            .Should().Be("mudou a capacidade de uma pessoa que já saiu da equipe de 45min para 0min por semana");
+        FraseAuditoria.Montar(AcoesAuditoria.EquipeRemocao, saiu, papel, new Dictionary<Guid, string> { [saiu] = "Ana" })
+            .Should().Be("removeu Ana da equipe (era Membro)");
+        FraseAuditoria.Montar(AcoesAuditoria.EquipeRemocao, saiu, null, semNomes)
+            .Should().Be("removeu da equipe uma pessoa que já saiu");
     }
 
     [Fact]
