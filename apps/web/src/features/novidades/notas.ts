@@ -17,6 +17,14 @@ export const NOTAS: NotaVersao[] = [
     {
         data: '2026-12-22',
         publico: 'equipe',
+        titulo: 'Fila por prioridade',
+        itens: [
+            'Na fila, ordenar por Prioridade segue a gravidade: Urgente, Alta, Média e Baixa (ou o inverso no crescente). Antes seguia a ordem alfabética, então os links salvos com essa ordem passam a abrir assim.',
+        ],
+    },
+    {
+        data: '2026-12-22',
+        publico: 'equipe',
         titulo: 'Listas em tabela e gráficos',
         itens: [
             'Solicitações, Clientes, Contratos, Projetos, Recorrências e a Auditoria (em Configurações) viraram tabelas: clique no cabeçalho de uma coluna para ordenar (o primeiro clique ordena, o segundo inverte e o terceiro volta à ordem de sempre). A ordem vale para a lista inteira, de todas as páginas, e fica no endereço.',
