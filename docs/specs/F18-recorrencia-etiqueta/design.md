@@ -272,4 +272,4 @@ Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na imple
   - **Aviso de alvo vazio** no detalhe e na linha da lista; não aparece na encerrada. **Lista:** `Etiqueta "x" · N clientes`. **Encerrar:** confirmação própria da por etiqueta.
   - **Ajuda e Novidades:** seção de recorrências com o alvo por etiqueta; nota de 17/12 só para a equipe (o portal não muda). Captura `recorrencia-etiqueta`: o formulário com a etiqueta "varejo" da demonstração e a lista aberta, sem salvar (receita com `preparar`); a imagem vem do bot da Ajuda.
   - **Spec:** o F18-53 foi reescrito para o que os testes provam (conta do portal, só as horas dele no extrato com o título; `404` no contrato de outro cliente, `403` no link), como recomendado no PR #289. Spec `Concluída`.
-
+- 22/12 — conferido no deploy de 22/12 (`d191d41`, execução 51101680439): migration `RecorrenciaPorEtiqueta` aplicada e health pela borda verde nos passos do workflow; as conferências do "Marco concluído" seguem com o Daniel.

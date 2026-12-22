@@ -1,19 +1,18 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 22/12/2026 (F19n em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 22/12/2026 (deploy do F18 e do F19).
 
 ## Em revisão
-
-- **F19n — conferências do conjunto do F19** (#185, PR #312, branch `feat/F19n-conferencias`): passeio da fumaça com CSP e axe nas seis listagens, nos dois gráficos e nas abas das outras telas; contraste calculado pelos tokens; pendências de acessibilidade fechadas; verde claro ajustado para o contraste do selo; Novidades. Fecha o F19. Conferências manuais (leitor de tela, Firefox e Safari, CSV no Excel e no LibreOffice) com o Daniel, roteiro na nota do F19n.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a a F19m mesclados (PRs #297 a #311); F19n, o último, em revisão.
+Nenhum. Próximo marco pelo `/fabrica:roadmap`.
 
 ## Marco concluído
 
+- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos; ADR 0019) decidido no chat em 17/12. 104 cenários em 14 PRs (F19a a F19n, #297 a #312), todos com teste ou conferência manual registrada; fechado pelo F19n. No ar desde o deploy de 22/12. Conferências à mão (nota do F19n): M1 Firefox e Safari, M2 cores lado a lado, M3 NVDA e VoiceOver, M4 CSV no Excel e no LibreOffice. Seguimentos: abas do portal com `text-suave`; issues #295, #300 e #302.
 - **F18 — recorrência aplicada a todos os clientes com uma etiqueta** (#210; [spec](specs/F18-recorrencia-etiqueta/spec.md), [design](specs/F18-recorrencia-etiqueta/design.md)): G1 no chat em 12/12; G2 com o PR #285. 75 cenários em 9 PRs (F18a a F18i, #286 a #294), todos com teste; fechado pelo F18i. Conferências à mão: aplicar a migration do F18a num banco com dados; a agenda e o Panorama com uma por etiqueta (F18g); criar uma por etiqueta pela tela, com e sem `cliente.ver`, e editar (F18h); rodar o tick e ver o histórico no detalhe e o extrato no portal de um cliente (F18i). Se o primeiro tick em produção com recorrência por etiqueta passar de uns 30 s no log do Cloud Run, medir de novo contra o Neon (F18c).
 - **F17 — entrega formal de documento com confirmação de leitura** (#207; [spec](specs/F17-entrega-formal/spec.md), [design](specs/F17-entrega-formal/design.md)): G1 no chat em 09/12; G2 com o PR #274. 53 cenários em 8 PRs (F17a a F17h, #275 a #281 e #282), todos com teste; fechado pelo F17h. Conferências à mão: o download de uma entrega pela conta e pelo link com a CSP de produção (F17d), marcar, desmarcar, "Leituras" e o filtro no navegador (F17g), a frase do portal com e sem nome do portal (F17h) e a captura do bot.
 - **F16 — relatório de horas por pessoa, cliente e contrato** (#209; [spec](specs/F16-relatorio-horas/spec.md), [design](specs/F16-relatorio-horas/design.md)): G1 no chat em 07/12; G2 com o PR #266. 59 cenários em 6 PRs (F16a a F16f, #267 a #271 e #273), todos com teste; fechado pelo F16f. Conferências à mão: o CSV no Excel em português e no LibreOffice (F16-47, F16-48), o download nos navegadores com a CSP de produção e, quando quiser repetir, a medição de desempenho (`ACORDU_DESEMPENHO=1`; p95 de 35 a 286 ms em 200 mil apontamentos em 08/12).
@@ -29,7 +28,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Próximos passos
 
-1. Deploy do F15 ao F18 (`/fabrica:deploy`, G4) e as conferências listadas no F15 ao F18 em "Marco concluído". Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
+1. Conferências do F15 ao F19 em "Marco concluído" (F15 a F17 foram ao ar no deploy de 12/12, `ae383cb`; F18 e F19 no de 22/12, `d191d41`, pelo `/fabrica:deploy`, com a migration `RecorrenciaPorEtiqueta`). As do F19 ficam no roteiro da nota do F19n: M1 Firefox e Safari, M2 cores lado a lado, M3 NVDA e VoiceOver, M4 CSV no Excel e no LibreOffice. Na área de operação, **ativar a empresa do próprio fornecedor** (está em TESTE até 25/12; se vencer, a conta de operação é expurgada com ela). Fumaça que falta do modo convite: convidar da lista de espera e cadastrar pelo link. Demonstração: criar em `/operacao/demonstracao` e indicar a própria conta. Ligar `TEXTOS_LEGAIS_PUBLICADOS` só depois da #194, num deploy fora do horário de uso (deploy-ci §7).
 2. Conferências que faltam da produção:
    - deploy: F8-27 e F8-28 (rollback por migration e por health), F8-29 (jobs do Scheduler), hostname do Turnstile;
    - backup: F8-30 e F13-32 na primeira madrugada com o `BACKUP_ATIVO`; F8-31 (restore) antes do primeiro cliente;
