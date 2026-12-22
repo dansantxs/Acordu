@@ -293,8 +293,11 @@ describe('F19-86: contraste das cores do gráfico em cada tema e couro', () => {
         const escuroBordo = variaveis('escuro', 'bordo')
         // Do `[data-tema='escuro'][data-couro='bordo']`, não do `[data-couro='bordo']` claro.
         expect(escuroBordo['--acento']).toBe('#7fa3d9')
-        // O papel escuro vem do `[data-tema='escuro']`.
-        expect(escuroBordo['--superficie']).toBe('#241d17')
+        // O papel escuro do Café vem do `[data-tema='escuro']`; o do Bordô, do bloco escuro do couro (#204).
+        expect(variaveis('escuro', 'cafe')['--superficie']).toBe('#241d17')
+        expect(escuroBordo['--superficie']).toBe('#261c1d')
+        // O que o couro não redefine continua vindo do `[data-tema='escuro']`.
+        expect(escuroBordo['--tinta']).toBe('#efe6d6')
         expect(variaveis('claro', 'conhaque')['--acento']).toBe('#8a4b22')
         expect(variaveis('claro', 'cafe')['--acento']).toBe('#8a6a1f')
     })
@@ -347,5 +350,94 @@ describe('F19-94: contraste das abas e do verde em cada tema e couro', () => {
         const v = variaveis(tema, couro)
         for (const fundo of ['--superficie', '--fundo', '--verde-suave'])
             expect(contraste(v['--verde']!, v[fundo]!), fundo).toBeGreaterThanOrEqual(4.5)
+    })
+})
+
+// ---- O papel no tom do couro (#204) ----------------------------------------------------------------------------------
+
+/**
+ * O que é papel: o fundo da tela, o cartão, o trilho (abas, hover), a linha e o `--feriado`. Este último nenhuma tela
+ * usa: o dia de feriado da agenda é pintado com `bg-trilho` (`features/agenda/LinhaDoTempo.tsx`).
+ */
+const PAPEL = ['--fundo', '--superficie', '--trilho', '--linha', '--feriado']
+
+describe('#204: o fundo acompanha o couro', () => {
+    it('Papel_CadaCouroEmCadaTema_TomProprioEOCafeComoPadrao', () => {
+        for (const tema of ['claro', 'escuro'] as const) {
+            const cafe = variaveis(tema, 'cafe')
+            const conhaque = variaveis(tema, 'conhaque')
+            const bordo = variaveis(tema, 'bordo')
+            for (const token of PAPEL) {
+                expect(conhaque[token], `${token} ${tema}/conhaque`).not.toBe(cafe[token])
+                expect(bordo[token], `${token} ${tema}/bordo`).not.toBe(cafe[token])
+                expect(bordo[token], `${token} ${tema}/bordo`).not.toBe(conhaque[token])
+            }
+        }
+        // O Café (e o portal, que fica nele) mantém o papel de antes.
+        expect(variaveis('claro', 'cafe')['--fundo']).toBe('#efe8da')
+        expect(variaveis('claro', 'cafe')['--superficie']).toBe('#fbf8f1')
+        expect(variaveis('escuro', 'cafe')['--fundo']).toBe('#1a1511')
+        expect(variaveis('escuro', 'cafe')['--superficie']).toBe('#241d17')
+    })
+
+    // Sutil, com leitura de papel: o papel do couro fica a menos de 1,05:1 do papel do Café (muda o tom, não o claro e
+    // o escuro), e o cartão continua destacado do fundo.
+    it.each(COMBINACOES)('Papel_Combinacao_%o_SutilPertoDoCafeECartaoDestacadoDoFundo', ({ tema, couro }) => {
+        const v = variaveis(tema, couro)
+        const cafe = variaveis(tema, 'cafe')
+        for (const token of PAPEL) expect(contraste(v[token]!, cafe[token]!), token).toBeLessThan(1.05)
+        // Nos dois temas o cartão é mais claro que o fundo da tela.
+        expect(luminancia(v['--superficie']!)).toBeGreaterThan(luminancia(v['--fundo']!))
+    })
+
+    // Todo texto do app (tinta, apagado, acento, âmbar, vermelho e verde) sobre o fundo da tela e sobre o cartão.
+    it.each(COMBINACOES)('Papel_Combinacao_%o_TextoSobreOFundoEOCartaoAoMenos4v5', ({ tema, couro }) => {
+        const v = variaveis(tema, couro)
+        const abaixo: string[] = []
+        for (const fundo of ['--fundo', '--superficie'])
+            for (const texto of ['--tinta', '--suave', '--acento-texto', '--ambar-texto', '--vermelho', '--verde']) {
+                const valor = contraste(v[texto]!, v[fundo]!)
+                if (valor < 4.5) abaixo.push(`${texto} sobre ${fundo}: ${valor.toFixed(2)}`)
+            }
+        // O texto do botão principal (`--botao-tinta` sobre `--acento`).
+        expect(contraste(v['--botao-tinta']!, v['--acento']!)).toBeGreaterThanOrEqual(4.5)
+        expect(abaixo).toEqual([])
+    })
+
+    // O trilho (abas, hover, avisos, selo "inativo" e o feriado da agenda, pintado com `bg-trilho`), o fundo da tela e
+    // as linhas em destaque das tabelas. No Café claro há pares que já ficam abaixo do mínimo sobre o trilho (apagado
+    // 4,41, verde 4,13 e âmbar 2,73): o couro tem de passar do mínimo ou, nesses, não ficar pior que o Café.
+    it.each(COMBINACOES)('Papel_Combinacao_%o_TextoEMarcasSobreTrilhoFundoELinhasNaoPioramOCafe', ({ tema, couro }) => {
+        const pares = (v: Record<string, string>) => {
+            const fundos = {
+                trilho: v['--trilho']!,
+                fundo: v['--fundo']!,
+                'trilho a 50% no cartão (hover)': misturar(v['--trilho']!, v['--superficie']!, 0.5),
+                'trilho a 60% no cartão (feriado)': misturar(v['--trilho']!, v['--superficie']!, 0.6),
+                'linha atual': misturar(v['--acento-suave']!, v['--superficie']!, 0.6),
+            }
+            const minimos = {
+                '--tinta': 4.5,
+                '--suave': 4.5,
+                '--acento-texto': 4.5,
+                '--vermelho': 4.5,
+                '--verde': 4.5,
+                '--ambar-texto': 4.5,
+                '--acento': 3,
+                '--ambar': 3,
+            }
+            return Object.entries(fundos).flatMap(([onde, fundo]) =>
+                Object.entries(minimos).map(([frente, minimo]) => ({
+                    par: `${frente} sobre ${onde}`,
+                    minimo,
+                    valor: contraste(v[frente]!, fundo),
+                })),
+            )
+        }
+        const cafe = pares(variaveis(tema, 'cafe'))
+        const abaixo = pares(variaveis(tema, couro))
+            .filter((p, i) => p.valor < Math.min(p.minimo, cafe[i]!.valor))
+            .map((p) => `${p.par}: ${p.valor.toFixed(2)}`)
+        expect(abaixo).toEqual([])
     })
 })

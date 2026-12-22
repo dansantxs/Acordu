@@ -1,6 +1,7 @@
 /*
  * Tokens do Acordu: agenda física de couro (decidido em 14/10). O papel muda com o tema (claro/escuro); a capa (barra
- * lateral, acento) muda com o couro. Padrão: claro + Café. Conhaque e Bordô: escolha de cada pessoa, só na equipe
+ * lateral, acento) muda com o couro, e o papel ganha um tom sutil do couro (#204: fundo, superfície, trilho, linha e
+ * feriado; o Café é o papel padrão). Padrão: claro + Café. Conhaque e Bordô: escolha de cada pessoa, só na equipe
  * (menu com o nome, 23/10), cada um com a versão clara e a escura.
  * Os nomes seguem o protótipo; o Tailwind só os expõe como utilitários (@theme abaixo).
  */
@@ -78,6 +79,12 @@
     --acento: #8a4b22;
     --acento-suave: #f1e2d1;
     --acento-texto: #7a4019;
+
+    --fundo: #f4e7d5;
+    --superficie: #fdf7ee;
+    --trilho: #ebddc6;
+    --linha: #e0ccb2;
+    --feriado: #eee0cc;
 }
 
 :root[data-couro='bordo'] {
@@ -89,9 +96,15 @@
     --acento: #2f4f7f;
     --acento-suave: #e1e7f0;
     --acento-texto: #2a4670;
+
+    --fundo: #f1e7e1;
+    --superficie: #fcf8f4;
+    --trilho: #e8dcd5;
+    --linha: #dfcdc5;
+    --feriado: #ebdfd9;
 }
 
-/* Versões escuras dos couros: capa mais funda, acento mais claro e fundos suaves escuros (contraste no papel escuro). */
+/* Versões escuras dos couros: capa mais funda, acento mais claro, fundos suaves escuros e o papel escuro no tom do couro. */
 :root[data-tema='escuro'][data-couro='conhaque'] {
     --lateral: #3a2213;
     --lateral-linha: #4d2e1b;
@@ -102,6 +115,12 @@
     --acento-suave: #3a2618;
     --acento-texto: #e2a271;
     --botao-tinta: #1e120a;
+
+    --fundo: #1c1510;
+    --superficie: #271d15;
+    --trilho: #33261c;
+    --linha: #3f3024;
+    --feriado: #231a13;
 }
 
 :root[data-tema='escuro'][data-couro='bordo'] {
@@ -114,4 +133,10 @@
     --acento-suave: #1f2a3d;
     --acento-texto: #9dbbe8;
     --botao-tinta: #0f1726;
+
+    --fundo: #1b1415;
+    --superficie: #261c1d;
+    --trilho: #312526;
+    --linha: #3d2f30;
+    --feriado: #221819;
 }
