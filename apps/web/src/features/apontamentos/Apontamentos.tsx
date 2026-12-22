@@ -22,6 +22,8 @@ export interface TarefaDoApontamento {
     id: string
     titulo: string
     temCliente: boolean
+    /** A tarefa é visível ao cliente: só então o apontamento novo nasce visível (RF-APT-04, #295). */
+    visivelCliente: boolean
 }
 
 /** Depois de lançar, editar ou excluir: as horas, e o consumo do contrato (a régua e a evolução, F19-79). */
@@ -36,7 +38,8 @@ async function atualizar(consultas: ReturnType<typeof useQueryClient>) {
 
 /**
  * Lançar ou editar horas (RF-APT-01/04): data, duração num campo só ("1h30", decisão 5 do F3), o que foi feito,
- * descrição para o cliente, faturável e visível (segue o faturável até a pessoa mexer). Período fechado volta como
+ * descrição para o cliente, faturável e visível (segue o faturável até a pessoa mexer, e nasce desmarcado em tarefa que o
+ * cliente não vê, #295). Período fechado volta como
  * erro da API (422).
  */
 export function JanelaApontamento({
@@ -78,9 +81,12 @@ function Formulario({
     const [escolhida, setEscolhida] = useState<TarefaResumo | null>(null)
     const [faturavel, setFaturavel] = useState(a?.faturavel ?? true)
     const [visivel, setVisivel] = useState<boolean | null>(a ? a.visivelCliente : null)
+    // Fora do campo: desmarcar e marcar de novo "Visível ao cliente" não perde o que foi digitado (o campo desmonta).
+    const [descricaoExterna, setDescricaoExterna] = useState(a?.descricaoExterna ?? '')
     const [duracaoInvalida, setDuracaoInvalida] = useState(false)
     const temCliente = a ? a.clienteId !== null : tarefa ? tarefa.temCliente : escolhida?.clienteId != null
-    const visivelEfetivo = visivel ?? faturavel
+    const tarefaVisivel = tarefa ? tarefa.visivelCliente : escolhida?.visivelCliente === true
+    const visivelEfetivo = visivel ?? (faturavel && tarefaVisivel)
 
     const envio = useMutation({
         mutationFn: async (dados: {
@@ -119,7 +125,8 @@ function Formulario({
                     data: String(dados.get('data')),
                     duracaoMinutos: duracao,
                     descricao: String(dados.get('descricao')).trim(),
-                    descricaoExterna: String(dados.get('descricaoExterna') ?? '').trim() || null,
+                    // Só o apontamento visível leva a descrição para o cliente (modelo de domínio §4.8).
+                    descricaoExterna: (temCliente && visivelEfetivo && descricaoExterna.trim()) || null,
                 })
             }}
         >
@@ -185,11 +192,13 @@ function Formulario({
                 isRequired
                 descricao="Para a equipe."
             />
-            {temCliente && (
+            {/* A descrição para o cliente só existe no apontamento visível a ele (modelo de domínio §4.8). */}
+            {temCliente && visivelEfetivo && (
                 <CampoTexto
                     name="descricaoExterna"
                     rotulo="Descrição para o cliente"
-                    defaultValue={a?.descricaoExterna ?? ''}
+                    value={descricaoExterna}
+                    onChange={setDescricaoExterna}
                     maxLength={2_000}
                     descricao="Aparece no extrato do portal. Vazia, o cliente vê a descrição acima."
                 />

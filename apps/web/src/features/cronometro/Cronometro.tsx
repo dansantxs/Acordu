@@ -245,9 +245,13 @@ function FormularioParada({ cronometro: c, aoFechar }: { cronometro: Cronometro;
     const tarefa = useQuery(consultaTarefa(c.tarefa.id))
     const temCliente = Boolean(tarefa.data?.clienteId)
     const [faturavel, setFaturavel] = useState(true)
-    // Visível segue o faturável até a pessoa mexer (RF-APT-04: padrão visível se faturável).
+    // Visível segue o faturável até a pessoa mexer (RF-APT-04: padrão visível se faturável e se a tarefa é visível ao
+    // cliente; na tarefa que ele não vê, nasce desmarcado, #295).
+    const tarefaVisivel = tarefa.data?.visivelCliente === true
     const [visivel, setVisivel] = useState<boolean | null>(null)
-    const visivelEfetivo = visivel ?? faturavel
+    const visivelEfetivo = visivel ?? (faturavel && tarefaVisivel)
+    // Fora do campo: desmarcar e marcar de novo "Visível ao cliente" não perde o que foi digitado (o campo desmonta).
+    const [descricaoExterna, setDescricaoExterna] = useState('')
     const [descartando, setDescartando] = useState(false)
     // Congelado ao abrir: o campo começa com ele, e só uma mudança da pessoa manda outra duração (F12-05).
     const [minutos] = useState(() => Math.max(decorridoMinutos(c), 1))
@@ -289,7 +293,8 @@ function FormularioParada({ cronometro: c, aoFechar }: { cronometro: Cronometro;
                 if (invalida) return
                 parada.mutate({
                     descricao: texto('descricao'),
-                    descricaoExterna: texto('descricaoExterna'),
+                    // Só o apontamento visível leva a descrição para o cliente (modelo de domínio §4.8).
+                    descricaoExterna: (temCliente && visivelEfetivo && descricaoExterna.trim()) || null,
                     faturavel,
                     visivelCliente: temCliente && visivelEfetivo,
                     // Vai à API quando difere do decorrido: mudada pela pessoa ou a sugerida e mantida.
@@ -333,10 +338,13 @@ function FormularioParada({ cronometro: c, aoFechar }: { cronometro: Cronometro;
                 autoFocus
                 descricao="Para a equipe."
             />
-            {temCliente && (
+            {/* A descrição para o cliente só existe no apontamento visível a ele (modelo de domínio §4.8). */}
+            {temCliente && visivelEfetivo && (
                 <CampoTexto
                     name="descricaoExterna"
                     rotulo="Descrição para o cliente"
+                    value={descricaoExterna}
+                    onChange={setDescricaoExterna}
                     maxLength={2_000}
                     descricao="Aparece no extrato do portal. Vazia, o cliente vê a descrição acima."
                 />
