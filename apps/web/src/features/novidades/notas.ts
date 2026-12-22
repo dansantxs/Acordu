@@ -17,6 +17,14 @@ export const NOTAS: NotaVersao[] = [
     {
         data: '2026-12-22',
         publico: 'equipe',
+        titulo: 'O fundo acompanha o couro',
+        itens: [
+            'Ao escolher o couro Conhaque ou Bordô, no menu com o seu nome, o fundo da tela e dos cartões também ganha um tom leve do couro, no tema claro e no escuro. O Café continua como antes.',
+        ],
+    },
+    {
+        data: '2026-12-22',
+        publico: 'equipe',
         titulo: 'Fila por prioridade',
         itens: [
             'Na fila, ordenar por Prioridade segue a gravidade: Urgente, Alta, Média e Baixa (ou o inverso no crescente). Antes seguia a ordem alfabética, então os links salvos com essa ordem passam a abrir assim.',
