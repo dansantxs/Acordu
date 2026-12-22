@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **F19m — gráfico da evolução do consumo na página do contrato** (#185, PR a abrir, branch `feat/F19m-grafico-evolucao`): os meses da rota do F19l em gráfico, por tipo de contrato, com o mês que passou destacado, a alternativa em texto e a escolha do mês levando a `?mes=`; régua e gráfico se atualizam ao lançar horas ou ajustar saldo. Falta o F19n, as conferências finais.
+- **F19m — gráfico da evolução do consumo na página do contrato** (#185, PR #311, branch `feat/F19m-grafico-evolucao`): os meses da rota do F19l em gráfico, por tipo de contrato, com o mês que passou destacado, a alternativa em texto e a escolha do mês levando a `?mes=`; régua e gráfico se atualizam ao lançar horas ou ajustar saldo. Falta o F19n, as conferências finais.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
