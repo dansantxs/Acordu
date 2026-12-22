@@ -1,7 +1,7 @@
 {
   "marco": "F19",
   "issue": 185,
-  "etapa": "AGUARDANDO_MERGE",
+  "etapa": "CONCLUIDO",
   "branch": "feat/F19n-conferencias",
   "pr": {
     "id": "F19n",
@@ -63,6 +63,10 @@
     {
       "id": "F19m",
       "pr": 311
+    },
+    {
+      "id": "F19n",
+      "pr": 312
     }
   ],
   "contadores": {
@@ -87,5 +91,5 @@
     "F19n (revisor): troca do verde e `RadioGroup` da agenda são correções de acessibilidade, listadas para o Daniel; abas do portal com `text-suave` ficam para um PR de seguimento; a grade do gráfico fica em 1,29 a 1,45:1 (o F19-86 pede 3:1 só de barra, eixo e traço)."
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-22T13:50:37Z"
+  "atualizadoEm": "2026-12-22T15:58:28Z"
 }
