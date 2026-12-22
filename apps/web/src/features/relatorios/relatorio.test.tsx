@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { fimDoMes, mesAtual } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comContato, comPerfil, comSessao, json, perfil, servidor, type Chamada, type Rotas } from '@/testes/app'
+import { conferirPainelDeCadaAba } from '@/testes/abas'
 
 const mes = mesAtual('America/Sao_Paulo')
 const PADARIA = '0199f0a0-0000-7000-8000-0000000000c1'
@@ -186,6 +187,14 @@ describe('relatório de horas', () => {
         expect(ultima(chamadas)?.get('de')).toBe(`${mes}-01`)
         expect(ultima(chamadas)?.get('ate')).toBe(fimDoMes(mes))
         expect(ultima(chamadas)?.get('agrupamento')).toBe('PESSOA')
+    })
+
+    // F19-94 (axe, `aria-valid-attr-value`): o painel da aba acompanha a aba escolhida.
+    it('Abas_TrocarAgrupamento_AriaControlsDaAbaEscolhidaTemOPainel', async () => {
+        app(['apontamento.ver', 'cliente.ver'])
+        await abrir('/relatorios/horas')
+        await tabela()
+        await conferirPainelDeCadaAba(userEvent.setup(), ['Cliente', 'Contrato', 'Pessoa'])
     })
 
     it('Endereco_TrocarAgrupamentoEFiltro_GuardaAsEscolhasEReabreIgual', async () => {

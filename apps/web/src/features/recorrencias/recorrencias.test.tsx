@@ -976,6 +976,25 @@ describe('lista de recorrências na tabela (F19h)', () => {
     beforeEach(() => reiniciarParaTestes())
     afterEach(() => vi.unstubAllGlobals())
 
+    // Convenções §4 ("tabela de listagem"; pendência do F19i fechada no F19n): como o painel da fila (F19-51).
+    it('PainelRecorrencia_EscDepoisDeOrdenarPeloCabecalho_FocoVoltaALinhaDaGrade', async () => {
+        app(GESTAO)
+        const roteador = await abrir(`/recorrencias/${R}`)
+        const usuario = userEvent.setup()
+        await screen.findByRole('complementary', { name: 'Fechamento mensal' })
+        const grade = await screen.findByRole('grid', { name: 'Recorrências' })
+        const linha = () => within(grade).getByRole('link', { name: 'Fechamento mensal' }).closest('[role="row"]')!
+
+        await usuario.click(within(grade).getByRole('columnheader', { name: /^Próxima/ }))
+        await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ ordem: 'proximaData' }))
+        await usuario.keyboard('{Escape}')
+
+        await vi.waitFor(() => expect(roteador.state.location.pathname).toBe('/recorrencias'))
+        expect(roteador.state.location.search).toEqual({ ordem: 'proximaData' })
+        await vi.waitFor(() => expect(linha()).toHaveFocus())
+        expect(grade).toContainElement(document.activeElement as HTMLElement)
+    })
+
     // F19-58
     it('TelaRecorrencias_Tabela_OrdenaPorProximaFiltraClienteNaTarefaEAPorEtiquetaComoHoje', async () => {
         const chamadas = app(TUDO, {

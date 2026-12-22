@@ -8,7 +8,11 @@ type Config = {
     data: { labels: (string | string[])[]; datasets: { data: (number | null)[]; backgroundColor: string[] }[] }
     options: {
         onClick: (evento: unknown, elementos: { index: number }[]) => void
-        scales: Record<string, { min?: number; suggestedMax?: number }>
+        scales: Record<
+            string,
+            { min?: number; suggestedMax?: number; ticks?: { color: string; font: { size: number } } }
+        >
+        plugins: { tooltip: Record<string, unknown> }
     }
 }
 const graficos = vi.hoisted(() => ({ criados: [] as { config: Config; destruido: boolean }[] }))
@@ -82,6 +86,43 @@ describe('gráfico (invólucro do Chart.js)', () => {
         })
         expect(ativo().data.datasets[0]!.backgroundColor[0]).toBe('#2f4f7f')
         expect(graficos.criados.filter((g) => !g.destruido)).toHaveLength(1)
+    })
+
+    // F19-85 e F19-86: a dica do Chart.js (preta e branca no padrão), a fonte e o raio vêm do tema, e a troca de tema
+    // os relê junto com as barras.
+    it('Grafico_DicaFonteERaio_VemDosTokensEMudamComOTema', async () => {
+        const raiz = document.documentElement
+        raiz.style.setProperty('--tinta', '#2a211a')
+        raiz.style.setProperty('--superficie', '#fbf8f1')
+        raiz.style.setProperty('--suave', '#6e6153')
+        raiz.style.setProperty('--raio', '6px')
+        raiz.style.fontSize = '16px'
+        render(<Consumo />)
+        const dica = () => ativo().options.plugins.tooltip
+        expect(dica()).toMatchObject({
+            backgroundColor: '#2a211a',
+            titleColor: '#fbf8f1',
+            bodyColor: '#fbf8f1',
+            multiKeyBackground: '#2a211a',
+            cornerRadius: 3,
+            bodyFont: { size: 12 },
+        })
+        expect(ativo().options.scales.x!.ticks).toMatchObject({ color: '#6e6153', font: { size: 12 } })
+        expect((ativo().data.datasets[0] as { borderRadius?: number }).borderRadius).toBe(3)
+
+        raiz.style.setProperty('--tinta', '#efe6d6')
+        raiz.style.setProperty('--superficie', '#241d17')
+        await act(async () => {
+            raiz.dataset.tema = 'escuro'
+            await Promise.resolve()
+        })
+        expect(dica()).toMatchObject({ backgroundColor: '#efe6d6', titleColor: '#241d17', bodyColor: '#241d17' })
+        for (const v of ['--tinta', '--superficie', '--suave', '--raio']) raiz.style.removeProperty(v)
+        raiz.style.fontSize = ''
+        await act(async () => {
+            delete raiz.dataset.tema
+            await Promise.resolve()
+        })
     })
 
     it('Grafico_CliqueNumaBarra_ChamaAcaoComOIndice', () => {

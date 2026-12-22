@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hojeNoFuso } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json, perfil, type Chamada, type Rotas } from '@/testes/app'
+import { conferirPainelDeCadaAba } from '@/testes/abas'
 
 const RAFAEL = '0199f0a0-0000-7000-8000-000000000002'
 const pagina = (itens: unknown[]) => json({ itens, pagina: 1, tamanhoPagina: 50, total: itens.length })
@@ -95,6 +96,14 @@ describe('tarefas', () => {
             expect(consulta?.get('semResponsavel')).toBe('true')
             expect(consulta?.get('busca')).toBe('arte')
         })
+    })
+
+    // F19-94 (axe, `aria-valid-attr-value`): o painel da aba acompanha a aba escolhida.
+    it('Abas_TrocarDeAba_AriaControlsDaAbaEscolhidaTemOPainel', async () => {
+        app()
+        await abrir('/tarefas')
+        await screen.findByText('Nada em aberto')
+        await conferirPainelDeCadaAba(userEvent.setup(), ['Concluídas', 'Em aberto'])
     })
 
     it('"comigo" usa minhas=true', async () => {

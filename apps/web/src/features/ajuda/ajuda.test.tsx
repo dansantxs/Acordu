@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json } from '@/testes/app'
+import { SECOES_AJUDA } from './conteudo'
 
 describe('ajuda', () => {
     beforeEach(() => reiniciarParaTestes())
@@ -65,5 +66,37 @@ describe('ajuda', () => {
         const secao = await screen.findByRole('region', { name: 'Recorrências' })
         expect(secao).toHaveFocus()
         expect(within(secao).getByRole('link', { name: 'Abrir a tela' })).toHaveAttribute('href', '/recorrencias')
+    })
+
+    // F19-100: a ajuda das seis listagens trocadas, do Panorama e do contrato explica ordenar pelo cabeçalho, filtrar
+    // pela coluna, escolher as colunas (e que a escolha fica neste navegador), exportar com o limite, usar a tabela pelo
+    // teclado e ler os gráficos; as capturas dessas telas são as do visual novo (o bot as refez no F19m e no F19n).
+    it.each([
+        ['solicitacoes', true, false],
+        ['clientes', true, false],
+        ['contratos', true, true],
+        ['projetos', true, false],
+        ['recorrencias', true, false],
+        ['configuracoes', true, false],
+        ['panorama', false, true],
+    ])('Ajuda_Secao_%s_ExplicaATabelaEOsGraficosDaTela', (id, tabela, graficos) => {
+        const secao = SECOES_AJUDA.find((s) => s.id === id)!
+        const texto = [secao.resumo, ...(secao.passos ?? []), ...(secao.dicas ?? [])].join(' ')
+        if (tabela) {
+            expect(texto).toMatch(/cabeçalhos? [^.]*ordenar|[Cc]lique em Quando para ver/)
+            expect(texto).toMatch(/funil/)
+            expect(texto).toContain('"Colunas"')
+            expect(texto).toContain('só neste navegador')
+            expect(texto).toContain('"Restaurar colunas"')
+            expect(texto).toContain('"Exportar CSV"')
+            expect(texto).toContain('10.000 linhas')
+            expect(texto).toMatch(/as setas andam pelos cabeçalhos, pelos filtros e pelas linhas/)
+        }
+        if (graficos) {
+            expect(texto).toMatch(/gráfico/)
+            expect(texto).toContain('"Ver os números"')
+            expect(texto).toMatch(/[Cc]lique (ou toque )?n(a barra|um mês)/)
+        }
+        expect(secao.imagens?.length).toBeGreaterThan(0)
     })
 })
