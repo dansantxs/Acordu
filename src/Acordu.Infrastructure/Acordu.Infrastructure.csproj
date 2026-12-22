@@ -13,6 +13,10 @@
     <PackageReference Include="MimeKit.Core" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Peso da prioridade na ordem da fila (issue #300), conferido valor a valor do enum. -->
+    <InternalsVisibleTo Include="Acordu.Infrastructure.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Lista de domínios de e-mail descartável (design do F14, D9): versionada, embutida no assembly. -->
     <EmbeddedResource Include="Seguranca\dominios-descartaveis.txt" LogicalName="Acordu.Infrastructure.Seguranca.dominios-descartaveis.txt" />
   </ItemGroup>
