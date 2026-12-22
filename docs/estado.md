@@ -1,16 +1,16 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 21/12/2026 (F19l em revisão).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 22/12/2026 (F19m em revisão).
 
 ## Em revisão
 
-- **F19l — evolução do consumo do contrato na API** (#185, PR #310, branch `feat/F19l-evolucao-contrato-api`): `GET /contratos/{id}/evolucao`, os 12 meses até `ate` dentro da vigência, cada mês igual ao `/consumo` daquele mês; isolamento por empresa e permissão testados. A tela vem no F19m.
+- **F19m — gráfico da evolução do consumo na página do contrato** (#185, PR a abrir, branch `feat/F19m-grafico-evolucao`): os meses da rota do F19l em gráfico, por tipo de contrato, com o mês que passou destacado, a alternativa em texto e a escolha do mês levando a `?mes=`; régua e gráfico se atualizam ao lançar horas ou ajustar saldo. Falta o F19n, as conferências finais.
 
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a a F19k mesclados (PRs #297 a #309); F19l em revisão.
+- **F19 — listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos** (#185; [spec](specs/F19-primereact/spec.md), [design](specs/F19-primereact/design.md)): G1 no chat em 17/12; G2 com o PR #296. Plano B (React Aria na tabela, Chart.js nos gráficos) decidido no chat em 17/12; F19a a F19l mesclados (PRs #297 a #310); F19m em revisão.
 
 ## Marco concluído
 
