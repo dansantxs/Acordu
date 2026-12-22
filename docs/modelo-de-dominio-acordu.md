@@ -490,7 +490,7 @@ Regras:
   - `Excluir` só valida e registra `ApontamentoExcluido`; a remoção é da Application. `ApontamentoAlterado` carrega a data anterior e a nova (o consumo dos dois meses é recalculado).
   - `ContratoId` é resolvido na Application a partir da solicitação/projeto/recorrência da tarefa e **congelado** no registro: mudar o contrato da solicitação depois não reescreve horas já apontadas. Na tarefa gerada por recorrência por etiqueta (F18d, design do F18 D4), a Application pede os contratos do tipo da recorrência do cliente da tarefa que cobrem a data e não estão SUSPENSOS e escolhe pela `ContratoDaOcorrencia` (o ATIVO, depois o de início mais recente; nenhum → avulso; recorrência "sem contrato" → avulso).
   - **Vigência (marco 12):** o contrato da origem só vale se a data do apontamento cai na vigência dele e ele não está SUSPENSO; senão o apontamento entra como avulso. Encerrado conta até o fim da vigência.
-  - Padrão (RF-APT-04): `VisivelCliente = Faturavel`, ajustável.
+  - Padrão (RF-APT-04): `VisivelCliente = Faturavel && tarefa visível ao cliente` (e com `ClienteId`), ajustável. A Application passa a visibilidade da tarefa (`tarefaVisivelCliente`) ao `Registrar`; o apontamento de tarefa não visível nasce não visível (#295), salvo se vier com `DescricaoExterna` (que só existe no visível: quem a escreveu quer mostrá-la); o valor informado no registro ou na edição prevalece.
 - Autorização (autor ou permissão `apontamento.editar_todos`) é da Application.
 - **Emite:** `ApontamentoRegistrado`, `ApontamentoAlterado`, `ApontamentoExcluido` → recalcular consumo e checar limiares (RF-CTR-07).
 

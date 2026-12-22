@@ -95,6 +95,7 @@ consumido = Σ linha.duracaoMinutos        // bate com §3 por construção
 - **Não faturáveis nunca aparecem** no extrato (nem no total nem nas linhas).
 - `descricao` interna só é usada quando não há `descricaoExterna` **e** o apontamento é visível — o usuário foi avisado na UI ao marcar "visível ao cliente".
 - Apontamento de tarefa sem solicitação (ex.: tarefa recorrente) mostra o título da tarefa se ela for `visivelCliente`, senão "Atendimento".
+- Apontamento de tarefa não visível ao cliente nasce não visível (RF-APT-04, #295): sem marcação explícita e sem `descricaoExterna`, vira linha "Atendimento" e não leva a descrição, que no cronômetro sem descrição é o título da tarefa. Com `descricaoExterna` informada, nasce visível e a linha leva essa descrição (como no RF-APT-04, modelo §4.8 e contrato §9).
 - **Tarefa gerada por recorrência por etiqueta (F18d):** nada muda na consulta. O apontamento já traz o contrato do cliente da tarefa (o do tipo da recorrência, vigente na data, contrato §9), então entra só no extrato desse contrato, pelo `contrato_id` e pelo `cliente_id` do apontamento, como qualquer tarefa recorrente; a etiqueta e a recorrência não estão no DTO do portal.
 
 ---
