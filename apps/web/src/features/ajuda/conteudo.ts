@@ -524,7 +524,8 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         ],
         dicas: [
             'Mudar o calendário vale para as solicitações novas; as abertas mantêm o prazo que tinham.',
-            'Na auditoria, "Colunas" esconde Quando, Quem ou Item (O que fica sempre) e "Exportar CSV" baixa a trilha inteira com os filtros e a ordem da tela, sem o IP e sem o que está em "Detalhes". Se o fim do período vier antes do início, o campo "Até" avisa e nada é baixado.',
+            'Na auditoria, "Colunas" esconde Quando, Quem ou Item (O que fica sempre); a escolha vale só para você e só neste navegador, e "Restaurar colunas" volta ao padrão. "Exportar CSV" baixa a trilha inteira com os filtros, a ordem e as colunas que você não escondeu em "Colunas", sem o IP e sem o que está em "Detalhes", até 10.000 linhas (acima disso, filtre antes). Se o fim do período vier antes do início, o campo "Até" avisa e nada é baixado.',
+            'Pelo teclado, na auditoria: Tab passa por "Colunas" e "Exportar CSV" e entra na tabela; dentro dela, as setas andam pelos cabeçalhos, pelos filtros e pelas linhas, Enter ou Espaço em Quando ordena e Enter em "Detalhes" abre a linha de baixo.',
             textoDoFornecedor(
                 'A situação da conta só aparece para ler: para ativar ou cancelar, fale com {{a fornecedor}} (veja "Teste, conta ativa e só leitura").',
             ),

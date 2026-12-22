@@ -14,7 +14,7 @@
     --suave: #6e6153;
     --feriado: #e9e1d1;
     --veu: rgb(42 33 26 / 0.3);
-    --verde: #4e7a3a;
+    --verde: #487236; /* 4,72:1 sobre --verde-suave (selos "Ativo", "Resolvida"…), F19n */
     --verde-suave: #e6eedc;
     --ambar: #b07a12;
     --ambar-texto: #82580a;

@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Fragment, type ReactNode } from 'react'
-import { Tab, TabList, Tabs } from 'react-aria-components'
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
 import { pode } from '@/features/casca/navegacao'
 import { CampoCliente } from '@/features/clientes/CampoCliente'
 import { consultaEtiquetas } from '@/features/clientes/consultas'
@@ -91,103 +91,110 @@ export function TelaRelatorioHoras({ perfil, filtros }: { perfil: Perfil; filtro
                 )
             }
         >
-            <div className="flex flex-wrap items-end gap-3">
-                <CampoData
-                    id="rel-de"
-                    rotulo="De"
-                    valor={p.de}
-                    erro={erroDe}
-                    aoMudar={(v) => filtrar({ de: v, ate: p.ate })}
-                />
-                <CampoData
-                    id="rel-ate"
-                    rotulo="Até"
-                    valor={p.ate}
-                    erro={erroAte}
-                    aoMudar={(v) => filtrar({ de: p.de, ate: v })}
-                />
-                {!esteMes && (
-                    <Botao variante="discreto" onPress={() => filtrar({ de: undefined, ate: undefined })}>
-                        Este mês
-                    </Botao>
-                )}
-                <div className="flex flex-col gap-1">
-                    <span id="rel-agrupar" className="text-sm font-semibold">
-                        Agrupar por
-                    </span>
-                    <Tabs
-                        selectedKey={agrupamento}
-                        onSelectionChange={(v) =>
-                            filtrar({ agrupamento: v === 'pessoa' ? undefined : (v as AgrupamentoNoEndereco) })
-                        }
-                    >
+            {/* "Agrupar por" troca a tabela: ela fica no painel da aba (o `aria-controls` da aba aponta para ele; `key`, um
+                painel por agrupamento). */}
+            <Tabs
+                className="flex flex-col gap-6"
+                selectedKey={agrupamento}
+                onSelectionChange={(v) =>
+                    filtrar({ agrupamento: v === 'pessoa' ? undefined : (v as AgrupamentoNoEndereco) })
+                }
+            >
+                <div className="flex flex-wrap items-end gap-3">
+                    <CampoData
+                        id="rel-de"
+                        rotulo="De"
+                        valor={p.de}
+                        erro={erroDe}
+                        aoMudar={(v) => filtrar({ de: v, ate: p.ate })}
+                    />
+                    <CampoData
+                        id="rel-ate"
+                        rotulo="Até"
+                        valor={p.ate}
+                        erro={erroAte}
+                        aoMudar={(v) => filtrar({ de: p.de, ate: v })}
+                    />
+                    {!esteMes && (
+                        <Botao variante="discreto" onPress={() => filtrar({ de: undefined, ate: undefined })}>
+                            Este mês
+                        </Botao>
+                    )}
+                    <div className="flex flex-col gap-1">
+                        <span id="rel-agrupar" className="text-sm font-semibold">
+                            Agrupar por
+                        </span>
                         <TabList aria-labelledby="rel-agrupar" className="flex w-fit gap-1 rounded-couro bg-trilho p-1">
                             {(Object.keys(ROTULO_AGRUPAMENTO) as AgrupamentoNoEndereco[]).map((a) => (
                                 <Tab
                                     key={a}
                                     id={a}
-                                    className="cursor-default rounded-couro px-3 py-1.5 text-sm text-suave outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
+                                    className="cursor-default rounded-couro px-3 py-1.5 text-sm text-tinta/80 outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
                                 >
                                     {ROTULO_AGRUPAMENTO[a]}
                                 </Tab>
                             ))}
                         </TabList>
-                    </Tabs>
+                    </div>
                 </div>
-            </div>
 
-            {podeVer && filtrosDeCliente && (
-                <div className="flex flex-wrap items-end gap-3">
-                    <CampoCliente
-                        rotulo="Cliente"
-                        rotuloOculto
-                        valor={filtros.cliente ?? null}
-                        aoMudar={(v) => filtrar({ cliente: v ?? undefined })}
-                        vazio="Todos os clientes"
-                        dica="Cliente"
-                        className="sm:w-52"
-                    />
-                    <CampoSelecao
-                        rotulo="Etiqueta"
-                        rotuloOculto
-                        opcoes={(etiquetas.data ?? []).map((e) => ({ id: e, rotulo: e }))}
-                        valor={filtros.etiqueta ?? null}
-                        aoMudar={(e) => filtrar({ etiqueta: e ?? undefined })}
-                        vazio="Todas as etiquetas"
-                        dica="Etiqueta"
-                        className="sm:w-44"
-                    />
-                    <CampoSelecao
-                        rotulo="Responsável"
-                        rotuloOculto
-                        opcoes={(equipe.data ?? []).map((pessoa) => ({ id: pessoa.id, rotulo: pessoa.nome }))}
-                        valor={filtros.responsavel ?? null}
-                        aoMudar={(v) => filtrar({ responsavel: v ?? undefined })}
-                        vazio="Qualquer responsável"
-                        dica="Responsável"
-                        className="sm:w-48"
-                    />
-                </div>
-            )}
-
-            {!podeVer ? (
-                <EstadoVazio titulo="Sem acesso às horas">Seu papel não permite ver apontamentos.</EstadoVazio>
-            ) : relatorio.isPending ? (
-                <p className="text-sm text-suave">Carregando…</p>
-            ) : relatorio.isError ? (
-                erroNoCampo ? (
-                    <p className="text-sm text-vermelho">{erro?.doCampo('agrupamento') ?? 'Confira o período.'}</p>
-                ) : (
-                    <Alerta>{mensagemDeErro(relatorio.error)}</Alerta>
-                )
-            ) : r && r.linhas.length === 0 ? (
-                <EstadoVazio titulo="Nenhuma hora no período">
-                    Não há horas apontadas de {dataCurta(r.de, hoje)} a {dataCurta(r.ate, hoje)}
-                    {filtrando && ' com estes filtros'}. A exportação continua disponível, com os totais em zero.
-                </EstadoVazio>
-            ) : r ? (
-                <Tabela relatorio={r} hoje={hoje} esmaecido={relatorio.isPlaceholderData} />
-            ) : null}
+                {podeVer && filtrosDeCliente && (
+                    <div className="flex flex-wrap items-end gap-3">
+                        <CampoCliente
+                            rotulo="Cliente"
+                            rotuloOculto
+                            valor={filtros.cliente ?? null}
+                            aoMudar={(v) => filtrar({ cliente: v ?? undefined })}
+                            vazio="Todos os clientes"
+                            dica="Cliente"
+                            className="sm:w-52"
+                        />
+                        <CampoSelecao
+                            rotulo="Etiqueta"
+                            rotuloOculto
+                            opcoes={(etiquetas.data ?? []).map((e) => ({ id: e, rotulo: e }))}
+                            valor={filtros.etiqueta ?? null}
+                            aoMudar={(e) => filtrar({ etiqueta: e ?? undefined })}
+                            vazio="Todas as etiquetas"
+                            dica="Etiqueta"
+                            className="sm:w-44"
+                        />
+                        <CampoSelecao
+                            rotulo="Responsável"
+                            rotuloOculto
+                            opcoes={(equipe.data ?? []).map((pessoa) => ({ id: pessoa.id, rotulo: pessoa.nome }))}
+                            valor={filtros.responsavel ?? null}
+                            aoMudar={(v) => filtrar({ responsavel: v ?? undefined })}
+                            vazio="Qualquer responsável"
+                            dica="Responsável"
+                            className="sm:w-48"
+                        />
+                    </div>
+                )}
+                <TabPanel key={agrupamento} id={agrupamento} className="outline-none">
+                    {!podeVer ? (
+                        <EstadoVazio titulo="Sem acesso às horas">Seu papel não permite ver apontamentos.</EstadoVazio>
+                    ) : relatorio.isPending ? (
+                        <p className="text-sm text-suave">Carregando…</p>
+                    ) : relatorio.isError ? (
+                        erroNoCampo ? (
+                            <p className="text-sm text-vermelho">
+                                {erro?.doCampo('agrupamento') ?? 'Confira o período.'}
+                            </p>
+                        ) : (
+                            <Alerta>{mensagemDeErro(relatorio.error)}</Alerta>
+                        )
+                    ) : r && r.linhas.length === 0 ? (
+                        <EstadoVazio titulo="Nenhuma hora no período">
+                            Não há horas apontadas de {dataCurta(r.de, hoje)} a {dataCurta(r.ate, hoje)}
+                            {filtrando && ' com estes filtros'}. A exportação continua disponível, com os totais em
+                            zero.
+                        </EstadoVazio>
+                    ) : r ? (
+                        <Tabela relatorio={r} hoje={hoje} esmaecido={relatorio.isPlaceholderData} />
+                    ) : null}
+                </TabPanel>
+            </Tabs>
         </Pagina>
     )
 }

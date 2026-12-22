@@ -153,7 +153,12 @@ export function TelaContratos({ perfil, filtros }: { perfil: Perfil; filtros: Fi
                         </Tab>
                     ))}
                 </TabList>
-                <TabPanel id={filtros.estado ?? 'ativos'} className="flex flex-col gap-6 outline-none">
+                {/* `key`: um painel por aba, para o `aria-controls` da aba escolhida ter alvo (como no Panorama). */}
+                <TabPanel
+                    key={filtros.estado ?? 'ativos'}
+                    id={filtros.estado ?? 'ativos'}
+                    className="flex flex-col gap-6 outline-none"
+                >
                     {lista.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>
                     ) : lista.isError ? (

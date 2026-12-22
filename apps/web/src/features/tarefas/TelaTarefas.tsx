@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Input, Radio, RadioGroup, SearchField, Tab, TabList, Tabs } from 'react-aria-components'
+import { Input, Radio, RadioGroup, SearchField, Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
 import { pode } from '@/features/casca/navegacao'
 import { CampoCliente } from '@/features/clientes/CampoCliente'
 import { mensagemDeErro } from '@/shared/api/mensagens'
@@ -62,6 +62,80 @@ export function TelaTarefas({ perfil, filtros }: { perfil: Perfil; filtros: Filt
         ...(equipe.data ?? []).filter((p) => p.id !== perfil.usuarioId).map((p) => ({ id: p.id, rotulo: p.nome })),
     ]
 
+    const filtrosDeCima = (
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
+            <SearchField
+                aria-label="Buscar tarefas"
+                value={texto}
+                onChange={setTexto}
+                className="col-span-2 flex min-w-64 flex-1 items-center gap-2 rounded-couro border border-linha bg-superficie px-3"
+            >
+                <Icone nome="busca" className="size-4 text-suave" />
+                <Input
+                    placeholder="Buscar pelo título"
+                    className="w-full bg-transparent py-2 outline-none placeholder:text-suave [&::-webkit-search-cancel-button]:hidden"
+                />
+            </SearchField>
+            {pode(perfil, 'cliente.ver') && (
+                <CampoCliente
+                    rotulo="Cliente"
+                    rotuloOculto
+                    valor={filtros.cliente ?? null}
+                    aoMudar={(v) => filtrar({ cliente: v ?? undefined })}
+                    vazio="Todos os clientes"
+                    dica="Cliente"
+                    className="sm:w-52"
+                />
+            )}
+            <CampoSelecao
+                rotulo="Responsável"
+                rotuloOculto
+                opcoes={pessoas}
+                valor={filtros.responsavel ?? null}
+                aoMudar={(v) => filtrar({ responsavel: v ?? undefined })}
+                vazio="Qualquer responsável"
+                dica="Responsável"
+                className="sm:w-48"
+            />
+            {algumFiltro && (
+                <Botao
+                    variante="discreto"
+                    onPress={() => {
+                        setTexto('')
+                        void navegar({ to: '.', search: { aba: filtros.aba, modo: filtros.modo } })
+                    }}
+                >
+                    Limpar filtros
+                </Botao>
+            )}
+        </div>
+    )
+    const conteudo = quadro ? (
+        <Quadro
+            filtros={filtros}
+            hoje={hojeNoFuso(fuso)}
+            podeEditar={pode(perfil, 'tarefa.editar')}
+            podeEditarSolicitacao={pode(perfil, 'solicitacao.editar')}
+            podeGerenciarProjeto={pode(perfil, 'projeto.gerenciar')}
+        />
+    ) : lista.isPending ? (
+        <p className="text-sm text-suave">Carregando…</p>
+    ) : lista.isError ? (
+        <Alerta>{mensagemDeErro(lista.error)}</Alerta>
+    ) : lista.data.itens.length === 0 ? (
+        algumFiltro ? (
+            <EstadoVazio titulo="Nenhuma tarefa com esses filtros">Confira a busca ou limpe os filtros.</EstadoVazio>
+        ) : (filtros.aba ?? 'abertas') === 'abertas' ? (
+            <EstadoVazio titulo="Nada em aberto">
+                As tarefas criadas nas solicitações, nos projetos e nas recorrências aparecem aqui.
+            </EstadoVazio>
+        ) : (
+            <EstadoVazio titulo="Nenhuma tarefa aqui" />
+        )
+    ) : (
+        <Tabela itens={lista.data.itens} hoje={hojeNoFuso(fuso)} />
+    )
+
     return (
         <Pagina
             ajuda="tarefas"
@@ -94,7 +168,7 @@ export function TelaTarefas({ perfil, filtros }: { perfil: Perfil; filtros: Filt
                             <Radio
                                 key={v}
                                 value={v}
-                                className="cursor-default rounded-couro px-3 py-1 text-sm text-suave outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
+                                className="cursor-default rounded-couro px-3 py-1 text-sm text-tinta/80 outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
                             >
                                 {v === 'lista' ? 'Lista' : 'Quadro'}
                             </Radio>
@@ -103,8 +177,16 @@ export function TelaTarefas({ perfil, filtros }: { perfil: Perfil; filtros: Filt
                 </div>
             }
         >
-            {!quadro && (
+            {quadro ? (
+                <>
+                    {filtrosDeCima}
+                    {conteudo}
+                </>
+            ) : (
+                // As abas filtram a lista: os filtros, a tabela e a paginação ficam no painel da aba (o `aria-controls`
+                // da aba aponta para ele; `key`, um painel por aba), como nas listagens do F19.
                 <Tabs
+                    className="flex flex-col gap-6"
                     selectedKey={filtros.aba ?? 'abertas'}
                     onSelectionChange={(v) => filtrar({ aba: v === 'abertas' ? undefined : (v as Aba) })}
                 >
@@ -113,88 +195,28 @@ export function TelaTarefas({ perfil, filtros }: { perfil: Perfil; filtros: Filt
                             <Tab
                                 key={aba}
                                 id={aba}
-                                className="cursor-default rounded-couro px-3 py-1.5 text-sm text-suave outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
+                                className="cursor-default rounded-couro px-3 py-1.5 text-sm text-tinta/80 outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento data-[selected]:bg-superficie data-[selected]:font-semibold data-[selected]:text-tinta data-[selected]:shadow-sm"
                             >
                                 {ABAS[aba].rotulo}
                             </Tab>
                         ))}
                     </TabList>
-                </Tabs>
-            )}
-
-            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-                <SearchField
-                    aria-label="Buscar tarefas"
-                    value={texto}
-                    onChange={setTexto}
-                    className="col-span-2 flex min-w-64 flex-1 items-center gap-2 rounded-couro border border-linha bg-superficie px-3"
-                >
-                    <Icone nome="busca" className="size-4 text-suave" />
-                    <Input
-                        placeholder="Buscar pelo título"
-                        className="w-full bg-transparent py-2 outline-none placeholder:text-suave [&::-webkit-search-cancel-button]:hidden"
-                    />
-                </SearchField>
-                {pode(perfil, 'cliente.ver') && (
-                    <CampoCliente
-                        rotulo="Cliente"
-                        rotuloOculto
-                        valor={filtros.cliente ?? null}
-                        aoMudar={(v) => filtrar({ cliente: v ?? undefined })}
-                        vazio="Todos os clientes"
-                        dica="Cliente"
-                        className="sm:w-52"
-                    />
-                )}
-                <CampoSelecao
-                    rotulo="Responsável"
-                    rotuloOculto
-                    opcoes={pessoas}
-                    valor={filtros.responsavel ?? null}
-                    aoMudar={(v) => filtrar({ responsavel: v ?? undefined })}
-                    vazio="Qualquer responsável"
-                    dica="Responsável"
-                    className="sm:w-48"
-                />
-                {algumFiltro && (
-                    <Botao
-                        variante="discreto"
-                        onPress={() => {
-                            setTexto('')
-                            void navegar({ to: '.', search: { aba: filtros.aba, modo: filtros.modo } })
-                        }}
+                    <TabPanel
+                        key={filtros.aba ?? 'abertas'}
+                        id={filtros.aba ?? 'abertas'}
+                        className="flex flex-col gap-6 outline-none"
                     >
-                        Limpar filtros
-                    </Botao>
-                )}
-            </div>
-
-            {quadro ? (
-                <Quadro
-                    filtros={filtros}
-                    hoje={hojeNoFuso(fuso)}
-                    podeEditar={pode(perfil, 'tarefa.editar')}
-                    podeEditarSolicitacao={pode(perfil, 'solicitacao.editar')}
-                    podeGerenciarProjeto={pode(perfil, 'projeto.gerenciar')}
-                />
-            ) : lista.isPending ? (
-                <p className="text-sm text-suave">Carregando…</p>
-            ) : lista.isError ? (
-                <Alerta>{mensagemDeErro(lista.error)}</Alerta>
-            ) : lista.data.itens.length === 0 ? (
-                algumFiltro ? (
-                    <EstadoVazio titulo="Nenhuma tarefa com esses filtros">
-                        Confira a busca ou limpe os filtros.
-                    </EstadoVazio>
-                ) : (filtros.aba ?? 'abertas') === 'abertas' ? (
-                    <EstadoVazio titulo="Nada em aberto">
-                        As tarefas criadas nas solicitações, nos projetos e nas recorrências aparecem aqui.
-                    </EstadoVazio>
-                ) : (
-                    <EstadoVazio titulo="Nenhuma tarefa aqui" />
-                )
-            ) : (
-                <Tabela itens={lista.data.itens} hoje={hojeNoFuso(fuso)} />
+                        {filtrosDeCima}
+                        {conteudo}
+                        {lista.data && (
+                            <Paginacao
+                                pagina={filtros.pagina ?? 1}
+                                tamanhoPagina={TAMANHO_PAGINA}
+                                total={Number(lista.data.total)}
+                            />
+                        )}
+                    </TabPanel>
+                </Tabs>
             )}
 
             <JanelaNovaTarefa
@@ -209,14 +231,6 @@ export function TelaTarefas({ perfil, filtros }: { perfil: Perfil; filtros: Filt
                     })
                 }
             />
-
-            {!quadro && lista.data && (
-                <Paginacao
-                    pagina={filtros.pagina ?? 1}
-                    tamanhoPagina={TAMANHO_PAGINA}
-                    total={Number(lista.data.total)}
-                />
-            )}
         </Pagina>
     )
 }

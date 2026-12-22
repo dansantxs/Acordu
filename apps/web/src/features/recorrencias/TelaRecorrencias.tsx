@@ -165,7 +165,8 @@ export function TelaRecorrencias({ perfil, filtros }: { perfil: Perfil; filtros:
                         </Tab>
                     ))}
                 </TabList>
-                <TabPanel id={aba} className="flex flex-col gap-6 outline-none">
+                {/* `key`: um painel por aba, para o `aria-controls` da aba escolhida ter alvo (como no Panorama). */}
+                <TabPanel key={aba} id={aba} className="flex flex-col gap-6 outline-none">
                     {lista.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>
                     ) : lista.isError ? (
