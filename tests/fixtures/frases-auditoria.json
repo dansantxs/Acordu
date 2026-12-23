@@ -9,6 +9,7 @@
     { "acao": "conta.sessao.encerramento", "alvoId": "0199f0a0-0000-7000-8000-0000000000c9", "dados": null, "frase": "encerrou uma sessão aberta da própria conta" },
     { "acao": "conta.sessao.encerramento-outras", "alvoId": null, "dados": { "quantas": 3 }, "frase": "encerrou as outras 3 sessões abertas da própria conta" },
     { "acao": "conta.sessao.encerramento-outras", "alvoId": null, "dados": { "quantas": 1 }, "frase": "encerrou a outra sessão aberta da própria conta" },
+    { "acao": "conta.senha.troca", "alvoId": "0199f0a0-0000-7000-8000-0000000000a1", "dados": null, "frase": "trocou a senha da própria conta" },
     { "acao": "conta.sessao.encerramento-outras", "alvoId": null, "dados": { "quantas": 0 }, "frase": "encerrou as outras sessões da própria conta (não havia nenhuma aberta)" },
     { "acao": "portal.link.troca", "alvoId": "0199f0a0-0000-7000-8000-0000000000c1", "dados": { "acessoPortalId": "0199f0a0-0000-7000-8000-0000000000d1", "contatoId": "0199f0a0-0000-7000-8000-0000000000e1" }, "frase": "abriu o portal por um link de solicitação" },
     { "acao": "equipe.convite", "alvoId": "0199f0a0-0000-7000-8000-0000000000f1", "dados": { "email": "bia@exemplo.com.br", "papel": "Membro" }, "frase": "convidou bia@exemplo.com.br como Membro" },
