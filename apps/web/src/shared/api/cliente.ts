@@ -3,7 +3,7 @@ import { definirRenovador, encerrarSessao, renovar, tokenAtual, tokenVencendo } 
 import type { paths as PathsInterno } from './interno'
 import type { paths as PathsPortal } from './portal'
 import { BASE_API } from '../config/ambiente'
-import { lerProblema } from './problema'
+import { ErroApi, lerProblema } from './problema'
 import { encerrarSessaoLink, sessaoLink } from '../sessao/sessaoLink'
 import { anunciarRecusaSomenteLeitura, ehRecusaSomenteLeitura } from '../sessao/gravacao'
 
@@ -12,9 +12,14 @@ import { anunciarRecusaSomenteLeitura, ehRecusaSomenteLeitura } from '../sessao/
  * Details virando `ErroApi`.
  *
  * Rotas com sessão renovam o token antes de enviar, se ele está vencendo, e repetem uma vez depois de um 401 (laptop
- * que dormiu, relógio adiantado). As rotas de `/auth` que abrem ou dispensam sessão ficam fora disso.
+ * que dormiu, relógio adiantado). As rotas de `/auth` que abrem ou dispensam sessão ficam fora disso, e também a troca
+ * de empresa, que roda sob o lock da renovação e renova antes dele (`trocarSessao`).
+ *
+ * A repetição só acontece com o token da mesma conta e da mesma empresa com que a requisição saiu: depois de uma troca
+ * de empresa (nesta aba ou noutra), o servidor recusa o token anterior (ADR 0020, item 2), e a requisição feita para a
+ * empresa anterior falha com `empresa-trocada` em vez de ir para a nova.
  */
-const ROTAS_SEM_RENOVACAO = /^\/api\/v1\/auth\/(?!eu$|tenant-ativo$|confirmacao-email\/reenvio$)/
+const ROTAS_SEM_RENOVACAO = /^\/api\/v1\/auth\/(?!eu$|confirmacao-email\/reenvio$)/
 
 // Pela global a cada chamada (e não a capturada na criação), para os testes poderem trocar o fetch.
 const buscar = (requisicao: Request) => globalThis.fetch(requisicao)
@@ -28,7 +33,29 @@ const base = BASE_API
 // `same-origin`.
 const credenciais: RequestCredentials = 'include'
 
-const copias = new Map<string, Request>()
+const copias = new Map<string, { copia: Request; identidade: string | null }>()
+
+/** Conta e empresa do token (`sub` e `tenant_id`), ou `null` se ele não é um JWT legível. */
+function identidade(token: string | null): string | null {
+    const carga = token?.split('.')[1]
+    if (!carga) return null
+    try {
+        const base64 = carga.replace(/-/g, '+').replace(/_/g, '/')
+        const claims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))) as Record<string, unknown>
+        return `${String(claims.sub)}|${String(claims.tenant_id)}`
+    } catch {
+        return null
+    }
+}
+
+/** A requisição saiu para outra empresa (ou outra conta) que não a da sessão de agora: não se repete nesta. */
+function erroEmpresaTrocada() {
+    return new ErroApi(409, {
+        type: 'https://acordu.app.br/erros/empresa-trocada',
+        status: 409,
+        detail: 'A empresa ativa mudou antes de esta ação terminar. Confira os dados e, se precisar, faça de novo.',
+    })
+}
 
 function comToken(requisicao: Request): Request {
     const token = tokenAtual()
@@ -48,15 +75,20 @@ const autenticacao: Middleware = {
         if (ROTAS_SEM_RENOVACAO.test(schemaPath)) return comToken(request)
         if (tokenVencendo()) await renovar()
         const pronta = comToken(request)
-        copias.set(id, pronta.clone())
+        copias.set(id, { copia: pronta.clone(), identidade: identidade(tokenAtual()) })
         return pronta
     },
     async onResponse({ response, id }) {
-        const copia = copias.get(id)
+        const enviada = copias.get(id)
         copias.delete(id)
         let final = response
-        if (response.status === 401 && copia && tokenAtual()) {
+        if (response.status === 401 && enviada && tokenAtual()) {
+            const { copia, identidade: daRequisicao } = enviada
+            // A troca de empresa já terminou: o 401 é do token anterior, e a sessão segue com o novo.
+            if (identidade(tokenAtual()) !== daRequisicao) throw erroEmpresaTrocada()
             if (await renovar()) {
+                // A renovação esperou uma troca de empresa (nesta aba ou noutra) e voltou com o token da empresa nova.
+                if (identidade(tokenAtual()) !== daRequisicao) throw erroEmpresaTrocada()
                 final = await buscar(comToken(copia))
                 // Recusou o token recém-renovado: o acesso acabou (vínculo revogado, contato inativado).
                 if (final.status === 401) encerrarSessao()

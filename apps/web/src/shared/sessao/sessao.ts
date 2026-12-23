@@ -7,7 +7,10 @@
  * - entre abas, a renovação roda sob o Web Lock `acordu-refresh`. Quem espera o lock encontra o cookie já rotacionado
  *   pela aba anterior, e, se ela anunciou um token novo no `BroadcastChannel` durante a espera, usa esse token sem
  *   chamar a API;
- * - falha de rede não é repetida automaticamente (só um 401 encerra a sessão).
+ * - falha de rede não é repetida automaticamente (só um 401 encerra a sessão);
+ * - a troca de empresa (`trocarSessao`) roda sob o mesmo lock: o servidor revoga o refresh anterior e passa a recusar o
+ *   access token anterior (ADR 0020, item 2), então quem recebe esse 401 durante a troca espera por ela e usa o token
+ *   novo, em vez de apresentar o refresh já revogado (o que encerraria a sessão).
  */
 export interface TokenDeAcesso {
     accessToken: string
@@ -42,6 +45,7 @@ const ANTECEDENCIA_MS = 60_000
 let token: TokenDeAcesso | null = null
 let estado: EstadoSessao = { situacao: 'carregando', motivo: 'inicio' }
 let emAndamento: Promise<boolean> | null = null
+let trocaEmAndamento: Promise<void> | null = null
 let temporizador: ReturnType<typeof setTimeout> | undefined
 const ouvintes = new Set<() => void>()
 const canal: BroadcastChannel | null = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CANAL)
@@ -133,23 +137,46 @@ async function comLock<T>(tarefa: () => Promise<T>): Promise<T> {
  */
 export function renovar(): Promise<boolean> {
     if (emAndamento) return emAndamento
-    const antes = token?.expiraEm
-    emAndamento = comLock(async () => {
-        // Outra aba renovou enquanto esperávamos o lock e já mandou o token novo.
-        if (token && token.expiraEm !== antes && !tokenVencendo()) return true
-        const novo = await renovador()
-        if (!novo) {
-            if (estado.situacao === 'ativa') encerrarSessao()
-            else ficarAnonima()
-            return false
-        }
-        guardar(novo, estado.situacao === 'ativa' ? 'renovacao' : 'inicio')
-        canal?.postMessage({ tipo: 'token', token: novo, troca: false } satisfies Mensagem)
-        return true
-    }).finally(() => {
+    const antes = token?.accessToken
+    const troca = trocaEmAndamento
+    emAndamento = (async () => {
+        // Troca de empresa nesta aba: o refresh do cookie vai ser revogado; espera o token novo dela.
+        if (troca) await troca.catch(() => undefined)
+        return comLock(async () => {
+            // Outra aba (ou a troca) renovou enquanto esperávamos o lock e já deixou o token novo.
+            if (token && token.accessToken !== antes && !tokenVencendo()) return true
+            const novo = await renovador()
+            if (!novo) {
+                if (estado.situacao === 'ativa') encerrarSessao()
+                else ficarAnonima()
+                return false
+            }
+            guardar(novo, estado.situacao === 'ativa' ? 'renovacao' : 'inicio')
+            canal?.postMessage({ tipo: 'token', token: novo, troca: false } satisfies Mensagem)
+            return true
+        })
+    })().finally(() => {
         emAndamento = null
     })
     return emAndamento
+}
+
+/**
+ * Troca a sessão de empresa (ADR 0020, item 1): `tarefa` chama a API e devolve o token novo. Roda sob o lock da
+ * renovação, para nenhuma aba apresentar o refresh que a troca revoga; o token que estava vencendo é renovado antes,
+ * fora do lock.
+ */
+export async function trocarSessao(tarefa: () => Promise<TokenDeAcesso>): Promise<void> {
+    if (tokenVencendo()) await renovar()
+    const troca = comLock(async () => {
+        abrirSessao(await tarefa())
+    })
+    trocaEmAndamento = troca
+    try {
+        await troca
+    } finally {
+        if (trocaEmAndamento === troca) trocaEmAndamento = null
+    }
 }
 
 /** Na primeira carga: tenta recuperar a sessão pelo cookie. Sem cookie válido, fica anônima. */
@@ -199,6 +226,7 @@ canal?.addEventListener('message', (evento: MessageEvent<Mensagem>) => {
 export function reiniciarParaTestes(): void {
     token = null
     emAndamento = null
+    trocaEmAndamento = null
     clearTimeout(temporizador)
     estado = { situacao: 'carregando', motivo: 'inicio' }
     ouvintes.clear()
