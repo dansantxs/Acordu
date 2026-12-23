@@ -325,8 +325,7 @@ describe('F19-94: contraste das abas e do verde em cada tema e couro', () => {
         const achados: string[] = []
         let conferidas = 0
         for (const [arquivo, codigo] of Object.entries(TELAS)) {
-            // O portal fica como está no F19 (fora de escopo da spec).
-            if (arquivo.startsWith('/src/features/portal/')) continue
+            // O portal entra também (#353; antes ficava de fora, como no F19).
             for (const [, , classes] of codigo.matchAll(
                 /(['"`])([^'"`\n]*data-\[selected\]:bg-superficie[^'"`\n]*)\1/g,
             )) {
