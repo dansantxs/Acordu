@@ -1,0 +1,27 @@
+{
+  "marco": "F20",
+  "issue": 317,
+  "etapa": "ESPECIFICANDO",
+  "branch": "docs/F20-spec",
+  "pr": {
+    "id": null,
+    "numero": null
+  },
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 0,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Portão G1: \"Marco da 317\" (chat, 23/12/2026)",
+    "G2": null
+  },
+  "ressalvas": [],
+  "bloqueios": [
+    "Decisão 7 da spec muda ADR aceito (0014, item 2): aguarda o Daniel; decisões 1–11 da spec em aberto"
+  ],
+  "atualizadoEm": "2026-12-23T11:01:57Z"
+}
