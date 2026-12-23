@@ -88,8 +88,9 @@ export const SECOES_AJUDA_PORTAL: SecaoAjudaPortal[] = [
     {
         id: 'conta',
         titulo: 'Minha conta',
-        resumo: 'No menu com o seu nome, "Minha conta" mostra onde a sua conta está aberta.',
+        resumo: 'No menu com o seu nome, "Minha conta" troca a sua senha e mostra onde a sua conta está aberta.',
         passos: [
+            'Em "Senha", informe a senha atual e a nova (pelo menos 10 caracteres). As outras sessões da sua conta são encerradas, inclusive em outra empresa; esta continua, e chega um e-mail avisando da troca.',
             'Em "Sessões abertas" aparece cada navegador em que você entrou, com o sistema, quando abriu e o último uso. A deste navegador vem marcada como "esta sessão".',
             'Não reconhece uma sessão? Use "Encerrar" nela, ou "Encerrar todas as outras", e confirme: quem estiver nela sai na hora e precisa da senha para voltar.',
             'Para sair daqui, use Sair no menu.',

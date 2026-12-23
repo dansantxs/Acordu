@@ -35,6 +35,7 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['portal.link.troca', 'Entrada no portal por link'],
             ['conta.sessao.encerramento', 'Sessão encerrada em Minha conta'],
             ['conta.sessao.encerramento-outras', 'Outras sessões encerradas em Minha conta'],
+            ['conta.senha.troca', 'Senha trocada em Minha conta'],
         ],
     },
     {
