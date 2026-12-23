@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **Correção da #360 — contraste no ponteiro e no foco** (PR #363, branch `fix/360-contraste-ponteiro-foco`): texto secundário dos itens que ganham o trilho no hover ou no foco passa a `text-tinta/80` no mesmo estado (`group-hover:`/`group-data-[focused]:`), mais paginação e o "⋯" do Plano da semana; só classes. Seguimentos: #362 (chips concluído e pausado da agenda) e #353 (abas do portal). A #359 (PR #361) já foi mesclada.
+- **Correção da #362 — chips concluído e pausado da agenda** (PR a abrir, branch `fix/362-chips-agenda`): sem opacidade no chip; concluído com ✓ e borda verde, pausado com "pausado ·" no começo; o leitor de tela segue ouvindo a situação. A #360 (PR #363) já foi mesclada; seguimento: #353 (abas do portal).
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
