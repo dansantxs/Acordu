@@ -171,7 +171,11 @@ export function TelaRelatorioHoras({ perfil, filtros }: { perfil: Perfil; filtro
                         />
                     </div>
                 )}
-                <TabPanel key={agrupamento} id={agrupamento} className="outline-none">
+                <TabPanel
+                    key={agrupamento}
+                    id={agrupamento}
+                    className="rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     {!podeVer ? (
                         <EstadoVazio titulo="Sem acesso às horas">Seu papel não permite ver apontamentos.</EstadoVazio>
                     ) : relatorio.isPending ? (

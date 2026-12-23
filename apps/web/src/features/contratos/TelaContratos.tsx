@@ -157,7 +157,7 @@ export function TelaContratos({ perfil, filtros }: { perfil: Perfil; filtros: Fi
                 <TabPanel
                     key={filtros.estado ?? 'ativos'}
                     id={filtros.estado ?? 'ativos'}
-                    className="flex flex-col gap-6 outline-none"
+                    className="flex flex-col gap-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
                 >
                     {lista.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>

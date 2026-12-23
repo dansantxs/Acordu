@@ -78,7 +78,11 @@ export function TelaPanorama({ perfil, filtros }: { perfil: Perfil; filtros: Fil
                 </div>
                 {/* `key`: trocar o `id` de um painel já montado deixa o id velho no DOM e o `aria-controls` da aba sem par
                     (o axe acusa); um painel por período resolve. */}
-                <TabPanel key={modo} id={modo} className="flex flex-col gap-6 outline-none">
+                <TabPanel
+                    key={modo}
+                    id={modo}
+                    className="flex flex-col gap-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     {erroAte && <p className="text-sm text-vermelho">{erroAte}</p>}
                     {painel.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>

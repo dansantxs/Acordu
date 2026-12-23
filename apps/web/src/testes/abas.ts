@@ -19,3 +19,28 @@ export async function conferirPainelDeCadaAba(usuario: UserEvent, nomes: (string
         })
     }
 }
+
+/** As classes do anel de foco do painel (convenções §4, abas: o painel tem foco visível pelo teclado; #353). */
+export const FOCO_DO_PAINEL = ['outline-none', 'data-[focus-visible]:ring-2', 'data-[focus-visible]:ring-acento']
+
+/**
+ * Com o painel da aba escolhida sem nada focável (carregando, erro, lista vazia), o React Aria o põe na ordem do Tab
+ * (`tabIndex=0`): pelo teclado ele ganha `data-focus-visible` e o anel; no clique, recebe o foco sem o anel (WCAG 2.4.7).
+ */
+export async function conferirFocoVisivelDoPainelVazio(usuario: UserEvent) {
+    const painel = await screen.findByRole('tabpanel')
+    await waitFor(() => expect(painel).toHaveAttribute('tabindex', '0'))
+    for (const classe of FOCO_DO_PAINEL) expect(painel.className.split(/\s+/), classe).toContain(classe)
+
+    await usuario.click(painel)
+    expect(painel).toHaveFocus()
+    expect(painel).not.toHaveAttribute('data-focus-visible')
+
+    // Volta à aba escolhida e segue pelo teclado: do Tab da aba o foco vai ao painel.
+    await usuario.tab({ shift: true })
+    expect(document.activeElement).toHaveAttribute('role', 'tab')
+    expect(document.activeElement).toHaveAttribute('aria-selected', 'true')
+    await usuario.tab()
+    expect(painel).toHaveFocus()
+    expect(painel).toHaveAttribute('data-focus-visible', 'true')
+}

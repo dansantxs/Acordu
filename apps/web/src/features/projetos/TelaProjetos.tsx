@@ -157,7 +157,7 @@ export function TelaProjetos({ perfil, filtros }: { perfil: Perfil; filtros: Fil
                 <TabPanel
                     key={filtros.situacao ?? 'andamento'}
                     id={filtros.situacao ?? 'andamento'}
-                    className="flex flex-col gap-6 outline-none"
+                    className="flex flex-col gap-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
                 >
                     {lista.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>

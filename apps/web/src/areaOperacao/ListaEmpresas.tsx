@@ -59,7 +59,7 @@ export function ListaEmpresas({ filtros }: { filtros: FiltrosEmpresas }) {
                 <TabPanel
                     key={filtros.fase ?? TODAS}
                     id={filtros.fase ?? TODAS}
-                    className="flex flex-col gap-6 outline-none"
+                    className="flex flex-col gap-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
                 >
                     {lista.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>

@@ -102,7 +102,11 @@ export function TelaAgenda({ perfil, filtros }: { perfil: Perfil; filtros: Filtr
                         </RadioGroup>
                     )}
                 </div>
-                <TabPanel key={plano ? 'plano' : 'linha'} id={plano ? 'plano' : 'linha'} className="outline-none">
+                <TabPanel
+                    key={plano ? 'plano' : 'linha'}
+                    id={plano ? 'plano' : 'linha'}
+                    className="rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     {agenda.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>
                     ) : agenda.isError ? (
