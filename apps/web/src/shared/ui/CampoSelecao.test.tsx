@@ -60,4 +60,23 @@ describe('campo de seleção com busca', () => {
         expect(screen.getByRole('combobox', { name: 'Responsável' })).toBeRequired()
         expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true')
     })
+
+    it('Opcao_FocoPeloTeclado_DetalhePassaATintaNoMesmoEstadoDoFundo', async () => {
+        // #360: a opção ganha `bg-trilho` pelo `data-focused` do React Aria; o detalhe acompanha pelo `group`.
+        render(
+            <CampoSelecao
+                rotulo="Cliente"
+                opcoes={[{ id: 'c1', rotulo: 'Padaria Sol', detalhe: 'inativo' }]}
+                valor={null}
+                aoMudar={() => {}}
+            />,
+        )
+        const usuario = userEvent.setup()
+        await usuario.type(screen.getByRole('combobox', { name: 'Cliente' }), 'pad')
+        await usuario.keyboard('{ArrowDown}')
+        const opcao = await screen.findByRole('option', { name: /Padaria Sol/ })
+        expect(opcao).toHaveAttribute('data-focused', 'true')
+        expect(opcao).toHaveClass('group', 'data-[focused]:bg-trilho')
+        expect(screen.getByText('inativo')).toHaveClass('text-suave', 'group-data-[focused]:text-tinta/80')
+    })
 })
