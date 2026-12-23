@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
+import { conferirPainelDeCadaAba } from '@/testes/abas'
 import { abrir, comContato, comPerfil, json, servidor } from '@/testes/app'
 
 const resumo = (id: string, numero: number, titulo: string, statusExterno: string, podeAprovar = false) => ({
@@ -79,6 +80,73 @@ describe('portal: base', () => {
             expect(aba).not.toHaveClass('text-suave')
             expect(aba).toHaveClass('text-tinta/80')
         }
+    })
+
+    it('AbasDaLista_CadaAbaEscolhida_AriaControlsApontaParaOTabpanelComAriaLabelledbyDeVolta (#353)', async () => {
+        comContato({
+            'GET /api/v1/portal/solicitacoes': (_, url) =>
+                url.searchParams.get('statusExterno') === 'AGUARDANDO_VOCE'
+                    ? pagina([resumo('s2', 13, 'Logo nova', 'AGUARDANDO_VOCE', true)])
+                    : pagina([]),
+        })
+        await abrir('/portal')
+        await screen.findByRole('tabpanel')
+        const usuario = userEvent.setup()
+        const nomes = ['Esperando você', 'Concluídas', 'Em andamento']
+        // A trava das outras telas (F19n): a aba escolhida aponta para um `tabpanel` que existe.
+        await conferirPainelDeCadaAba(
+            usuario,
+            nomes.map((n) => new RegExp(`^${n}`)),
+        )
+        for (const nome of nomes) {
+            await usuario.click(screen.getByRole('tab', { name: new RegExp(`^${nome}`) }))
+            await vi.waitFor(() => {
+                const aba = screen.getByRole('tab', { name: new RegExp(`^${nome}`) })
+                expect(aba).toHaveAttribute('aria-selected', 'true')
+                const painel = document.getElementById(aba.getAttribute('aria-controls') ?? '')
+                expect(painel, `painel de ${nome}`).not.toBeNull()
+                expect(painel).toHaveAttribute('role', 'tabpanel')
+                expect(painel).toHaveAttribute('aria-labelledby', aba.id)
+                expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
+            })
+            // As que não estão escolhidas não apontam para painel nenhum (o React Aria só monta o da escolhida).
+            for (const outra of screen.getAllByRole('tab'))
+                if (outra.getAttribute('aria-selected') !== 'true') expect(outra).not.toHaveAttribute('aria-controls')
+        }
+    })
+
+    it('AbasDaLista_TrocarDeAba_ListaEErroDentroDoPainelDoGrupo (#353)', async () => {
+        comContato({
+            'GET /api/v1/portal/solicitacoes': (_, url) => {
+                const status = url.searchParams.get('statusExterno')
+                if (status === 'AGUARDANDO_VOCE')
+                    return pagina([resumo('s2', 13, 'Logo nova', 'AGUARDANDO_VOCE', true)])
+                if (status === 'CONCLUIDA,CANCELADA') return json({ title: 'Falhou' }, 500)
+                return pagina([resumo('s1', 12, 'Site fora do ar', 'EM_ANDAMENTO')])
+            },
+        })
+        const roteador = await abrir('/portal')
+        const usuario = userEvent.setup()
+        const painel = () => screen.getByRole('tabpanel')
+
+        await screen.findByRole('tabpanel')
+        expect(await within(painel()).findByRole('link', { name: /Site fora do ar/ })).toBeInTheDocument()
+        expect(painel()).toHaveAttribute('id', expect.stringContaining('andamento'))
+
+        await usuario.click(screen.getByRole('tab', { name: /^Esperando você/ }))
+        await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ grupo: 'esperando' }))
+        expect(await within(painel()).findByRole('link', { name: /Logo nova/ })).toBeInTheDocument()
+        expect(within(painel()).queryByRole('link', { name: /Site fora do ar/ })).not.toBeInTheDocument()
+        // A contagem continua na aba, fora do painel.
+        expect(within(screen.getByRole('tab', { name: /^Esperando você/ })).getByText('1')).toBeInTheDocument()
+
+        await usuario.click(screen.getByRole('tab', { name: /^Concluídas/ }))
+        await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ grupo: 'concluidas' }))
+        expect(await within(painel()).findByRole('alert')).toBeInTheDocument()
+
+        await usuario.click(screen.getByRole('tab', { name: /^Em andamento/ }))
+        await vi.waitFor(() => expect(roteador.state.location.search).toEqual({}))
+        expect(await within(painel()).findByRole('link', { name: /Site fora do ar/ })).toBeInTheDocument()
     })
 
     it('lista em andamento, conta o que espera o contato e troca de grupo pelo endereço', async () => {
