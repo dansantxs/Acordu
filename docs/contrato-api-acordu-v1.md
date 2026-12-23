@@ -41,9 +41,10 @@ Convenções gerais, com as adaptações marcadas como (Acordu):
 
 ## 2. Autenticação e sessão
 
-Rotas: `POST /auth/registro`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/tenant-ativo`, confirmação de e-mail e recuperação de senha.
+Rotas: `POST /auth/registro`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/tenant-ativo`, confirmação de e-mail, recuperação de senha e as rotas da conta (`/auth/conta/*`, abaixo).
 
 Sessão (Acordu, formalizado no ADR 0007):
+- **Sessão da conta no servidor (F20a, ADR 0020):** login, cadastro e aceite de convite (equipe e portal) abrem uma sessão da conta; renovar (`refresh`) e trocar de empresa (`tenant-ativo`) continuam a mesma sessão. O access token leva `sid` (o id da sessão), e **toda requisição autenticada da equipe ou do contato com conta**, fora das rotas públicas, confere que a sessão do `sid` é da conta do `sub`, não terminou, não venceu e está no tenant do token. Falhou (sessão encerrada, revogada ou vencida, token sem `sid` emitido antes do F20a, ou o token da empresa anterior depois de trocar de empresa) → `401 nao-autenticado` ("Sua sessão foi encerrada. Entre novamente."), a mesma resposta do token vencido: a SPA tenta o refresh, que também falha quando a sessão terminou, e volta à tela de entrar. A sessão de link e a de operação não são sessões da conta e não passam por essa conferência. Terminam a sessão (e revogam os refresh dela): sair, encerrar em Minha conta, reuso do refresh, redefinição de senha, remoção da equipe, acesso ao portal revogado e retirada da demonstração; o expurgo apaga os dados dela 30 dias depois do fim (deploy-ci §5).
 - As rotas que abrem sessão (`registro`, `login`, `refresh`, `tenant-ativo`) respondem `{ "accessToken": "eyJ...", "expiraEm": "..." }` (JWT de 60 min) e entregam o **refresh token só em cookie** `acordu_refresh` — HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth`, 30 dias. Nunca no corpo: fica fora do alcance de JavaScript. SPA e API estão no mesmo site, então o cookie é first-party.
 - `POST /auth/registro` → `201`: `{ nome, email, senha, nomeEmpresa, documento, versaoTermos?, versaoPrivacidade?, convite? }`; cria usuário, tenant (Dono) em TESTE, com o fim do teste no instante do cadastro mais `Empresas__DiasDeTeste` (padrão 30 dias; F14-01), já abre a sessão e envia a confirmação de e-mail (o login **não** exige e-mail confirmado; `/auth/eu` traz `emailConfirmado` para a SPA avisar). Campo inválido, e-mail em uso ou senha curta (< 10) → `400 validacao` com o campo em `errors`.
 - **Documento no cadastro (RF-AUT-09, F14g):** `documento` é o CPF ou CNPJ de quem contrata, obrigatório, com a mesma regra do cliente (§6: pontuação opcional, CNPJ alfanumérico em qualquer caixa, dígitos verificadores conferidos), guardado normalizado na empresa. **Um teste por documento:** a comparação é pelo documento normalizado, contra um registro global que guarda só o HMAC dele e sobrevive ao expurgo da empresa (segurança §4). Ordem das recusas, todas `400 validacao` com o campo em `errors` e nada criado: primeiro o que não consulta o banco (campos obrigatórios e formatos, inclusive `errors.documento` "Informe o CPF ou CNPJ." ou "CPF ou CNPJ inválido."), depois o e-mail em uso e a senha, depois o documento que já teve teste: `errors.documento` com "Este CPF ou CNPJ já teve um período de teste no Acordu. Para testar de novo, fale com {{a fornecedor}}: {canal}." (nome e canal de `Fornecedor__*`, decisão 14 do G2 do F14 e ADR 0017; sem o canal, só "fale com {{a fornecedor}}"). Documento com liberação para novo teste ainda não usada (dada pela área de operação) passa (`201`), e a liberação fica usada na mesma transação: vale para um cadastro só. Dois cadastros simultâneos com o mesmo documento: um passa, o outro recebe a recusa.
@@ -57,8 +58,8 @@ Sessão (Acordu, formalizado no ADR 0007):
   - O Turnstile e o limite de cadastros por IP valem nos dois modos, com ou sem convite, e vêm antes do convite (F14-51): a recusa deles não gasta o convite.
   - `POST /auth/registro/convite/consulta` `{ token }` (público, limite das rotas de `/auth`) → `200 { email, temConta }`: o e-mail do convite, que a tela mostra sem deixar trocar (F14-46), e se ele já tem conta (o cadastro vai recusar, F14-105). Token que não vale (inexistente, vencido, usado ou revogado) → `401`, sem distinguir, como os outros convites.
 - `POST /auth/login` → `200`; credencial errada, conta bloqueada (5 falhas, 15 min) ou usuário sem vínculo → `401`, sem distinguir. Abre no último tenant usado.
-- `POST /auth/refresh` (só o cookie) → `200` com novo access token e **novo** cookie (rotação). Reapresentar um refresh já trocado revoga todas as sessões do usuário naquele tenant → `401`.
-- `POST /auth/logout` → `204`; revoga o refresh e apaga o cookie.
+- `POST /auth/refresh` (só o cookie) → `200` com novo access token e **novo** cookie (rotação), na mesma sessão da conta (atualiza o último uso e o navegador). Sessão encerrada ou vencida → `401`. Reapresentar um refresh já trocado encerra a sessão dele e todas as sessões do usuário naquele tenant (caem na requisição seguinte) → `401`.
+- `POST /auth/logout` → `204`; revoga o refresh, encerra a sessão da conta dele (o access token cai na requisição seguinte) e apaga o cookie.
 - `POST /auth/confirmacao-email` `{ token }` (público) → `204`; token inválido, expirado ou usado → `401`. Link `{App__UrlPublica}/conta/confirmacao/{token}`, válido por 48 h.
 - **Envio a terceiros (RF-AUT-06, F9):** enquanto quem criou a empresa não confirmar o e-mail, ela não convida (`POST /convites`, `POST …/acesso-portal`) nem emite link de acesso (`POST /solicitacoes/{id}/acessos-portal`, com ou sem `enviarEmail`): `422 email-nao-confirmado`, depois da checagem de permissão (sem a permissão, `403`). A confirmação pelo link ou a redefinição de senha (que também confirma) libera a empresa de vez. `/auth/eu` traz `tenant.envioLiberado`; o reenvio da confirmação e a redefinição de senha continuam saindo (são para o próprio criador).
 - **Empresa de demonstração (RF-NEB-02, F14s; design do F14, D13):** nada sai dela por e-mail (F14-89). Convite da equipe (`POST /convites`), convite do portal (`POST …/acesso-portal`) e link de acesso enviado por e-mail (`POST /solicitacoes/{id}/acessos-portal` sem `enviarEmail: false`) → `422 demonstracao-sem-envio`, depois da checagem de permissão, sem gravar nada; o link com `enviarEmail: false` é emitido (a equipe copia). Os avisos automáticos (ao contato e à equipe) não saem, como no só leitura. Ela nasce com `tenant.envioLiberado` verdadeiro, para a tela não pedir a confirmação do e-mail da conta fictícia que a criou.
@@ -67,8 +68,8 @@ Sessão (Acordu, formalizado no ADR 0007):
 - **Portal da empresa só leitura (RF-EMP-02, F14c, decisão 10 do G2):** nas rotas `/portal/*` e `/auth/portal/*`, a mesma recusa sai como `422 portal-indisponivel`, título "Envio indisponível" e `detail` "No momento não é possível enviar por aqui; fale com {prestador}" (nome do portal ou da empresa), sem revelar a situação comercial do prestador. O tipo é escolhido pela rota, não pela sessão. O contato (conta ou link) continua lendo o que lia, só do cliente dele (F14-20); abrir solicitação, responder, anexar, aprovar e reprovar recebem o `422` sem gravar nada (o anexo já enviado sai do storage). `GET /portal/eu` traz `envioDisponivel` (falso no só leitura) para a tela desabilitar essas ações. **Convites antigos:** aceitar convite da equipe (`POST /auth/convite`) responde `422 empresa-somente-leitura`; o do portal (`POST /auth/portal/convite`), `422 portal-indisponivel`. Nos dois, a transação inteira volta: nenhuma conta, vínculo nem sessão é criada, e o convite continua pendente até a validade dele. **Link de acesso antigo:** `POST /auth/portal/link` entra (só grava a trilha) e a sessão lê a solicitação; as gravações recebem o `422 portal-indisponivel`.
 - `POST /auth/confirmacao-email/reenvio` (com conta) → `202`; invalida o link anterior; e-mail já confirmado não recebe nada.
 - `POST /auth/senha/esqueci` `{ email }` (público) → sempre `202`, tenha o e-mail conta ou não. Link `{App__UrlPublica}/conta/senha/{token}`, válido por 1 h; novo pedido invalida o anterior. E-mail em `.invalid` (contas fictícias da demonstração, RF-NEB-02): o mesmo `202`, sem link nem e-mail (#226).
-- `POST /auth/senha/redefinir` `{ token, novaSenha }` (público) → `204` e apaga o cookie: troca a senha, confirma o e-mail, desbloqueia a conta e revoga **todas** as sessões do usuário (em todos os tenants). Senha fraca → `400` em `novaSenha` (o link continua valendo); token inválido → `401`.
-- `POST /auth/tenant-ativo` `{ tenantId }` (autenticado) → `200`; sem vínculo no tenant → `403`. Revoga o refresh anterior.
+- `POST /auth/senha/redefinir` `{ token, novaSenha }` (público) → `204` e apaga o cookie: troca a senha, confirma o e-mail, desbloqueia a conta e encerra **todas** as sessões da conta (em todos os tenants e no portal; caem na requisição seguinte). Senha fraca → `400` em `novaSenha` (o link continua valendo); token inválido → `401`.
+- `POST /auth/tenant-ativo` `{ tenantId }` (autenticado) → `200`; sem vínculo no tenant → `403`. Revoga o refresh anterior e continua a mesma sessão da conta, agora no tenant novo: o access token da empresa anterior passa a receber `401` (a SPA usa o novo).
 - Mudança de papel/permissão vale no próximo refresh (o access token carrega as permissões).
 
 Específico do Acordu:
@@ -82,6 +83,14 @@ Específico do Acordu:
 | POST | `/auth/registro/convite/consulta` | E-mail do convite de empresa e se já tem conta (F14n). Público, com rate limit. |
 | GET | `/auth/eu` | Usuário atual, tenant ativo (com a situação e as datas dela), papel, permissões, `textosPendentes` e, se Cliente, `clienteId` e `escopoPortal`. |
 | POST | `/auth/textos/ciente` | "Ciente" dos textos legais pendentes da conta (F14h): `204`; textos não publicados → `404`. Só a equipe. |
+| GET | `/auth/conta/sessoes` | Sessões abertas da conta (F20a). Equipe e contato com conta. |
+| POST | `/auth/conta/sessoes/{id}/encerramento` | Encerra uma sessão da conta (F20a): `204`. |
+| POST | `/auth/conta/sessoes/encerramento` | Encerra todas as outras sessões da conta (F20a): `204`. |
+
+**Conta (`/auth/conta/*`; F20, design D4):** da conta, não de uma empresa. Política de quem tem conta (equipe e contato do portal com conta), **sem permissão de papel** (qualquer papel interno, inclusive Leitor e papel sob medida sem permissão nenhuma); sessão de link → `403`, como o `/auth/eu`; sessão de operação → `404` (§17); sem sessão → `401`. Nada aqui é dado da empresa: funciona igual com a empresa só leitura. Nenhuma rota leva `If-Match` (nenhum recurso com versão é editado).
+- `GET /auth/conta/sessoes` → `200 [{ id, navegador, sistema, superficie, empresa, abertaEm, ultimoUsoEm, atual }]`, a de último uso mais recente primeiro: só as abertas (a que saiu, venceu, foi encerrada ou revogada não aparece), cada uma numa linha (renovar e trocar de empresa não abrem outra). `navegador`: nome e versão principal (`Firefox 133`), ou `Navegador desconhecido`; `sistema`: `Windows`, `macOS`, `iOS 18`, `iPadOS 17`, `Android 14`, `ChromeOS`, `Linux` ou vazio (tirados do `User-Agent` na abertura e a cada renovação; o texto do cabeçalho nunca é guardado). `superficie`: `EQUIPE` ou `PORTAL`; `empresa`: o nome da empresa, ou o do portal do prestador quando a sessão está no portal (só empresas em que a conta tem vínculo). `ultimoUsoEm`: a abertura, a última renovação ou a última troca de empresa. `atual`: a sessão do token. Leitura: nada vai à trilha.
+- `POST /auth/conta/sessoes/{id}/encerramento` → `204`: a sessão sai da lista e o navegador dela cai na requisição seguinte; as outras continuam. Sessão de outra conta (da mesma empresa ou de outra), inexistente ou já terminada → `404 nao-encontrado`, sem distinguir; a sessão atual → `422 transicao-invalida` ("Para sair desta sessão, use Sair no menu."). Trilha: `conta.sessao.encerramento` (§11a).
+- `POST /auth/conta/sessoes/encerramento` (sem corpo) → `204`: encerra todas as outras sessões abertas da conta, em qualquer empresa e no portal; esta continua. Trilha: `conta.sessao.encerramento-outras`, com quantas.
 
 **POST `/auth/portal/link`** → `200 OK`
 ```json
@@ -112,7 +121,7 @@ Superfície de equipe (`/usuarios`, `/convites`, `/papeis`), com o aceite do con
 | GET | `/usuarios` | Equipe do tenant (contatos ficam nos clientes): `[{ usuarioId, nome, email, papel: { id, nome }, dono, capacidadeSemanalMinutos }]`. | `usuario.convidar` ou `usuario.remover` |
 | PATCH | `/usuarios/{id}/papel` | `{ papelId }` → `200` com a pessoa. Vale no próximo refresh dela. | `papel.gerenciar` |
 | PUT | `/usuarios/{id}/capacidade` | `{ capacidadeSemanalMinutos }` (0 a 10080; padrão 2400 = 40h para quem entra na equipe) → `200` com a pessoa. Base do planejamento (agenda e capacidade, marco 13). Fora da faixa → `400`. | `papel.gerenciar` |
-| DELETE | `/usuarios/{id}` | Remove do tenant e revoga as sessões dela aqui → `204`. A conta global continua. | `usuario.remover` |
+| DELETE | `/usuarios/{id}` | Remove do tenant e encerra as sessões dela aqui (caem na requisição seguinte; F20a) → `204`. As dela em outra empresa continuam; a conta global continua. | `usuario.remover` |
 | GET | `/convites` | Pendentes: `[{ id, email, papel, criadoEm, expiraEm }]` (`expiraEm` nulo até o e-mail sair). | `usuario.convidar` |
 | POST | `/convites` | `{ email, papelId }` → `202` com o convite; e-mail com link de aceite. Empresa não liberada → `422 email-nao-confirmado` (§2). | `usuario.convidar` |
 | DELETE | `/convites/{id}` | Revoga → `204`. | `usuario.convidar` |
@@ -200,7 +209,7 @@ Decidido na implementação:
 - O contato no detalhe do cliente traz `acessoPortal`: `null`, `{ "situacao": "CONVIDADO", "escopoPortal": "...", "conviteExpiraEm": "..." }` (nulo até o e-mail sair) ou `{ "situacao": "ATIVO", "escopoPortal": "...", "conviteExpiraEm": null }`.
 - `POST`: `escopoPortal` obrigatório. Reconvidar revoga o convite pendente anterior (o link antigo para de valer). Contato que já tem acesso, contato ou cliente inativo, ou e-mail que já tem vínculo neste tenant (equipe ou contato de outro cliente) → `422`.
 - `PATCH` `{ escopoPortal }` → `200` com o contato: altera o acesso (vale no próximo refresh do contato) ou o convite pendente; sem nenhum dos dois → `422`.
-- `DELETE` → `204`, idempotente: revoga convites pendentes, links por solicitação, o vínculo e os refresh tokens do contato no tenant. A conta global dele continua existindo e ele pode ser convidado de novo. Inativar o contato faz o mesmo; inativar o cliente, para todos os contatos.
+- `DELETE` → `204`, idempotente: revoga convites pendentes, links por solicitação e o vínculo, e encerra as sessões do contato no tenant (caem na requisição seguinte; F20a). A conta global dele continua existindo e ele pode ser convidado de novo. Inativar o contato faz o mesmo; inativar o cliente, para todos os contatos.
 
 ### 4.3 Arquivos do cliente (marco 16b, RF-COL-05)
 
@@ -733,6 +742,8 @@ Decidido no marco 15 (14/10):
 |---|---|---|---|
 | Sessão | `login.sucesso` | — | — |
 | | `portal.link.troca` | solicitação | `acessoPortalId`, `contatoId` |
+| Conta | `conta.sessao.encerramento` (F20a; no tenant da sessão de onde a pessoa agiu) | `sessao` (a encerrada) | — (sem o navegador nem o IP dela) |
+| | `conta.sessao.encerramento-outras` (F20a; idem) | `sessao`, sem id | `quantas` |
 | Equipe | `equipe.convite`, `equipe.convite.revogacao` | convite | `email`, `papel` |
 | | `equipe.papel.troca` | usuário | `de`, `para` (nomes dos papéis) |
 | | `equipe.remocao` | usuário | `papel` |
@@ -1038,7 +1049,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 |---|---|
 | `200` / `201` / `202` / `204` | Sucesso (202 quando dispara e-mail assíncrono, ex.: convite; e em todo e-mail que a rota de entrada trata ou ignora, §18). |
 | `400` | JSON malformado, parâmetro inválido. |
-| `401` | Sem token, token inválido, link inválido/expirado. |
+| `401` | Sem token, token inválido, link inválido/expirado; sessão da conta encerrada, revogada ou vencida, na requisição seguinte ao fim (§2, ADR 0020). |
 | `403` | Sem permissão; papel Cliente em rota interna; sessão de link fora do seu escopo. |
 | `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área de operação sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
 | `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); entrega formal já lida, ao desmarcar (`entrega-lida`, §7; as rotas da entrega não usam `If-Match`); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`). |

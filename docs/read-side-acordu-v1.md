@@ -336,6 +336,14 @@ Regras das rotas no contrato §10. `LeituraRecorrencias` (Application) confere a
 - **Filtro da lista por cliente** (`?clienteId=`): `cliente_id = clienteId` **ou** (`etiqueta` não nula **e** existe o cliente `clienteId` ativo com a etiqueta em `etiquetas`), um `EXISTS` dentro do LINQ, no total e na página. A lista junta o cliente à esquerda (a por etiqueta não tem).
 - **Histórico** (`GET /recorrencias/{id}/tarefas`): `tarefas` com `recorrencia_id = id` (e `cliente_id` do filtro), pelo prefixo do índice único `(recorrencia_id, data_referencia, cliente_id)` (§9), juntas a `clientes` pelo Id para o nome; ordem `data_referencia` desc, nome do cliente, Id do cliente, Id da tarefa. O total conta só as tarefas, sem a junção. Com o filtro por cliente, o planejador pode usar também o `(tenant_id, cliente_id, status)` de `tarefas`. A existência da recorrência e a do cliente do filtro são conferidas antes, cada uma com um `EXISTS` pelos filtros globais (outra empresa = inexistente, `404`).
 
+## 8g. Sessões da conta (F20a; ADR 0020; contrato §2, `GET /auth/conta/sessoes`; design do F20, D2 e D3)
+
+`ISessoesDaConta` (Application) com a implementação `ServicoSessoesConta` (Infrastructure, `Seguranca`). `sessoes_conta` é global (sem `TenantId` nem filtro): toda leitura e todo encerramento filtram pelo `UsuarioId` do token, e a sessão de outra conta é tratada como inexistente (`404`).
+
+- **Lista:** as sessões da conta com `encerrada_em` nula e `expira_em` depois de agora, juntas a `vinculos` (do usuário, no tenant atual da sessão, com `IgnoreQueryFilters`, porque a lista cruza empresas da própria conta) e a `tenants` para o nome: `superficie` PORTAL quando o vínculo é de contato (`cliente_id` preenchido), com o `nome_portal` da empresa (ou o nome); senão EQUIPE com o nome. Sessão num tenant em que a conta perdeu o vínculo não aparece (o fim já a encerrou). Ordem `ultimo_uso_em` desc e Id. `atual` = Id igual ao `sid` do token. Nada vai à trilha.
+- **Conferência por requisição** (`SessaoDaConta`): `EXISTS` pela chave primária, com `usuario_id`, `tenant_atual_id`, `encerrada_em` nula e `expira_em` > agora, sem rastreamento e sem cache. Medida no F20a (nota do desenvolvedor).
+- **Navegador e sistema:** o analisador próprio (`NavegadorDaSessao`, Infrastructure) roda na abertura e em cada renovação; a leitura só devolve o que foi gravado.
+
 ## 9. Onde vive no código
 
 - Query handlers em `Acordu.Application` (namespaces `…Consultas` internos, `Acordu.Application.Portal` e `Acordu.Application.AreaOperacao` separados; §8a).
@@ -360,6 +368,8 @@ Regras das rotas no contrato §10. `LeituraRecorrencias` (Application) confere a
 | `auditoria` | `(tenant_id, ocorrido_em)` — tela; `(ocorrido_em)` — expurgo de 12 meses |
 | `itens_triagem_email` | `(tenant_id, recebido_em)` — lista do mais novo, resumo e expurgo de 30 dias (F15h, F15k) |
 | `ajustes_saldo` | `(tenant_id, contrato_id, data)` |
+| `sessoes_conta` | `(usuario_id, encerrada_em)` — lista da conta e fins por usuário; `(tenant_atual_id)` — fins por empresa e expurgo da empresa (migration `SessoesDaConta`, F20a, global) |
+| `refresh_tokens` | `(sessao_id)` — refresh da sessão no encerramento, FK com cascata (F20a) |
 
 ---
 
@@ -373,6 +383,8 @@ Regras das rotas no contrato §10. `LeituraRecorrencias` (Application) confere a
 | Franquia com vigência parcial no mês | cheia (sem pró-rata) |
 | Descrição de linha não visível no extrato | "Atendimento" |
 | Máximo de linhas de um CSV de listagem (`Exportacao__MaximoLinhas`, §6c) | 10.000 |
+| Retenção da sessão da conta terminada e dos refresh tokens soltos (`expurgo-sessoes`, §8g) | 30 dias depois do fim |
+| Navegador não reconhecido na lista de sessões (§8g) | "Navegador desconhecido", sistema vazio |
 
 ---
 

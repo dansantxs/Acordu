@@ -1,6 +1,6 @@
 # ADR 0020 — Sessão da conta registrada no servidor e conferida a cada requisição
 
-- **Status:** Proposto (design do F20, D1 e D2; vale com o merge do G2 do F20 e entra no código pelo F20a, que registra este ADR na lista do `README.md` e do `CLAUDE.md`)
+- **Status:** Aceito (design do F20, D1 e D2; aprovado no G2 do F20, PR #370). Entra no código pelo F20a, que registra este ADR na lista do `README.md` e do `CLAUDE.md`.
 - **Data:** 23/12/2026
 - **Contexto do projeto:** Acordu (marco F20, issue #317; RF-AUT-12, RF-AUT-14)
 - **Complementa:** [ADR 0001](0001-decisoes-de-engenharia-base.md) (JWT curto + refresh revogável) e [ADR 0007](0007-transporte-da-sessao.md) (transporte). O transporte não muda: access token em memória e no `Bearer`, refresh só no cookie. Muda uma consequência do ADR 0007: a API deixa de ser "stateless para as rotas de negócio" (abaixo).

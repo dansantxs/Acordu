@@ -1,6 +1,6 @@
 # ADR 0021 — Segundo fator por aplicativo (TOTP) na conta e obrigatório na área de operação
 
-- **Status:** Proposto (design do F20, D5 a D9 e D12; vale com o merge do G2 do F20 e entra no código pelo F20e, que registra este ADR na lista do `README.md` e do `CLAUDE.md`). A parte da área de operação já foi aprovada pelo Daniel no chat em 23/12/2026 ("Aceitar as 11", pergunta 7 da spec do F20) e vale a partir do F20h.
+- **Status:** Aceito (design do F20, D5 a D9 e D12; aprovado no G2 do F20, PR #370). Entra no código pelo F20e, que registra este ADR na lista do `README.md` e do `CLAUDE.md`. A parte da área de operação foi aprovada pelo Daniel no chat em 23/12/2026 ("Aceitar as 11", pergunta 7 da spec do F20) e vale a partir do F20h.
 - **Data:** 23/12/2026
 - **Contexto do projeto:** Acordu (marco F20, issue #317; RF-AUT-15, RF-NEB-01)
 - **Emenda:** [ADR 0014](0014-area-da-nebrys-sessao-de-operacao.md), item 2 (a abertura da sessão de operação pede o código, e o operador precisa ter o segundo fator ligado) e riscos aceitos ("sem segundo fator" deixa de valer); RF-NEB-01 ganha uma ação sobre a conta (desligar o segundo fator de quem perdeu o aplicativo e os códigos). **Complementa:** ADR 0001 (Identity, bloqueio), ADR 0008 (trilha) e ADR 0010 (configuração só por variável de ambiente, sem SDK de provedor).

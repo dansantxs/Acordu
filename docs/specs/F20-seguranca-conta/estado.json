@@ -1,26 +1,41 @@
 {
   "marco": "F20",
   "issue": 317,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F20-spec",
+  "etapa": "AGUARDANDO_MERGE",
+  "branch": "feat/F20a-sessoes-servidor",
   "pr": {
-    "id": "spec",
-    "numero": 370
+    "id": "F20a",
+    "numero": null
   },
-  "feitos": [],
+  "feitos": [
+    {
+      "id": "spec",
+      "numero": 370
+    }
+  ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
-    "rodadasNoPr": 0
+    "devolucoesNaEtapa": 0,
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
   ],
   "portoes": {
     "G1": "Portão G1: \"Marco da 317\" (chat, 23/12/2026)",
-    "G2": null
+    "G2": "PR #370 mesclado"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "testador: F20-34 'quem tem conta recebe o ciente' mas contato do portal não recebe (F14-120)",
+    "testador: janela do deploy pode deixar sessão 'Navegador desconhecido' até vencer",
+    "testador: confirmação de encerrar as outras fica no F20b",
+    "testador: AvisosDeErroTests intermitente por tempo",
+    "testador: dotnet format --verify-no-changes sai 2 (fora da CI)",
+    "política de privacidade v2 precisa de revisão do Daniel",
+    "revisor: tenant-ativo não renova e repete após 401 (relógio do navegador atrasado faz a 1ª troca falhar)",
+    "revisor: erro só do cliente 409 empresa-trocada usa o namespace dos tipos da API; sem linha na convenção do cliente HTTP",
+    "revisor: política v2 cita a tela de sessões, que chega no F20b; não publicar antes dele"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-23T11:24:46Z",
+  "atualizadoEm": "2026-12-23T14:44:52Z",
   "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\""
 }
