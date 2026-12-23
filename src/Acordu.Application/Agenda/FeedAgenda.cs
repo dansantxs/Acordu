@@ -70,7 +70,7 @@ public sealed class FeedAgenda
                 if (s.PrazoResolucao < agora.AddDays(-DiasAtras))
                     continue;
                 var titulo = discreta ? "Prazo de solicitação" : Com($"Prazo #{s.Numero} {s.Titulo}", s.Cliente.Nome);
-                var descricao = discreta ? null : s.Pausada ? "Prazo pausado: aguardando o cliente ou terceiro." : null;
+                var descricao = discreta ? null : s.Pausada ? "Prazo pausado: aguardando o cliente." : null;
                 ics.Instante(
                     $"solicitacao-{s.Id}@acordu", s.PrazoResolucao, DuracaoPrazo, titulo, descricao, _enderecos.SolicitacaoInterna(s.Id), agora);
             }
