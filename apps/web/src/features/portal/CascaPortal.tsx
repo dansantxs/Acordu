@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useRouter } from '@tanstack/react-router'
+import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components'
 import { sair } from '@/shared/sessao/acoes'
@@ -25,7 +25,7 @@ const estiloLink =
 /**
  * Moldura do portal (decisão 1 do F7): pensada primeiro para o celular. Barra no topo com o logotipo e o nome do
  * prestador, a navegação (Solicitações, Contratos se o contato vê, e Ajuda) e o menu do contato. Na sessão por link
- * (`link`), sem navegação: ela só alcança a solicitação do link.
+ * (`link`), sem navegação nem Minha conta (F20-36): ela só alcança a solicitação do link.
  */
 export function CascaPortal({ eu, link = false, children }: { eu: PortalEu; link?: boolean; children: ReactNode }) {
     // O portal fica sempre no Café, qualquer que seja o couro escolhido por alguém da equipe neste navegador.
@@ -35,6 +35,7 @@ export function CascaPortal({ eu, link = false, children }: { eu: PortalEu; link
     // da API (F14-21), que não diz por quê. Uma recusa com a tela aberta relê o `/portal/eu` (F14-27).
     const consultas = useQueryClient()
     const roteador = useRouter()
+    const navegar = useNavigate()
     useAoRecusarGravacao(() => {
         void consultas.refetchQueries({ queryKey: consultaEu.queryKey }).then(() => roteador.invalidate())
     })
@@ -67,9 +68,23 @@ export function CascaPortal({ eu, link = false, children }: { eu: PortalEu; link
                             <Popover className="min-w-48 rounded-couro border border-linha bg-superficie p-1 shadow-xl">
                                 <Menu
                                     className="outline-none"
-                                    // Pelo link não há conta: sair só esquece a sessão desta aba.
-                                    onAction={(c) => c === 'sair' && (link ? encerrarSessaoLink('saiu') : void sair())}
+                                    onAction={(c) => {
+                                        if (c === 'conta') void navegar({ to: '/portal/conta' })
+                                        // Pelo link não há conta: sair só esquece a sessão desta aba.
+                                        else if (c === 'sair') {
+                                            if (link) encerrarSessaoLink('saiu')
+                                            else void sair()
+                                        }
+                                    }}
                                 >
+                                    {!link && (
+                                        <MenuItem
+                                            id="conta"
+                                            className="cursor-default rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho"
+                                        >
+                                            Minha conta
+                                        </MenuItem>
+                                    )}
                                     <MenuItem
                                         id="sair"
                                         className="cursor-default rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho"

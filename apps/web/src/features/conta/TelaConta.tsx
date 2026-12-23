@@ -34,6 +34,7 @@ import {
     type CategoriaAviso,
     type Preferencias,
 } from './consultas'
+import { SessoesAbertas } from './SessoesAbertas'
 
 const CATEGORIAS: Record<CategoriaAviso, { rotulo: string; descricao: string }> = {
     NOVA_SOLICITACAO: {
@@ -59,11 +60,16 @@ const CATEGORIAS: Record<CategoriaAviso, { rotulo: string; descricao: string }> 
 /** Permissões que dão acesso à agenda e, por isso, ao link ICS (contrato §11b e §11d). */
 const LEITURA_AGENDA = ['solicitacao.ver', 'tarefa.ver', 'projeto.ver', 'recorrencia.ver', 'contrato.ver']
 
-/** Minha conta (decisão 7 do F5): o que é de cada pessoa, não da empresa: e-mails que recebe e a agenda no calendário. */
+/**
+ * Minha conta (decisão 7 do F5): o que é de cada pessoa, não da empresa: as sessões abertas da conta (F20b), e-mails que
+ * recebe, este navegador e a agenda no calendário. As seções da conta (`SessoesAbertas`) também entram no portal (D13 do
+ * F20, `ContaPortal`).
+ */
 export function TelaConta({ perfil }: { perfil: Perfil }) {
     return (
         <Pagina ajuda="conta" titulo="Minha conta" contexto={`${perfil.nome} · ${perfil.email}`}>
             <div className="flex max-w-2xl flex-col gap-10">
+                <SessoesAbertas fuso={perfil.tenant.fusoHorario} />
                 <Emails />
                 <NotificacoesNavegador
                     escopo={escopoNotificacoes(perfil)}
