@@ -45,10 +45,15 @@ public interface IServicoAutenticacao
     /// <summary>Troca o refresh token por uma sessão nova (rotação). Nulo se inválido; reuso revoga a família.</summary>
     Task<Sessao?> RenovarAsync(string refreshToken, CancellationToken cancellationToken = default);
 
-    /// <summary>Abre sessão em outro tenant do usuário, revogando o refresh atual. Nulo se não há vínculo nele.</summary>
-    Task<Sessao?> TrocarTenantAsync(Guid usuarioId, Guid tenantId, string? refreshAtual, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Continua a sessão da conta (<paramref name="sessaoId"/>, o <c>sid</c> do token) em outro tenant do usuário, revogando
+    /// o refresh atual (ADR 0020: a troca de empresa não abre outra sessão). Nulo se não há vínculo nele ou se a sessão
+    /// terminou.
+    /// </summary>
+    Task<Sessao?> TrocarTenantAsync(
+        Guid usuarioId, Guid tenantId, Guid sessaoId, string? refreshAtual, CancellationToken cancellationToken = default);
 
-    /// <summary>Revoga o refresh token, se existir e estiver ativo.</summary>
+    /// <summary>Revoga o refresh token, se existir e estiver ativo, e encerra a sessão da conta dele.</summary>
     Task SairAsync(string? refreshToken, CancellationToken cancellationToken = default);
 
     /// <summary>Dados do convite do portal para a tela de aceite. Nulo se o token não vale (sem dizer o motivo).</summary>

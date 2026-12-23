@@ -331,8 +331,16 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         var agora = _relogio.GetUtcNow();
         if (atual.ConsumidoEm is not null)
         {
-            // Reuso de token já trocado: alguém tem uma cópia. Derruba todas as sessões do usuário nesse tenant.
+            // Reuso de token já trocado: alguém tem uma cópia. Encerra a sessão dele e todas as do usuário nesse tenant
+            // (ADR 0007, item 3; ADR 0020, item 1): os navegadores delas caem na requisição seguinte.
             await RevogarTodosAsync(atual.UsuarioId, atual.TenantId, agora, cancellationToken);
+            var reusada = atual.SessaoId;
+            await FimDeSessoes.EncerrarAsync(
+                _db,
+                s => s.UsuarioId == atual.UsuarioId && (s.TenantAtualId == atual.TenantId || s.Id == reusada),
+                agora,
+                MotivosFimSessao.Reuso,
+                cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
             return null;
         }
@@ -340,34 +348,54 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         if (!atual.Ativo(agora))
             return null;
 
+        // A sessão do token (ADR 0020): encerrada ou vencida, a renovação não a reabre. Token anterior ao F20a sem sessão
+        // (emitido entre a migration e a troca da versão): abre uma, com o navegador desta requisição.
+        var sessaoConta = atual.SessaoId is { } sessaoId
+            ? await _db.Set<SessaoConta>().SingleOrDefaultAsync(s => s.Id == sessaoId, cancellationToken)
+            : null;
+        if (atual.SessaoId is not null && (sessaoConta is null || !sessaoConta.Ativa(agora)))
+            return null;
+
         atual.Consumir(agora);
         var vinculo = await VinculoAsync(atual.UsuarioId, atual.TenantId, cancellationToken);
         var usuario = vinculo is null ? null : await _usuarios.FindByIdAsync(atual.UsuarioId.ToString());
         if (vinculo is null || usuario is null)
         {
+            sessaoConta?.Encerrar(agora, MotivosFimSessao.SemVinculo);
             await _db.SaveChangesAsync(cancellationToken);
             return null;
         }
 
-        var sessao = Abrir(usuario, vinculo, await PapelAsync(vinculo, cancellationToken), agora);
+        var sessao = Abrir(usuario, vinculo, await PapelAsync(vinculo, cancellationToken), agora, sessaoConta);
         await _db.SaveChangesAsync(cancellationToken);
         return sessao;
     }
 
     public async Task<Sessao?> TrocarTenantAsync(
-        Guid usuarioId, Guid tenantId, string? refreshAtual, CancellationToken cancellationToken = default)
+        Guid usuarioId, Guid tenantId, Guid sessaoId, string? refreshAtual, CancellationToken cancellationToken = default)
     {
         var vinculo = await VinculoAsync(usuarioId, tenantId, cancellationToken);
         var usuario = vinculo is null ? null : await _usuarios.FindByIdAsync(usuarioId.ToString());
         if (vinculo is null || usuario is null)
             return null;
 
+        // A mesma sessão (ADR 0020, item 1; F20-26), já conferida na requisição pelo SessaoDaConta.
         var agora = _relogio.GetUtcNow();
+        var sessaoConta = await _db.Set<SessaoConta>()
+            .SingleOrDefaultAsync(s => s.Id == sessaoId && s.UsuarioId == usuarioId, cancellationToken);
+        if (sessaoConta is null || !sessaoConta.Ativa(agora))
+            return null;
+
         var atual = await RefreshAsync(refreshAtual, cancellationToken);
         if (atual is not null && atual.UsuarioId == usuarioId)
             atual.Revogar(agora);
+        var daSessao = await _db.Set<RefreshToken>()
+            .Where(r => r.SessaoId == sessaoId && r.ConsumidoEm == null && r.RevogadoEm == null)
+            .ToListAsync(cancellationToken);
+        foreach (var token in daSessao)
+            token.Revogar(agora);
 
-        var sessao = Abrir(usuario, vinculo, await PapelAsync(vinculo, cancellationToken), agora);
+        var sessao = Abrir(usuario, vinculo, await PapelAsync(vinculo, cancellationToken), agora, sessaoConta);
         await _db.SaveChangesAsync(cancellationToken);
         return sessao;
     }
@@ -378,7 +406,16 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         if (atual is null)
             return;
 
-        atual.Revogar(_relogio.GetUtcNow());
+        // Sair encerra a sessão inteira (ADR 0020, item 1): o access token dela cai na requisição seguinte.
+        var agora = _relogio.GetUtcNow();
+        atual.Revogar(agora);
+        if (atual.SessaoId is { } sessaoId)
+        {
+            var usuarioId = atual.UsuarioId;
+            await FimDeSessoes.EncerrarAsync(
+                _db, s => s.Id == sessaoId && s.UsuarioId == usuarioId, agora, MotivosFimSessao.Saida, cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -594,6 +631,10 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         usuario.LockoutEnd = null;
         await _usuarios.UpdateSecurityStampAsync(usuario);
         registro.Usar(agora);
+        // Todas as sessões da conta caem na requisição seguinte (ADR 0020, item 1; pergunta 2 da spec do F20).
+        var usuarioId = usuario.Id;
+        await FimDeSessoes.EncerrarAsync(
+            _db, s => s.UsuarioId == usuarioId, agora, MotivosFimSessao.RedefinicaoSenha, cancellationToken);
         var sessoes = await _db.Set<RefreshToken>()
             .Where(r => r.UsuarioId == usuario.Id && r.ConsumidoEm == null && r.RevogadoEm == null)
             .ToListAsync(cancellationToken);
@@ -687,16 +728,39 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     }
 
-    /// <summary>Gera o refresh token, registra o hash e marca o tenant como o último usado.</summary>
-    private Sessao Abrir(Usuario usuario, Vinculo vinculo, Papel papel, DateTimeOffset agora)
+    /// <summary>
+    /// Gera o refresh token, registra o hash e marca o tenant como o último usado. Sem <paramref name="sessaoConta"/>, abre
+    /// a sessão da conta (login, cadastro, aceite de convite); com ela, continua nela (renovação e troca de empresa), com o
+    /// tenant, o navegador, o último uso e a validade novos (ADR 0020, item 1).
+    /// </summary>
+    private Sessao Abrir(Usuario usuario, Vinculo vinculo, Papel papel, DateTimeOffset agora, SessaoConta? sessaoConta = null)
     {
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         var expiraEm = agora + ValidadeRefresh;
-        _db.Add(new RefreshToken(usuario.Id, vinculo.TenantId, Hash(token), agora, expiraEm));
+        var navegador = NavegadorDaSessao.Analisar(_origem.UserAgent);
+        if (sessaoConta is null)
+        {
+            sessaoConta = SessaoConta.Abrir(usuario.Id, vinculo.TenantId, navegador, agora, expiraEm);
+            _db.Add(sessaoConta);
+        }
+        else
+        {
+            sessaoConta.Continuar(vinculo.TenantId, navegador, agora, expiraEm);
+        }
+
+        _db.Add(new RefreshToken(usuario.Id, vinculo.TenantId, Hash(token), agora, expiraEm, sessaoConta.Id));
         usuario.UltimoTenantId = vinculo.TenantId;
 
         return new Sessao(
-            usuario.Id, vinculo.TenantId, papel.Nome, [.. papel.Permissoes], vinculo.ClienteId, vinculo.EscopoPortal, token, expiraEm);
+            usuario.Id,
+            vinculo.TenantId,
+            papel.Nome,
+            [.. papel.Permissoes],
+            vinculo.ClienteId,
+            vinculo.EscopoPortal,
+            token,
+            expiraEm,
+            sessaoConta.Id);
     }
 
     /// <summary>

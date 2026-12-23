@@ -11,6 +11,15 @@ public static class AcoesAuditoria
     public const string LinkPortalTroca = "portal.link.troca";
 
     /// <summary>
+    /// Sessão da conta encerrada pela própria pessoa em Minha conta (F20-27; design do F20, §1.2 "Trilha"): no tenant da
+    /// sessão de onde ela agiu, a sessão encerrada no alvo (<c>sessao</c>), sem <c>dados</c>. Nunca o navegador nem o IP dela.
+    /// </summary>
+    public const string ContaSessaoEncerramento = "conta.sessao.encerramento";
+
+    /// <summary>"Encerrar todas as outras" (F20-28): no tenant da sessão de onde a pessoa agiu, sem alvo, com <c>quantas</c>.</summary>
+    public const string ContaSessaoEncerramentoOutras = "conta.sessao.encerramento-outras";
+
+    /// <summary>
     /// Sessão de operação aberta (ADR 0014, itens 2 e 6; F14k): sem tenant, com o operador em <c>usuario</c>.
     /// Fica só para a operação, como o login com falha.
     /// </summary>

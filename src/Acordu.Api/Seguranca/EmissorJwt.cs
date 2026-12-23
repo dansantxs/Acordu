@@ -19,6 +19,7 @@ internal static class EmissorJwt
             new(ClaimsAcordu.Usuario, sessao.UsuarioId.ToString()),
             new(ClaimsAcordu.Tenant, sessao.TenantId.ToString()),
             new(ClaimsAcordu.Papel, sessao.Papel),
+            new(ClaimsAcordu.Sessao, sessao.SessaoId.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.CreateVersion7().ToString()),
         };
         claims.AddRange(sessao.Permissoes.Select(p => new Claim(ClaimsAcordu.Permissoes, p)));

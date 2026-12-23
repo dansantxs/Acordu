@@ -161,6 +161,7 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
         ArgumentNullException.ThrowIfNull(builder);
         base.OnModelCreating(builder);
         IdentidadeConfiguration.Aplicar(builder);
+        builder.ApplyConfiguration(new SessaoContaConfiguration());
         builder.ApplyConfiguration(new RefreshTokenConfiguration());
         builder.ApplyConfiguration(new TokenContaConfiguration());
 

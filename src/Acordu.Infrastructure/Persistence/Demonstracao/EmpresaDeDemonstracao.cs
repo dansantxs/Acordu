@@ -1,6 +1,7 @@
 using System.Data;
 using Acordu.Application.Abstractions;
 using Acordu.Application.Auditoria;
+using Acordu.Application.Autenticacao;
 using Acordu.Application.Common;
 using Acordu.Application.Exemplos;
 using Acordu.Application.AreaOperacao;
@@ -189,8 +190,10 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
         var vinculo = await db.Vinculos.SingleAsync(v => v.UsuarioId == usuarioId, cancellationToken);
         var papel = await db.Papeis.Where(p => p.Id == vinculo.PapelId).Select(p => p.Nome).SingleOrDefaultAsync(cancellationToken);
         db.Remove(vinculo);
-        // As sessões dela na demonstração param na renovação seguinte, como na remoção da equipe.
+        // As sessões dela na demonstração caem na requisição seguinte, como na remoção da equipe (ADR 0020, item 1).
         var agora = _relogio.GetUtcNow();
+        await FimDeSessoes.EncerrarAsync(
+            db, s => s.UsuarioId == usuarioId && s.TenantAtualId == id, agora, MotivosFimSessao.RetiradaDaDemonstracao, cancellationToken);
         var sessoes = await db.Set<RefreshToken>()
             .Where(r => r.UsuarioId == usuarioId && r.TenantId == id && r.ConsumidoEm == null && r.RevogadoEm == null)
             .ToListAsync(cancellationToken);

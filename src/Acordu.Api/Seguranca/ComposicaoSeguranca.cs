@@ -174,8 +174,8 @@ internal static class ComposicaoSeguranca
     }
 
     /// <summary>
-    /// Token de origem, cabeçalhos do proxy, CORS, autenticação, barreira da área de operação, contexto de tenant, rate limit e
-    /// autorização, nessa ordem.
+    /// Token de origem, cabeçalhos do proxy, CORS, autenticação, barreira da área de operação, sessão da conta (ADR 0020),
+    /// contexto de tenant, rate limit e autorização, nessa ordem.
     /// </summary>
     public static void UseSegurancaApi(this WebApplication app)
     {
@@ -184,6 +184,7 @@ internal static class ComposicaoSeguranca
         app.UseCors();
         app.UseAuthentication();
         app.Use(BarreiraDaOperacao.ConferirAsync);
+        app.Use(SessaoDaConta.ConferirAsync);
         app.Use(ContextoDaRequisicao.DefinirAsync);
         app.UseRateLimiter();
         app.UseAuthorization();

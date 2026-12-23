@@ -425,6 +425,63 @@
         }
       }
     },
+    "/api/v1/auth/conta/sessoes": {
+      "get": {
+        "tags": [
+          "Autenticação"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessaoDaContaDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/sessoes/{id}/encerramento": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/sessoes/encerramento": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/agenda/{token}.ics": {
       "get": {
         "tags": [
@@ -6318,7 +6375,7 @@
           },
           "versaoPrivacidade": {
             "enum": [
-              "1"
+              "2"
             ],
             "type": [
               "null",
@@ -11318,7 +11375,7 @@
           },
           "versaoPrivacidade": {
             "enum": [
-              "1"
+              "2"
             ],
             "type": [
               "null",
@@ -11909,6 +11966,48 @@
           }
         }
       },
+      "SessaoDaContaDto": {
+        "required": [
+          "id",
+          "navegador",
+          "sistema",
+          "superficie",
+          "empresa",
+          "abertaEm",
+          "ultimoUsoEm",
+          "atual"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "navegador": {
+            "type": "string"
+          },
+          "sistema": {
+            "type": "string"
+          },
+          "superficie": {
+            "$ref": "#/components/schemas/SuperficieSessao"
+          },
+          "empresa": {
+            "type": "string"
+          },
+          "abertaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ultimoUsoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atual": {
+            "type": "boolean"
+          }
+        }
+      },
       "SituacaoAcessoPortal": {
         "enum": [
           "CONVIDADO",
@@ -12445,6 +12544,12 @@
             ]
           }
         }
+      },
+      "SuperficieSessao": {
+        "enum": [
+          "EQUIPE",
+          "PORTAL"
+        ]
       },
       "TarefaDaRecorrenciaDto": {
         "required": [

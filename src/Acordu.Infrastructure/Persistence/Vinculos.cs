@@ -31,9 +31,13 @@ public sealed class Vinculos : IVinculos
     public Task<int> ContarPorPapelAsync(Guid papelId, CancellationToken cancellationToken = default) =>
         _db.Vinculos.CountAsync(v => v.PapelId == papelId, cancellationToken);
 
-    public async Task RevogarSessoesAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken = default)
+    public async Task RevogarSessoesAsync(Guid usuarioId, DateTimeOffset agora, string motivo, CancellationToken cancellationToken = default)
     {
         var tenantId = _contexto.TenantId ?? throw new InvalidOperationException("Revogar sessões exige tenant no contexto.");
+        // As sessões da conta que estão neste tenant caem na requisição seguinte (ADR 0020, item 1); as dela em outra empresa
+        // ou no portal de outro prestador continuam.
+        await FimDeSessoes.EncerrarAsync(
+            _db, s => s.UsuarioId == usuarioId && s.TenantAtualId == tenantId, agora, motivo, cancellationToken);
         var ativos = await _db.Set<RefreshToken>()
             .Where(r => r.UsuarioId == usuarioId && r.TenantId == tenantId && r.ConsumidoEm == null && r.RevogadoEm == null)
             .ToListAsync(cancellationToken);

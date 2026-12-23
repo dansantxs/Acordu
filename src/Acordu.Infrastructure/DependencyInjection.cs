@@ -98,6 +98,7 @@ public static class DependencyInjection
         services.AddScoped<IAssinaturasAgenda, AssinaturasAgenda>();
         services.AddScoped<IAtividades, RegistroAtividades>();
         services.AddSingleton<ExpurgoNotificacoes>();
+        services.AddSingleton<ExpurgoSessoes>();
         services.AddSingleton<ExpurgoAtividades>();
         services.AddSingleton<ApagadorDeEmpresa>();
         services.AddSingleton<ExpurgoCadastros>();
@@ -164,6 +165,7 @@ public static class DependencyInjection
         // E-mail descartável (F14p, design D9): o cadastro e a lista de espera recusam; o arquivo versionado é lido uma vez.
         services.AddSingleton<Application.Cadastro.IDominiosDescartaveis>(_ => DominiosDescartaveis.DaListaVersionada());
         services.AddScoped<IServicoAutenticacao, ServicoAutenticacao>();
+        services.AddScoped<ISessoesDaConta, ServicoSessoesConta>();
         // Sessão de operação (ADR 0014): depende de OperadoresDaOperacao, que a Api lê da configuração.
         services.AddScoped<Application.AreaOperacao.IServicoOperacao, ServicoOperacao>();
         return services;

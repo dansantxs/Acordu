@@ -62,11 +62,16 @@ public sealed partial class ApagadorDeEmpresa
             if (await TemRastroForaAsync(db, conta, tenantId, cancellationToken))
                 continue;
             apagadas++;
+            await db.Set<SessaoConta>().Where(s => s.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
             await db.Set<RefreshToken>().Where(r => r.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
             await db.Set<TokenConta>().Where(t => t.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
             // Claims, logins e tokens do Identity saem pela FK em cascata.
             await db.Users.Where(u => u.Id == conta).ExecuteDeleteAsync(cancellationToken);
         }
+
+        // A sessão que estava nesta empresa cai (ADR 0020, item 4), com os refresh tokens dela, inclusive os já trocados que
+        // ficaram em outro tenant. Depois das contas: o rastro de sessão em outra empresa decide se a conta fica (F14-32).
+        await db.Set<SessaoConta>().Where(s => s.TenantAtualId == tenantId).ExecuteDeleteAsync(cancellationToken);
 
         ContasApagadas(_logger, apagadas, contas.Count - apagadas, tenantId);
 

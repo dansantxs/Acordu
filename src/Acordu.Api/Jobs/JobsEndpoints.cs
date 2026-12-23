@@ -17,6 +17,7 @@ using Acordu.Infrastructure.Persistence.ConvitesEmpresa;
 using Acordu.Infrastructure.Persistence.EntradaEmail;
 using Acordu.Infrastructure.Persistence.Notificacoes;
 using Acordu.Infrastructure.Persistence.Outbox;
+using Acordu.Infrastructure.Seguranca;
 
 namespace Acordu.Api.Jobs;
 
@@ -122,6 +123,7 @@ internal static partial class JobsEndpoints
 
         MapExpurgoAuditoria(jobs);
         MapExpurgoNotificacoes(jobs);
+        MapExpurgoSessoes(jobs);
         MapConviteOperadores(jobs);
         MapDiario(jobs);
     }
@@ -129,8 +131,8 @@ internal static partial class JobsEndpoints
     /// <summary>
     /// O disparo diário do Scheduler (ADR 0010 §5; o plano gratuito tem 3 jobs): vencimento dos testes (F14a; primeiro,
     /// para a recém-vencida já ficar fora dos passos seguintes), avisos de situação aos Donos (F14j; logo depois, para o
-    /// aviso do vencimento sair no mesmo diário), fechamento automático, expurgo da auditoria, expurgo das notificações e
-    /// do feed, expurgo do registro de entrada por e-mail e da triagem não tratada (F15e e F15k; em todas as empresas,
+    /// aviso do vencimento sair no mesmo diário), fechamento automático, expurgo da auditoria, expurgo das notificações, das
+    /// sessões da conta terminadas (ADR 0020, item 4) e do feed, expurgo do registro de entrada por e-mail e da triagem não tratada (F15e e F15k; em todas as empresas,
     /// inclusive as só leitura, D16),
     /// expurgo dos cadastros abandonados (RF-AUT-07), das empresas só leitura há o prazo (RF-EMP-03, F14i), dos
     /// convites de empresa encerrados há 90 dias (#213), das ocorrências de erro e das marcas de operação (ADR 0012), em
@@ -143,6 +145,7 @@ internal static partial class JobsEndpoints
             AvisosDeSituacao situacao,
             ExpurgoAuditoria auditoria,
             ExpurgoNotificacoes notificacoes,
+            ExpurgoSessoes sessoes,
             ExpurgoAtividades atividades,
             ExpurgoEmailEntrada emailEntrada,
             ExpurgoCadastros cadastros,
@@ -160,6 +163,7 @@ internal static partial class JobsEndpoints
             var falhasCadastros = 0;
             var falhasEmpresas = 0;
             var triagemRemovida = 0;
+            var refreshTokensRemovidos = 0;
             var resultado = await PassosDiario.ExecutarAsync(
                 [
                     // Cada empresa no próprio escopo e contexto (F14-09): a falha de uma conta e não para as outras.
@@ -191,6 +195,14 @@ internal static partial class JobsEndpoints
                     }),
                     new("expurgo-auditoria", auditoria.ExecutarAsync),
                     new("expurgo-notificacoes", notificacoes.ExecutarAsync),
+                    // Sessões da conta terminadas há 30 dias, com os refresh tokens (ADR 0020, item 4; F20-31): conta as
+                    // sessões; os refresh tokens soltos saem em refreshTokensRemovidos.
+                    new("expurgo-sessoes", async ct =>
+                    {
+                        var expurgo = await sessoes.ExecutarAsync(ct);
+                        refreshTokensRemovidos = expurgo.RefreshTokens;
+                        return expurgo.Sessoes;
+                    }),
                     new("expurgo-atividades", atividades.ExecutarAsync),
                     // Registro de entrada por e-mail vencido (F15-108) e item da triagem não tratado há 30 dias, com os
                     // anexos (F15-77): todas as empresas, inclusive as só leitura (F15-107, D16). Conta os registros; a
@@ -232,10 +244,11 @@ internal static partial class JobsEndpoints
                 [
                     ("vencidas", resultado.Contagens[0]), ("avisos de situação", resultado.Contagens[1]),
                     ("fechadas", resultado.Contagens[2]), ("auditoria", resultado.Contagens[3]),
-                    ("notificações", resultado.Contagens[4]), ("atividades", resultado.Contagens[5]),
-                    ("e-mails recebidos", resultado.Contagens[6]), ("cadastros", resultado.Contagens[7]),
-                    ("empresas expurgadas", resultado.Contagens[8]), ("convites", resultado.Contagens[9]),
-                    ("ocorrências de erro", resultado.Contagens[10]), ("marcas", resultado.Contagens[11]),
+                    ("notificações", resultado.Contagens[4]), ("sessões", resultado.Contagens[5]),
+                    ("atividades", resultado.Contagens[6]), ("e-mails recebidos", resultado.Contagens[7]),
+                    ("cadastros", resultado.Contagens[8]), ("empresas expurgadas", resultado.Contagens[9]),
+                    ("convites", resultado.Contagens[10]), ("ocorrências de erro", resultado.Contagens[11]),
+                    ("marcas", resultado.Contagens[12]),
                 ],
                 cancellationToken);
 
@@ -246,14 +259,16 @@ internal static partial class JobsEndpoints
                 fechadas = resultado.Contagens[2],
                 auditoriaRemovida = resultado.Contagens[3],
                 notificacoesRemovidas = resultado.Contagens[4],
-                atividadesRemovidas = resultado.Contagens[5],
-                emailsRecebidosRemovidos = resultado.Contagens[6],
+                sessoesRemovidas = resultado.Contagens[5],
+                refreshTokensRemovidos,
+                atividadesRemovidas = resultado.Contagens[6],
+                emailsRecebidosRemovidos = resultado.Contagens[7],
                 triagemRemovida,
-                cadastrosRemovidos = resultado.Contagens[7],
-                empresasExpurgadas = resultado.Contagens[8],
-                convitesRemovidos = resultado.Contagens[9],
-                ocorrenciasErroRemovidas = resultado.Contagens[10],
-                marcasOperacaoRemovidas = resultado.Contagens[11],
+                cadastrosRemovidos = resultado.Contagens[8],
+                empresasExpurgadas = resultado.Contagens[9],
+                convitesRemovidos = resultado.Contagens[10],
+                ocorrenciasErroRemovidas = resultado.Contagens[11],
+                marcasOperacaoRemovidas = resultado.Contagens[12],
                 falhas = resultado.Falhas + falhasVencimento + falhasSituacao + falhasFechamento + falhasCadastros + falhasEmpresas,
             });
         });
@@ -292,6 +307,14 @@ internal static partial class JobsEndpoints
                 removidas = await notificacoes.ExecutarAsync(cancellationToken),
                 atividadesRemovidas = await atividades.ExecutarAsync(cancellationToken),
             }));
+
+    /// <summary>Sessões da conta terminadas há mais de 30 dias e refresh tokens soltos (ADR 0020, item 4). Também no diário.</summary>
+    private static void MapExpurgoSessoes(RouteGroupBuilder jobs) =>
+        jobs.MapPost("/expurgo-sessoes", async (ExpurgoSessoes expurgo, CancellationToken cancellationToken) =>
+        {
+            var (sessoes, refreshTokens) = await expurgo.ExecutarAsync(cancellationToken);
+            return Results.Ok(new { sessoesRemovidas = sessoes, refreshTokensRemovidos = refreshTokens });
+        });
 
     private static bool TokenValido(HttpContext http, string? esperado)
     {

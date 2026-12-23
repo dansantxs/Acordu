@@ -80,6 +80,16 @@ public static class FraseAuditoria
                 return "entrou no Acordu";
             case AcoesAuditoria.LinkPortalTroca:
                 return "abriu o portal por um link de solicitação";
+            case AcoesAuditoria.ContaSessaoEncerramento:
+                return "encerrou uma sessão aberta da própria conta";
+            case AcoesAuditoria.ContaSessaoEncerramentoOutras:
+                var quantas = Numero(C("quantas"));
+                return quantas switch
+                {
+                    0 => "encerrou as outras sessões da própria conta (não havia nenhuma aberta)",
+                    1 => "encerrou a outra sessão aberta da própria conta",
+                    _ => $"encerrou as outras {NumeroComoTexto(quantas)} sessões abertas da própria conta",
+                };
             case AcoesAuditoria.EquipeConvite:
                 return $"convidou {Texto(C("email"))} como {Texto(C("papel"))}";
             case AcoesAuditoria.EquipeConviteRevogacao:

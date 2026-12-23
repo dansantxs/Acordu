@@ -670,6 +670,109 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/auth/conta/sessoes': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['SessaoDaContaDto'][]
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/sessoes/{id}/encerramento': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/sessoes/encerramento': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/agenda/{token}.ics': {
         parameters: {
             query?: never
@@ -6179,7 +6282,7 @@ export interface components {
             /** @enum {null|string} */
             versaoTermos?: '1' | null
             /** @enum {null|string} */
-            versaoPrivacidade?: '1' | null
+            versaoPrivacidade?: '2' | null
         }
         AceiteConviteRequest: {
             token: string
@@ -7356,7 +7459,7 @@ export interface components {
             /** @enum {null|string} */
             versaoTermos?: '1' | null
             /** @enum {null|string} */
-            versaoPrivacidade?: '1' | null
+            versaoPrivacidade?: '2' | null
             convite?: null | string
         }
         RegraRecorrenciaDto: {
@@ -7486,6 +7589,19 @@ export interface components {
         ResumoTriagemDto: {
             /** Format: int32 */
             pendentes: number | string
+        }
+        SessaoDaContaDto: {
+            /** Format: uuid */
+            id: string
+            navegador: string
+            sistema: string
+            superficie: components['schemas']['SuperficieSessao']
+            empresa: string
+            /** Format: date-time */
+            abertaEm: string
+            /** Format: date-time */
+            ultimoUsoEm: string
+            atual: boolean
         }
         /** @enum {unknown} */
         SituacaoAcessoPortal: 'CONVIDADO' | 'ATIVO'
@@ -7621,6 +7737,8 @@ export interface components {
             texto: string
             tela: null | string
         }
+        /** @enum {unknown} */
+        SuperficieSessao: 'EQUIPE' | 'PORTAL'
         TarefaDaRecorrenciaDto: {
             /** Format: uuid */
             tarefaId: string

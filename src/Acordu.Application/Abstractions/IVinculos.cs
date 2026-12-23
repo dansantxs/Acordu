@@ -17,8 +17,12 @@ public interface IVinculos
     /// <summary>Quantos vínculos do tenant usam o papel (papel em uso não é excluído).</summary>
     Task<int> ContarPorPapelAsync(Guid papelId, CancellationToken cancellationToken = default);
 
-    /// <summary>Revoga os refresh tokens ativos do usuário no tenant do contexto.</summary>
-    Task RevogarSessoesAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Encerra as sessões da conta cujo tenant atual é o do contexto, com os refresh tokens delas, e revoga os refresh
+    /// tokens ativos do usuário nele (ADR 0020, item 1): o navegador cai na requisição seguinte. <paramref name="motivo"/>
+    /// é um dos <see cref="Autenticacao.MotivosFimSessao"/>.
+    /// </summary>
+    Task RevogarSessoesAsync(Guid usuarioId, DateTimeOffset agora, string motivo, CancellationToken cancellationToken = default);
 
     /// <summary>Existe usuário com este e-mail que já tem vínculo no tenant (equipe ou contato de algum cliente)?</summary>
     Task<bool> EmailJaVinculadoAsync(string email, CancellationToken cancellationToken = default);

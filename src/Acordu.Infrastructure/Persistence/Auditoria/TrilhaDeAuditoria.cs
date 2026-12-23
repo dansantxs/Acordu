@@ -55,4 +55,6 @@ public sealed class TrilhaDeAuditoria : IAuditoria
 public sealed class SemOrigemRequisicao : IOrigemRequisicao
 {
     public string? Ip => null;
+
+    public string? UserAgent => null;
 }
