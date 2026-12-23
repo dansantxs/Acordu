@@ -2,10 +2,10 @@
   "marco": "F20",
   "issue": 317,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F20b-tela-sessoes",
+  "branch": "feat/F20c-troca-senha",
   "pr": {
-    "id": "F20b",
-    "numero": 372
+    "id": "F20c",
+    "numero": null
   },
   "feitos": [
     {
@@ -15,6 +15,10 @@
     {
       "id": "F20a",
       "numero": 371
+    },
+    {
+      "id": "F20b",
+      "numero": 372
     }
   ],
   "contadores": {
@@ -29,10 +33,10 @@
     "G2": "PR #370 mesclado"
   },
   "ressalvas": [
-    "títulos dos painéis (projeto, solicitação, tarefa, recorrência, triagem) com outline-none sem anel: fora deste PR",
-    "duas sessões iguais até no minuto de abertura teriam o mesmo nome acessível (aceito)"
+    "Daniel decide: troca de senha não invalida links de redefinição pendentes",
+    "recusa de campo do servidor segue o padrão FieldError, sem anúncio ativo"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-23T16:49:55Z",
+  "atualizadoEm": "2026-12-23T20:41:09Z",
   "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\""
 }
