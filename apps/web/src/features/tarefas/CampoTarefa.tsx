@@ -92,10 +92,10 @@ export function CampoTarefa({
                         <ListBoxItem
                             id={t.id}
                             textValue={t.titulo}
-                            className="flex cursor-default flex-col rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[selected]:font-semibold"
+                            className="group flex cursor-default flex-col rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[selected]:font-semibold"
                         >
                             <span>{t.titulo}</span>
-                            <span className="text-xs text-suave">
+                            <span className="text-xs text-suave group-data-[focused]:text-tinta/80">
                                 {[
                                     t.clienteNome,
                                     t.solicitacaoNumero != null ? `#${t.solicitacaoNumero}` : null,

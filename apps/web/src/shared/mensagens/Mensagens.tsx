@@ -72,11 +72,13 @@ export function AnexosParaBaixar({
                 <li key={a.id}>
                     <Button
                         onPress={() => void baixar(a.id).catch(avisarErro)}
-                        className="flex items-center gap-2 rounded-couro border border-linha bg-superficie px-2 py-1 text-xs hover:bg-trilho"
+                        className="group flex items-center gap-2 rounded-couro border border-linha bg-superficie px-2 py-1 text-xs hover:bg-trilho"
                     >
                         <Icone nome="clipe" className="size-3.5" />
                         <span className="max-w-56 truncate">{a.nomeArquivo}</span>
-                        <span className="text-suave">{tamanhoLegivel(Number(a.tamanhoBytes))}</span>
+                        <span className="text-suave group-hover:text-tinta/80">
+                            {tamanhoLegivel(Number(a.tamanhoBytes))}
+                        </span>
                     </Button>
                 </li>
             ))}

@@ -127,7 +127,7 @@ const TIPO_LEGIVEL: Record<ItemAgenda['tipo'], string> = {
 
 /** Chip de um item, com link para a tela dele. */
 export function ChipItem({ item, mostrarCliente = false }: { item: ItemAgenda; mostrarCliente?: boolean }) {
-    const classe = `block truncate rounded-couro border-l-4 bg-superficie px-2 py-1 text-xs shadow-sm hover:bg-trilho ${ESTILO_SITUACAO[item.situacao]}`
+    const classe = `group block truncate rounded-couro border-l-4 bg-superficie px-2 py-1 text-xs shadow-sm hover:bg-trilho ${ESTILO_SITUACAO[item.situacao]}`
     const situacao = ROTULO_SITUACAO[item.situacao]
     const alvo = alvoDoItem(item)
     const mostrarAlvo = mostrarCliente && alvo != null && item.tipo !== 'CONTRATO'
@@ -136,9 +136,14 @@ export function ChipItem({ item, mostrarCliente = false }: { item: ItemAgenda; m
         <>
             {textoDoItem(item)}
             {item.tipo === 'TAREFA' && item.estimativaMinutos != null && (
-                <span className="text-suave"> · {formatarDuracao(Number(item.estimativaMinutos))}</span>
+                <span className="text-suave group-hover:text-tinta/80">
+                    {' '}
+                    · {formatarDuracao(Number(item.estimativaMinutos))}
+                </span>
             )}
-            {mostrarAlvo && <span className="block truncate text-[10px] text-suave">{alvo}</span>}
+            {mostrarAlvo && (
+                <span className="block truncate text-[10px] text-suave group-hover:text-tinta/80">{alvo}</span>
+            )}
             {/* Por etiqueta, o alvo entra no texto acessível mesmo quando não aparece no chip (F18, D6). */}
             <span className="sr-only">
                 {' '}

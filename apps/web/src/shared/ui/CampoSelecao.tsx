@@ -98,10 +98,14 @@ export function CampoSelecao({
                         <ListBoxItem
                             id={opcao.id}
                             textValue={opcao.rotulo}
-                            className="flex cursor-default items-center justify-between gap-3 rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[selected]:font-semibold"
+                            className="group flex cursor-default items-center justify-between gap-3 rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[selected]:font-semibold"
                         >
                             {opcao.rotulo}
-                            {opcao.detalhe && <span className="text-xs text-suave">{opcao.detalhe}</span>}
+                            {opcao.detalhe && (
+                                <span className="text-xs text-suave group-data-[focused]:text-tinta/80">
+                                    {opcao.detalhe}
+                                </span>
+                            )}
                         </ListBoxItem>
                     )}
                 </ListBox>

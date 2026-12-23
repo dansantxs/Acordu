@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 const estilo =
-    'rounded-couro border border-linha bg-superficie px-3 py-1.5 text-sm hover:bg-trilho aria-disabled:pointer-events-none aria-disabled:opacity-50'
+    'rounded-couro border border-linha bg-superficie px-3 py-1.5 text-sm hover:bg-trilho hover:text-tinta aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
 /** "Anterior / Próxima" com a página no endereço (`?pagina=`), para voltar ao mesmo ponto. */
 export function Paginacao({ pagina, tamanhoPagina, total }: { pagina: number; tamanhoPagina: number; total: number }) {

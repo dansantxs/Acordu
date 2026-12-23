@@ -45,11 +45,13 @@ function ArquivoDoPortal({ anexo: a, prestador }: { anexo: AnexoPortal; prestado
                 <Button
                     onPress={() => void baixarAnexoPortal(a.id).catch(avisarErro)}
                     aria-describedby={a.entrega ? idAviso : undefined}
-                    className="flex items-center gap-2 rounded-couro border border-linha bg-superficie px-2 py-1 text-xs hover:bg-trilho"
+                    className="group flex items-center gap-2 rounded-couro border border-linha bg-superficie px-2 py-1 text-xs hover:bg-trilho"
                 >
                     <Icone nome="clipe" className="size-3.5" />
                     <span className="max-w-56 truncate">{a.nomeArquivo}</span>
-                    <span className="text-suave">{tamanhoLegivel(Number(a.tamanhoBytes))}</span>
+                    <span className="text-suave group-hover:text-tinta/80">
+                        {tamanhoLegivel(Number(a.tamanhoBytes))}
+                    </span>
                 </Button>
                 {a.entrega && (
                     <span className="rounded-full border border-acento px-1.5 text-xs leading-4 font-semibold text-acento-texto">
