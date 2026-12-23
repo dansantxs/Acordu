@@ -670,6 +670,78 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/auth/conta': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ContaDto']
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/senha': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['TrocaSenhaRequest']
+                }
+            }
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/auth/conta/sessoes': {
         parameters: {
             query?: never
@@ -6623,6 +6695,10 @@ export interface components {
             percentual: null | number | string
             periodoFechado: boolean
         }
+        ContaDto: {
+            email: string
+            emailConfirmado: boolean
+        }
         ContatoDto: {
             /** Format: uuid */
             id: string
@@ -7902,6 +7978,10 @@ export interface components {
         TrocaPapelRequest: {
             /** Format: uuid */
             papelId: null | string
+        }
+        TrocaSenhaRequest: {
+            senhaAtual: string
+            senhaNova: string
         }
         TrocaTenantRequest: {
             /** Format: uuid */

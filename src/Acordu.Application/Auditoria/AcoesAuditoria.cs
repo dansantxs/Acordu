@@ -20,6 +20,12 @@ public static class AcoesAuditoria
     public const string ContaSessaoEncerramentoOutras = "conta.sessao.encerramento-outras";
 
     /// <summary>
+    /// Senha trocada pela própria pessoa em Minha conta (F20-01; design do F20, §1.2 "Trilha"): no tenant da sessão de onde
+    /// ela agiu, a conta no alvo (<c>usuario</c>), sem <c>dados</c>. Nunca a senha, nem a antiga nem a nova.
+    /// </summary>
+    public const string ContaSenhaTroca = "conta.senha.troca";
+
+    /// <summary>
     /// Sessão de operação aberta (ADR 0014, itens 2 e 6; F14k): sem tenant, com o operador em <c>usuario</c>.
     /// Fica só para a operação, como o login com falha.
     /// </summary>

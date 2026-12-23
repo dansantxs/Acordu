@@ -425,6 +425,47 @@
         }
       }
     },
+    "/api/v1/auth/conta": {
+      "get": {
+        "tags": [
+          "Autenticação"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/senha": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocaSenhaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/auth/conta/sessoes": {
       "get": {
         "tags": [
@@ -7880,6 +7921,21 @@
           }
         }
       },
+      "ContaDto": {
+        "required": [
+          "email",
+          "emailConfirmado"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "emailConfirmado": {
+            "type": "boolean"
+          }
+        }
+      },
       "ContatoDto": {
         "required": [
           "id",
@@ -13168,6 +13224,21 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "TrocaSenhaRequest": {
+        "required": [
+          "senhaAtual",
+          "senhaNova"
+        ],
+        "type": "object",
+        "properties": {
+          "senhaAtual": {
+            "type": "string"
+          },
+          "senhaNova": {
+            "type": "string"
           }
         }
       },

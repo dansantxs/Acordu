@@ -82,6 +82,8 @@ public static class FraseAuditoria
                 return "abriu o portal por um link de solicitação";
             case AcoesAuditoria.ContaSessaoEncerramento:
                 return "encerrou uma sessão aberta da própria conta";
+            case AcoesAuditoria.ContaSenhaTroca:
+                return "trocou a senha da própria conta";
             case AcoesAuditoria.ContaSessaoEncerramentoOutras:
                 var quantas = Numero(C("quantas"));
                 return quantas switch

@@ -220,11 +220,27 @@ internal static class AuthEndpoints
     /// Rotas da conta (contrato §2, "Conta"; design do F20, D4): da conta, não de uma empresa. Política <c>Usuario</c> (equipe
     /// e contato com conta; sessão de link → 403; sessão de operação → 404 pela barreira; sem sessão → 401), sem permissão de
     /// papel (F20-35 a F20-38) e sem a guarda de só leitura (nada aqui é dado da empresa). Escritas por <c>POST</c>, ações
-    /// como sub-recursos.
+    /// como sub-recursos, com o limite próprio das ações da conta (D15, <see cref="LimiteDaConta"/>).
     /// </summary>
     private static void MapConta(RouteGroupBuilder auth)
     {
-        var conta = auth.MapGroup("/conta").RequireAuthorization(Politicas.Usuario);
+        var conta = auth.MapGroup("/conta").RequireAuthorization(Politicas.Usuario).AddEndpointFilter(LimiteDaConta.FiltrarAsync);
+
+        // Resumo da conta (contrato §2): leitura, nada vai à trilha.
+        conta.MapGet(string.Empty, async (ITenantContext contexto, IContaDoUsuario servico, CancellationToken cancellationToken) =>
+            Results.Ok(await servico.ConsultarAsync(contexto.UsuarioId!.Value, cancellationToken)))
+            .Produces<ContaDto>();
+
+        // Troca de senha (F20-01 a F20-09, F20-40): confirma com a senha atual; as outras sessões caem, esta continua.
+        conta.MapPost("/senha", async (
+            TrocaSenhaRequest corpo, ITenantContext contexto, IContaDoUsuario servico, HttpContext http,
+            CancellationToken cancellationToken) =>
+        {
+            await servico.TrocarSenhaAsync(
+                contexto.UsuarioId!.Value, SessaoAtual(http), corpo.SenhaAtual, corpo.SenhaNova, cancellationToken);
+            return Results.NoContent();
+        })
+            .Produces(StatusCodes.Status204NoContent);
 
         // Sessões abertas (F20-25, F20-26): leitura, nada vai à trilha (F20-71).
         conta.MapGet("/sessoes", async (
