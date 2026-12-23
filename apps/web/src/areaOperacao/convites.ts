@@ -14,7 +14,7 @@ export const ESTILO_SITUACAO_CONVITE: Record<SituacaoConvite, string> = {
     PENDENTE: 'bg-ambar-suave text-ambar-texto',
     VENCIDO: 'bg-vermelho-suave text-vermelho',
     USADO: 'bg-verde-suave text-verde',
-    REVOGADO: 'bg-trilho text-suave',
+    REVOGADO: 'bg-trilho text-tinta/80',
 }
 
 export type AcaoConvite = 'reenvio' | 'revogacao'

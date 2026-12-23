@@ -380,6 +380,31 @@ describe('detalhe da solicitação', () => {
         expect(chamadas.find((c) => c.metodo === 'PUT')).toMatchObject({ ifMatch: '"7"', corpo: { contratoId: 'k10' } })
     })
 
+    it.each([
+        ['EM_RISCO', false, true],
+        ['EM_RISCO', true, false],
+        ['NO_PRAZO', false, false],
+        ['VIOLADO', false, false],
+    ] as const)('BarraDoSla_Situacao%sPausada%s_ContornoAmbarTexto%s', async (situacao, pausado, contorno) => {
+        app(['solicitacao.ver'], {
+            [`GET /api/v1/solicitacoes/${ID}`]: () =>
+                json(
+                    solicitacao({
+                        sla: { ...solicitacao().sla, situacao, pausado, percentualConsumido: 85 },
+                        situacaoSla: situacao,
+                    }),
+                ),
+        })
+        await abrir(`/solicitacoes/${ID}`)
+        const aside = await painel()
+
+        // #359: o âmbar sobre o trilho dá 2,7:1; o contorno `ring-ambar-texto` separa a barra com mais de 3:1.
+        const barra = within(aside).getByRole('meter', { name: 'Prazo de solução consumido' }).firstElementChild!
+        expect(barra.classList.contains('ring-ambar-texto')).toBe(contorno)
+        if (contorno) expect(barra).toHaveClass('bg-ambar', 'ring-1', 'ring-inset', 'ring-ambar-texto')
+        if (pausado) expect(barra).toHaveClass('bg-suave')
+    })
+
     it('solicitação inexistente avisa no painel e a fila continua', async () => {
         app(['solicitacao.ver'], {
             [`GET /api/v1/solicitacoes/${ID}`]: () => json({ status: 404, detail: 'Não encontrado.' }, 404),

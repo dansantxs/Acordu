@@ -25,11 +25,11 @@ export const PRIORIDADE: Record<Prioridade, string> = {
 export const ESTILO_STATUS: Record<Status, string> = {
     ABERTA: 'bg-acento-suave text-acento-texto',
     EM_ANDAMENTO: 'bg-acento-suave text-acento-texto',
-    AGUARDANDO_CLIENTE: 'bg-trilho text-suave',
-    AGUARDANDO_TERCEIRO: 'bg-trilho text-suave',
+    AGUARDANDO_CLIENTE: 'bg-trilho text-tinta/80',
+    AGUARDANDO_TERCEIRO: 'bg-trilho text-tinta/80',
     RESOLVIDA: 'bg-verde-suave text-verde',
-    FECHADA: 'bg-trilho text-suave',
-    CANCELADA: 'bg-trilho text-suave line-through',
+    FECHADA: 'bg-trilho text-tinta/80',
+    CANCELADA: 'bg-trilho text-tinta/80 line-through',
 }
 
 export const ESTILO_PRIORIDADE: Record<Prioridade, string> = {

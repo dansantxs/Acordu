@@ -24,7 +24,7 @@ export const ESTILO_STATUS_EXTERNO: Record<StatusExterno, string> = {
     EM_ANDAMENTO: 'bg-acento-suave text-acento-texto',
     AGUARDANDO_VOCE: 'bg-ambar-suave text-ambar-texto',
     CONCLUIDA: 'bg-verde-suave text-verde',
-    CANCELADA: 'bg-trilho text-suave',
+    CANCELADA: 'bg-trilho text-tinta/80',
 }
 
 /** Grupos da lista do portal (decisão 3 do F7), pelo status externo. */

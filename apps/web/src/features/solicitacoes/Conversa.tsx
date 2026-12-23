@@ -152,7 +152,9 @@ function Mensagem({
                       : 'border-linha bg-superficie'
             }`}
         >
-            <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-suave">
+            <p
+                className={`flex flex-wrap items-baseline gap-x-2 text-xs ${i.autorSistema ? 'text-tinta/80' : 'text-suave'}`}
+            >
                 <span className="text-sm font-semibold text-tinta">{i.autor.nome || 'Pessoa removida'}</span>
                 {i.autorEhCliente && <span>cliente</span>}
                 <time dateTime={i.registradaEm}>{dataHora(i.registradaEm, fuso)}</time>

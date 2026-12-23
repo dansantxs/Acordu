@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **Melhoria #204 — fundo da tela acompanha o couro** (PR #358, branch `feat/204-fundo-do-couro`): Conhaque e Bordô ganham tom próprio de papel nos dois temas, sutil e com o contraste conferido; Café e portal sem mudança. Correções mescladas em 22/12: #295 (PR #314), #300 (PR #315) e #302 (PR #333).
+- **Correção da #359 — contraste AA no tema claro** (PR #361, branch `fix/359-contraste-tema-claro`): selos e textos sobre o trilho em `text-tinta/80`, contorno nas barras âmbar (consumo e SLA em risco) e contagem do portal em âmbar escuro; só classes, nenhum token. Seguimentos: #360 (texto secundário no ponteiro e no foco) e #353 (abas do portal). A #204 (PR #358) já foi mesclada.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento

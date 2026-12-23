@@ -133,6 +133,10 @@ describe('agenda: linha do tempo', () => {
             expect.stringContaining('/projetos/'),
         )
         expect(within(tabela).getByText('feriado')).toBeInTheDocument()
+        // O cabeçalho do feriado tem fundo `bg-trilho`: texto em tinta, não `text-suave` (#359).
+        const feriado = within(tabela).getByText('feriado').closest('[role="columnheader"]')
+        expect(feriado).toHaveClass('bg-trilho', 'text-tinta/80')
+        expect(feriado).not.toHaveClass('text-suave')
         expect(chamadas.find((c) => c.caminho === '/api/v1/agenda')?.consulta.get('ate')).toBe(dia(13))
 
         const usuario = userEvent.setup()
