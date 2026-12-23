@@ -237,6 +237,16 @@ describe('agenda: linha do tempo', () => {
         expect(concluido.querySelector('[data-marca-situacao]')).toHaveTextContent('✓')
     })
 
+    it('LinhaDoTempo_Legenda_ExplicaConcluidoEPausado', async () => {
+        comPerfil(['tarefa.ver', 'solicitacao.ver'], { 'GET /api/v1/agenda': () => json(agenda(doEstado())) })
+        await abrir('/agenda')
+        await screen.findByRole('table', { name: 'Linha do tempo' })
+        const legenda = screen.getByText(/^Borda vermelha:/)
+        expect(legenda).toHaveTextContent(
+            'Borda vermelha: vencido ou violado; âmbar: em risco; verde com ✓: concluído; tracejada: previsto (recorrência ou fim de contrato). “pausado” no começo: aguardando o cliente, com o prazo parado. Fim de semana aparece na sexta.',
+        )
+    })
+
     it('PlanoDaSemana_ChipPausado_MarcaVisivelSemOpacidade', async () => {
         comPerfil(['solicitacao.ver'], { 'GET /api/v1/agenda': () => json(agenda([pausadoEmSolicitacao()])) })
         await abrir('/agenda?vista=plano')
