@@ -136,8 +136,9 @@ export function TelaAgenda({ perfil, filtros }: { perfil: Perfil; filtros: Filtr
                                 <ListaPorDia agenda={agenda.data} faixas={faixas} />
                             </div>
                             <p className="mt-3 text-xs text-suave">
-                                Borda vermelha: vencido ou violado; âmbar: em risco; tracejada: previsto (recorrência ou
-                                fim de contrato). Fim de semana aparece na sexta.
+                                Borda vermelha: vencido ou violado; âmbar: em risco; verde com ✓: concluído; tracejada:
+                                previsto (recorrência ou fim de contrato). “pausado” no começo: aguardando o cliente,
+                                com o prazo parado. Fim de semana aparece na sexta.
                             </p>
                         </div>
                     )}

@@ -207,6 +207,7 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         dicas: [
             'Solicitações seguem o prazo do SLA e recorrências seguem a regra: aparecem, mas não se arrastam.',
             'O que cai no sábado ou domingo aparece na sexta.',
+            'Na linha do tempo, a borda do item mostra a situação: vermelha, vencido ou violado; âmbar, em risco; verde com ✓, concluído; tracejada, previsto. "pausado" no começo é a solicitação aguardando o cliente, com o prazo parado. No Plano da semana, a tarefa só marca vencida, em vermelho.',
         ],
         imagens: [
             { captura: 'agenda', legenda: 'Linha do tempo com uma faixa por pessoa nas duas semanas úteis.' },
