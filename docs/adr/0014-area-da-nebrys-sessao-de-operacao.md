@@ -4,6 +4,7 @@
 - **Data:** 13/11/2026
 - **Contexto do projeto:** Acordu (marco F14, RF-NEB-01, RF-NEB-02)
 - **Complementa, sem mudar o texto:** ADR 0001 (identidade e multiusuário), ADR 0002 (isolamento), ADR 0008 (trilha de auditoria) e ADR 0012 (tabelas globais).
+- **Emendado pelo [ADR 0021](0021-segundo-fator-por-aplicativo.md)** (design do F20; mudança aprovada pelo Daniel no chat em 23/12/2026, pergunta 7 da spec do F20; vale com o merge do G2 do F20, no código desde o F20h): item 2, a abertura da sessão de operação pede o código do segundo fator, e o operador precisa tê-lo ligado (sem ele, o mesmo `404`); riscos aceitos, "sem segundo fator" deixa de valer. RF-NEB-01 ganha o desligamento do segundo fator de uma conta (ADR 0021, item 8). O texto abaixo fica como foi aceito.
 - **Nomes atualizados pelo ADR 0017:** a área se chama **área de operação** no código, nas rotas (`/operacao`, `/api/v1/operacao`) e na configuração (`Operacao__Operadores`), e as ações da trilha usam o prefixo `operacao.`. O convite aos operadores sem conta, pela rota interna do reset do banco, é a única ação da área gravada sem operador (ADR 0017, item 6). O texto abaixo fica como foi aceito.
 
 ## Contexto

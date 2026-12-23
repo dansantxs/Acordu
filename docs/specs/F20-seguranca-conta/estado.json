@@ -1,0 +1,26 @@
+{
+  "marco": "F20",
+  "issue": 317,
+  "etapa": "AGUARDANDO_G2",
+  "branch": "docs/F20-spec",
+  "pr": {
+    "id": "spec",
+    "numero": 370
+  },
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 1,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Portão G1: \"Marco da 317\" (chat, 23/12/2026)",
+    "G2": null
+  },
+  "ressalvas": [],
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-23T11:24:46Z",
+  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\""
+}

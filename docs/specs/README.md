@@ -17,3 +17,4 @@ Uma pasta por marco: `docs/specs/<marco>-<nome-curto>/`, com `spec.md` (o quê) 
 | F17 | [Entrega formal de documento com confirmação de leitura](F17-entrega-formal/spec.md) | [design](F17-entrega-formal/design.md) | Concluída |
 | F18 | [Recorrência aplicada a todos os clientes com uma etiqueta](F18-recorrencia-etiqueta/spec.md) | [design](F18-recorrencia-etiqueta/design.md) | Concluída |
 | F19 | [Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos](F19-primereact/spec.md) | [design](F19-primereact/design.md) | Concluída |
+| F20 | [Segurança da conta: senha, e-mail, sessões e segundo fator](F20-seguranca-conta/spec.md) | [design](F20-seguranca-conta/design.md) | Aprovada |
