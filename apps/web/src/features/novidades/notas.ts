@@ -15,6 +15,14 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-23',
+        publico: 'equipe',
+        titulo: 'Concluídos e pausados legíveis na agenda',
+        itens: [
+            'Na linha do tempo e na lista por dia da agenda, as tarefas concluídas e as solicitações pausadas não ficam mais apagadas: o texto aparece com o mesmo contraste dos outros itens. A concluída leva um ✓ no começo e a borda verde; a pausada começa com "pausado". No Plano da semana, "pausado" aparece nas solicitações; as tarefas seguem como antes.',
+        ],
+    },
+    {
         data: '2026-12-22',
         publico: 'equipe',
         titulo: 'O fundo acompanha o couro',

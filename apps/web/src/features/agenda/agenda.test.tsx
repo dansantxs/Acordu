@@ -164,6 +164,104 @@ describe('agenda: linha do tempo', () => {
         expect(titulos.some((t) => t?.includes('(hoje)'))).toBe(true)
     })
 
+    it('ChipItem_ConcluidoOuPausado_SemOpacidadeNoChipEComMarcaVisivelDaSituacao', async () => {
+        // #362: a opacidade no chip inteiro baixava o texto abaixo de 4,5:1; o estado passa a uma marca visível.
+        const concluida = item({ titulo: 'Layout pronto', situacao: 'CONCLUIDO', responsavel: ANA })
+        const pausada = item({
+            tipo: 'SOLICITACAO',
+            titulo: 'Esperando o cliente',
+            numero: 77,
+            situacao: 'PAUSADO',
+            responsavel: ANA,
+        })
+        const noPrazo = item({ titulo: 'Em dia', responsavel: ANA })
+        comPerfil(['solicitacao.ver'], { 'GET /api/v1/agenda': () => json(agenda([concluida, pausada, noPrazo])) })
+        await abrir('/agenda')
+        const lista = await screen.findByRole('list', { name: 'Agenda por dia' })
+
+        const chipConcluido = within(lista).getByRole('link', { name: /Layout pronto/ })
+        expect(chipConcluido.className).not.toMatch(/(^|\s)opacity-/)
+        expect(chipConcluido).toHaveClass('border-verde', 'bg-superficie')
+        const marcaConcluido = chipConcluido.querySelector('[data-marca-situacao="concluido"]')
+        expect(marcaConcluido).toHaveTextContent('✓')
+        expect(marcaConcluido).toHaveAttribute('aria-hidden', 'true')
+        expect(chipConcluido).toHaveAccessibleName(/Layout pronto.*, concluído$/)
+
+        const chipPausado = within(lista).getByRole('link', { name: /Esperando o cliente/ })
+        expect(chipPausado.className).not.toMatch(/(^|\s)opacity-/)
+        const marcaPausado = chipPausado.querySelector('[data-marca-situacao="pausado"]')
+        expect(marcaPausado).toHaveTextContent('pausado ·')
+        expect(marcaPausado).toHaveClass('text-suave', 'group-hover:text-tinta/80')
+        expect(marcaPausado).toHaveAttribute('aria-hidden', 'true')
+        expect(chipPausado).toHaveAccessibleName(/#77 Esperando o cliente.*, pausado$/)
+
+        // O chip sem situação especial não ganha marca.
+        const chipNoPrazo = within(lista).getByRole('link', { name: /Em dia/ })
+        expect(chipNoPrazo.querySelector('[data-marca-situacao]')).toBeNull()
+    })
+
+    /** O chip pausado ou concluído com o sinal de estado, sem opacidade e com o `group` do próprio chip (#362). */
+    const conferirChipPausado = (container: HTMLElement) => {
+        const pausado = within(container).getByRole('link', { name: /Esperando o cliente.*, pausado$/ })
+        conferirChipSemOpacidade(pausado)
+        const marca = pausado.querySelector('[data-marca-situacao]')!
+        expect(marca).toHaveTextContent('pausado ·')
+        expect(marca).toHaveClass('text-suave', 'group-hover:text-tinta/80')
+        expect(marca.closest('.group')).toBe(pausado)
+        // A marca é texto corrido no começo do chip: não vira bloco nem quebra o `truncate`.
+        expect(marca).not.toHaveClass('block')
+        expect(pausado.firstElementChild).toBe(marca)
+    }
+    const conferirChipSemOpacidade = (chip: HTMLElement) => {
+        expect(chip.className).not.toMatch(/(^|\s)opacity-/)
+        expect(chip).toHaveClass('group', 'block', 'truncate', 'bg-superficie', 'hover:bg-trilho')
+        // `group-hover:` responde a qualquer ancestral `.group`: só o chip pode ser um.
+        expect(chip.parentElement!.closest('.group')).toBeNull()
+    }
+    // Como a API produz: pausado só em solicitação, concluído só em tarefa (no plano, a tarefa não é chip).
+    const pausadoEmSolicitacao = () =>
+        item({ tipo: 'SOLICITACAO', titulo: 'Esperando o cliente', numero: 77, situacao: 'PAUSADO', responsavel: ANA })
+    const doEstado = () => [
+        pausadoEmSolicitacao(),
+        item({ tipo: 'TAREFA', titulo: 'Entregue ao cliente', situacao: 'CONCLUIDO', responsavel: ANA }),
+    ]
+
+    it('LinhaDoTempo_ChipConcluidoOuPausado_MarcaVisivelSemOpacidade', async () => {
+        comPerfil(['tarefa.ver', 'solicitacao.ver'], { 'GET /api/v1/agenda': () => json(agenda(doEstado())) })
+        await abrir('/agenda')
+        const tabela = await screen.findByRole('table', { name: 'Linha do tempo' })
+        conferirChipPausado(tabela)
+        const concluido = within(tabela).getByRole('link', { name: /Entregue ao cliente.*, concluído$/ })
+        conferirChipSemOpacidade(concluido)
+        expect(concluido).toHaveClass('border-verde')
+        expect(concluido.querySelector('[data-marca-situacao]')).toHaveTextContent('✓')
+    })
+
+    it('PlanoDaSemana_ChipPausado_MarcaVisivelSemOpacidade', async () => {
+        comPerfil(['solicitacao.ver'], { 'GET /api/v1/agenda': () => json(agenda([pausadoEmSolicitacao()])) })
+        await abrir('/agenda?vista=plano')
+        conferirChipPausado(await screen.findByRole('table', { name: 'Plano da semana' }))
+    })
+
+    it.each([
+        ['NO_PRAZO', ['border-linha'], ''],
+        ['EM_RISCO', ['border-ambar'], ', em risco'],
+        ['VIOLADO', ['border-vermelho'], ', violado'],
+        ['VENCIDO', ['border-vermelho'], ', vencido'],
+        ['PREVISTO', ['border-dashed', 'border-linha'], ', previsto'],
+    ] as const)('ChipItem_Situacao%s_BordaENomeInalteradosSemMarca', async (situacao, bordas, fim) => {
+        comPerfil(['solicitacao.ver'], {
+            'GET /api/v1/agenda': () => json(agenda([item({ titulo: 'Qualquer', situacao })])),
+        })
+        await abrir('/agenda')
+        const tabela = await screen.findByRole('table', { name: 'Linha do tempo' })
+        const chip = within(tabela).getByRole('link', { name: /Qualquer/ })
+        expect(chip).toHaveClass(...bordas)
+        expect(chip.className).not.toMatch(/(^|\s)opacity-/)
+        expect(chip.querySelector('[data-marca-situacao]')).toBeNull()
+        expect(chip).toHaveAccessibleName(new RegExp(`^Qualquer\\s*· Tarefa${fim}$`))
+    })
+
     it('plano da semana: "Mover para" troca a pessoa, manda o formulário inteiro e desfaz', async () => {
         const arte = itens[1]!
         const detalhe = {
@@ -213,6 +311,29 @@ describe('agenda: linha do tempo', () => {
         expect(chamadas.filter((c) => c.metodo === 'PATCH')[1]?.corpo).toMatchObject({
             planejadaPara: null,
             responsavelId: 'u2',
+        })
+    })
+
+    it('PlanoDaSemana_ArrastarTarefaPeloTeclado_PlanejaNoDestino', async () => {
+        const arte = itens[1]!
+        const detalhe = { id: arte.id, titulo: arte.titulo, responsavel: RAFAEL, planejadaPara: null, versao: '7' }
+        const chamadas = comPerfil(['tarefa.ver', 'tarefa.editar'], {
+            'GET /api/v1/agenda': () => json(agenda([arte, ...doEstado()])),
+            [`GET /api/v1/tarefas/${arte.id}`]: () => json(detalhe),
+            [`PATCH /api/v1/tarefas/${arte.id}`]: (corpo) => json({ ...detalhe, ...(corpo as object) }),
+        })
+        await abrir('/agenda?vista=plano')
+        const plano = await screen.findByRole('table', { name: 'Plano da semana' })
+        const alca = await within(plano).findByRole('button', { name: 'Arrastar Arte do cardápio' })
+        const usuario = userEvent.setup()
+        alca.focus()
+        await usuario.keyboard('{Enter}')
+        // O foco vai para o primeiro destino; Enter solta lá.
+        await vi.waitFor(() => expect(document.activeElement).not.toBe(alca))
+        await usuario.keyboard('{Enter}')
+        await vi.waitFor(() => expect(chamadas.filter((c) => c.metodo === 'PATCH')).toHaveLength(1))
+        expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).toMatchObject({
+            planejadaPara: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         })
     })
 

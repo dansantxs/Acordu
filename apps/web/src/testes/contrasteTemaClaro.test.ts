@@ -349,3 +349,40 @@ describe('#360: o contraste no estado e a varredura sobre os componentes reais',
         expect(naoAcusados).toEqual([])
     })
 })
+
+describe('#362: chips da agenda sem opacidade no chip inteiro', () => {
+    /** Classes sem variante com `opacity-` (o `data-[dragging]:opacity-50` do arrasto é estado de passagem). */
+    const opacidadeFixa = (classes: string) => classes.split(/\s+/).filter((c) => /^opacity-/.test(c))
+
+    it('ChipDaAgenda_ConcluidoOuPausado_SemOpacidadeFixa', () => {
+        const achados: string[] = []
+        for (const arquivo of ['/src/features/agenda/LinhaDoTempo.tsx', '/src/features/agenda/PlanoDaSemana.tsx'])
+            for (const [, , classes] of fonte(arquivo).matchAll(/(['"`])([^'"`\n]*)\1/g))
+                if (opacidadeFixa(classes!).length) achados.push(`${arquivo}: ${classes}`)
+        expect(achados).toEqual([])
+    })
+
+    it('Varredura_OpacidadeFixa_AcusaAClasseAntigaEIgnoraAVariante', () => {
+        expect(opacidadeFixa('border-verde opacity-60')).toEqual(['opacity-60'])
+        expect(opacidadeFixa('data-[dragging]:opacity-50 border-linha')).toEqual([])
+    })
+
+    it.each(COMBINACOES)(
+        'ChipDaAgenda_ConcluidoOuPausado_%o_TextoAoMenos4v5EmRepousoESobOPonteiro',
+        ({ tema, couro }) => {
+            // O chip fica no cartão (`bg-superficie`) e, sob o ponteiro, no trilho; o título é `tinta`, e a marca
+            // "pausado ·" e a estimativa são `text-suave` em repouso e `text-tinta/80` sob o ponteiro.
+            const v = variaveis(tema, couro)
+            const [tinta, suave, superficie, trilho] = [
+                v['--tinta']!,
+                v['--suave']!,
+                v['--superficie']!,
+                v['--trilho']!,
+            ]
+            expect(contraste(tinta, superficie)).toBeGreaterThanOrEqual(4.5)
+            expect(contraste(tinta, trilho)).toBeGreaterThanOrEqual(4.5)
+            expect(contraste(suave, superficie)).toBeGreaterThanOrEqual(4.5)
+            expect(contraste(misturar(tinta, trilho, 0.8), trilho)).toBeGreaterThanOrEqual(4.5)
+        },
+    )
+})

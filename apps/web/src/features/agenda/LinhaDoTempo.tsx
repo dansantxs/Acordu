@@ -85,13 +85,18 @@ function indiceDe(data: string, colunas: Agenda['dias']): number {
     return indice === -1 ? colunas.length - 1 : indice
 }
 
+/**
+ * A borda do chip por situação. Nada de opacidade no chip inteiro (#362): ela baixava o texto do chip
+ * abaixo de 4,5:1 (todo no concluído, o secundário no pausado);
+ * concluído e pausado se distinguem pela marca visível no começo do chip (✓ e "pausado ·"), em `ChipItem`.
+ */
 const ESTILO_SITUACAO: Record<ItemAgenda['situacao'], string> = {
     NO_PRAZO: 'border-linha',
     EM_RISCO: 'border-ambar',
     VIOLADO: 'border-vermelho',
     VENCIDO: 'border-vermelho',
-    PAUSADO: 'border-linha opacity-70',
-    CONCLUIDO: 'border-verde opacity-60',
+    PAUSADO: 'border-linha',
+    CONCLUIDO: 'border-verde',
     PREVISTO: 'border-dashed border-linha',
 }
 
@@ -134,6 +139,17 @@ export function ChipItem({ item, mostrarCliente = false }: { item: ItemAgenda; m
     const titulo = `${TIPO_LEGIVEL[item.tipo]}: ${textoDoItem(item)}${item.etiqueta != null ? ` · ${alvo}` : ''}${situacao ? ` (${situacao})` : ''}`
     const conteudo = (
         <>
+            {/* A marca visível de concluído e pausado (#362); o leitor de tela ouve a situação no fim do texto. */}
+            {item.situacao === 'CONCLUIDO' && (
+                <span aria-hidden="true" data-marca-situacao="concluido">
+                    ✓{' '}
+                </span>
+            )}
+            {item.situacao === 'PAUSADO' && (
+                <span aria-hidden="true" data-marca-situacao="pausado" className="text-suave group-hover:text-tinta/80">
+                    pausado ·{' '}
+                </span>
+            )}
             {textoDoItem(item)}
             {item.tipo === 'TAREFA' && item.estimativaMinutos != null && (
                 <span className="text-suave group-hover:text-tinta/80">
