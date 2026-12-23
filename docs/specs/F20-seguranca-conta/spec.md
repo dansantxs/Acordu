@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Rascunho |
+| **Status** | Aprovada |
 | **Data** | 23/12/2026 |
 | **Requisitos** | RF-AUT-12 a RF-AUT-15 (novos, 23/12); RF-AUT-02, RF-AUT-04, RF-AUT-06, RF-AUT-07, RF-AUT-10, RF-AUT-11, RF-USR-01, RF-CLI-03, RF-EMP-02, RF-EMP-03, RF-NEB-01, RF-NOT-04, RNF-SEG-01, RNF-SEG-02, RNF-SEG-04, RNF-SEG-05, RNF-SEG-08, RNF-AUD-01, RNF-PRIV-03, RNF-OPS-01 (já existentes, tocados) |
 | **ADRs** | 0001, 0002, 0007, 0008, 0010, 0014, 0015, 0017 |
@@ -64,7 +64,7 @@ Termos usados nos cenários:
 | F20-23 | pessoa da equipe que também é contato de um cliente em outra empresa | troca o e-mail da conta | entra no portal com o e-mail novo; o e-mail do contato no cadastro do prestador não muda (é dado do prestador, RNF-PRIV-01; pergunta 4) | — |
 | F20-24 | pessoa numa empresa só leitura | pede e confirma a troca | funciona como em F20-10 a F20-13 | — |
 
-### Sessões abertas (parte 1; perguntas 2 e 3; PRs F20a, F20b, F20c e F20e)
+### Sessões abertas (parte 1; perguntas 2 e 3; PRs F20a, F20b e F20e)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ Termos usados nos cenários:
 | F20-33 | conta apagada no expurgo (RF-AUT-07, RF-EMP-03) | o job diário roda | os dados das sessões e do segundo fator dela saem junto, sem sobrar nada da conta | — |
 | F20-34 | os textos legais publicados (RF-AUT-11) | sai a versão nova da política de privacidade | ela diz quais dados de cada sessão o Acordu guarda (navegador e sistema, quando abriu, o último uso) e por quanto tempo, e o que guarda do segundo fator; quem tem conta recebe o "ciente" no próximo acesso | — |
 
-### Permissões, sessão por link e operação (parte 1; PRs F20e e F20g)
+### Permissões, sessão por link e operação (parte 1; PR F20e)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|

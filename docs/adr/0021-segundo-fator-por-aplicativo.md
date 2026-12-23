@@ -31,7 +31,7 @@ O Identity tem um provedor de TOTP pronto, mas guarda a chave do aplicativo e os
 
 **Negativas / riscos**
 - Um segredo novo a guardar e, se perdido, todas as contas com o fator trancadas até a operação desligar uma por uma.
-- O operador que perde o aplicativo e os códigos não abre a área para desligar o próprio (design do F20, D16).
+- O operador que perde o aplicativo e os códigos não abre a área para desligar o próprio (design do F20, D16, escolhida (a) em 23/12/2026: os códigos de recuperação são o caminho, e a exceção é um procedimento manual no `docs/setup-infra-acordu.md`, fora do sistema).
 - Bloqueio provocado: quem sabe a senha de alguém bloqueia a conta pela etapa do código, como já podia pela senha (segurança §5.5).
 - Recuperação depende da conferência humana fora do sistema, que pode ser enganada; a trilha e o e-mail à conta são o rastro.
 
