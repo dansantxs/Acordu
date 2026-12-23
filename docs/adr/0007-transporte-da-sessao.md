@@ -4,6 +4,7 @@
 - **Data:** 09/10/2026
 - **Contexto do projeto:** Acordu (v1)
 - **Complementa:** [ADR 0001](0001-decisoes-de-engenharia-base.md) (Identity + JWT curto + refresh revogável). Aquele ADR decide **o que** é a sessão; este decide **por onde** cada token viaja e onde fica guardado.
+- **Complementado pelo [ADR 0020](0020-sessao-da-conta-no-servidor.md)** (proposto no design do F20; vale com o merge do G2 do F20, no código desde o F20a): a sessão passa a ter linha própria no servidor, com o id no access token, e é conferida a cada requisição; a consequência "a API continua stateless para as rotas de negócio" deixa de valer. O transporte decidido aqui não muda. O texto abaixo fica como foi aceito.
 
 ## Contexto
 

@@ -1,7 +1,7 @@
 {
   "marco": "F20",
   "issue": 317,
-  "etapa": "ESPECIFICANDO",
+  "etapa": "PROJETANDO",
   "branch": "docs/F20-spec",
   "pr": {
     "id": null,
@@ -20,8 +20,7 @@
     "G2": null
   },
   "ressalvas": [],
-  "bloqueios": [
-    "Decisão 7 da spec muda ADR aceito (0014, item 2): aguarda o Daniel; decisões 1–11 da spec em aberto"
-  ],
-  "atualizadoEm": "2026-12-23T11:01:57Z"
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-23T11:02:33Z",
+  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014)"
 }

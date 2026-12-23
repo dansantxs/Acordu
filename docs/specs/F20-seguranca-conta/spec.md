@@ -28,9 +28,9 @@ Termos usados nos cenários:
 - **Segundo fator**: código de 6 dígitos de um aplicativo autenticador (TOTP), que muda a cada 30 s. **Códigos de recuperação**: códigos de uso único, mostrados uma vez, que substituem o do aplicativo (pergunta 10).
 - **E-mails da conta**: os avisos deste marco à própria pessoa; obrigatórios (não aparecem nas preferências, RF-NOT-04), saem também com a empresa só leitura (RF-EMP-02: o que é da pessoa segue) e nunca escrevem o nome do fornecedor fixo (marcadores do ADR 0017).
 - **Só leitura**: empresa VENCIDA ou CANCELADA (RF-EMP-02). Nada deste marco é recusado por ela: é da conta.
-- Nenhuma ação deste marco edita um recurso com versão; o `If-Match` (409) não se aplica, e o design confirma. "Pergunta N" aponta para a seção 4; enquanto o G2 não decide, os cenários seguem a recomendação. Rotas, nomes, onde cada dado fica, como a sessão cai na requisição seguinte e a divisão em PRs ficam para o design.
+- Nenhuma ação deste marco edita um recurso com versão; o `If-Match` (409) não se aplica, e o design confirma. "Pergunta N" aponta para a seção 4; o Daniel escolheu a recomendação de todas no chat em 23/12/2026 ("Aceitar as 11"), e os cenários a seguem. Rotas, nomes, onde cada dado fica, como a sessão cai na requisição seguinte e a divisão em PRs ficam para o design.
 
-### Troca de senha (parte 1: conta e sessões)
+### Troca de senha (parte 1: conta e sessões; PR F20c)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ Termos usados nos cenários:
 | F20-08 | muitas tentativas de troca da mesma conta ou do mesmo IP | passa do limite (pergunta 5) | `429 limite-requisicoes`, sem conferir a senha nem gravar nada | — |
 | F20-09 | pessoa numa empresa só leitura | troca a senha | funciona como em F20-01 e F20-02 | — |
 
-### Troca de e-mail (parte 1; pergunta 4)
+### Troca de e-mail (parte 1; pergunta 4; PR F20d)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Termos usados nos cenários:
 | F20-23 | pessoa da equipe que também é contato de um cliente em outra empresa | troca o e-mail da conta | entra no portal com o e-mail novo; o e-mail do contato no cadastro do prestador não muda (é dado do prestador, RNF-PRIV-01; pergunta 4) | — |
 | F20-24 | pessoa numa empresa só leitura | pede e confirma a troca | funciona como em F20-10 a F20-13 | — |
 
-### Sessões abertas (parte 1; perguntas 2 e 3)
+### Sessões abertas (parte 1; perguntas 2 e 3; PRs F20a, F20b, F20c e F20e)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ Termos usados nos cenários:
 | F20-33 | conta apagada no expurgo (RF-AUT-07, RF-EMP-03) | o job diário roda | os dados das sessões e do segundo fator dela saem junto, sem sobrar nada da conta | — |
 | F20-34 | os textos legais publicados (RF-AUT-11) | sai a versão nova da política de privacidade | ela diz quais dados de cada sessão o Acordu guarda (navegador e sistema, quando abriu, o último uso) e por quanto tempo, e o que guarda do segundo fator; quem tem conta recebe o "ciente" no próximo acesso | — |
 
-### Permissões, sessão por link e operação (parte 1)
+### Permissões, sessão por link e operação (parte 1; PRs F20e e F20g)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -88,7 +88,7 @@ Termos usados nos cenários:
 | F20-37 | sessão de operação | chama qualquer rota deste marco | `404`, como toda rota fora da área (ADR 0014) | — |
 | F20-38 | sem sessão | chama uma rota deste marco que pede sessão | `401` | — |
 
-### Portal (parte 1; pergunta 6)
+### Portal (parte 1; pergunta 6; PRs F20b, F20c e F20g)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -96,7 +96,7 @@ Termos usados nos cenários:
 | F20-40 | contato com conta e sessão aberta também no app da equipe de outra empresa | troca a senha pelo portal | vale como em F20-01 e F20-02: as outras sessões, inclusive a da equipe, caem | — |
 | F20-41 | contato do cliente A e contato do cliente B, cada um com conta | cada um abre as próprias sessões | cada um vê só as sessões da própria conta; nenhuma tela ou resposta do portal traz dado de outro contato, cliente ou empresa | — |
 
-### Segundo fator: ligar, usar e desligar (parte 2: segundo fator)
+### Segundo fator: ligar, usar e desligar (parte 2: segundo fator; PRs F20e, F20f e F20g)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ Termos usados nos cenários:
 | F20-60 | pessoa numa empresa só leitura | liga, usa, gera códigos e desliga o segundo fator | funciona como nos cenários acima | — |
 | F20-61 | telas do segundo fator | a pessoa usa só o teclado, ou um leitor de tela | todo o fluxo funciona: o QR tem a chave em texto como alternativa, cada campo tem nome e erro anunciado, os códigos de recuperação são lidos e copiados sem o mouse | — |
 
-### Segundo fator na operação e recuperação (parte 2; perguntas 7 e 9)
+### Segundo fator na operação e recuperação (parte 2; perguntas 7 e 9; PR F20h)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -131,7 +131,7 @@ Termos usados nos cenários:
 | F20-65 | pessoa que perdeu o aplicativo e os códigos de recuperação | fala com {{a fornecedor}} pelo canal, e a operação confere fora do sistema que é ela | a área de operação desliga o segundo fator da conta pelo e-mail; a próxima entrada é só com a senha; a conta recebe um e-mail da conta avisando; a ação vai à trilha sem tenant, sem nenhum código (pergunta 9) | — |
 | F20-66 | e-mail sem conta, ou conta sem segundo fator | a operação tenta desligar | recusa no campo do e-mail, sem gravar nem enviar nada | — |
 
-### Auditoria (pergunta 11)
+### Auditoria (pergunta 11; PRs F20a, F20d e F20f)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -142,7 +142,7 @@ Termos usados nos cenários:
 | F20-71 | pessoa abre a lista de sessões | — | nada vai à trilha (leitura) | — |
 | F20-72 | confirmação da troca de e-mail pelo link, sem sessão aberta | — | a ação vai à trilha do último tenant usado pela conta (o mesmo em que o login abre, de equipe ou de contato), sem os endereços (pergunta 11) | — |
 
-### Manual e novidades
+### Manual e novidades (PR F20g)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -151,10 +151,10 @@ Termos usados nos cenários:
 
 ## 3. Fora de escopo
 
-- O Dono exigir o segundo fator da equipe, a menos que o G2 escolha (pergunta 8).
+- O Dono exigir o segundo fator da equipe (pergunta 8, decidido: fica para uma issue nova).
 - Outros fatores: SMS, código por e-mail, chave de acesso (passkey, WebAuthn), chave física; login por Google ou Microsoft.
 - "Lembrar este navegador" para não pedir o código por um tempo.
-- Mostrar o IP ou o local aproximado de cada sessão, e o aviso por e-mail de entrada em navegador novo, a menos que o G2 escolha (pergunta 3).
+- Mostrar o IP ou o local aproximado de cada sessão, e o aviso por e-mail de entrada em navegador novo (pergunta 3, decidido).
 - Trocar o e-mail pelo portal (pergunta 6) e mudar o e-mail do contato no cadastro do prestador (é dado do prestador).
 - Trocar o nome da pessoa, excluir a própria conta e exportar os dados da conta.
 - A sessão por link do portal, o link da agenda e a sessão de operação continuam como são (a de operação ganha só o código, perguntas 7 e 9); não entram na lista de sessões.
@@ -162,6 +162,8 @@ Termos usados nos cenários:
 - Mudar o tempo do access token (60 min) ou do refresh (30 dias) e a política de senha (mínimo de 10 caracteres).
 
 ## 4. Perguntas ao Daniel (G2)
+
+**Decididas pelo Daniel no chat em 23/12/2026 ("Aceitar as 11"): vale a recomendação de cada uma, como está escrita abaixo**, inclusive a da pergunta 7, que muda o ADR 0014 (item 2 e riscos aceitos) e a segurança §5.5 (emenda no [ADR 0021](../../adr/0021-segundo-fator-por-aplicativo.md)). As opções ficam como registro. O como de cada uma está no [design](design.md).
 
 1. **Um marco ou dois.** A issue sugere conta e sessões primeiro e o segundo fator depois. Recomendo **um marco só, com os cenários em duas partes** (parte 1: senha, e-mail, sessões, portal; parte 2: segundo fator, operação e recuperação): o design divide em PRs e a parte 1 vai para produção antes, mas a spec, a política de privacidade e o contrato de autenticação mudam uma vez só. Opções: (a) F20 só com a parte 1 e um marco novo para o segundo fator (dois G2, a política muda duas vezes); (b) tudo num PR (grande demais para revisar).
 2. **Encerrar uma sessão: na hora ou no próximo refresh.** Hoje o access token vale 60 min e a redefinição de senha só revoga os refresh: o navegador que perdeu a sessão continua usando a API até o token vencer. Recomendo **cair na requisição seguinte** (F20-02, F20-27, F20-28) na equipe, como o portal já faz com o vínculo (segurança §5.1): quem encerra a sessão de um aparelho roubado não pode esperar uma hora. Vale também para a redefinição de senha e a remoção da equipe, que passam a cortar na hora. Custa uma conferência por requisição (o design escolhe como). Opções: (a) no próximo refresh, até 60 min (sem custo, mas o ladrão segue por até uma hora); (b) encurtar o access token para 5 a 10 min (mais renovações, a janela continua).
