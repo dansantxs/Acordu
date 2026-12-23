@@ -253,6 +253,7 @@ Testes obrigatórios nos níveis de integração **e** API: cross-tenant (RNF-SE
 - **(F1)** pnpm, `pnpm dev` (proxy de `/api` para a API em `http://localhost:5080`), `pnpm test`, `pnpm build`. Rotas por arquivo em `src/routes`.
 - **(F14q)** Cadastro controlado nas telas de acesso (`features/sessao`, rotas em `src/routes/_acesso/cadastro/`): `/cadastro` (`TelaCadastro`, cadastro ou lista de espera pelo modo da API) e `/cadastro/convite/{token}` (o token sai da URL para `/cadastro/convite`, `CadastroPorConvite`).
 - **(F16f)** `features/relatorios`: a tela "Relatório de horas" (rota `src/routes/_app/relatorios/horas.tsx`, `/relatorios/horas` com período, agrupamento e filtros no endereço) e o download do CSV (`baixarRelatorioHorasCsv`, convenções §4). Só da equipe: o portal não tem relatório.
+- **(F20b)** `features/conta`: Minha conta. `TelaConta` (rota `src/routes/_app/conta.tsx`, `/conta`, da equipe) e `ContaPortal` (rota `src/routes/portal/_contato/conta.tsx`, `/portal/conta`, no menu do contato com conta; D13 do F20) usam as mesmas seções da conta: `SessoesAbertas` (lista e encerramentos, sobre `sessoes.ts`, que chama `/auth/conta/sessoes`).
 - **(F14f)** `features/legal`: os textos legais em Markdown (`textos/termos.md`, `textos/privacidade.md`) com a versão na constante `versoes.ts` (convenções §4), e as páginas públicas `/termos` e `/privacidade` (rotas `src/routes/termos.tsx` e `privacidade.tsx`, fora das guardas de sessão).
 - Separar em dois apps só se o bundle do portal ficar pesado para o cliente final — medir antes.
 

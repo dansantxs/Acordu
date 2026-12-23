@@ -539,9 +539,11 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         grupo: 'telas',
         permissoes: [],
         tela: '/conta',
-        resumo: 'O que é só seu: quais avisos chegam por e-mail, as notificações deste navegador e a sua agenda no calendário.',
+        resumo: 'O que é só seu: as sessões abertas da sua conta, quais avisos chegam por e-mail, as notificações deste navegador e a sua agenda no calendário.',
         passos: [
             'Abra pelo menu com o seu nome, no pé da barra lateral.',
+            'Em "Sessões abertas", veja os navegadores em que a sua conta está aberta, em qualquer empresa ou portal: navegador e sistema, onde, quando abriu e o último uso. A deste navegador vem marcada como "esta sessão".',
+            'Não reconhece uma sessão? Use "Encerrar" nela, ou "Encerrar todas as outras", e confirme: quem estiver nela sai na hora e precisa da senha para voltar. Para sair desta, use Sair no menu.',
             'Marque quais avisos também chegam por e-mail; o sino continua mostrando tudo.',
             'Em "Neste navegador", ligue as notificações para ver os avisos como pop-up do sistema (Windows, macOS, Android) enquanto o Acordu estiver aberto, mesmo minimizado. Vale só para o navegador em que você ligou.',
             'Quem aponta horas pode ligar o "Lembrete do cronômetro": no expediente da empresa, com o Acordu aberto, ele avisa quando nenhum cronômetro está rodando há 15, 30 ou 60 minutos.',

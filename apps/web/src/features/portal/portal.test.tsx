@@ -49,7 +49,7 @@ describe('portal: base', () => {
         await screen.findByRole('link', { name: /Site fora do ar/ })
         await userEvent.click(screen.getByRole('button', { name: /, menu$/ }))
         const itens = (await screen.findAllByRole('menuitem')).map((i) => i.textContent)
-        expect(itens).toEqual(['Sair'])
+        expect(itens).toEqual(['Minha conta', 'Sair'])
     })
 
     it('Portal_Lista_SemFalarNoWhatsApp (#208)', async () => {

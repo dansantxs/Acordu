@@ -16,7 +16,8 @@ using Microsoft.IdentityModel.Tokens;
 namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
-/// Spec do F20, F20-26, F20-27, F20-28, F20-30, F20-31 e F20-71 (F20a; design D1, D2, D3 e D10; ADR 0020): a sessão da conta
+/// Spec do F20, F20-26, F20-27, F20-28, F20-30, F20-31 e F20-71 (F20a; design D1, D2, D3 e D10; ADR 0020), e F20-32 e F20-41
+/// (F20b, o servidor por trás da tela): a sessão da conta
 /// registrada no servidor, a lista de Minha conta, os encerramentos, os fins de sessão que cortam na requisição seguinte e o
 /// expurgo das sessões terminadas.
 /// </summary>
@@ -28,6 +29,46 @@ public sealed class SessoesDaContaTests(ApiFixture api)
     private const string Firefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
     private const string ChromeAndroid =
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+
+    // ---------- F20-25: uma linha por sessão aberta ----------
+
+    [Fact] // F20-25
+    public async Task Lista_DoisNavegadoresESegundaEmpresa_UmaLinhaPorSessaoComOsDadosMaisRecentePrimeiro()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var outraEmpresa = await Equipe.CriarAsync(api);
+        await RenomearAsync(outraEmpresa.TenantId, "Agência Ponto");
+        await VincularAsync(await UsuarioAsync(equipe.Dono), outraEmpresa.TenantId, Papel.NomeMembro);
+        api.Relogio.Agora = api.Relogio.Agora.AddMinutes(1);
+        var noFirefox = await EntrarAsync(equipe.EmailDono, Firefox);
+        var abertaNoFirefox = api.Relogio.Agora;
+        api.Relogio.Agora = api.Relogio.Agora.AddMinutes(1);
+        var noCelular = await TrocarEmpresaAsync(await EntrarAsync(equipe.EmailDono, ChromeAndroid), outraEmpresa.TenantId);
+        var abertaNoCelular = api.Relogio.Agora;
+        // A troca de empresa do apoio não manda User-Agent (o navegador real sempre manda): o celular renova em seguida.
+        noCelular = await RenovarAsync(noCelular.Refresh, ChromeAndroid);
+        api.Relogio.Agora = api.Relogio.Agora.AddMinutes(5);
+        var renovada = await RenovarAsync(noFirefox.Refresh, Firefox);
+
+        var lista = await ListarAsync(renovada.Token);
+
+        lista.Should().HaveCount(3);
+        lista.Select(s => s.GetProperty("ultimoUsoEm").GetDateTimeOffset()).Should().BeInDescendingOrder();
+        lista[0].GetProperty("id").GetGuid().Should().Be(SessaoDoToken(renovada.Token));
+        lista[0].GetProperty("atual").GetBoolean().Should().BeTrue();
+        lista[0].GetProperty("navegador").GetString().Should().Be("Firefox 133");
+        lista[0].GetProperty("sistema").GetString().Should().Be("Windows");
+        lista[0].GetProperty("empresa").GetString().Should().Be("Estúdio Traço");
+        lista[0].GetProperty("abertaEm").GetDateTimeOffset().Should().Be(abertaNoFirefox);
+        lista[0].GetProperty("ultimoUsoEm").GetDateTimeOffset().Should().Be(api.Relogio.Agora);
+        lista[1].GetProperty("id").GetGuid().Should().Be(SessaoDoToken(noCelular.Token));
+        lista[1].GetProperty("atual").GetBoolean().Should().BeFalse();
+        lista[1].GetProperty("navegador").GetString().Should().Be("Chrome 131");
+        lista[1].GetProperty("sistema").GetString().Should().Be("Android 14");
+        lista[1].GetProperty("empresa").GetString().Should().Be("Agência Ponto");
+        lista[1].GetProperty("abertaEm").GetDateTimeOffset().Should().Be(abertaNoCelular);
+        lista.Skip(1).Should().OnlyContain(s => !s.GetProperty("atual").GetBoolean());
+    }
 
     // ---------- F20-26: renovar e trocar de empresa continuam a mesma sessão ----------
 
@@ -238,6 +279,74 @@ public sealed class SessoesDaContaTests(ApiFixture api)
 
         await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auth/eu", token: colega);
         (await ListarAsync(colega)).Should().ContainSingle();
+    }
+
+    // ---------- F20-32: empresa só leitura ----------
+
+    [Theory] // F20-32
+    [InlineData("VENCIDA")]
+    [InlineData("CANCELADA")]
+    public async Task ListaEEncerramentos_EmpresaSoLeitura_FuncionamComoSempre(string situacao)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente);
+        var segundoNavegador = await EntrarAsync(equipe.EmailDono, Firefox);
+        var terceiroNavegador = await EntrarAsync(equipe.EmailDono, ChromeAndroid);
+        var contatoNoCelular = await EntrarAsync(contato.Email, ChromeAndroid, ContatosDoPortal.Senha);
+        await SituacaoAsync(equipe.TenantId, situacao);
+
+        // Equipe: lista, encerra uma e as outras.
+        (await ListarAsync(equipe.Dono)).Should().HaveCount(3);
+        await equipe.EsperarAsync(
+            HttpStatusCode.NoContent, HttpMethod.Post, $"{Sessoes}/{SessaoDoToken(segundoNavegador.Token)}/encerramento");
+        await EsperarEncerradaAsync(segundoNavegador.Token);
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Post, $"{Sessoes}/encerramento");
+        await EsperarEncerradaAsync(terceiroNavegador.Token);
+        (await ListarAsync(equipe.Dono)).Should().ContainSingle().Which.GetProperty("atual").GetBoolean().Should().BeTrue();
+
+        // Portal, com o envio indisponível: o contato também lista e encerra as outras.
+        (await ListarAsync(contato.Token)).Should().HaveCount(2);
+        using var encerramento = await EnviarAsync(HttpMethod.Post, $"{Sessoes}/encerramento", contato.Token);
+        encerramento.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await EsperarEncerradaAsync(contatoNoCelular.Token, "/api/v1/portal/eu");
+        (await ListarAsync(contato.Token)).Should().ContainSingle();
+    }
+
+    // ---------- F20-41: no portal, cada contato vê só as sessões da própria conta ----------
+
+    [Fact] // F20-41
+    public async Task Lista_ContatosDeClientesDiferentes_CadaUmVeSoAsSuasENaoEncerraAsDoOutro()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var contatoA = await ContatosDoPortal.CriarAsync(api, equipe, await Cenarios.ClienteAsync(equipe), escopo: "PROPRIAS");
+        var contatoB = await ContatosDoPortal.CriarAsync(api, equipe, await Cenarios.ClienteAsync(equipe), nome: "Rui Lima");
+        var aNoCelular = await EntrarAsync(contatoA.Email, ChromeAndroid, ContatosDoPortal.Senha);
+
+        var deA = await ListarAsync(contatoA.Token);
+        var deB = await ListarAsync(contatoB.Token);
+
+        deA.Select(s => s.GetProperty("id").GetGuid()).Should()
+            .BeEquivalentTo([SessaoDoToken(contatoA.Token), SessaoDoToken(aNoCelular.Token)]);
+        deB.Select(s => s.GetProperty("id").GetGuid()).Should().Equal(SessaoDoToken(contatoB.Token));
+        foreach (var linha in deA.Concat(deB))
+        {
+            linha.GetProperty("superficie").GetString().Should().Be("PORTAL");
+            linha.GetProperty("empresa").GetString().Should().Be("Estúdio Traço");
+            // Só o que a tela mostra: nada do contato, do cliente nem da conta.
+            linha.EnumerateObject().Select(p => p.Name).Should()
+                .BeEquivalentTo(["id", "navegador", "sistema", "superficie", "empresa", "abertaEm", "ultimoUsoEm", "atual"]);
+        }
+
+        // A não alcança a sessão de B, nem pelo identificador nem por "encerrar todas as outras".
+        using (var recusa = await EnviarAsync(HttpMethod.Post, $"{Sessoes}/{SessaoDoToken(contatoB.Token)}/encerramento", contatoA.Token))
+            recusa.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using (var outras = await EnviarAsync(HttpMethod.Post, $"{Sessoes}/encerramento", contatoA.Token))
+            outras.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await EsperarEncerradaAsync(aNoCelular.Token, "/api/v1/portal/eu");
+        using var euDeB = await EnviarAsync(HttpMethod.Get, "/api/v1/portal/eu", contatoB.Token);
+        euDeB.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ListarAsync(contatoB.Token)).Should().ContainSingle();
     }
 
     // ---------- F20-31: a sessão que terminou não aparece e cai ----------
@@ -652,6 +761,14 @@ public sealed class SessoesDaContaTests(ApiFixture api)
         var linha = await db.Set<SessaoConta>().AsNoTracking().SingleAsync(s => s.Id == sessao);
         linha.EncerradaEm.Should().NotBeNull();
         linha.Motivo.Should().Be(motivo);
+    }
+
+    private async Task SituacaoAsync(Guid tenantId, string situacao)
+    {
+        var desde = api.Relogio.Agora.ToUniversalTime();
+        await using var db = api.DaEquipe(tenantId);
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE tenants SET situacao = {situacao}, somente_leitura_desde = {desde} WHERE id = {tenantId}");
     }
 
     private async Task RenomearAsync(Guid tenantId, string nome)
