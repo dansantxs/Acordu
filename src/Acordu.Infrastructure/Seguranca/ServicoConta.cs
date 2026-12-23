@@ -105,6 +105,8 @@ public sealed partial class ServicoConta : IContaDoUsuario
             // a contagem de falhas por conta própria (design §1.2, "Troca de senha").
             usuario.PasswordHash = _usuarios.PasswordHasher.HashPassword(usuario, senhaNova);
             await _usuarios.UpdateSecurityStampAsync(usuario);
+            // Link de "esqueci minha senha" ainda pendente deixa de valer, com a resposta do link vencido (#374).
+            await TokensDaConta.RevogarPendentesAsync(_db, usuarioId, FinalidadeTokenConta.RedefinicaoSenha, agora, cancellationToken);
             // As outras sessões da conta, de qualquer empresa e do portal, caem na requisição seguinte (F20-02, F20-40).
             await FimDeSessoes.EncerrarAsync(
                 _db, s => s.UsuarioId == usuarioId && s.Id != sessaoAtualId, agora, MotivosFimSessao.TrocaSenha, cancellationToken);
