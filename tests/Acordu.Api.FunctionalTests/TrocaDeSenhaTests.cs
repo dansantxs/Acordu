@@ -518,7 +518,108 @@ public sealed class TrocaDeSenhaTests(ApiFixture api)
             .Should().Be(HttpStatusCode.OK, "nada foi encerrado");
     }
 
+    // ---------- #374: a senha nova invalida os links de redefinição pendentes ----------
+
+    [Fact] // #374
+    public async Task Troca_LinkDeRedefinicaoPedidoAntes_DeixaDeValerComARespostaDoLinkVencido()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var link = await PedirRedefinicaoAsync(equipe.EmailDono);
+
+        await TrocarAsync(equipe.Dono, Equipe.Senha, NovaSenha);
+
+        var vencido = await RedefinirComRespostaDeLinkVencidoAsync(link, "mais-uma-senha-comprida");
+        vencido.Should().BeEquivalentTo(await RespostaDoLinkVencidoAsync(equipe.EmailDono));
+        (await StatusLoginAsync(equipe.EmailDono, NovaSenha)).Should().Be(HttpStatusCode.OK, "a senha da troca continua");
+    }
+
+    [Fact] // #374
+    public async Task Redefinicao_OutroLinkPendenteDaConta_DeixaDeValerComARespostaDoLinkVencido()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var primeiro = await PedirRedefinicaoAsync(equipe.EmailDono);
+        // Um segundo link pendente ao mesmo tempo (dois pedidos simultâneos): o novo pedido pela API já revoga o anterior.
+        string segundo;
+        await using (var db = api.DaEquipe(equipe.TenantId))
+        {
+            var (registro, token) = TokenConta.Emitir(
+                await UsuarioAsync(equipe.Dono), FinalidadeTokenConta.RedefinicaoSenha, api.Relogio.Agora, TimeSpan.FromHours(1));
+            db.Add(registro);
+            await db.SaveChangesAsync();
+            segundo = token;
+        }
+
+        using (var resposta = await EnviarAsync(
+            HttpMethod.Post, "/api/v1/auth/senha/redefinir", null, new { token = segundo, novaSenha = NovaSenha }))
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var vencido = await RedefinirComRespostaDeLinkVencidoAsync(primeiro, "mais-uma-senha-comprida");
+        vencido.Should().BeEquivalentTo(await RespostaDoLinkVencidoAsync(equipe.EmailDono));
+        (await StatusLoginAsync(equipe.EmailDono, NovaSenha)).Should().Be(HttpStatusCode.OK, "vale a senha do segundo link");
+    }
+
+    [Fact] // #374
+    public async Task Troca_LinkDeOutraContaEConfirmacaoDaPropria_ContinuamValendo()
+    {
+        var a = await Equipe.CriarAsync(api);
+        var b = await Equipe.CriarAsync(api);
+        var linkDeB = await PedirRedefinicaoAsync(b.EmailDono);
+        // Link de confirmação de e-mail pendente da própria conta A (outra finalidade), inserido direto.
+        string confirmacaoDeA;
+        await using (var db = api.DaEquipe(a.TenantId))
+        {
+            var (registro, token) = TokenConta.Emitir(
+                await UsuarioAsync(a.Dono), FinalidadeTokenConta.ConfirmacaoEmail, api.Relogio.Agora, TimeSpan.FromHours(48));
+            db.Add(registro);
+            await db.SaveChangesAsync();
+            confirmacaoDeA = token;
+        }
+
+        await TrocarAsync(a.Dono, Equipe.Senha, NovaSenha);
+
+        using (var resposta = await EnviarAsync(
+            HttpMethod.Post, "/api/v1/auth/senha/redefinir", null, new { token = linkDeB, novaSenha = NovaSenha }))
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, "a troca na conta A não mexe nos links da conta B");
+        using (var resposta = await EnviarAsync(
+            HttpMethod.Post, "/api/v1/auth/confirmacao-email", null, new { token = confirmacaoDeA }))
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, "a troca só revoga os links de redefinição");
+    }
+
     // ---------- apoio ----------
+
+    private async Task<string> PedirRedefinicaoAsync(string email)
+    {
+        using var resposta = await EnviarAsync(HttpMethod.Post, "/api/v1/auth/senha/esqueci", null, new { email });
+        resposta.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        return api.Emails.TokenDe(email, "redefinicao-senha");
+    }
+
+    /// <summary>Usa o link de redefinição esperando a recusa; devolve o status, o tipo e a mensagem.</summary>
+    private async Task<(HttpStatusCode Status, string? Tipo, string? Mensagem)> RedefinirComRespostaDeLinkVencidoAsync(
+        string token, string novaSenha)
+    {
+        using var resposta = await EnviarAsync(HttpMethod.Post, "/api/v1/auth/senha/redefinir", null, new { token, novaSenha });
+        var texto = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "corpo: {0}", texto);
+        var problema = JsonDocument.Parse(texto).RootElement;
+        return (resposta.StatusCode, problema.GetProperty("type").GetString(), problema.GetProperty("detail").GetString());
+    }
+
+    /// <summary>A resposta de um link de redefinição que venceu (pede um novo e passa da validade de 1 h).</summary>
+    private async Task<(HttpStatusCode Status, string? Tipo, string? Mensagem)> RespostaDoLinkVencidoAsync(string email)
+    {
+        var link = await PedirRedefinicaoAsync(email);
+        var agora = api.Relogio.Agora;
+        api.Relogio.Agora = agora + ServicoAutenticacao.ValidadeRedefinicao;
+        try
+        {
+            return await RedefinirComRespostaDeLinkVencidoAsync(link, "senha-do-link-vencido");
+        }
+        finally
+        {
+            api.Relogio.Agora = agora;
+        }
+    }
 
     private sealed record Aberta(string Token, string Refresh);
 
