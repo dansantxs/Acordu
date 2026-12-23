@@ -26,7 +26,9 @@ public sealed class RestauracaoDemonstracaoTests(BancoFixture banco)
             db.Add(cliente);
             db.Add(Dados.Tarefa(demonstracao, cliente.Id));
             db.AddRange(Papel.Padroes(demonstracao));
-            db.Add(new RefreshToken(pessoa, demonstracao, $"hash-{Guid.NewGuid():N}", agora, agora.AddDays(30)));
+            var sessao = SessaoConta.Abrir(pessoa, demonstracao, (NavegadorDaSessao.Desconhecido, string.Empty), agora, agora.AddDays(30));
+            db.Add(sessao);
+            db.Add(new RefreshToken(pessoa, demonstracao, $"hash-{Guid.NewGuid():N}", agora, agora.AddDays(30), sessao.Id));
             await db.SaveChangesAsync();
         }
 

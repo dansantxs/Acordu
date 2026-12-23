@@ -14,6 +14,19 @@ describe('textos legais: prazos e canal que o produto sustenta', () => {
         expect(texto).toContain('contato@acordu.app.br')
     })
 
+    // F20-34: a versão nova diz o que fica de cada sessão (navegador e sistema, abertura, último uso) e por quanto
+    // tempo, sem IP, e o que fica do segundo fator.
+    it('Privacidade_Versao2_InformaDadosDaSessaoPrazoESegundoFator', () => {
+        const texto = corpo('privacidade')
+        expect(texto).toMatch(/Sessões abertas:.*o navegador e o sistema do aparelho/)
+        expect(texto).toMatch(/quando foi aberta e o último uso/)
+        expect(texto).toMatch(/Não guardamos o endereço IP nem o local da sessão/)
+        expect(texto).toMatch(/Sessões:.*apagados cerca de 30 dias depois do fim dela/)
+        expect(texto).toMatch(/Segundo fator de autenticação:.*o segredo que gera os códigos, guardado cifrado/)
+        expect(texto).toMatch(/códigos de recuperação, guardados só em forma cifrada irreversível/)
+        expect(texto).toMatch(/Troca de e-mail:.*apagado cerca de 30 dias depois/)
+    })
+
     it('Termos_Prazos_InformaTesteExpurgoEBackup', () => {
         const texto = corpo('termos')
         expect(texto).toMatch(/período de teste de 30 dias/)

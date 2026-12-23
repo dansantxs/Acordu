@@ -161,6 +161,24 @@ public sealed class TextosLegaisTests(ApiFixture api)
         (await AceitesAsync(usuario)).Should().HaveCount(3);
     }
 
+    [Fact] // F20-34: a versão nova da política (dados da sessão e do segundo fator) pede o "ciente" a quem aceitou a anterior
+    public async Task Eu_ContaQueAceitouAPoliticaAnteriorAoF20_AvisaAVersaoNovaDaPrivacidade()
+    {
+        TextosLegais.VersaoPrivacidade.Should().Be("2", "o F20a publica a versão nova da política (convenções §4)");
+        var (token, _) = await RegistrarAsync(api.NovoHttp());
+        var usuario = await UsuarioAsync(api.NovoHttp(), token);
+        await TrocarVersaoAceitaAsync(usuario, TipoTextoLegal.Privacidade, "1");
+
+        var pendentes = (await EuAsync(api.NovoHttp(), token)).GetProperty("textosPendentes");
+
+        pendentes.GetArrayLength().Should().Be(1);
+        pendentes[0].GetProperty("texto").GetString().Should().Be("PRIVACIDADE");
+        pendentes[0].GetProperty("versao").GetString().Should().Be("2");
+        using (var ciente = await EnviarAsync(api.NovoHttp(), HttpMethod.Post, "/api/v1/auth/textos/ciente", token))
+            ciente.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EuAsync(api.NovoHttp(), token)).GetProperty("textosPendentes").GetArrayLength().Should().Be(0);
+    }
+
     [Fact] // F14-83 com a empresa só leitura: "ciente" é da pessoa (decisão 10 do G2)
     public async Task Ciente_EmpresaSomenteLeitura_Grava()
     {

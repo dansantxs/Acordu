@@ -5,7 +5,11 @@ using Acordu.Domain.ValueObjects;
 using Acordu.Infrastructure.Persistence;
 using Acordu.Infrastructure.Persistence.Auditoria;
 using Acordu.Infrastructure.Persistence.EntradaEmail;
+using Acordu.Infrastructure.Seguranca;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 
 namespace Acordu.Infrastructure.IntegrationTests;
 
@@ -325,5 +329,89 @@ public sealed class MigrationsTests(BancoFixture banco)
         await using (var sistema = banco.Contexto(Quem.Sistema()))
             await sistema.Database.ExecuteSqlRawAsync(ScriptsDeDados.DesfazerAcoesDaOperacao);
         (await AcoesAsync()).Should().Be(("nebrys.empresa.ativacao", "login.falha"));
+    }
+
+    [Fact] // F20a, ADR 0020, item 5
+    public async Task SessoesDosRefreshAtivos_TokenAnteriorAoF20a_SoOAtivoGanhaSessaoComOMesmoIdSemDuplicar()
+    {
+        var usuario = Guid.NewGuid();
+        var tenant = Guid.NewGuid();
+        var ativo = Guid.CreateVersion7();
+        var consumido = Guid.CreateVersion7();
+        var vencido = Guid.CreateVersion7();
+        var criadoEm = DateTimeOffset.UtcNow.AddDays(-2);
+        await using (var sistema = banco.Contexto(Quem.Sistema()))
+        {
+            // Como a migration encontra os tokens: sem sessão.
+            await sistema.Database.ExecuteSqlAsync($"""
+                INSERT INTO refresh_tokens (id, usuario_id, tenant_id, hash, criado_em, expira_em, consumido_em, revogado_em)
+                VALUES ({ativo}, {usuario}, {tenant}, {new string('a', 64)}, {criadoEm}, {criadoEm.AddDays(30)}, NULL, NULL),
+                       ({consumido}, {usuario}, {tenant}, {new string('b', 64)}, {criadoEm}, {criadoEm.AddDays(30)}, {criadoEm.AddHours(1)}, NULL),
+                       ({vencido}, {usuario}, {tenant}, {new string('c', 64)}, {criadoEm.AddDays(-40)}, {criadoEm.AddDays(-10)}, NULL, NULL)
+                """);
+        }
+
+        for (var vez = 0; vez < 2; vez++)
+        {
+            await using var sistema = banco.Contexto(Quem.Sistema());
+            await sistema.Database.ExecuteSqlRawAsync(ScriptsDeDados.SessoesDosRefreshAtivos);
+        }
+
+        await using var leitura = banco.Contexto(Quem.Sistema());
+        var sessoes = await leitura.Set<SessaoConta>().AsNoTracking().Where(s => s.UsuarioId == usuario).ToListAsync();
+        var sessao = sessoes.Should().ContainSingle("só o token ativo ganha sessão, uma vez").Subject;
+        sessao.Id.Should().Be(ativo);
+        sessao.TenantAtualId.Should().Be(tenant);
+        sessao.Navegador.Should().Be(NavegadorDaSessao.Desconhecido);
+        sessao.Sistema.Should().BeEmpty();
+        sessao.AbertaEm.Should().BeCloseTo(criadoEm, TimeSpan.FromMilliseconds(1));
+        sessao.UltimoUsoEm.Should().Be(sessao.AbertaEm);
+        sessao.ExpiraEm.Should().BeCloseTo(criadoEm.AddDays(30), TimeSpan.FromMilliseconds(1));
+        sessao.EncerradaEm.Should().BeNull();
+        var tokens = await leitura.Set<RefreshToken>().AsNoTracking()
+            .Where(r => r.UsuarioId == usuario).ToDictionaryAsync(r => r.Id, r => r.SessaoId);
+        tokens.Should().BeEquivalentTo(new Dictionary<Guid, Guid?> { [ativo] = ativo, [consumido] = null, [vencido] = null });
+    }
+
+    [Fact] // F20a, ADR 0020, item 5: a migration sobre um banco em uso, e o script idempotente por cima dela
+    public async Task MigrationSessoesDaConta_BancoComRefreshAtivo_CriaASessaoEOScriptIdempotenteRodaDeNovo()
+    {
+        var nome = $"migracao_{Guid.NewGuid():N}";
+        await using (var admin = new NpgsqlConnection(banco.ConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var criar = new NpgsqlCommand("CREATE DATABASE " + nome, admin);
+            await criar.ExecuteNonQueryAsync();
+        }
+
+        var opcoes = new DbContextOptionsBuilder<AcorduDbContext>();
+        AcorduDbContextOptions.Configurar(
+            opcoes, new NpgsqlConnectionStringBuilder(banco.ConnectionString) { Database = nome }.ConnectionString);
+        var token = Guid.CreateVersion7();
+        var usuario = Guid.NewGuid();
+        await using var db = new AcorduDbContext(opcoes.Options, Quem.Sistema());
+        var migrador = db.GetService<IMigrator>();
+        var todas = db.Database.GetMigrations().ToList();
+        var indice = todas.FindIndex(m => m.EndsWith("_SessoesDaConta", StringComparison.Ordinal));
+        await migrador.MigrateAsync(todas[indice - 1]);
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO refresh_tokens (id, usuario_id, tenant_id, hash, criado_em, expira_em)
+            VALUES ({token}, {usuario}, {Guid.NewGuid()}, {new string('d', 64)}, now() - interval '1 day', now() + interval '29 days')
+            """);
+
+        await db.Database.MigrateAsync();
+
+        var script = migrador.GenerateScript(todas[indice - 1], todas[indice], MigrationsSqlGenerationOptions.Idempotent);
+        await using (var conexao = new NpgsqlConnection(db.Database.GetConnectionString()))
+        {
+            await conexao.OpenAsync();
+            await using var comando = new NpgsqlCommand(script, conexao);
+            await comando.ExecuteNonQueryAsync();
+        }
+
+        var sessao = (await db.Set<SessaoConta>().AsNoTracking().ToListAsync()).Should().ContainSingle().Subject;
+        sessao.Id.Should().Be(token);
+        sessao.UsuarioId.Should().Be(usuario);
+        (await db.Set<RefreshToken>().AsNoTracking().SingleAsync()).SessaoId.Should().Be(token);
     }
 }

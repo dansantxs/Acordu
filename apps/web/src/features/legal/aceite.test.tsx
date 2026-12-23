@@ -82,7 +82,7 @@ describe('aceite dos textos legais, publicados', () => {
         await waitFor(() => expect(chamadas.some((c) => c.caminho === '/api/v1/auth/registro')).toBe(true))
         expect(chamadas.find((c) => c.caminho === '/api/v1/auth/registro')?.corpo).toMatchObject({
             versaoTermos: '1',
-            versaoPrivacidade: '1',
+            versaoPrivacidade: '2',
         })
     })
 
@@ -142,7 +142,7 @@ describe('aceite dos textos legais, publicados', () => {
         await waitFor(() => expect(chamadas.some((c) => c.caminho === '/api/v1/auth/convite')).toBe(true))
         expect(chamadas.find((c) => c.caminho === '/api/v1/auth/convite')?.corpo).toMatchObject({
             versaoTermos: '1',
-            versaoPrivacidade: '1',
+            versaoPrivacidade: '2',
         })
     })
 

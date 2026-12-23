@@ -55,7 +55,8 @@ public sealed class JobDiarioTests(ApiFixture api)
         resultado.GetProperty("atividadesRemovidas").GetInt32().Should().BeGreaterThanOrEqualTo(1);
         resultado.GetProperty("auditoriaRemovida").GetInt32().Should().BeGreaterThanOrEqualTo(0);
         resultado.GetProperty("notificacoesRemovidas").GetInt32().Should().BeGreaterThanOrEqualTo(0);
-        (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/solicitacoes/{solicitacao}"))
+        // Em 91 dias a sessão do cadastro venceu e o expurgo de sessões a apagou (F20a, ADR 0020): entra de novo para ler.
+        (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/solicitacoes/{solicitacao}", token: await equipe.OutraSessaoDoDonoAsync()))
             .GetProperty("status").GetString().Should().Be("FECHADA");
     }
 

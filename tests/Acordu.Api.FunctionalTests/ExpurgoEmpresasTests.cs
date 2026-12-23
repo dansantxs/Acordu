@@ -144,7 +144,9 @@ public sealed class ExpurgoEmpresasTests(ApiFixture api)
         var pessoa = await UsuarioAsync(expurgavel, expurgavel.Dono);
         await using (var db = api.DaEquipe(outra.TenantId))
         {
-            db.Add(new RefreshToken(pessoa, outra.TenantId, Guid.NewGuid().ToString("N"), api.Relogio.Agora, api.Relogio.Agora.AddDays(5)));
+            var sessao = SessaoConta.Abrir(pessoa, outra.TenantId, (NavegadorDaSessao.Desconhecido, string.Empty), api.Relogio.Agora, api.Relogio.Agora.AddDays(5));
+            db.Add(sessao);
+            db.Add(new RefreshToken(pessoa, outra.TenantId, Guid.NewGuid().ToString("N"), api.Relogio.Agora, api.Relogio.Agora.AddDays(5), sessao.Id));
             await db.SaveChangesAsync();
         }
 

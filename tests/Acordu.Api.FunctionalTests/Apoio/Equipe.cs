@@ -80,6 +80,33 @@ internal sealed class Equipe
         return (await JsonAsync(resposta)).GetProperty("accessToken").GetString()!;
     }
 
+    /// <summary>
+    /// Outra sessão de quem registrou (entra de novo, com e-mail e senha), na empresa dada ou na última usada. Desde o F20a
+    /// (ADR 0020) cada sessão está num tenant só: trocar a empresa do <see cref="Dono"/> derruba o token dele no tenant
+    /// anterior, então quem precisa do Dono em duas empresas ao mesmo tempo abre outra sessão.
+    /// </summary>
+    public async Task<string> OutraSessaoDoDonoAsync(Guid? tenantId = null)
+    {
+        using var cliente = _api.NovoHttp();
+        using var login = await cliente.PostAsJsonAsync(new Uri("/api/v1/auth/login", UriKind.Relative), new { email = EmailDono, senha = Senha });
+        login.StatusCode.Should().Be(HttpStatusCode.OK);
+        var token = (await JsonAsync(login)).GetProperty("accessToken").GetString()!;
+        if (tenantId is null)
+            return token;
+
+        var refresh = login.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("acordu_refresh=", StringComparison.Ordinal))
+            .Split(';')[0]["acordu_refresh=".Length..];
+        using var troca = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/auth/tenant-ativo", UriKind.Relative))
+        {
+            Content = JsonContent.Create(new { tenantId }),
+        };
+        troca.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        troca.Headers.Add("Cookie", $"acordu_refresh={refresh}");
+        using var resposta = await cliente.SendAsync(troca);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await JsonAsync(resposta)).GetProperty("accessToken").GetString()!;
+    }
+
     public Task<HttpResponseMessage> GetAsync(string rota, string? token = null) => GetAsync(_api, rota, token ?? Dono);
 
     public Task<HttpResponseMessage> EnviarAsync(

@@ -494,6 +494,32 @@ public sealed class DemonstracaoTests(ApiFixture api) : IAsyncLifetime
             .Should().NotBeEmpty().And.OnlyContain(r => r.RevogadoEm != null || r.ConsumidoEm != null, "a sessão na demonstração para");
     }
 
+    [Fact] // F20-31 (retirada da demonstração, ADR 0020): a sessão lá cai na requisição seguinte; a outra continua
+    public async Task Retirar_PessoaComSessaoNaDemonstracao_SessaoCaiNaHoraESaiDaLista()
+    {
+        var token = await OperadorDaOperacao.TokenAsync(api);
+        var id = (await Demonstracoes.CriarAsync(api, token)).GetProperty("empresaId").GetGuid();
+        var pessoa = await Equipe.CriarAsync(api);
+        await Demonstracoes.IndicarAsync(api, token, pessoa.EmailDono);
+        var usuario = (await EuDoLoginAsync(pessoa.EmailDono)).GetProperty("usuarioId").GetGuid();
+        // A sessão do cadastro continua na empresa dela; a outra vai para a demonstração (e o login de EuDoLoginAsync
+        // passaria a abrir lá, por isso a troca vem depois dele).
+        var naDemonstracao = await Demonstracoes.SessaoNaDemonstracaoAsync(api, pessoa, id);
+        await pessoa.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auth/eu", token: naDemonstracao);
+
+        var (status, _) = await AreaAsync(HttpMethod.Delete, $"{Rota}/indicacoes/{usuario}", token);
+
+        status.Should().Be(HttpStatusCode.NoContent);
+        using (var depois = await pessoa.GetAsync("/api/v1/auth/eu", naDemonstracao))
+            depois.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var lista = await pessoa.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auth/conta/sessoes");
+        lista.EnumerateArray().Select(s => s.GetProperty("empresa").GetString()).Should().NotBeEmpty();
+        await using var db = api.DaEquipe(id);
+        (await db.Set<SessaoConta>().Where(s => s.UsuarioId == usuario && s.TenantAtualId == id).ToListAsync())
+            .Should().NotBeEmpty().And.OnlyContain(s => s.EncerradaEm != null && s.Motivo == "retirada-demonstracao");
+        (await db.Set<SessaoConta>().CountAsync(s => s.UsuarioId == usuario && s.EncerradaEm == null)).Should().Be(lista.GetArrayLength());
+    }
+
     [Fact]
     public async Task Retirar_ContaFicticia_404()
     {
