@@ -4,7 +4,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Em revisão
 
-- **Abas da lista do portal com painel** (#353; PR a abrir, branch `fix/353-abas-portal`): o conteúdo da lista fica num `TabPanel` do grupo escolhido, como nas outras telas (F19n); a cor das abas já veio com a #359. As correções #359 a #362, a legenda da agenda e o texto da pausa no ICS (PRs #361, #363, #364, #365 e #366) já foram mescladas.
+- **Abas da lista do portal com painel** (#353; PR #367, branch `fix/353-abas-portal`): o conteúdo da lista fica num `TabPanel` do grupo escolhido, como nas outras telas (F19n); a cor das abas já veio com a #359. As correções #359 a #362, a legenda da agenda e o texto da pausa no ICS (PRs #361, #363, #364, #365 e #366) já foram mescladas.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
