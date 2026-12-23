@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
-import { conferirPainelDeCadaAba } from '@/testes/abas'
+import { conferirFocoVisivelDoPainelVazio, conferirPainelDeCadaAba } from '@/testes/abas'
 import { abrir, comContato, comPerfil, json, servidor } from '@/testes/app'
 
 const resumo = (id: string, numero: number, titulo: string, statusExterno: string, podeAprovar = false) => ({
@@ -113,6 +113,15 @@ describe('portal: base', () => {
             for (const outra of screen.getAllByRole('tab'))
                 if (outra.getAttribute('aria-selected') !== 'true') expect(outra).not.toHaveAttribute('aria-controls')
         }
+    })
+
+    it('AbasDaLista_PainelVazio_FocoPeloTecladoComAnelVisivelESemAnelNoClique (#353)', async () => {
+        comContato({ 'GET /api/v1/portal/solicitacoes': () => pagina([]) })
+        await abrir('/portal')
+        expect(
+            await within(await screen.findByRole('tabpanel')).findByText('Nenhuma solicitação em andamento.'),
+        ).toBeInTheDocument()
+        await conferirFocoVisivelDoPainelVazio(userEvent.setup())
     })
 
     it('AbasDaLista_TrocarDeAba_ListaEErroDentroDoPainelDoGrupo (#353)', async () => {

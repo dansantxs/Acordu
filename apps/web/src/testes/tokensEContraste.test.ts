@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PAPEIS, type Papel } from '@/shared/graficos/cores'
+import { FOCO_DO_PAINEL } from '@/testes/abas'
 
 /**
  * Conferência pelos tokens (design do F19, D7, "Pelos tokens"; convenções §4, "Tabela de listagem" e "Gráficos"): o
@@ -336,6 +337,29 @@ describe('F19-94: contraste das abas e do verde em cada tema e couro', () => {
         }
         expect(conferidas).toBeGreaterThanOrEqual(10)
         expect(achados).toEqual([])
+    })
+
+    // #353 (WCAG 2.4.7): o painel sem nada focável (carregando, erro, vazio) entra na ordem do Tab; o foco tem de
+    // aparecer, com o mesmo anel das abas (`data-focus-visible` do React Aria: só pelo teclado, não no clique).
+    it('Paineis_TodasAsTelas_TabPanelComAnelDeFocoVisivel', () => {
+        const achados: string[] = []
+        let conferidos = 0
+        for (const [arquivo, codigo] of Object.entries(TELAS))
+            for (const [marca] of codigo.matchAll(/<TabPanel\b[^>]*>/g)) {
+                conferidos++
+                const classes = /className="([^"]*)"/.exec(marca)?.[1]?.split(/\s+/) ?? []
+                for (const classe of FOCO_DO_PAINEL)
+                    if (!classes.includes(classe)) achados.push(`${arquivo}: ${classe}`)
+            }
+        expect(conferidos).toBeGreaterThanOrEqual(16)
+        expect(achados).toEqual([])
+    })
+
+    // O anel (`--acento`) contra o que fica em volta do painel: o fundo da tela e o cartão (WCAG 1.4.11, 3:1).
+    it.each(COMBINACOES)('AnelDeFoco_Combinacao_%o_AcentoSobreOFundoEOCartaoAoMenos3', ({ tema, couro }) => {
+        const v = variaveis(tema, couro)
+        for (const fundo of ['--fundo', '--superficie'])
+            expect(contraste(v['--acento']!, v[fundo]!), fundo).toBeGreaterThanOrEqual(3)
     })
 
     it.each(COMBINACOES)('Abas_Combinacao_%o_TextoNaoEscolhidoSobreOTrilhoAoMenos4v5', ({ tema, couro }) => {
