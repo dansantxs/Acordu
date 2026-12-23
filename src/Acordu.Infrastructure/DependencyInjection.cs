@@ -166,6 +166,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.Cadastro.IDominiosDescartaveis>(_ => DominiosDescartaveis.DaListaVersionada());
         services.AddScoped<IServicoAutenticacao, ServicoAutenticacao>();
         services.AddScoped<ISessoesDaConta, ServicoSessoesConta>();
+        services.AddScoped<IContaDoUsuario, ServicoConta>();
         // Sessão de operação (ADR 0014): depende de OperadoresDaOperacao, que a Api lê da configuração.
         services.AddScoped<Application.AreaOperacao.IServicoOperacao, ServicoOperacao>();
         return services;

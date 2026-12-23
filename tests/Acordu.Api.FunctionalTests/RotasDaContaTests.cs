@@ -19,10 +19,13 @@ public sealed class RotasDaContaTests(ApiFixture api)
 {
     /// <summary>
     /// As rotas da conta que pedem sessão, com o status de quem pode usá-las e não manda corpo. O encerramento leva o id de
-    /// uma sessão que não existe: <c>404</c> é a resposta de quem pode (a rota funcionou e não achou nada).
+    /// uma sessão que não existe: <c>404</c> é a resposta de quem pode (a rota funcionou e não achou nada); a troca de senha sem
+    /// corpo, <c>400</c> (F20c).
     /// </summary>
     public static TheoryData<string, string, int> Rotas => new()
     {
+        { "GET", "/api/v1/auth/conta", 200 },
+        { "POST", "/api/v1/auth/conta/senha", 400 },
         { "GET", "/api/v1/auth/conta/sessoes", 200 },
         { "POST", $"/api/v1/auth/conta/sessoes/{Guid.Empty}/encerramento", 404 },
         { "POST", "/api/v1/auth/conta/sessoes/encerramento", 204 },

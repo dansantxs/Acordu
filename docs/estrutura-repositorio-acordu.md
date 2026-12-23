@@ -136,7 +136,8 @@ acordu/
 │  │  ├─ Operacao/                     # avisos ao Discord, ocorrências de erro (fora dos tenants, ADR 0012)
 │  │  ├─ Seguranca/                    # Identity, JWT, tokens de link, lista de e-mails descartáveis (dominios-descartaveis.txt, embutida);
 │  │  │                                # sessões da conta (F20a, ADR 0020): SessaoConta, fins, lista e encerramento, expurgo,
-│  │  │                                # analisador próprio do navegador e do sistema (NavegadorDaSessao)
+│  │  │                                # analisador próprio do navegador e do sistema (NavegadorDaSessao);
+│  │  │                                # a conta em Minha conta (ServicoConta: resumo e troca de senha, F20c)
 │  │  └─ DependencyInjection.cs
 │  ├─ Acordu.Api/                      # COMPOSITION ROOT
 │  │  ├─ Endpoints/                    # minimal API por feature
@@ -145,7 +146,8 @@ acordu/
 │  │  │  └─ Portal/                    # /api/v1/portal/*
 │  │  ├─ Middleware/                   # contexto de tenant/cliente, Problem Details
 │  │  ├─ Seguranca/                    # autenticação, políticas, JWT, cookie do refresh, rotas /auth (com /auth/conta, F20a)
-│  │  │                                # e os middlewares de segurança: barreira da operação, SessaoDaConta (sessão conferida, F20a)
+│  │  │                                # e os middlewares de segurança: barreira da operação, SessaoDaConta (sessão conferida, F20a);
+│  │  │                                # LimiteDaConta (filtro de /auth/conta: escritas por conta e por IP, F20c)
 │  │  ├─ Program.cs
 │  │  └─ appsettings*.json
 │  └─ Acordu.Worker/                   # (ADIADO) — jobs são endpoints internos da Api, disparados pelo Cloud Scheduler
@@ -253,7 +255,7 @@ Testes obrigatórios nos níveis de integração **e** API: cross-tenant (RNF-SE
 - **(F1)** pnpm, `pnpm dev` (proxy de `/api` para a API em `http://localhost:5080`), `pnpm test`, `pnpm build`. Rotas por arquivo em `src/routes`.
 - **(F14q)** Cadastro controlado nas telas de acesso (`features/sessao`, rotas em `src/routes/_acesso/cadastro/`): `/cadastro` (`TelaCadastro`, cadastro ou lista de espera pelo modo da API) e `/cadastro/convite/{token}` (o token sai da URL para `/cadastro/convite`, `CadastroPorConvite`).
 - **(F16f)** `features/relatorios`: a tela "Relatório de horas" (rota `src/routes/_app/relatorios/horas.tsx`, `/relatorios/horas` com período, agrupamento e filtros no endereço) e o download do CSV (`baixarRelatorioHorasCsv`, convenções §4). Só da equipe: o portal não tem relatório.
-- **(F20b)** `features/conta`: Minha conta. `TelaConta` (rota `src/routes/_app/conta.tsx`, `/conta`, da equipe) e `ContaPortal` (rota `src/routes/portal/_contato/conta.tsx`, `/portal/conta`, no menu do contato com conta; D13 do F20) usam as mesmas seções da conta: `SessoesAbertas` (lista e encerramentos, sobre `sessoes.ts`, que chama `/auth/conta/sessoes`).
+- **(F20b)** `features/conta`: Minha conta. `TelaConta` (rota `src/routes/_app/conta.tsx`, `/conta`, da equipe) e `ContaPortal` (rota `src/routes/portal/_contato/conta.tsx`, `/portal/conta`, no menu do contato com conta; D13 do F20) usam as mesmas seções da conta: `TrocaDeSenha` (F20c, sobre `senha.ts`, que chama `POST /auth/conta/senha`) e `SessoesAbertas` (lista e encerramentos, sobre `sessoes.ts`, que chama `/auth/conta/sessoes`).
 - **(F14f)** `features/legal`: os textos legais em Markdown (`textos/termos.md`, `textos/privacidade.md`) com a versão na constante `versoes.ts` (convenções §4), e as páginas públicas `/termos` e `/privacidade` (rotas `src/routes/termos.tsx` e `privacidade.tsx`, fora das guardas de sessão).
 - Separar em dois apps só se o bundle do portal ficar pesado para o cliente final — medir antes.
 

@@ -93,6 +93,9 @@ internal static class ComposicaoSeguranca
             });
         }
 
+        // Ações da conta (design do F20, D15): por conta e por IP, num filtro do grupo /auth/conta (LimiteDaConta).
+        services.AddSingleton(LimiteDaConta.DaConfiguracao(configuracao));
+
         var limite = configuracao.GetValue("RateLimit:Auth:PorMinuto", 10);
         var limiteRenovacao = configuracao.GetValue("RateLimit:Refresh:PorMinuto", 30);
         var limitePortal = configuracao.GetValue("RateLimit:Portal:PorMinuto", 10);

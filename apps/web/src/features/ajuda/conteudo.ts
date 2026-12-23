@@ -539,9 +539,10 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         grupo: 'telas',
         permissoes: [],
         tela: '/conta',
-        resumo: 'O que é só seu: as sessões abertas da sua conta, quais avisos chegam por e-mail, as notificações deste navegador e a sua agenda no calendário.',
+        resumo: 'O que é só seu: a senha e as sessões abertas da sua conta, quais avisos chegam por e-mail, as notificações deste navegador e a sua agenda no calendário.',
         passos: [
             'Abra pelo menu com o seu nome, no pé da barra lateral.',
+            'Em "Senha", informe a senha atual e a nova (pelo menos 10 caracteres) e use "Trocar senha". As outras sessões da sua conta são encerradas, em qualquer empresa ou portal; esta continua, e chega um e-mail avisando da troca. Errar a senha atual conta para o bloqueio, como no login.',
             'Em "Sessões abertas", veja os navegadores em que a sua conta está aberta, em qualquer empresa ou portal: navegador e sistema, onde, quando abriu e o último uso. A deste navegador vem marcada como "esta sessão".',
             'Não reconhece uma sessão? Use "Encerrar" nela, ou "Encerrar todas as outras", e confirme: quem estiver nela sai na hora e precisa da senha para voltar. Para sair desta, use Sair no menu.',
             'Marque quais avisos também chegam por e-mail; o sino continua mostrando tudo.',

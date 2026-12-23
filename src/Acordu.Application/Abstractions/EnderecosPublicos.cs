@@ -67,6 +67,9 @@ public sealed class EnderecosPublicos
         return new Uri(_base, $"conta/senha/{token}");
     }
 
+    /// <summary>"Esqueci a senha": a página que pede o link de redefinição (no aviso de senha trocada, F20-07).</summary>
+    public Uri EsqueciSenha() => new(_base, "conta/senha");
+
     /// <summary>Página de aceite do convite para a equipe.</summary>
     public Uri ConviteEquipe(string token)
     {

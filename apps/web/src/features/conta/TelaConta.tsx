@@ -35,6 +35,7 @@ import {
     type Preferencias,
 } from './consultas'
 import { SessoesAbertas } from './SessoesAbertas'
+import { TrocaDeSenha } from './TrocaDeSenha'
 
 const CATEGORIAS: Record<CategoriaAviso, { rotulo: string; descricao: string }> = {
     NOVA_SOLICITACAO: {
@@ -61,14 +62,15 @@ const CATEGORIAS: Record<CategoriaAviso, { rotulo: string; descricao: string }> 
 const LEITURA_AGENDA = ['solicitacao.ver', 'tarefa.ver', 'projeto.ver', 'recorrencia.ver', 'contrato.ver']
 
 /**
- * Minha conta (decisão 7 do F5): o que é de cada pessoa, não da empresa: as sessões abertas da conta (F20b), e-mails que
- * recebe, este navegador e a agenda no calendário. As seções da conta (`SessoesAbertas`) também entram no portal (D13 do
- * F20, `ContaPortal`).
+ * Minha conta (decisão 7 do F5): o que é de cada pessoa, não da empresa: a senha (F20c) e as sessões abertas da conta
+ * (F20b), e-mails que recebe, este navegador e a agenda no calendário. As seções da conta (`TrocaDeSenha`,
+ * `SessoesAbertas`) também entram no portal (D13 do F20, `ContaPortal`).
  */
 export function TelaConta({ perfil }: { perfil: Perfil }) {
     return (
         <Pagina ajuda="conta" titulo="Minha conta" contexto={`${perfil.nome} · ${perfil.email}`}>
             <div className="flex max-w-2xl flex-col gap-10">
+                <TrocaDeSenha />
                 <SessoesAbertas fuso={perfil.tenant.fusoHorario} />
                 <Emails />
                 <NotificacoesNavegador

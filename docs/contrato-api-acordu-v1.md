@@ -83,11 +83,16 @@ Específico do Acordu:
 | POST | `/auth/registro/convite/consulta` | E-mail do convite de empresa e se já tem conta (F14n). Público, com rate limit. |
 | GET | `/auth/eu` | Usuário atual, tenant ativo (com a situação e as datas dela), papel, permissões, `textosPendentes` e, se Cliente, `clienteId` e `escopoPortal`. |
 | POST | `/auth/textos/ciente` | "Ciente" dos textos legais pendentes da conta (F14h): `204`; textos não publicados → `404`. Só a equipe. |
+| GET | `/auth/conta` | Resumo da conta (F20c): o e-mail e se está confirmado. Equipe e contato com conta. |
+| POST | `/auth/conta/senha` | Troca a senha confirmando com a atual (F20c): `204`; as outras sessões da conta caem. |
 | GET | `/auth/conta/sessoes` | Sessões abertas da conta (F20a). Equipe e contato com conta. |
 | POST | `/auth/conta/sessoes/{id}/encerramento` | Encerra uma sessão da conta (F20a): `204`. |
 | POST | `/auth/conta/sessoes/encerramento` | Encerra todas as outras sessões da conta (F20a): `204`. |
 
 **Conta (`/auth/conta/*`; F20, design D4):** da conta, não de uma empresa. Política de quem tem conta (equipe e contato do portal com conta), **sem permissão de papel** (qualquer papel interno, inclusive Leitor e papel sob medida sem permissão nenhuma); sessão de link → `403`, como o `/auth/eu`; sessão de operação → `404` (§17); sem sessão → `401`. Nada aqui é dado da empresa: funciona igual com a empresa só leitura. Nenhuma rota leva `If-Match` (nenhum recurso com versão é editado).
+- **Limite das ações da conta (F20c; design do F20, D15):** toda escrita de `/auth/conta/*` passa por um limite próprio de 10 por minuto **por conta e por IP** (IPv6 por /64; `RateLimit__Conta__PorMinuto`), conferido depois da autenticação e da leitura do corpo (sem sessão → `401`, sessão que não serve → `403`/`404`, JSON malformado → `400`, nenhum deles gasta a cota) e antes de qualquer conferência do caso de uso (campos, senha, bloqueio): passou de um dos dois → `429 limite-requisicoes` ("Muitas tentativas em pouco tempo. Espere um minuto e tente de novo."), sem conferir a senha nem gravar nada. As leituras (`GET`) não contam. Em memória, por instância, como os outros limites.
+- `GET /auth/conta` → `200 { email, emailConfirmado }`: o e-mail da conta (o do login, não o do contato no cadastro do prestador) e se ele está confirmado. Leitura: nada vai à trilha.
+- `POST /auth/conta/senha` `{ senhaAtual, senhaNova }` → `204`: troca a senha, muda o carimbo de segurança, encerra **todas as outras** sessões da conta (em qualquer empresa e no portal; caem na requisição seguinte e saem da lista) e mantém esta, sem pedir para entrar de novo; a trilha recebe `conta.senha.troca` (§11a) e a conta, o e-mail "senha trocada" (quando, no fuso da empresa da sessão, e em que navegador, com o "Esqueci a senha" e o canal do fornecedor), depois do commit e também com a empresa só leitura. **Ordem das conferências:** limite (`429`) → campos vazios (`400` em `senhaAtual`, "Informe a senha atual.", ou em `senhaNova`, "Informe a senha nova.") → regra da senha nova, a mesma do cadastro (`400` em `senhaNova`, "A senha precisa de ao menos 10 caracteres.") → bloqueio (5 falhas, 15 min, o mesmo do login: `400` em `senhaAtual`, "Conta bloqueada por tentativas de senha. Tente de novo em alguns minutos.", sem conferir a senha; esta sessão continua) → senha atual (errada: `400` em `senhaAtual`, "Senha atual incorreta.", e a falha conta para o bloqueio do login) → senha nova igual à atual (`400` em `senhaNova`, "A senha nova precisa ser diferente da atual."). Só a senha atual errada conta para o bloqueio; nada muda em nenhuma recusa.
 - `GET /auth/conta/sessoes` → `200 [{ id, navegador, sistema, superficie, empresa, abertaEm, ultimoUsoEm, atual }]`, a de último uso mais recente primeiro: só as abertas (a que saiu, venceu, foi encerrada ou revogada não aparece), cada uma numa linha (renovar e trocar de empresa não abrem outra). `navegador`: nome e versão principal (`Firefox 133`), ou `Navegador desconhecido`; `sistema`: `Windows`, `macOS`, `iOS 18`, `iPadOS 17`, `Android 14`, `ChromeOS`, `Linux` ou vazio (tirados do `User-Agent` na abertura e a cada renovação; o texto do cabeçalho nunca é guardado). `superficie`: `EQUIPE` ou `PORTAL`; `empresa`: o nome da empresa, ou o do portal do prestador quando a sessão está no portal (só empresas em que a conta tem vínculo). `ultimoUsoEm`: a abertura, a última renovação ou a última troca de empresa. `atual`: a sessão do token. Leitura: nada vai à trilha.
 - `POST /auth/conta/sessoes/{id}/encerramento` → `204`: a sessão sai da lista e o navegador dela cai na requisição seguinte; as outras continuam. Sessão de outra conta (da mesma empresa ou de outra), inexistente ou já terminada → `404 nao-encontrado`, sem distinguir; a sessão atual → `422 transicao-invalida` ("Para sair desta sessão, use Sair no menu."). Trilha: `conta.sessao.encerramento` (§11a).
 - `POST /auth/conta/sessoes/encerramento` (sem corpo) → `204`: encerra todas as outras sessões abertas da conta, em qualquer empresa e no portal; esta continua. Trilha: `conta.sessao.encerramento-outras`, com quantas.
@@ -744,6 +749,7 @@ Decidido no marco 15 (14/10):
 | | `portal.link.troca` | solicitação | `acessoPortalId`, `contatoId` |
 | Conta | `conta.sessao.encerramento` (F20a; no tenant da sessão de onde a pessoa agiu) | `sessao` (a encerrada) | — (sem o navegador nem o IP dela) |
 | | `conta.sessao.encerramento-outras` (F20a; idem) | `sessao`, sem id | `quantas` |
+| | `conta.senha.troca` (F20c; idem) | `usuario` (a própria conta) | — (nunca a senha) |
 | Equipe | `equipe.convite`, `equipe.convite.revogacao` | convite | `email`, `papel` |
 | | `equipe.papel.troca` | usuário | `de`, `para` (nomes dos papéis) |
 | | `equipe.remocao` | usuário | `papel` |
@@ -1055,7 +1061,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 | `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); entrega formal já lida, ao desmarcar (`entrega-lida`, §7; as rotas da entrega não usam `If-Match`); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`). |
 | `413` | Anexo acima do limite; relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
 | `422` | Regra de negócio violada; exportação CSV de uma lista acima do limite de linhas (`exportacao-grande-demais`, §1). |
-| `429` | Rate limit (login, portal, link, relato de erro do app, cadastro, lista de espera); limite de sugestões por hora. |
+| `429` | Rate limit (login, portal, link, relato de erro do app, cadastro, lista de espera, ações da conta por conta e por IP, §2); limite de sugestões por hora. |
 
 ---
 

@@ -116,6 +116,7 @@ public sealed class ApiFixture : IAsyncLifetime
             ["RateLimit:Registro:PorHora"] = "100000",
             ["RateLimit:ErrosWeb:PorMinuto"] = "100000",
             ["RateLimit:ListaEspera:PorHora"] = "100000",
+            ["RateLimit:Conta:PorMinuto"] = "100000",
         };
         foreach (var (chave, valor) in extras)
             configuracao[chave] = valor;

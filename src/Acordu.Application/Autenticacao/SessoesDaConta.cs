@@ -59,6 +59,9 @@ public static class MotivosFimSessao
     public const string EncerramentoOutras = "encerramento-outras";
     public const string Reuso = "reuso";
     public const string RedefinicaoSenha = "redefinicao-senha";
+
+    /// <summary>A pessoa trocou a senha em Minha conta (F20-02): as outras sessões da conta terminam, a atual continua.</summary>
+    public const string TrocaSenha = "troca-senha";
     public const string RemocaoDaEquipe = "remocao-equipe";
     public const string AcessoAoPortalRevogado = "acesso-portal-revogado";
     public const string RetiradaDaDemonstracao = "retirada-demonstracao";
