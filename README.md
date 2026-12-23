@@ -6,7 +6,7 @@ Gestão de **atendimento, tarefas e contratos** para prestadores de serviço, co
 
 Construído desde o início como **multi-tenant**.
 
-**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17), a recorrência aplicada aos clientes de uma etiqueta (F18) e as listagens com ordenação, filtro, colunas e exportação, com o Panorama e o contrato em gráficos (F19) — ver [Status](#status).
+**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17), a recorrência aplicada aos clientes de uma etiqueta (F18) e as listagens com ordenação, filtro, colunas e exportação, com o Panorama e o contrato em gráficos (F19), com a segurança da conta (F20) em andamento — ver [Status](#status).
 
 ---
 
@@ -43,6 +43,7 @@ Construído desde o início como **multi-tenant**.
 | Entrega formal de documento com confirmação de leitura | ✅ F17 concluído (#207) |
 | Recorrência aplicada a todos os clientes com uma etiqueta | ✅ F18 concluído (#210) |
 | Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos (ADR 0019) | ✅ F19 concluído (#185) |
+| Segurança da conta: senha, e-mail, sessões e segundo fator | ⏳ F20 em andamento (#317) |
 
 O que está em revisão e os próximos passos ficam em [`docs/estado.md`](docs/estado.md), atualizado a cada PR.
 

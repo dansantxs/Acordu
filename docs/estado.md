@@ -1,15 +1,14 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 22/12/2026 (deploy do F18 e do F19).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 23/12/2026 (spec e design do F20).
 
 ## Em revisão
 
-- **Foco visível nos painéis de abas** (PR #368, branch `fix/foco-paineis-abas`): os 16 `TabPanel` ganham o anel de foco das abas (`data-[focus-visible]:ring-2 ring-acento`), que aparece pelo teclado quando o painel não tem nada focável. A #353 (PR #367) já foi mesclada.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-Nenhum. Próximo marco pelo `/fabrica:roadmap`.
+- **F20 — segurança da conta: senha, e-mail, sessões e segundo fator** (#317; [spec](specs/F20-seguranca-conta/spec.md), [design](specs/F20-seguranca-conta/design.md)): G1 no chat em 23/12 ("Marco da 317"); as 11 perguntas da spec decididas no chat em 23/12 ("Aceitar as 11"), inclusive o segundo fator obrigatório na área de operação (ADR 0021 emenda o 0014); D16 (a) no chat em 23/12. ADRs 0020 (sessão da conta no servidor) e 0021 (segundo fator) propostos. 74 cenários em 8 PRs (F20a a F20h); a parte 1 (F20a a F20d: sessões, senha e e-mail) vai ao ar antes da parte 2 (F20e a F20h: segundo fator); o F20h só depois de o operador ligar o segundo fator. G2 com o PR a abrir (branch `docs/F20-spec`).
 
 ## Marco concluído
 
