@@ -123,7 +123,7 @@ export function Sino({ fuso, escopo }: { fuso: string; escopo: string }) {
                                         <li key={aviso.id}>
                                             <Button
                                                 onPress={() => abrir(aviso, close)}
-                                                className="flex w-full gap-3 px-4 py-2.5 text-left hover:bg-trilho"
+                                                className="group flex w-full gap-3 px-4 py-2.5 text-left hover:bg-trilho"
                                             >
                                                 <span
                                                     aria-hidden="true"
@@ -131,12 +131,12 @@ export function Sino({ fuso, escopo }: { fuso: string; escopo: string }) {
                                                 />
                                                 <span className="flex flex-col gap-0.5">
                                                     <span
-                                                        className={`text-sm ${aviso.lidaEm ? 'text-suave' : 'font-semibold'}`}
+                                                        className={`text-sm ${aviso.lidaEm ? 'text-suave group-hover:text-tinta/80' : 'font-semibold'}`}
                                                     >
                                                         {aviso.titulo}
                                                         {!aviso.lidaEm && <span className="sr-only"> (não lido)</span>}
                                                     </span>
-                                                    <span className="text-xs text-suave">
+                                                    <span className="text-xs text-suave group-hover:text-tinta/80">
                                                         {quando(aviso.criadaEm, fuso)}
                                                     </span>
                                                 </span>

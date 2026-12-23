@@ -329,7 +329,7 @@ function MoverPara({
             grava
             rotulo={`Mover ${tarefa.titulo}`}
             rotuloMenu="Mover para"
-            classeBotao="rounded-couro px-1 text-suave hover:bg-trilho"
+            classeBotao="rounded-couro px-1 text-suave hover:bg-trilho hover:text-tinta"
             classeMenu="max-h-96 min-w-48 overflow-y-auto rounded-couro border border-linha bg-superficie py-1 shadow-lg"
             aoEscolher={(chave) => {
                 const [tipo, valor] = String(chave).split(':') as [string, string]

@@ -12,7 +12,7 @@ import { COUROS, couroAtual, escolherCouro, escolherTema, temaAtual, type Couro,
 const titulo = 'px-3 pt-2 pb-1 text-xs font-semibold text-suave'
 const separador = 'my-1 border-t border-linha'
 const item =
-    'flex cursor-default items-center justify-between gap-3 rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[disabled]:text-suave'
+    'group flex cursor-default items-center justify-between gap-3 rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[disabled]:text-suave'
 
 /**
  * Pé da capa: quem está usando e em qual empresa. Blocos por tipo: troca de empresa; conta (Minha conta, sugerir
@@ -61,7 +61,9 @@ export function MenuUsuario({ perfil }: { perfil: Perfil }) {
                                     {outras.map((t) => (
                                         <MenuItem key={t.id} id={`empresa:${t.id}`} textValue={t.nome} className={item}>
                                             <span>{t.nome}</span>
-                                            <span className="text-xs text-suave">{t.papel}</span>
+                                            <span className="text-xs text-suave group-data-[focused]:text-tinta/80">
+                                                {t.papel}
+                                            </span>
                                         </MenuItem>
                                     ))}
                                 </MenuSection>

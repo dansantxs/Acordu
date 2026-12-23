@@ -251,11 +251,11 @@ function Numero({
             >
                 {valor}
             </span>
-            <span className="text-xs text-suave">{rotulo}</span>
+            <span className="text-xs text-suave group-hover:text-tinta/80">{rotulo}</span>
         </>
     )
     return para ? (
-        <Link {...para} className="rounded-couro p-2 hover:bg-trilho">
+        <Link {...para} className="group rounded-couro p-2 hover:bg-trilho">
             {conteudo}
         </Link>
     ) : (

@@ -107,10 +107,12 @@ export function CampoSolicitacaoAberta({
                         <ListBoxItem
                             id={item.id}
                             textValue={rotuloDe(item)}
-                            className="cursor-default rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[selected]:font-semibold"
+                            className="group cursor-default rounded-couro px-3 py-2 text-sm outline-none data-[focused]:bg-trilho data-[selected]:font-semibold"
                         >
                             <span className="block">{rotuloDe(item)}</span>
-                            <span className="block text-xs text-suave">{item.cliente}</span>
+                            <span className="block text-xs text-suave group-data-[focused]:text-tinta/80">
+                                {item.cliente}
+                            </span>
                         </ListBoxItem>
                     )}
                 </ListBox>
