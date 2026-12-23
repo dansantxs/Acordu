@@ -67,7 +67,7 @@ public enum TipoItemAgenda
 
 /// <summary>
 /// Solicitação: <see cref="NoPrazo"/>, <see cref="EmRisco"/>, <see cref="Violado"/> (regras do read side §5) ou
-/// <see cref="Pausado"/> (aguardando cliente ou terceiro). Tarefa e projeto: <see cref="NoPrazo"/>, <see cref="Vencido"/>
+/// <see cref="Pausado"/> (aguardando o cliente). Tarefa e projeto: <see cref="NoPrazo"/>, <see cref="Vencido"/>
 /// (prazo antes de hoje e em aberto) ou <see cref="Concluido"/>. Recorrência e contrato: <see cref="Previsto"/>, exceto
 /// o marco de consumo, que é <see cref="EmRisco"/> (80%) ou <see cref="Violado"/> (100%).
 /// </summary>
