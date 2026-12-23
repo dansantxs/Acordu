@@ -75,6 +75,37 @@ public sealed class AgendaIcsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Feed_SolicitacaoAguardandoCliente_DescricaoPrazoPausadoEAguardandoTerceiroSemDescricao()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var eu = (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auth/eu")).GetProperty("usuarioId").GetGuid();
+        var cliente = await ClienteAsync(equipe);
+        var contrato = await ContratoAsync(equipe, cliente);
+        async Task<Guid> AbrirAsync(string titulo) => Id(await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post,
+            "/api/v1/solicitacoes", new { clienteId = cliente, contratoId = contrato, titulo, prioridade = "MEDIA", responsavelId = eu }));
+        var doCliente = await AbrirAsync("Logo em alta");
+        var deTerceiro = await AbrirAsync("Domínio no registrador");
+        await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, $"/api/v1/solicitacoes/{doCliente}/interacoes",
+            new { texto = "Pode mandar a logo em alta?", visibilidade = "EXTERNA", aguardarCliente = true });
+        await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{deTerceiro}/aguardando-terceiro");
+
+        var url = (await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/agenda/assinatura", new { discreta = false }))
+            .GetProperty("url").GetString()!;
+        var (_, ics, _) = await BaixarAsync(url);
+
+        string Evento(Guid id)
+        {
+            var inicio = ics.IndexOf($"UID:solicitacao-{id}@acordu", StringComparison.Ordinal);
+            inicio.Should().BeGreaterThanOrEqualTo(0, "a solicitação em aberto entra no feed");
+            return ics[inicio..ics.IndexOf("END:VEVENT", inicio, StringComparison.Ordinal)];
+        }
+        Evento(doCliente).Should().Contain("DESCRIPTION:Prazo pausado: aguardando o cliente.\r\n",
+            "só AGUARDANDO_CLIENTE pausa o SLA (RF-SOL-05)");
+        Evento(deTerceiro).Should().NotContain("DESCRIPTION:", "AGUARDANDO_TERCEIRO não pausa o SLA");
+        ics.Should().NotContain("terceiro");
+    }
+
+    [Fact]
     public async Task TokenDesconhecido404_ESemLinkPatch404()
     {
         var equipe = await Equipe.CriarAsync(api);
