@@ -204,7 +204,7 @@ export function TelaTarefas({ perfil, filtros }: { perfil: Perfil; filtros: Filt
                     <TabPanel
                         key={filtros.aba ?? 'abertas'}
                         id={filtros.aba ?? 'abertas'}
-                        className="flex flex-col gap-6 outline-none"
+                        className="flex flex-col gap-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
                     >
                         {filtrosDeCima}
                         {conteudo}

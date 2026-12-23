@@ -77,7 +77,11 @@ export function ListaPortal({ eu, filtros, fuso }: { eu: PortalEu; filtros: Filt
                 </TabList>
                 {/* O painel da aba escolhida (#353; convenções §4): `key` porque o React Aria não troca o `id` de um
                     painel já montado, e o `aria-controls` da aba ficaria sem alvo. */}
-                <TabPanel key={grupo} id={grupo} className="flex flex-col gap-6 outline-none">
+                <TabPanel
+                    key={grupo}
+                    id={grupo}
+                    className="flex flex-col gap-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     {lista.isPending ? (
                         <p className="text-sm text-suave">Carregando…</p>
                     ) : lista.isError ? (

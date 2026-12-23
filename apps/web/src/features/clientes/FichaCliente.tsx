@@ -219,7 +219,10 @@ function Ficha({
                         </Tab>
                     ))}
                 </TabList>
-                <TabPanel id="resumo" className="flex flex-col gap-6 pt-6 outline-none">
+                <TabPanel
+                    id="resumo"
+                    className="flex flex-col gap-6 pt-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     <section
                         aria-labelledby="dados"
                         className="grid gap-4 rounded-couro border border-linha bg-superficie p-5 sm:grid-cols-2"
@@ -260,13 +263,22 @@ function Ficha({
                     </section>
                     <ResumoCliente cliente={cliente} perfil={perfil} />
                 </TabPanel>
-                <TabPanel id="aberto" className="pt-6 outline-none">
+                <TabPanel
+                    id="aberto"
+                    className="pt-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     <EmAbertoCliente cliente={cliente} perfil={perfil} />
                 </TabPanel>
-                <TabPanel id="contratos" className="pt-6 outline-none">
+                <TabPanel
+                    id="contratos"
+                    className="pt-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     <ContratosCliente cliente={cliente} perfil={perfil} />
                 </TabPanel>
-                <TabPanel id="contatos" className="pt-6 outline-none">
+                <TabPanel
+                    id="contatos"
+                    className="pt-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     <section aria-labelledby="contatos" className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3">
                             <h2 id="contatos" className="font-titulo text-xl font-semibold">
@@ -383,10 +395,16 @@ function Ficha({
                         )}
                     </section>
                 </TabPanel>
-                <TabPanel id="arquivos" className="pt-6 outline-none">
+                <TabPanel
+                    id="arquivos"
+                    className="pt-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     <ArquivosCliente cliente={cliente} fuso={fuso} pagina={pagina} />
                 </TabPanel>
-                <TabPanel id="movimentos" className="pt-6 outline-none">
+                <TabPanel
+                    id="movimentos"
+                    className="pt-6 rounded-couro outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-acento"
+                >
                     <MovimentosCliente cliente={cliente} fuso={fuso} />
                 </TabPanel>
             </Tabs>
