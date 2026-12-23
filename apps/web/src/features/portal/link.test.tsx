@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { reiniciarSessaoLinkParaTestes } from '@/shared/sessao/sessaoLink'
@@ -55,6 +56,47 @@ describe('portal: acesso por link', () => {
         expect(screen.queryByRole('navigation', { name: 'Portal' })).not.toBeInTheDocument()
         expect(screen.queryByRole('link', { name: '← Solicitações' })).not.toBeInTheDocument()
         expect(chamadas.find((c) => c.caminho === '/api/v1/auth/portal/link')?.corpo).toEqual({ token: 'tok-do-email' })
+    })
+
+    it('o menu da sessão por link não tem Minha conta: sem conta, só Sair (D13 do F20)', async () => {
+        semConta({
+            'POST /api/v1/auth/portal/link': () =>
+                json({
+                    accessToken: 'l',
+                    expiraEm: '2099-01-01T00:00:00Z',
+                    solicitacaoId: 's1',
+                    tipo: 'LINK_SOLICITACAO',
+                }),
+            '/api/v1/portal/eu': () => json(eu),
+            '/api/v1/portal/solicitacoes/s1': () => json(detalhe),
+            '/api/v1/portal/solicitacoes/s1/interacoes': () => json([]),
+        })
+        await abrir('/portal/l/tok-do-email')
+        await screen.findByRole('heading', { name: 'Ajustar banner da campanha' })
+        await userEvent.setup().click(screen.getByRole('button', { name: /, menu$/ }))
+        const itens = (await screen.findAllByRole('menuitem')).map((i) => i.textContent)
+        expect(itens).toEqual(['Sair'])
+    })
+
+    it('a sessão por link que vai direto a /portal/conta não vê Minha conta: vai para o login (D13 do F20)', async () => {
+        const chamadas = semConta({
+            'POST /api/v1/auth/portal/link': () =>
+                json({
+                    accessToken: 'l',
+                    expiraEm: '2099-01-01T00:00:00Z',
+                    solicitacaoId: 's1',
+                    tipo: 'LINK_SOLICITACAO',
+                }),
+            '/api/v1/portal/eu': () => json(eu),
+            '/api/v1/portal/solicitacoes/s1': () => json(detalhe),
+            '/api/v1/portal/solicitacoes/s1/interacoes': () => json([]),
+        })
+        const roteador = await abrir('/portal/l/tok-do-email')
+        await screen.findByRole('heading', { name: 'Ajustar banner da campanha' })
+        await roteador.navigate({ to: '/portal/conta' })
+        await vi.waitFor(() => expect(roteador.state.location.pathname).toBe('/entrar'))
+        expect(screen.queryByRole('heading', { name: 'Minha conta' })).not.toBeInTheDocument()
+        expect(chamadas.filter((c) => c.caminho.startsWith('/api/v1/auth/conta'))).toEqual([])
     })
 
     it('link inválido explica e oferece entrar com conta', async () => {

@@ -15,6 +15,7 @@ const app = (permissoes: string[], rotas: Rotas = {}) =>
     comPerfil(permissoes, {
         'GET /api/v1/notificacoes/preferencias': () => json(preferencias),
         'GET /api/v1/agenda/assinatura': () => json({ ativa: false, discreta: false, criadaEm: null }),
+        'GET /api/v1/auth/conta/sessoes': () => json([]),
         ...rotas,
     })
 

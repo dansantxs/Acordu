@@ -279,6 +279,89 @@ test('duas abas renovando ao mesmo tempo não derrubam a sessão', async ({ page
     await expect(saudacao(page)).toBeVisible()
 })
 
+test('MinhaConta_SessoesAbertasNaEquipeENoPortal_SemViolacaoDeCspNemDeAxe', async ({ page, request }) => {
+    // Uma segunda sessão da mesma conta (outro "navegador", pela API), para a lista ter o que encerrar (F20b).
+    const outroNavegador = await request.post('/api/v1/auth/login', {
+        data: { email: conta.email, senha: conta.senha },
+    })
+    expect(outroNavegador.ok(), await outroNavegador.text()).toBe(true)
+    await page.goto('/entrar?voltar=%2Fconta')
+    await page.getByLabel('E-mail').fill(conta.email)
+    await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    const lista = page.getByRole('list', { name: 'Sessões abertas' })
+    await expect(lista.getByText('esta sessão')).toBeVisible()
+    await conferirTela(page)
+
+    // A confirmação recebe o foco e o devolve a quem a abriu; encerrar de verdade deixa só esta.
+    const todas = page.getByRole('button', { name: 'Encerrar todas as outras' })
+    await todas.click()
+    const janela = page.getByRole('dialog', { name: 'Encerrar todas as outras sessões?' })
+    await expect(janela).toBeVisible()
+    await conferirTela(page)
+    await page.keyboard.press('Escape')
+    await expect(todas).toBeFocused()
+    await todas.click()
+    await janela.getByRole('button', { name: 'Encerrar as outras' }).click()
+    await expect(lista.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('heading', { name: 'Sessões abertas' })).toBeFocused()
+    await conferirTela(page)
+
+    // No portal, com a API simulada (um contato com conta exigiria o convite por e-mail): a tela e a janela.
+    const sessao = (id: string, atual: boolean) => ({
+        id,
+        navegador: 'Firefox 133',
+        sistema: 'Windows',
+        superficie: 'PORTAL',
+        empresa: 'Estúdio Traço',
+        abertaEm: '2026-12-01T12:00:00Z',
+        ultimoUsoEm: '2026-12-22T13:05:00Z',
+        atual,
+    })
+    const respostas: Record<string, unknown> = {
+        '/api/v1/auth/eu': {
+            usuarioId: 'u2',
+            nome: 'Marta Souza',
+            email: 'marta@exemplo.com',
+            emailConfirmado: true,
+            tenant: { id: 't1', nome: 'Estúdio Traço', fusoHorario: 'America/Sao_Paulo', situacao: 'ATIVA' },
+            papel: 'Cliente',
+            permissoes: ['portal.solicitacao.ver'],
+            clienteId: 'c1',
+            escopoPortal: 'PROPRIAS',
+            tenants: [],
+            textosPendentes: [],
+        },
+        '/api/v1/portal/eu': {
+            contato: { id: 'k1', nome: 'Marta Souza', email: 'marta@exemplo.com' },
+            cliente: { id: 'c1', nome: 'Padaria Bom Grão' },
+            prestador: { nome: 'Estúdio Traço', logoUrl: null },
+            escopoPortal: 'PROPRIAS',
+            veContratos: false,
+            envioDisponivel: true,
+            solicitacaoId: null,
+        },
+        '/api/v1/auth/conta/sessoes': [sessao('s-1', true), sessao('s-2', false)],
+    }
+    await page.route('**/api/v1/**', (rota) => {
+        const caminho = new URL(rota.request().url()).pathname
+        if (caminho in respostas) return rota.fulfill({ json: respostas[caminho] })
+        return caminho === '/api/v1/eventos' ? rota.fulfill({ status: 204 }) : rota.fallback()
+    })
+    await page.goto('/portal/conta')
+    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible()
+    await expect(lista.getByRole('listitem')).toHaveCount(2)
+    await conferirTela(page)
+    await page.getByRole('button', { name: /^Encerrar a sessão do / }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await conferirTela(page)
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({ width: 375, height: 800 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+    await conferirTela(page)
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 // ---- Conferências do conjunto (F19n) ---------------------------------------------------------------------------------
 // O passeio completo com dados de verdade (F19-83, F19-94): as seis listagens com linhas, a troca de aba e a exportação;
 // as telas com abas e escolhas fora das listagens; a página do contrato e o Panorama com os gráficos; os dois temas e os
