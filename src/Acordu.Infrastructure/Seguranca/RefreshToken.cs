@@ -2,13 +2,15 @@ namespace Acordu.Infrastructure.Seguranca;
 
 /// <summary>
 /// Refresh token persistido e revogável (segurança §5.1). Só o SHA-256 fica no banco. Cada uso o consome e gera outro
-/// (rotação); apresentar um já consumido indica roubo e revoga todos os do usuário no tenant.
+/// (rotação) na mesma sessão da conta (<see cref="SessaoConta"/>); apresentar um já consumido indica roubo e encerra as
+/// sessões do usuário no tenant.
 /// </summary>
 public sealed class RefreshToken
 {
-    public RefreshToken(Guid usuarioId, Guid tenantId, string hash, DateTimeOffset criadoEm, DateTimeOffset expiraEm)
+    public RefreshToken(Guid usuarioId, Guid tenantId, string hash, DateTimeOffset criadoEm, DateTimeOffset expiraEm, Guid sessaoId)
     {
         Id = Guid.CreateVersion7();
+        SessaoId = sessaoId;
         UsuarioId = usuarioId;
         TenantId = tenantId;
         Hash = hash;
@@ -25,6 +27,12 @@ public sealed class RefreshToken
     public Guid Id { get; private set; }
 
     public Guid UsuarioId { get; private set; }
+
+    /// <summary>
+    /// A sessão da conta do token (ADR 0020, item 1). Nulo só nos tokens emitidos antes do F20a que não estavam ativos na
+    /// migration; o expurgo de sessões os apaga.
+    /// </summary>
+    public Guid? SessaoId { get; private set; }
 
     /// <summary>Tenant da sessão: a renovação abre a sessão de novo nele.</summary>
     public Guid TenantId { get; private set; }

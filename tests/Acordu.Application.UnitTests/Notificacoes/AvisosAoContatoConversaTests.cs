@@ -416,7 +416,7 @@ public sealed class AvisosAoContatoConversaTests
 
         public Task<int> ContarPorPapelAsync(Guid papelId, CancellationToken cancellationToken = default) => Task.FromResult(0);
 
-        public Task RevogarSessoesAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken = default) =>
+        public Task RevogarSessoesAsync(Guid usuarioId, DateTimeOffset agora, string motivo, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
         public Task<bool> EmailJaVinculadoAsync(string email, CancellationToken cancellationToken = default) => Task.FromResult(false);

@@ -12,7 +12,7 @@ public static class TextosLegais
 {
     public const string VersaoTermos = "1";
 
-    public const string VersaoPrivacidade = "1";
+    public const string VersaoPrivacidade = "2";
 
     /// <summary>Os textos, na ordem em que aparecem nas respostas.</summary>
     public static readonly IReadOnlyList<TipoTextoLegal> Todos = [TipoTextoLegal.Termos, TipoTextoLegal.Privacidade];

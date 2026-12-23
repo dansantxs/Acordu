@@ -314,16 +314,8 @@ public sealed partial class RecebimentoEmailTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
 
-        using var http = api.NovoHttp();
-        using var troca = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/auth/tenant-ativo", UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { tenantId = b.TenantId }),
-        };
-        troca.Headers.Authorization = new AuthenticationHeaderValue("Bearer", a.Dono);
-        troca.Headers.Add("Cookie", $"acordu_refresh={a.RefreshDono}");
-        using var resposta = await http.SendAsync(troca);
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!;
+        // Outra sessão, aberta em B: a do cadastro continua em A (F20a, ADR 0020).
+        return await a.OutraSessaoDoDonoAsync(b.TenantId);
     }
 
     private static async Task<(HttpStatusCode Status, JsonElement Corpo)> EnviarAsync(

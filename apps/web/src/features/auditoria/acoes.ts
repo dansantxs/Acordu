@@ -22,6 +22,7 @@ const ROTULOS_ALVO: Record<string, string> = {
     convite: 'Convite',
     documento: 'Documento',
     'lista-espera': 'Lista de espera',
+    sessao: 'Sessão',
 }
 export const rotuloAlvo = (tipo: string) => ROTULOS_ALVO[tipo] ?? tipo
 
@@ -32,6 +33,8 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
         acoes: [
             ['login.sucesso', 'Entrada no Acordu'],
             ['portal.link.troca', 'Entrada no portal por link'],
+            ['conta.sessao.encerramento', 'Sessão encerrada em Minha conta'],
+            ['conta.sessao.encerramento-outras', 'Outras sessões encerradas em Minha conta'],
         ],
     },
     {

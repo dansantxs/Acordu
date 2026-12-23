@@ -173,10 +173,11 @@ internal static class AuthEndpoints
 
         auth.MapPost("/tenant-ativo", async (
             TrocaTenantRequest corpo, ITenantContext contexto, IServicoAutenticacao servico, ConfiguracaoJwt jwt,
-            TimeProvider relogio, HttpRequest requisicao, HttpResponse resposta, CancellationToken cancellationToken) =>
+            TimeProvider relogio, HttpContext http, CancellationToken cancellationToken) =>
         {
+            var resposta = http.Response;
             var sessao = await servico.TrocarTenantAsync(
-                contexto.UsuarioId!.Value, corpo.TenantId, CookieRefresh.Ler(requisicao), cancellationToken);
+                contexto.UsuarioId!.Value, corpo.TenantId, SessaoAtual(http), CookieRefresh.Ler(http.Request), cancellationToken);
             return sessao is null
                 ? SemPermissao("Você não tem acesso a esse tenant.")
                 : Results.Ok(Responder(sessao, jwt, relogio, resposta));
@@ -211,7 +212,49 @@ internal static class AuthEndpoints
         })
             .RequireAuthorization(Politicas.Usuario, Politicas.Equipe)
             .Produces(StatusCodes.Status204NoContent);
+
+        MapConta(auth);
     }
+
+    /// <summary>
+    /// Rotas da conta (contrato §2, "Conta"; design do F20, D4): da conta, não de uma empresa. Política <c>Usuario</c> (equipe
+    /// e contato com conta; sessão de link → 403; sessão de operação → 404 pela barreira; sem sessão → 401), sem permissão de
+    /// papel (F20-35 a F20-38) e sem a guarda de só leitura (nada aqui é dado da empresa). Escritas por <c>POST</c>, ações
+    /// como sub-recursos.
+    /// </summary>
+    private static void MapConta(RouteGroupBuilder auth)
+    {
+        var conta = auth.MapGroup("/conta").RequireAuthorization(Politicas.Usuario);
+
+        // Sessões abertas (F20-25, F20-26): leitura, nada vai à trilha (F20-71).
+        conta.MapGet("/sessoes", async (
+            ITenantContext contexto, ISessoesDaConta sessoes, HttpContext http, CancellationToken cancellationToken) =>
+            Results.Ok(await sessoes.ListarAsync(contexto.UsuarioId!.Value, SessaoAtual(http), cancellationToken)))
+            .Produces<IReadOnlyList<SessaoDaContaDto>>();
+
+        // Uma sessão (F20-27): de outra conta, inexistente ou já terminada → 404 (F20-30); a atual → 422.
+        conta.MapPost("/sessoes/{id:guid}/encerramento", async (
+            Guid id, ITenantContext contexto, ISessoesDaConta sessoes, HttpContext http, CancellationToken cancellationToken) =>
+        {
+            await sessoes.EncerrarAsync(contexto.UsuarioId!.Value, SessaoAtual(http), id, cancellationToken);
+            return Results.NoContent();
+        })
+            .Produces(StatusCodes.Status204NoContent);
+
+        // Todas as outras (F20-28): de todas as empresas e do portal; esta continua.
+        conta.MapPost("/sessoes/encerramento", async (
+            ITenantContext contexto, ISessoesDaConta sessoes, HttpContext http, CancellationToken cancellationToken) =>
+        {
+            await sessoes.EncerrarOutrasAsync(contexto.UsuarioId!.Value, SessaoAtual(http), cancellationToken);
+            return Results.NoContent();
+        })
+            .Produces(StatusCodes.Status204NoContent);
+    }
+
+    /// <summary>O <c>sid</c> do token, já conferido pelo <see cref="SessaoDaConta"/> nas rotas com a política <c>Usuario</c>.</summary>
+    private static Guid SessaoAtual(HttpContext http) =>
+        ClaimsAcordu.IdDe(http.User, ClaimsAcordu.Sessao)
+        ?? throw new InvalidOperationException("Rota de quem tem conta sem a sessão no token.");
 
     private static TokenDeAcesso Responder(Sessao sessao, ConfiguracaoJwt jwt, TimeProvider relogio, HttpResponse resposta)
     {

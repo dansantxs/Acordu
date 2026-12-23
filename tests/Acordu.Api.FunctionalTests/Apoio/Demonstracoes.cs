@@ -62,22 +62,11 @@ internal static class Demonstracoes
     }
 
     /// <summary>
-    /// A sessão da pessoa (o Dono da <paramref name="equipe"/>) trocada para a demonstração: o access token dela lá. A
-    /// troca revoga o refresh da sessão de origem, como no app.
+    /// Outra sessão da pessoa, aberta na demonstração: a do cadastro continua na empresa dela, que os testes seguem
+    /// usando (desde o F20a a troca de empresa derruba o token da anterior, ADR 0020).
     /// </summary>
-    public static async Task<string> SessaoNaDemonstracaoAsync(ApiFixture api, Equipe equipe, Guid demonstracao)
-    {
-        using var http = api.NovoHttp();
-        using var troca = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/auth/tenant-ativo", UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { tenantId = demonstracao }),
-        };
-        troca.Headers.Authorization = new AuthenticationHeaderValue("Bearer", equipe.Dono);
-        troca.Headers.Add("Cookie", $"acordu_refresh={equipe.RefreshDono}");
-        using var resposta = await http.SendAsync(troca);
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, "a pessoa indicada entra na demonstração");
-        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString()!;
-    }
+    public static Task<string> SessaoNaDemonstracaoAsync(ApiFixture api, Equipe equipe, Guid demonstracao) =>
+        equipe.OutraSessaoDoDonoAsync(demonstracao);
 
     public static Task<HttpResponseMessage> EnviarAsync(
         ApiFixture api, HttpMethod metodo, string rota, string token, object? corpo = null) =>

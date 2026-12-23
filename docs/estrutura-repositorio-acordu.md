@@ -134,7 +134,9 @@ acordu/
 │  │  │  └─ Entrada/                   # e-mail recebido: leitura do MIME (MimeKit, F15d) e o recebedor da rota de entrada
 │  │  ├─ Agendamento/                  # jobs idempotentes: recorrências, fechamento automático, alertas de SLA
 │  │  ├─ Operacao/                     # avisos ao Discord, ocorrências de erro (fora dos tenants, ADR 0012)
-│  │  ├─ Seguranca/                    # Identity, JWT, tokens de link, lista de e-mails descartáveis (dominios-descartaveis.txt, embutida)
+│  │  ├─ Seguranca/                    # Identity, JWT, tokens de link, lista de e-mails descartáveis (dominios-descartaveis.txt, embutida);
+│  │  │                                # sessões da conta (F20a, ADR 0020): SessaoConta, fins, lista e encerramento, expurgo,
+│  │  │                                # analisador próprio do navegador e do sistema (NavegadorDaSessao)
 │  │  └─ DependencyInjection.cs
 │  ├─ Acordu.Api/                      # COMPOSITION ROOT
 │  │  ├─ Endpoints/                    # minimal API por feature
@@ -142,6 +144,8 @@ acordu/
 │  │  ├─ EntradaEmail/                 # /internal/email/entrada (Worker da entrada por e-mail, F15d)
 │  │  │  └─ Portal/                    # /api/v1/portal/*
 │  │  ├─ Middleware/                   # contexto de tenant/cliente, Problem Details
+│  │  ├─ Seguranca/                    # autenticação, políticas, JWT, cookie do refresh, rotas /auth (com /auth/conta, F20a)
+│  │  │                                # e os middlewares de segurança: barreira da operação, SessaoDaConta (sessão conferida, F20a)
 │  │  ├─ Program.cs
 │  │  └─ appsettings*.json
 │  └─ Acordu.Worker/                   # (ADIADO) — jobs são endpoints internos da Api, disparados pelo Cloud Scheduler

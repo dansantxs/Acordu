@@ -360,7 +360,11 @@ public sealed class SomenteLeituraTests(ApiFixture api)
             clienteId = Id(cliente), titulo = "Trocar a foto da vitrine", prioridade = "MEDIA",
         }, naEmTeste);
 
-        (await emTeste.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/clientes", token: naVencida))
+        // A sessão voltou para a em teste: o token da vencida já não vale (F20a, ADR 0020); a leitura é por uma volta a ela.
+        var deVoltaNaVencida = (await emTeste.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Post, "/api/v1/auth/tenant-ativo", new { tenantId = vencida.TenantId }, naEmTeste))
+            .GetProperty("accessToken").GetString()!;
+        (await emTeste.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/clientes", token: deVoltaNaVencida))
             .GetProperty("total").GetInt32().Should().Be(0, "nada foi gravado na vencida");
     }
 

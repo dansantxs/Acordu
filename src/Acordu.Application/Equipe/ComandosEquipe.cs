@@ -1,4 +1,5 @@
 using Acordu.Application.Abstractions;
+using Acordu.Application.Autenticacao;
 using Acordu.Application.Auditoria;
 using Acordu.Application.Common;
 using Acordu.Domain.Acesso;
@@ -145,7 +146,7 @@ public sealed class ComandosEquipe
 
         var papel = await _papeis.ObterPorIdAsync(vinculo.PapelId, cancellationToken);
         _repositorioVinculos.Remover(vinculo);
-        await _vinculos.RevogarSessoesAsync(usuarioId, _relogio.Agora, cancellationToken);
+        await _vinculos.RevogarSessoesAsync(usuarioId, _relogio.Agora, MotivosFimSessao.RemocaoDaEquipe, cancellationToken);
         _auditoria.Registrar(AcoesAuditoria.EquipeRemocao, "usuario", usuarioId, new { papel = papel?.Nome });
         await _unidade.SalvarAsync(cancellationToken);
     }

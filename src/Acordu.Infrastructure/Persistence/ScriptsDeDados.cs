@@ -114,4 +114,19 @@ public static class ScriptsDeDados
         WHERE a.usuario_id = b.usuario_id AND a.texto = b.texto AND a.versao = b.versao
           AND (a.registrado_em, a.fornecedor) < (b.registrado_em, b.fornecedor);
         """;
+
+    /// <summary>
+    /// F20a (ADR 0020, item 5): cada refresh token ativo sem sessão ganha a sua, com o mesmo id do token, o navegador
+    /// desconhecido, o tenant do token e a abertura e o último uso na emissão. Os inativos ficam sem sessão (o expurgo de
+    /// sessões os apaga). Só pega os tokens ainda sem sessão: rodar de novo não duplica.
+    /// </summary>
+    public const string SessoesDosRefreshAtivos = """
+        INSERT INTO sessoes_conta (id, usuario_id, tenant_atual_id, navegador, sistema, aberta_em, ultimo_uso_em, expira_em)
+        SELECT r.id, r.usuario_id, r.tenant_id, 'Navegador desconhecido', '', r.criado_em, r.criado_em, r.expira_em
+        FROM refresh_tokens r
+        WHERE r.sessao_id IS NULL AND r.consumido_em IS NULL AND r.revogado_em IS NULL AND r.expira_em > now();
+        UPDATE refresh_tokens r SET sessao_id = r.id
+        FROM sessoes_conta s
+        WHERE s.id = r.id AND r.sessao_id IS NULL;
+        """;
 }

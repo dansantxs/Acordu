@@ -1,4 +1,5 @@
 using Acordu.Application.Abstractions;
+using Acordu.Application.Autenticacao;
 using Acordu.Application.Common;
 using Acordu.Domain.Entities;
 
@@ -49,7 +50,7 @@ public sealed class RevogacaoAcessoPortal
         if (vinculo is not null && vinculo.ClienteId == cliente.Id)
         {
             _repositorioVinculos.Remover(vinculo);
-            await _vinculos.RevogarSessoesAsync(usuarioId, agora, cancellationToken);
+            await _vinculos.RevogarSessoesAsync(usuarioId, agora, MotivosFimSessao.AcessoAoPortalRevogado, cancellationToken);
         }
 
         cliente.DesvincularUsuarioDoContato(contato.Id);

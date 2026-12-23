@@ -124,7 +124,10 @@ public sealed class GuardaSomenteLeituraTests(BancoFixture banco)
         var preferencia = new PreferenciaNotificacao(tenant, usuario);
         db.Add(preferencia);
         db.Add(RegistroAuditoria.Criar(tenant, usuario, "auth.login.sucesso", null, null, null, null, agora));
-        db.Add(new RefreshToken(usuario, tenant, $"hash-{Guid.NewGuid():N}", agora, agora.AddDays(30)));
+        // A sessão da conta (F20a) é global, sem tenant: passa pela guarda como a conta.
+        var sessao = SessaoConta.Abrir(usuario, tenant, (NavegadorDaSessao.Desconhecido, string.Empty), agora, agora.AddDays(30));
+        db.Add(sessao);
+        db.Add(new RefreshToken(usuario, tenant, $"hash-{Guid.NewGuid():N}", agora, agora.AddDays(30), sessao.Id));
 
         await ((Func<Task>)(() => db.SaveChangesAsync())).Should().NotThrowAsync();
     }

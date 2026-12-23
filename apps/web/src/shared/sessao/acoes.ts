@@ -1,6 +1,6 @@
 import { api } from '../api/cliente'
 import type { components } from '../api/interno'
-import { abrirSessao, encerrarSessao, estadoSessao, type TokenDeAcesso } from './sessao'
+import { abrirSessao, encerrarSessao, estadoSessao, trocarSessao, type TokenDeAcesso } from './sessao'
 
 /** Ações que abrem, trocam ou encerram a sessão. Erros chegam como `ErroApi` (campos em `campos`). */
 export async function entrar(email: string, senha: string): Promise<void> {
@@ -29,10 +29,15 @@ export async function cadastrar(
     abrirSessao(data!)
 }
 
-/** Troca a empresa ativa: o token novo tem outro tenant, então o cache inteiro deixa de valer (em todas as abas). */
+/**
+ * Troca a empresa ativa: o token novo tem outro tenant, então o cache inteiro deixa de valer (em todas as abas). Sob o
+ * lock da renovação (`trocarSessao`): o servidor revoga o refresh anterior.
+ */
 export async function trocarEmpresa(tenantId: string): Promise<void> {
-    const { data } = await api.POST('/api/v1/auth/tenant-ativo', { body: { tenantId } })
-    abrirSessao(data!)
+    await trocarSessao(async () => {
+        const { data } = await api.POST('/api/v1/auth/tenant-ativo', { body: { tenantId } })
+        return data!
+    })
 }
 
 /** "Ciente" dos textos legais (F14-83, F14-119): grava a versão vigente de cada texto pendente da conta. */

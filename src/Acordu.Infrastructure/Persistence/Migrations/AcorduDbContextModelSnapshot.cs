@@ -2358,6 +2358,10 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revogado_em");
 
+                    b.Property<Guid?>("SessaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sessao_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -2379,10 +2383,72 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_refresh_tokens_hash");
 
+                    b.HasIndex("SessaoId")
+                        .HasDatabaseName("ix_refresh_tokens_sessao_id");
+
                     b.HasIndex("UsuarioId", "TenantId")
                         .HasDatabaseName("ix_refresh_tokens_usuario_id_tenant_id");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Acordu.Infrastructure.Seguranca.SessaoConta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AbertaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("aberta_em");
+
+                    b.Property<DateTimeOffset?>("EncerradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("encerrada_em");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("motivo");
+
+                    b.Property<string>("Navegador")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("navegador");
+
+                    b.Property<string>("Sistema")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("sistema");
+
+                    b.Property<Guid>("TenantAtualId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_atual_id");
+
+                    b.Property<DateTimeOffset>("UltimoUsoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_uso_em");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sessoes_conta");
+
+                    b.HasIndex("TenantAtualId")
+                        .HasDatabaseName("ix_sessoes_conta_tenant_atual_id");
+
+                    b.HasIndex("UsuarioId", "EncerradaEm")
+                        .HasDatabaseName("ix_sessoes_conta_usuario_id_encerrada_em");
+
+                    b.ToTable("sessoes_conta", (string)null);
                 });
 
             modelBuilder.Entity("Acordu.Infrastructure.Seguranca.TokenConta", b =>
@@ -3129,6 +3195,15 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Checklist");
+                });
+
+            modelBuilder.Entity("Acordu.Infrastructure.Seguranca.RefreshToken", b =>
+                {
+                    b.HasOne("Acordu.Infrastructure.Seguranca.SessaoConta", null)
+                        .WithMany()
+                        .HasForeignKey("SessaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_refresh_tokens_sessoes_conta_sessao_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

@@ -1,6 +1,6 @@
 ---
-versao: '1'
-vigencia: '2026-11-16'
+versao: '2'
+vigencia: '2026-12-23'
 ---
 
 # Política de privacidade
@@ -32,6 +32,9 @@ Como controladora (dados do cadastro e da conta):
 - **Empresa:** nome, CPF ou CNPJ, fuso horário, calendário de trabalho, logotipo e a situação da conta (em teste, ativa, só leitura).
 - **Lista de espera:** nome, e-mail, nome da empresa e a mensagem opcional.
 - **Sugestões de melhoria:** o texto enviado, a tela de onde veio e a empresa.
+- **Sessões abertas:** de cada sessão aberta da conta, o navegador e o sistema do aparelho (só o nome e a versão principal, como "Firefox 133" e "Windows", tirados da identificação que o navegador envia, que não é guardada inteira), a empresa ou o portal em que ela está, quando foi aberta e o último uso. Não guardamos o endereço IP nem o local da sessão. Esses dados aparecem para a própria pessoa, em Minha conta, para ela reconhecer e encerrar uma sessão que não é dela.
+- **Segundo fator de autenticação:** quando a pessoa liga a confirmação em duas etapas por aplicativo, o segredo que gera os códigos, guardado cifrado, os códigos de recuperação, guardados só em forma cifrada irreversível, e quando o segundo fator foi usado pela última vez.
+- **Troca de e-mail:** quando a pessoa pede para trocar o e-mail da conta, o endereço novo, até ele ser confirmado, o pedido ser cancelado ou vencer.
 - **Dados técnicos e de segurança:** endereço IP e e-mail nas tentativas de entrar e na trilha de auditoria; registros de funcionamento e de erro, que não levam dados dos clientes do prestador; e o cookie de sessão.
 
 Como operadora: os dados que o prestador e a equipe dele registram no Acordu, o que os contatos do portal enviam (mensagens, anexos, aprovações) e, quando o prestador liga o recebimento por e-mail, os e-mails enviados ao endereço de entrada dele (remetente, assunto, texto e anexos), inclusive os de quem ainda não é contato de um cliente, que ficam numa lista de triagem para a equipe do prestador decidir o que fazer. {{A fornecedor}} não usa esses dados para nenhuma finalidade própria, e os dados de uma empresa nunca são usados em funções de outra empresa.
@@ -76,6 +79,9 @@ O sistema e o banco de dados ficam nos Estados Unidos (Google Cloud e Neon, seç
 - **Cópias de segurança:** o banco é copiado uma vez por dia, e cada cópia é guardada por 14 dias. Um dado apagado pode continuar numa cópia por até 14 dias, até ela ser descartada.
 - **Trilha de auditoria:** 12 meses. Ela guarda IP e e-mail, inclusive a trilha das ações {{da fornecedor}} (convites de empresa, lista de espera, liberações de documento), que guarda os e-mails afetados por 12 meses e continua depois do apagamento da empresa.
 - **Avisos do sino e histórico de atividade:** 90 dias.
+- **Sessões:** os dados de uma sessão ficam enquanto ela está aberta (até 30 dias sem uso) e são apagados cerca de 30 dias depois do fim dela (a limpeza roda uma vez por dia), quando a pessoa sai, encerra a sessão, troca a senha pelo "esqueci a senha" ou perde o acesso à empresa.
+- **Segundo fator:** o segredo e os códigos de recuperação ficam enquanto o segundo fator estiver ligado e são apagados quando a pessoa o desliga ou a conta é apagada.
+- **Troca de e-mail:** o endereço novo de um pedido que não foi confirmado é apagado cerca de 30 dias depois de o pedido ser cancelado ou vencer. Confirmado, ele passa a ser o e-mail da conta.
 - **Convites:** valem 7 dias.
 - **Lista de espera:** a entrada fica até {{a fornecedor}} convidar a pessoa ou descartar a entrada; descartada, é apagada.
 - **Sugestões de melhoria:** quando a empresa é apagada, a sugestão perde a ligação com a empresa e com a pessoa. O texto que já foi para o Discord fica lá, com o nome da empresa.
@@ -92,6 +98,7 @@ Para dados da conta e do cadastro, peça pelo canal [contato@acordu.app.br](mail
 
 - Todo o tráfego é cifrado (HTTPS), e os provedores cifram os dados guardados.
 - A senha é guardada só em forma cifrada irreversível.
+- Cada sessão aberta fica registrada no servidor: a pessoa vê as dela em Minha conta e pode encerrar uma ou todas as outras, e a sessão encerrada deixa de funcionar na hora.
 - Os dados de cada empresa ficam isolados dos das outras, e cada contato do portal vê só o que é do cliente dele.
 - A área de operação {{da fornecedor}} mostra só os dados da relação com a empresa (nome, documento, situação, datas, quem criou e o tamanho da equipe), nunca os clientes, as solicitações, as horas, os contratos ou os anexos.
 - As ações sensíveis ficam registradas na trilha de auditoria.
