@@ -612,6 +612,11 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         var usuario = registro is null ? null : await _usuarios.FindByIdAsync(registro.UsuarioId.ToString());
         if (registro is null || usuario is null)
             return false;
+        // O token foi lido antes do usuário: se uma troca em Minha conta fez commit entre as duas leituras, o registro em
+        // memória ainda parece pendente. Relido, o link revogado recebe a resposta do vencido (#374).
+        await _db.Entry(registro).ReloadAsync(cancellationToken);
+        if (!registro.Valido(token, _relogio.GetUtcNow()))
+            return false;
 
         // Senha validada antes de consumir o token: senha fraca deixa o link valendo para nova tentativa.
         if (string.IsNullOrEmpty(novaSenha))
@@ -631,6 +636,8 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         usuario.LockoutEnd = null;
         await _usuarios.UpdateSecurityStampAsync(usuario);
         registro.Usar(agora);
+        // Outro link de redefinição ainda pendente (pedidos simultâneos) deixa de valer com a senha nova (#374).
+        await TokensDaConta.RevogarPendentesAsync(_db, usuario.Id, FinalidadeTokenConta.RedefinicaoSenha, agora, cancellationToken);
         // Todas as sessões da conta caem na requisição seguinte (ADR 0020, item 1; pergunta 2 da spec do F20).
         var usuarioId = usuario.Id;
         await FimDeSessoes.EncerrarAsync(
@@ -832,11 +839,7 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         Guid usuarioId, FinalidadeTokenConta finalidade, TimeSpan validade, CancellationToken cancellationToken)
     {
         var agora = _relogio.GetUtcNow();
-        var anteriores = await _db.Set<TokenConta>()
-            .Where(t => t.UsuarioId == usuarioId && t.Finalidade == finalidade && t.UsadoEm == null && t.RevogadoEm == null)
-            .ToListAsync(cancellationToken);
-        foreach (var anterior in anteriores)
-            anterior.Revogar(agora);
+        await TokensDaConta.RevogarPendentesAsync(_db, usuarioId, finalidade, agora, cancellationToken);
 
         var (registro, token) = TokenConta.Emitir(usuarioId, finalidade, agora, validade);
         _db.Add(registro);
