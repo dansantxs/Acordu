@@ -1,6 +1,6 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 24/12/2026 (F20d: troca de e-mail).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 24/12/2026 (correção da #377: teste instável dos gráficos).
 
 ## Em revisão
 
@@ -8,7 +8,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Marco em andamento
 
-- **F20 — segurança da conta: senha, e-mail, sessões e segundo fator** (#317; [spec](specs/F20-seguranca-conta/spec.md), [design](specs/F20-seguranca-conta/design.md)): G1 no chat em 23/12 ("Marco da 317"); as 11 perguntas da spec decididas no chat em 23/12 ("Aceitar as 11"), inclusive o segundo fator obrigatório na área de operação (ADR 0021 emenda o 0014); D16 (a) no chat em 23/12. ADRs 0020 (sessão da conta no servidor) e 0021 (segundo fator) aceitos com o merge do PR #370 (G2). 75 cenários em 8 PRs (F20a a F20h); a parte 1 (F20a a F20d: sessões, senha e e-mail) vai ao ar antes da parte 2 (F20e a F20h: segundo fator); o F20h só depois de o operador ligar o segundo fator. G2: PR #370 mesclado. F20a, F20b e F20c mesclados (PRs #371, #372 e #373); a correção da #374 (links de redefinição) mesclada no PR #375. Em revisão: F20d (troca de e-mail em Minha conta, PR #376, branch `feat/F20d-troca-email`), com o cenário novo F20-75 decidido no chat em 24/12 ("Cancelar neste PR": trocar ou redefinir a senha cancela a troca de e-mail pendente) e a ordem única de travas da conta (`TravaDaConta`). Próximo: F20e (API do segundo fator).
+- **F20 — segurança da conta: senha, e-mail, sessões e segundo fator** (#317; [spec](specs/F20-seguranca-conta/spec.md), [design](specs/F20-seguranca-conta/design.md)): G1 no chat em 23/12 ("Marco da 317"); as 11 perguntas da spec decididas no chat em 23/12 ("Aceitar as 11"), inclusive o segundo fator obrigatório na área de operação (ADR 0021 emenda o 0014); D16 (a) no chat em 23/12. ADRs 0020 (sessão da conta no servidor) e 0021 (segundo fator) aceitos com o merge do PR #370 (G2). 75 cenários em 8 PRs (F20a a F20h); a parte 1 (F20a a F20d: sessões, senha e e-mail) vai ao ar antes da parte 2 (F20e a F20h: segundo fator); o F20h só depois de o operador ligar o segundo fator. G2: PR #370 mesclado. F20a a F20d mesclados (PRs #371, #372, #373 e #376; o F20d com o cenário novo F20-75, decidido no chat em 24/12, "Cancelar neste PR", e a ordem única de travas da conta, `TravaDaConta`); a correção da #374 mesclada no PR #375. Em revisão, fora do marco: correção da #377 (teste instável dos gráficos; branch `fix/377-teste-panorama-instavel`). Próximo: F20e (API do segundo fator).
 
 ## Marco concluído
 
