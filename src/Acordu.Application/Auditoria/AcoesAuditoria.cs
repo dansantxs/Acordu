@@ -44,6 +44,24 @@ public static class AcoesAuditoria
     public const string ContaEmailCancelamento = "conta.email.cancelamento";
 
     /// <summary>
+    /// Segundo fator ligado em Minha conta (F20-43; design do F20, §1.2 "Trilha"): no tenant da sessão de onde a pessoa agiu,
+    /// a conta no alvo (<c>usuario</c>), sem <c>dados</c>. Nunca a chave do aplicativo, o código nem os códigos de recuperação.
+    /// </summary>
+    public const string ContaSegundoFatorAtivacao = "conta.segundo-fator.ativacao";
+
+    /// <summary>Segundo fator desligado em Minha conta (F20-54): como a ativação.</summary>
+    public const string ContaSegundoFatorDesativacao = "conta.segundo-fator.desativacao";
+
+    /// <summary>Códigos de recuperação novos gerados em Minha conta (F20-53): como a ativação.</summary>
+    public const string ContaSegundoFatorCodigos = "conta.segundo-fator.codigos";
+
+    /// <summary>
+    /// Um código de recuperação usado no lugar do código do aplicativo (F20e: nas trocas de senha e de e-mail; F20f: no
+    /// login, F20-69): a conta no alvo e <c>dados</c> <c>{ restantes }</c>, quantos ainda valem. Nunca o código.
+    /// </summary>
+    public const string ContaSegundoFatorRecuperacao = "conta.segundo-fator.recuperacao";
+
+    /// <summary>
     /// Sessão de operação aberta (ADR 0014, itens 2 e 6; F14k): sem tenant, com o operador em <c>usuario</c>.
     /// Fica só para a operação, como o login com falha.
     /// </summary>

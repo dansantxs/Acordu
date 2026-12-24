@@ -92,6 +92,20 @@ public static class FraseAuditoria
                 return Texto(C("origem")) == "nao-fui-eu"
                     ? "cancelou a troca do e-mail da própria conta pelo aviso enviado ao e-mail atual"
                     : "cancelou a troca do e-mail da própria conta";
+            case AcoesAuditoria.ContaSegundoFatorAtivacao:
+                return "ligou o segundo fator da própria conta";
+            case AcoesAuditoria.ContaSegundoFatorDesativacao:
+                return "desligou o segundo fator da própria conta";
+            case AcoesAuditoria.ContaSegundoFatorCodigos:
+                return "gerou códigos de recuperação novos para a própria conta";
+            case AcoesAuditoria.ContaSegundoFatorRecuperacao:
+                var restantes = Numero(C("restantes"));
+                return restantes switch
+                {
+                    0 => "usou o último código de recuperação da própria conta",
+                    1 => "usou um código de recuperação da própria conta (resta um)",
+                    _ => $"usou um código de recuperação da própria conta (restam {NumeroComoTexto(restantes)})",
+                };
             case AcoesAuditoria.ContaSessaoEncerramentoOutras:
                 var quantas = Numero(C("quantas"));
                 return quantas switch

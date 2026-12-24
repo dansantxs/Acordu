@@ -4,7 +4,7 @@ using Acordu.Application.Empresas;
 namespace Acordu.Application.Autenticacao;
 
 /// <summary>
-/// Textos dos e-mails da conta (confirmação, redefinição e troca de senha, troca de e-mail). Remetente: o Acordu. Nunca o
+/// Textos dos e-mails da conta (confirmação, redefinição e troca de senha, troca de e-mail, segundo fator). Remetente: o Acordu. Nunca o
 /// nome do fornecedor fixo: o canal dele entra pelos marcadores de <see cref="OpcoesFornecedor"/> (ADR 0017).
 /// </summary>
 public static class MensagensDeConta
@@ -14,6 +14,9 @@ public static class MensagensDeConta
     public const string CategoriaTrocaEmailPedido = "troca-email-pedido";
     public const string CategoriaTrocaEmailEmUso = "troca-email-em-uso";
     public const string CategoriaTrocaEmailConfirmada = "troca-email-confirmada";
+    public const string CategoriaSegundoFatorLigado = "segundo-fator-ligado";
+    public const string CategoriaSegundoFatorDesligado = "segundo-fator-desligado";
+    public const string CategoriaCodigoRecuperacaoUsado = "codigo-recuperacao-usado";
 
     /// <summary>
     /// Link de confirmação ao endereço novo (F20-10): a troca só vale quando ele for aberto, dentro do prazo. A página do
@@ -142,6 +145,84 @@ public static class MensagensDeConta
             Depois, para contar o que aconteceu, {fornecedor.FaleComOFornecedor}.
             """,
             CategoriaSenhaTrocada);
+    }
+
+    /// <summary>
+    /// Aviso de segundo fator ligado (F20-45): a próxima entrada pede o código, os códigos de recuperação foram mostrados uma
+    /// vez e, se não foi a pessoa, o canal do fornecedor pelos marcadores (ADR 0017).
+    /// </summary>
+    public static MensagemEmail SegundoFatorLigado(string email, string nome, OpcoesFornecedor fornecedor)
+    {
+        ArgumentNullException.ThrowIfNull(fornecedor);
+        return new MensagemEmail(
+            email,
+            "O segundo fator da sua conta do Acordu foi ligado",
+            $"""
+            Olá, {nome}!
+
+            O segundo fator da sua conta do Acordu foi ligado em Minha conta: além da senha, a conta passa a pedir o código
+            do aplicativo autenticador ou um dos códigos de recuperação. Guarde os códigos de recuperação num lugar seguro;
+            eles não são mostrados de novo.
+
+            Se foi você, não precisa fazer nada.
+
+            Se não foi você, troque a senha pelo "Esqueci a senha" e {fornecedor.FaleComOFornecedor}.
+            """,
+            CategoriaSegundoFatorLigado);
+    }
+
+    /// <summary>
+    /// Aviso de segundo fator desligado (F20-54): a conta volta a entrar só com a senha e os códigos de recuperação deixaram
+    /// de valer; se não foi a pessoa, o canal do fornecedor.
+    /// </summary>
+    public static MensagemEmail SegundoFatorDesligado(string email, string nome, OpcoesFornecedor fornecedor)
+    {
+        ArgumentNullException.ThrowIfNull(fornecedor);
+        return new MensagemEmail(
+            email,
+            "O segundo fator da sua conta do Acordu foi desligado",
+            $"""
+            Olá, {nome}!
+
+            O segundo fator da sua conta do Acordu foi desligado: a conta volta a entrar só com a senha, e os códigos de
+            recuperação deixaram de valer.
+
+            Se foi você, não precisa fazer nada.
+
+            Se não foi você, troque a senha pelo "Esqueci a senha", ligue o segundo fator de novo em Minha conta e
+            {fornecedor.FaleComOFornecedor}.
+            """,
+            CategoriaSegundoFatorDesligado);
+    }
+
+    /// <summary>
+    /// Aviso de código de recuperação usado (design §1.2, "E-mails da conta"; F20-52 no login): quantos ainda valem e, se não
+    /// foi a pessoa, o canal do fornecedor. Nunca o código.
+    /// </summary>
+    public static MensagemEmail CodigoRecuperacaoUsado(string email, string nome, int restantes, OpcoesFornecedor fornecedor)
+    {
+        ArgumentNullException.ThrowIfNull(fornecedor);
+        var quantos = restantes switch
+        {
+            0 => "Era o último: a conta não tem mais códigos de recuperação. Gere códigos novos em Minha conta.",
+            1 => "Resta um código de recuperação. Gere códigos novos em Minha conta.",
+            _ => $"Restam {restantes} códigos de recuperação.",
+        };
+        return new MensagemEmail(
+            email,
+            "Um código de recuperação da sua conta do Acordu foi usado",
+            $"""
+            Olá, {nome}!
+
+            Um código de recuperação da sua conta do Acordu foi usado no lugar do código do aplicativo autenticador. Ele não
+            vale mais. {quantos}
+
+            Se foi você, não precisa fazer nada.
+
+            Se não foi você, troque a senha pelo "Esqueci a senha", gere códigos novos em Minha conta e
+            {fornecedor.FaleComOFornecedor}.
+            """,
+            CategoriaCodigoRecuperacaoUsado);
     }
 
     public static MensagemEmail Confirmacao(string email, string nome, Uri link, TimeSpan validade)

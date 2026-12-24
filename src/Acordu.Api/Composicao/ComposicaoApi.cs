@@ -38,7 +38,8 @@ namespace Acordu.Api.Composicao;
 /// <c>TempoReal__Sse</c> (padrão ligado; ADR 0010 §4), <c>Empresas__DiasDeTeste</c> e <c>Empresas__DiasAteExpurgo</c> (padrão 30; F14),
 /// <c>Empresas__DiasFaixaTeste</c> (padrão 7; F14e), <c>Empresas__AvisosAntesDoFim</c> (padrão <c>7,1</c>) e
 /// <c>Empresas__AvisoAntesDoExpurgo</c> (padrão 7; F14j),
-/// <c>Documentos__ChaveHmac</c> (obrigatória, ≥ 32 bytes; F14g), <c>Fornecedor__Nome</c>, <c>Fornecedor__Artigo</c> e
+/// <c>Documentos__ChaveHmac</c> (obrigatória, ≥ 32 bytes; F14g), <c>Conta__ChaveSegundoFator</c> (obrigatória, 32 bytes em
+/// base64; F20e, ADR 0021) e <c>Conta__ChaveSegundoFatorAnterior</c> (opcional, a da rotação), <c>Fornecedor__Nome</c>, <c>Fornecedor__Artigo</c> e
 /// <c>Fornecedor__Contato</c> (quem fornece o Acordu nos textos, padrão "o Acordu", e o canal dele; F14g, ADR 0017),
 /// <c>Operacao__Operadores</c> (e-mails dos operadores da área de operação, separados por vírgula; sem ela, a área responde 404; F14k),
 /// <c>TextosLegais__Publicados</c> (<c>true</c> ou <c>false</c>, padrão desligado; F14h, D16),
@@ -97,6 +98,10 @@ internal static class ComposicaoApi
         services.AddSingleton<Infrastructure.Persistence.Cadastros.AvisosDeSituacao>();
         // Um teste por documento (F14g, design D8): a chave do HMAC é obrigatória, como a do JWT; sem ela a API não sobe.
         services.AddSingleton(ProtecaoDocumento.DaConfiguracao(configuracao["Documentos:ChaveHmac"]));
+        // Cifra do segredo do segundo fator (F20e; ADR 0021, item 2; design D6): a chave é obrigatória, como a do HMAC; a
+        // anterior, opcional (rotação). Ausente ou inválida impede a subida (o deploy.yml para antes de publicar).
+        services.AddSingleton(Infrastructure.Seguranca.CifraSegundoFator.DaConfiguracao(
+            configuracao["Conta:ChaveSegundoFator"], configuracao["Conta:ChaveSegundoFatorAnterior"]));
         // Quem fornece o Acordu e o canal dele nas recusas e avisos (D15, ADR 0017); artigo inválido impede a subida.
         services.AddSingleton(new OpcoesFornecedor(
             configuracao["Fornecedor:Nome"], configuracao["Fornecedor:Artigo"], configuracao["Fornecedor:Contato"]));
