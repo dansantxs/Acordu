@@ -107,6 +107,45 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtapaDoCodigo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login/codigo": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodigoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenDeAcesso"
+                }
+              }
+            }
           }
         }
       }
@@ -6609,6 +6648,12 @@
               "null",
               "string"
             ]
+          },
+          "codigo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6631,6 +6676,12 @@
           },
           "senha": {
             "type": "string"
+          },
+          "codigo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9354,6 +9405,22 @@
           }
         }
       },
+      "EtapaDoCodigo": {
+        "required": [
+          "desafio",
+          "expiraEm"
+        ],
+        "type": "object",
+        "properties": {
+          "desafio": {
+            "type": "string"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "EvolucaoConsumoDto": {
         "required": [
           "contratoId",
@@ -10209,6 +10276,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "LoginCodigoRequest": {
+        "required": [
+          "desafio",
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "desafio": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
           }
         }
       },

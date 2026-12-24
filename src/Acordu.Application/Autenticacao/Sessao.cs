@@ -19,3 +19,30 @@ public sealed record Sessao(
 
 /// <summary>Sessão de link por solicitação: o que vai no access token (segurança §5.3). Não há usuário nem refresh.</summary>
 public sealed record SessaoLink(Guid TenantId, Guid ClienteId, Guid AcessoPortalId, Guid SolicitacaoId);
+
+/// <summary>
+/// O que o login com a senha certa devolve: a sessão aberta ou, com o segundo fator ligado, o desafio da etapa do código
+/// (ADR 0021, item 5). Um dos dois, nunca os dois.
+/// </summary>
+public sealed record ResultadoDoLogin
+{
+    private ResultadoDoLogin(Sessao? sessao, DesafioDeLogin? desafio)
+    {
+        Sessao = sessao;
+        Desafio = desafio;
+    }
+
+    public Sessao? Sessao { get; }
+
+    public DesafioDeLogin? Desafio { get; }
+
+    public static ResultadoDoLogin Aberta(Sessao sessao) => new(sessao, null);
+
+    public static ResultadoDoLogin PedeCodigo(DesafioDeLogin desafio) => new(null, desafio);
+}
+
+/// <summary>
+/// O conteúdo do desafio, que a Api assina e lê: a conta, o SHA-256 do carimbo de segurança (trocar a senha, ligar ou
+/// desligar o segundo fator o muda e invalida o desafio) e até quando vale (5 min), em segundos inteiros.
+/// </summary>
+public sealed record DesafioDeLogin(Guid UsuarioId, string HashDoCarimbo, DateTimeOffset ExpiraEm);

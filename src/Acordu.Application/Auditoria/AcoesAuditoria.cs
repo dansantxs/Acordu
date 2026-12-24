@@ -5,7 +5,10 @@ public static class AcoesAuditoria
 {
     public const string LoginSucesso = "login.sucesso";
 
-    /// <summary>Sem tenant (o login acontece antes de escolher um): fica só para a operação.</summary>
+    /// <summary>
+    /// Sem tenant (o login acontece antes de escolher um): fica só para a operação. <c>dados</c> <c>{ email, motivo }</c>,
+    /// também na etapa do código (F20-70), com os motivos <c>codigo</c> e <c>desafio-vencido</c>. Nunca a senha nem o código.
+    /// </summary>
     public const string LoginFalha = "login.falha";
 
     public const string LinkPortalTroca = "portal.link.troca";
@@ -57,7 +60,8 @@ public static class AcoesAuditoria
 
     /// <summary>
     /// Um código de recuperação usado no lugar do código do aplicativo (F20e: nas trocas de senha e de e-mail; F20f: no
-    /// login, F20-69): a conta no alvo e <c>dados</c> <c>{ restantes }</c>, quantos ainda valem. Nunca o código.
+    /// login, F20-69, e no aceite de convite): a conta no alvo e <c>dados</c> <c>{ restantes }</c>, quantos ainda valem.
+    /// Nunca o código.
     /// </summary>
     public const string ContaSegundoFatorRecuperacao = "conta.segundo-fator.recuperacao";
 

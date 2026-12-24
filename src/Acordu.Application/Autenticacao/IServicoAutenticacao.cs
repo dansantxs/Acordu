@@ -39,8 +39,21 @@ public interface IServicoAutenticacao
     /// </summary>
     Task<ConviteEmpresaInfo?> ConsultarConviteEmpresaAsync(string token, CancellationToken cancellationToken = default);
 
-    /// <summary>Nulo para credenciais inválidas, conta bloqueada ou usuário sem vínculo, sem distinguir o motivo.</summary>
-    Task<Sessao?> EntrarAsync(string email, string senha, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Entra com e-mail e senha. Nulo para credenciais inválidas, conta bloqueada ou usuário sem vínculo, sem distinguir o
+    /// motivo. Com o segundo fator ligado, a senha certa devolve o desafio da etapa do código em vez da sessão, sem gravar
+    /// nada nem zerar a contagem de falhas (F20-46; ADR 0021, itens 4 e 5).
+    /// </summary>
+    Task<ResultadoDoLogin?> EntrarAsync(string email, string senha, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A etapa do código (F20-47, F20-49 a F20-52): código vazio ou fora do formato → <c>400</c> em <c>codigo</c>, sem
+    /// consultar o banco nem contar; errado (também o já usado) → <c>400</c> em <c>codigo</c>, conta para o bloqueio e vai à
+    /// trilha. Nulo para o desafio que não vale (nulo, vencido, ou de antes de uma mudança na senha ou no segundo fator), a
+    /// conta bloqueada ou sem vínculo, sem distinguir. Certo: usa o código, zera a contagem e abre a sessão no último tenant;
+    /// o de recuperação vai também à trilha e, depois do commit, ao e-mail da conta, com quantos restam.
+    /// </summary>
+    Task<Sessao?> EntrarComCodigoAsync(DesafioDeLogin? desafio, string? codigo, CancellationToken cancellationToken = default);
 
     /// <summary>Troca o refresh token por uma sessão nova (rotação). Nulo se inválido; reuso revoga a família.</summary>
     Task<Sessao?> RenovarAsync(string refreshToken, CancellationToken cancellationToken = default);
@@ -62,9 +75,12 @@ public interface IServicoAutenticacao
     /// <summary>
     /// Aceita o convite do portal e abre a sessão no tenant do prestador. E-mail sem conta: cria o usuário com
     /// <paramref name="nome"/> (ou o nome do contato) e a senha. Com conta: a senha precisa ser a dela. Nulo se o token não
-    /// vale; senha errada ou fraca → <see cref="ArgumentException"/> no campo.
+    /// vale; senha errada ou fraca → <see cref="ArgumentException"/> no campo. Conta com o segundo fator ligado: o
+    /// <paramref name="codigo"/> também (F20-57); sem ele ou errado → <c>400</c> em <c>codigo</c>, nada é criado e o convite
+    /// continua pendente.
     /// </summary>
-    Task<Sessao?> AceitarConviteAsync(string token, string? nome, string senha, CancellationToken cancellationToken = default);
+    Task<Sessao?> AceitarConviteAsync(
+        string token, string? nome, string senha, string? codigo = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Troca o token de um link de acesso (RF-POR-08) por uma sessão restrita à solicitação, sem refresh. Nulo se o token
@@ -78,7 +94,8 @@ public interface IServicoAutenticacao
     /// <summary>
     /// Aceita o convite para a equipe e abre a sessão no tenant que convidou: e-mail sem conta cria o usuário (nome
     /// obrigatório); com conta, a senha precisa ser a dela. Nulo se o token não vale; e-mail que já tem vínculo no tenant
-    /// → regra de negócio (422). O aceite dos textos segue a regra do <see cref="RegistrarAsync"/> (F14-82, F14-117).
+    /// → regra de negócio (422). O aceite dos textos segue a regra do <see cref="RegistrarAsync"/> (F14-82, F14-117); o
+    /// <paramref name="codigo"/>, a do <see cref="AceitarConviteAsync"/> (F20-57).
     /// </summary>
     Task<Sessao?> AceitarConviteEquipeAsync(
         string token,
@@ -86,6 +103,7 @@ public interface IServicoAutenticacao
         string senha,
         string? versaoTermos = null,
         string? versaoPrivacidade = null,
+        string? codigo = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

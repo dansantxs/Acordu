@@ -69,10 +69,11 @@ internal static partial class ConferenciaDoSegundoFator
             return null;
         }
 
-        var conferido = await ConferirCodigoAsync(db, cifra, logger, fator, codigo, agora, cancellationToken);
+        // Sem o token da requisição até a falha gravada: fechar a conexão no meio não evita a contagem.
+        var conferido = await ConferirCodigoAsync(db, cifra, logger, fator, codigo, agora, CancellationToken.None);
         if (conferido is null)
         {
-            await usuarios.AccessFailedAsync(usuario);
+            await FalhasDaConta.ContarAsync(db, usuarios, usuario);
             throw ErroDeCampo.Criar(MensagensDoSegundoFator.CampoCodigo, MensagensDoSegundoFator.CodigoIncorreto);
         }
 

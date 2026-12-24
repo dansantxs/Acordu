@@ -120,7 +120,7 @@ public sealed partial class ServicoConta : IContaDoUsuario
         // 3. Senha atual, como no login: errada conta para o bloqueio (gravado já, fora da transação; F20-03).
         if (!await _usuarios.CheckPasswordAsync(usuario, senhaAtual))
         {
-            await _usuarios.AccessFailedAsync(usuario);
+            await FalhasDaConta.ContarAsync(_db, _usuarios, usuario);
             throw ErroDeCampo.Criar(MensagensDaTrocaDeSenha.CampoSenhaAtual, MensagensDaTrocaDeSenha.SenhaAtualIncorreta);
         }
 
@@ -219,7 +219,7 @@ public sealed partial class ServicoConta : IContaDoUsuario
             throw ErroDeCampo.Criar(MensagensDaTrocaDeEmail.CampoSenha, MensagensDaTrocaDeEmail.Bloqueada);
         if (!await _usuarios.CheckPasswordAsync(usuario, senha))
         {
-            await _usuarios.AccessFailedAsync(usuario);
+            await FalhasDaConta.ContarAsync(_db, _usuarios, usuario);
             throw ErroDeCampo.Criar(MensagensDaTrocaDeEmail.CampoSenha, MensagensDaTrocaDeEmail.SenhaIncorreta);
         }
 
