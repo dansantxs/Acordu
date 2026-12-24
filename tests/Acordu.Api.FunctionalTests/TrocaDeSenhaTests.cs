@@ -55,7 +55,9 @@ public sealed class TrocaDeSenhaTests(ApiFixture api)
         doContato.StatusCode.Should().Be(HttpStatusCode.OK);
         var corpo = await doContato.Content.ReadFromJsonAsync<JsonElement>();
         corpo.GetProperty("email").GetString().Should().Be(contato.Email);
-        corpo.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("email", "emailConfirmado", "trocaEmail");
+        corpo.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("email", "emailConfirmado", "trocaEmail", "segundoFator");
+        corpo.GetProperty("segundoFator").GetProperty("ligado").GetBoolean().Should().BeFalse();
+        corpo.GetProperty("segundoFator").GetProperty("codigosRestantes").GetInt32().Should().Be(0);
     }
 
     // ---------- F20-01: a senha muda e esta sessão continua ----------

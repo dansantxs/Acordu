@@ -33,6 +33,9 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>Chave do HMAC dos documentos nos testes (F14g): os testes calculam o mesmo hash para gravar uma liberação.</summary>
     public const string ChaveDocumentos = "chave-hmac-dos-testes-funcionais-com-mais-de-32-bytes";
 
+    /// <summary>Chave do segundo fator nos testes (F20e, design D6): 32 bytes em base64, fixa como a do HMAC.</summary>
+    public const string ChaveSegundoFator = "cPuimGTCHyUwujcvviFr049e4XkB5PIXx+vlRCEuSqc=";
+
     /// <summary>Canal do fornecedor nos testes (decisão 14 do G2 do F14).</summary>
     public const string ContatoFornecedor = "contato@acordu.app.br";
 
@@ -99,6 +102,7 @@ public sealed class ApiFixture : IAsyncLifetime
             ["Jobs:Token"] = TokenJobs,
             ["Jwt:ChaveAssinatura"] = "chave-dos-testes-funcionais-com-mais-de-32-bytes",
             ["Documentos:ChaveHmac"] = ChaveDocumentos,
+            ["Conta:ChaveSegundoFator"] = ChaveSegundoFator,
             ["Fornecedor:Contato"] = ContatoFornecedor,
             // Operadores da área de operação (F14k, ADR 0014): as contas nascem no Apoio.OperadorDaOperacao quando um teste precisa.
             ["Operacao:Operadores"] = $"{Apoio.OperadorDaOperacao.Email}, {Apoio.OperadorDaOperacao.EmailSemConfirmar}",

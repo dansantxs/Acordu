@@ -20,7 +20,9 @@ public sealed class RotasDaContaTests(ApiFixture api)
     /// <summary>
     /// As rotas da conta que pedem sessão e servem à equipe e ao contato do portal, com o status de quem pode usá-las e não
     /// manda corpo. O encerramento leva o id de uma sessão que não existe: <c>404</c> é a resposta de quem pode (a rota
-    /// funcionou e não achou nada); a troca de senha sem corpo, <c>400</c> (F20c).
+    /// funcionou e não achou nada); a troca de senha sem corpo, <c>400</c> (F20c); as quatro do segundo fator sem corpo,
+    /// <c>400</c> (F20e). Com elas, a lista das rotas da conta com sessão está completa (design §3: os quatro cenários contam
+    /// no F20e; o login em duas etapas do F20f é público).
     /// </summary>
     public static TheoryData<string, string, int> RotasDeQuemTemConta => new()
     {
@@ -29,6 +31,10 @@ public sealed class RotasDaContaTests(ApiFixture api)
         { "GET", "/api/v1/auth/conta/sessoes", 200 },
         { "POST", $"/api/v1/auth/conta/sessoes/{Guid.Empty}/encerramento", 404 },
         { "POST", "/api/v1/auth/conta/sessoes/encerramento", 204 },
+        { "POST", "/api/v1/auth/conta/segundo-fator/ativacao", 400 },
+        { "POST", "/api/v1/auth/conta/segundo-fator/confirmacao", 400 },
+        { "POST", "/api/v1/auth/conta/segundo-fator/desligamento", 400 },
+        { "POST", "/api/v1/auth/conta/segundo-fator/codigos", 400 },
     };
 
     /// <summary>
