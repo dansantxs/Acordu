@@ -55,6 +55,21 @@ describe('acesso', () => {
         expect(await screen.findByRole('heading', { level: 1, name: /, Ana$/ })).toBeInTheDocument()
     })
 
+    it('com o segundo fator ligado (202), avisa e não abre a sessão (F20-46)', async () => {
+        servidor({
+            '/api/v1/auth/refresh': () => new Response(null, { status: 401 }),
+            '/api/v1/auth/login': () => json({ desafio: 'd', expiraEm: daquiA(300_000) }, 202),
+        })
+        await abrir('/entrar')
+        const usuario = userEvent.setup()
+        await usuario.type(await screen.findByLabelText('E-mail'), 'ana@exemplo.com')
+        await usuario.type(screen.getByLabelText('Senha'), 'senha certa')
+        await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Esta conta tem o segundo fator ligado')
+        expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    })
+
     it('mostra no campo o erro de validação do cadastro', async () => {
         servidor({
             '/api/v1/auth/refresh': () => new Response(null, { status: 401 }),

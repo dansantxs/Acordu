@@ -149,9 +149,10 @@ public sealed partial class ServicoSegundoFator : ISegundoFatorDaConta
                 throw new TransicaoInvalidaException(atual is { Ligado: true } ? MensagensDoSegundoFator.JaLigado : MensagensDoSegundoFator.SemAtivacao);
             }
 
-            // O carimbo relido (rodada 1 da revisão): a redefinição ou a troca de senha que fez commit antes da trava encerrou
-            // as sessões e vale como o fim da ativação pendente pedida antes dela, como a troca de e-mail pendente (F20-75).
-            // Esta confirmação não liga, sem gravar nada, com a recusa da ativação que não vale mais.
+            // O carimbo relido (rodada 1 da revisão): a redefinição ou a troca de senha que fez commit entre o começo desta
+            // confirmação e a trava faz esta confirmação não ligar, sem gravar nada, com a recusa da ativação que não vale
+            // mais. Só a que concorre com a confirmação: a senha mudada antes dela não apaga o SegredoPendente, e a ativação
+            // continua valendo até os 15 minutos para quem entrar com a senha nova.
             if (ConferenciaDoSegundoFator.CarimboMudou(carimbo, usuario))
                 throw new TransicaoInvalidaException(MensagensDoSegundoFator.SemAtivacao);
 
@@ -250,7 +251,7 @@ public sealed partial class ServicoSegundoFator : ISegundoFatorDaConta
             throw ErroDeCampo.Criar(MensagensDoSegundoFator.CampoSenha, MensagensDoSegundoFator.Bloqueada);
         if (!await _usuarios.CheckPasswordAsync(usuario, senha))
         {
-            await _usuarios.AccessFailedAsync(usuario);
+            await FalhasDaConta.ContarAsync(_db, _usuarios, usuario);
             throw ErroDeCampo.Criar(MensagensDoSegundoFator.CampoSenha, MensagensDoSegundoFator.SenhaIncorreta);
         }
     }

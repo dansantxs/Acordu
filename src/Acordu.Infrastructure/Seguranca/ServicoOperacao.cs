@@ -65,33 +65,36 @@ public sealed class ServicoOperacao : IServicoOperacao
         if (usuario is null)
         {
             HashDescartavel(senha);
-            return await FalhaAsync(null, email, "email-desconhecido", cancellationToken);
+            return await FalhaAsync(null, email, "email-desconhecido");
         }
 
         if (string.IsNullOrEmpty(senha))
         {
             HashDescartavel(senha);
-            return await FalhaAsync(usuario, email, "senha", cancellationToken);
+            return await FalhaAsync(usuario, email, "senha");
         }
 
         // Bloqueio e contagem de falhas do Identity valem como no login (5 falhas, 15 min; segurança §4).
         if (await _usuarios.IsLockedOutAsync(usuario))
         {
             HashDescartavel(senha);
-            return await FalhaAsync(usuario, email, "bloqueado", cancellationToken);
+            return await FalhaAsync(usuario, email, "bloqueado");
         }
         if (!await _usuarios.CheckPasswordAsync(usuario, senha))
         {
-            await _usuarios.AccessFailedAsync(usuario);
-            return await FalhaAsync(usuario, email, "senha", cancellationToken);
+            await FalhasDaConta.ContarAsync(_db, _usuarios, usuario);
+            return await FalhaAsync(usuario, email, "senha");
         }
 
         if (!_operadores.Contem(usuario.Email))
-            return await FalhaAsync(usuario, email, "nao-operador", cancellationToken);
+            return await FalhaAsync(usuario, email, "nao-operador");
         if (!usuario.EmailConfirmed)
-            return await FalhaAsync(usuario, email, "email-nao-confirmado", cancellationToken);
+            return await FalhaAsync(usuario, email, "email-nao-confirmado");
 
-        await _usuarios.ResetAccessFailedCountAsync(usuario);
+        // Com o segundo fator ligado, a senha certa não zera a contagem: só o código certo (ADR 0021, item 4). Senão, a área
+        // seria um atalho para testar códigos no login sem bloquear.
+        if (await ConferenciaDoSegundoFator.LerAsync(_db, usuario.Id, cancellationToken) is not { Ligado: true })
+            await _usuarios.ResetAccessFailedCountAsync(usuario);
         _db.Add(RegistroAuditoria.Criar(
             null, usuario.Id, AcoesAuditoria.OperacaoSessao, null, null, null, _origem.Ip, _relogio.GetUtcNow()));
         await _db.SaveChangesAsync(cancellationToken);
@@ -126,7 +129,7 @@ public sealed class ServicoOperacao : IServicoOperacao
     private static string? _hashDescartavel;
 
     /// <summary>Recusa: na trilha sem tenant, com o e-mail digitado e o motivo; a resposta não distingue.</summary>
-    private async Task<Guid?> FalhaAsync(Usuario? usuario, string? email, string motivo, CancellationToken cancellationToken)
+    private async Task<Guid?> FalhaAsync(Usuario? usuario, string? email, string motivo)
     {
         var digitado = email?.Trim() ?? string.Empty;
         if (digitado.Length > LimitesTexto.Email)
@@ -140,7 +143,8 @@ public sealed class ServicoOperacao : IServicoOperacao
             TrilhaDeAuditoria.Serializar(new { email = digitado, motivo }),
             _origem.Ip,
             _relogio.GetUtcNow()));
-        await _db.SaveChangesAsync(cancellationToken);
+        // Sem o token da requisição: abortar a conexão não tira a recusa da trilha.
+        await _db.SaveChangesAsync(CancellationToken.None);
         return null;
     }
 }

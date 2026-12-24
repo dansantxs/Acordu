@@ -54,6 +54,7 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
     private readonly OpcoesCadastro _cadastro;
     private readonly RegistroConvitesEmpresa _convitesEmpresa;
     private readonly IDominiosDescartaveis _descartaveis;
+    private readonly CifraSegundoFator _cifra;
 
     public ServicoAutenticacao(
         AcorduDbContext db,
@@ -71,8 +72,11 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         OpcoesTextosLegais textos,
         OpcoesCadastro cadastro,
         RegistroConvitesEmpresa convitesEmpresa,
-        IDominiosDescartaveis descartaveis)
+        IDominiosDescartaveis descartaveis,
+        CifraSegundoFator cifra)
     {
+        ArgumentNullException.ThrowIfNull(cifra);
+        _cifra = cifra;
         ArgumentNullException.ThrowIfNull(descartaveis);
         _descartaveis = descartaveis;
         ArgumentNullException.ThrowIfNull(cadastro);
@@ -267,36 +271,67 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         return new ConviteEmpresaInfo(email, await _usuarios.FindByEmailAsync(email) is not null);
     }
 
-    public async Task<Sessao?> EntrarAsync(string email, string senha, CancellationToken cancellationToken = default)
+    public async Task<ResultadoDoLogin?> EntrarAsync(string email, string senha, CancellationToken cancellationToken = default)
     {
         var usuario = string.IsNullOrWhiteSpace(email) ? null : await _usuarios.FindByEmailAsync(email.Trim());
         if (usuario is null)
-            return await FalhaNoLoginAsync(null, email, "email-desconhecido", cancellationToken);
+            return await RecusarAsync(null, "email-desconhecido");
         if (string.IsNullOrEmpty(senha))
-            return await FalhaNoLoginAsync(usuario, email, "senha", cancellationToken);
+            return await RecusarAsync(usuario, "senha");
         if (await _usuarios.IsLockedOutAsync(usuario))
-            return await FalhaNoLoginAsync(usuario, email, "bloqueado", cancellationToken);
+            return await RecusarAsync(usuario, MotivoBloqueado);
         if (!await _usuarios.CheckPasswordAsync(usuario, senha))
         {
-            await _usuarios.AccessFailedAsync(usuario);
-            return await FalhaNoLoginAsync(usuario, email, "senha", cancellationToken);
+            await FalhasDaConta.ContarAsync(_db, _usuarios, usuario);
+            return await RecusarAsync(usuario, "senha");
         }
 
-        await _usuarios.ResetAccessFailedCountAsync(usuario);
+        // Com o segundo fator ligado, a senha certa não zera a contagem: só o código certo (ADR 0021, item 4). Senão, quem tem
+        // a senha testaria códigos sem fim, entrando com ela entre uma tentativa e outra.
+        var comSegundoFator = await ConferenciaDoSegundoFator.LerAsync(_db, usuario.Id, cancellationToken) is { Ligado: true };
+        if (!comSegundoFator)
+            await _usuarios.ResetAccessFailedCountAsync(usuario);
+        var vinculo = await VinculoDoLoginAsync(usuario, cancellationToken);
+        if (vinculo is null)
+            return await RecusarAsync(usuario, MotivoSemVinculo);
+
+        var agora = _relogio.GetUtcNow();
+        if (comSegundoFator)
+        {
+            // A etapa do código (F20-46): nada é gravado aqui. Em segundos inteiros, como a validade do token do desafio.
+            var expiraEm = DateTimeOffset.FromUnixTimeSeconds((agora + ValidadeDesafio).ToUnixTimeSeconds());
+            return ResultadoDoLogin.PedeCodigo(new DesafioDeLogin(usuario.Id, HashDoCarimbo(usuario), expiraEm));
+        }
+
+        var sessao = await AbrirNoLoginAsync(usuario, vinculo, agora, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+        return ResultadoDoLogin.Aberta(sessao);
+
+        async Task<ResultadoDoLogin?> RecusarAsync(Usuario? conta, string motivo)
+        {
+            await FalhaNoLoginAsync(conta, email, motivo);
+            return null;
+        }
+    }
+
+    /// <summary>O vínculo em que o login abre: o do último tenant usado ou, sem ele, o primeiro.</summary>
+    private async Task<Vinculo?> VinculoDoLoginAsync(Usuario usuario, CancellationToken cancellationToken)
+    {
         var vinculos = await _db.Vinculos.IgnoreQueryFilters(Filtros)
             .Where(v => v.UsuarioId == usuario.Id)
             .OrderBy(v => v.Id) // Ids v7: ordem de criação
             .ToListAsync(cancellationToken);
-        var vinculo = vinculos.FirstOrDefault(v => v.TenantId == usuario.UltimoTenantId) ?? vinculos.FirstOrDefault();
-        if (vinculo is null)
-            return await FalhaNoLoginAsync(usuario, email, "sem-vinculo", cancellationToken);
+        return vinculos.FirstOrDefault(v => v.TenantId == usuario.UltimoTenantId) ?? vinculos.FirstOrDefault();
+    }
 
-        var agora = _relogio.GetUtcNow();
+    /// <summary>Abre a sessão do login e registra o sucesso; quem chama grava.</summary>
+    private async Task<Sessao> AbrirNoLoginAsync(
+        Usuario usuario, Vinculo vinculo, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
         var sessao = Abrir(usuario, vinculo, await PapelAsync(vinculo, cancellationToken), agora);
         // Sucesso fica no tenant da sessão emitida: o Dono dele vê (segurança §8).
         _db.Add(RegistroAuditoria.Criar(
             vinculo.TenantId, usuario.Id, AcoesAuditoria.LoginSucesso, null, null, null, _origem.Ip, agora));
-        await _db.SaveChangesAsync(cancellationToken);
         return sessao;
     }
 
@@ -304,7 +339,7 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
     /// Login recusado: auditado sem tenant (só a operação vê), com o e-mail digitado e o motivo; a resposta continua
     /// sem distinguir o motivo.
     /// </summary>
-    private async Task<Sessao?> FalhaNoLoginAsync(Usuario? usuario, string? email, string motivo, CancellationToken cancellationToken)
+    private async Task<Sessao?> FalhaNoLoginAsync(Usuario? usuario, string? email, string motivo)
     {
         var digitado = email?.Trim() ?? string.Empty;
         if (digitado.Length > LimitesTexto.Email)
@@ -318,7 +353,8 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
             TrilhaDeAuditoria.Serializar(new { email = digitado, motivo }),
             _origem.Ip,
             _relogio.GetUtcNow()));
-        await _db.SaveChangesAsync(cancellationToken);
+        // Sem o token da requisição: abortar a conexão não tira a recusa da trilha.
+        await _db.SaveChangesAsync(CancellationToken.None);
         return null;
     }
 
@@ -445,8 +481,10 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
     }
 
     public async Task<Sessao?> AceitarConviteAsync(
-        string token, string? nome, string senha, CancellationToken cancellationToken = default)
+        string token, string? nome, string senha, string? codigo = null, CancellationToken cancellationToken = default)
     {
+        // O código fora do formato (F20-59): 400 antes do banco, sem contar para o bloqueio.
+        ConferenciaDoSegundoFator.RecusarForaDoFormato(codigo);
         var dados = await ConviteValidoAsync(token, cancellationToken);
         if (dados is null)
             return null;
@@ -459,10 +497,12 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
 
         // Conta existente: a senha é conferida antes da transação, para a contagem de falhas (lockout) ficar gravada.
         var usuario = await _usuarios.FindByEmailAsync(contato.Email);
-        if (usuario is not null)
-            await ConferirSenhaAsync(usuario, senha);
+        var carimbo = usuario is null ? null : await ConferirContaDoConviteAsync(usuario, senha, codigo, cancellationToken);
 
         await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var uso = usuario is null
+            ? UsoDoCodigo.Desligado
+            : await UsarContaNoConviteAsync(usuario, senha, codigo, carimbo, agora, transacao, cancellationToken);
         usuario ??= await CriarUsuarioDoConviteAsync(
             contato.Email, string.IsNullOrWhiteSpace(nome) ? contato.Nome : nome, senha);
 
@@ -476,8 +516,10 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         convite.Aceitar(token, usuario.Id, agora);
 
         var sessao = Abrir(usuario, vinculo, papel, agora);
+        RegistrarRecuperacao(usuario.Id, vinculo.TenantId, uso, agora);
         await _db.SaveChangesAsync(cancellationToken);
         await transacao.CommitAsync(cancellationToken);
+        await AvisarRecuperacaoAsync(usuario, uso);
         return sessao;
     }
 
@@ -497,8 +539,11 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         string senha,
         string? versaoTermos = null,
         string? versaoPrivacidade = null,
+        string? codigo = null,
         CancellationToken cancellationToken = default)
     {
+        // O código fora do formato (F20-59): 400 antes do banco, sem contar para o bloqueio.
+        ConferenciaDoSegundoFator.RecusarForaDoFormato(codigo);
         var dados = await ConviteEquipeValidoAsync(token, cancellationToken);
         if (dados is null)
             return null;
@@ -514,10 +559,12 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
 
         // Conta existente: a senha é conferida antes da transação, para a contagem de falhas (lockout) ficar gravada.
         var usuario = await _usuarios.FindByEmailAsync(convite.Email);
-        if (usuario is not null)
-            await ConferirSenhaAsync(usuario, senha);
+        var carimbo = usuario is null ? null : await ConferirContaDoConviteAsync(usuario, senha, codigo, cancellationToken);
 
         await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var uso = usuario is null
+            ? UsoDoCodigo.Desligado
+            : await UsarContaNoConviteAsync(usuario, senha, codigo, carimbo, agora, transacao, cancellationToken);
         if (usuario is null)
         {
             if (string.IsNullOrWhiteSpace(nome))
@@ -537,8 +584,10 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
             await _aceites.RegistrarVigentesAsync(usuario.Id, FormaAceiteTexto.Aceite, agora, cancellationToken);
 
         var sessao = Abrir(usuario, vinculo, papel, agora);
+        RegistrarRecuperacao(usuario.Id, vinculo.TenantId, uso, agora);
         await _db.SaveChangesAsync(cancellationToken);
         await transacao.CommitAsync(cancellationToken);
+        await AvisarRecuperacaoAsync(usuario, uso);
         return sessao;
     }
 
@@ -920,19 +969,6 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
 
     [LoggerMessage(EventId = 300, Level = LogLevel.Warning, Message = "Falha ao enviar o e-mail '{Categoria}' da conta.")]
     private static partial void FalhaNoEmail(ILogger logger, string categoria, Exception excecao);
-
-    private async Task ConferirSenhaAsync(Usuario usuario, string senha)
-    {
-        if (await _usuarios.IsLockedOutAsync(usuario))
-            throw new ArgumentException("Conta bloqueada por tentativas de senha. Tente de novo em alguns minutos.", nameof(senha));
-        if (!await _usuarios.CheckPasswordAsync(usuario, senha))
-        {
-            await _usuarios.AccessFailedAsync(usuario);
-            throw new ArgumentException("Senha incorreta. Este e-mail já tem conta no Acordu: use a senha dela.", nameof(senha));
-        }
-
-        await _usuarios.ResetAccessFailedCountAsync(usuario);
-    }
 
     private async Task<RefreshToken?> RefreshAsync(string? token, CancellationToken cancellationToken)
     {

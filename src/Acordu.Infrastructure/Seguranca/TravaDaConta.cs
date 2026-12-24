@@ -20,13 +20,14 @@ namespace Acordu.Infrastructure.Seguranca;
 /// que a senha nova também encerra, e o último tenant do usuário), o pedido de troca de e-mail (rodada 5) e, desde o F20e,
 /// as quatro ações do segundo fator (ativação, confirmação, desligamento e códigos novos, <see cref="ServicoSegundoFator"/>)
 /// e as trocas de senha e de e-mail com o código (<c>segundos_fatores</c> e <c>codigos_recuperacao</c> depois da conta,
-/// <see cref="ConferenciaDoSegundoFator.UsarSobATravaAsync"/>). Caminho novo que atualize a conta e outra linha que já
-/// existe dela na mesma transação chama este método logo depois da liberação das empresas (ou no início, sem ela). O login,
-/// o cadastro e os aceites de convite só inserem sessão e refresh antes de gravar o usuário, e não fecham ciclo: as linhas
-/// inseridas são novas e invisíveis para quem segura a conta, que nunca as pede (<c>sessoes_conta</c> e
-/// <c>refresh_tokens</c> não têm chave estrangeira para <c>usuarios</c>); se o login ainda atualizar <c>usuarios</c>, espera
-/// ali sem segurar nada que a outra transação peça. O logout grava só o refresh e a sessão,
-/// na mesma ordem de tabelas da troca de senha.
+/// <see cref="ConferenciaDoSegundoFator.UsarSobATravaAsync"/>). Desde o F20f, também a etapa do código do login e o aceite
+/// de convite com conta existente (o código e a contagem de falhas depois da conta) e toda falha contada para o bloqueio
+/// (<see cref="FalhasDaConta"/>). Caminho novo que atualize a conta e outra linha que já existe dela na mesma transação
+/// chama este método logo depois da liberação das empresas (ou no início, sem ela). O login sem segundo fator, o cadastro
+/// e o aceite de convite com conta nova só inserem sessão e refresh antes de gravar o usuário, e não fecham ciclo: as
+/// linhas inseridas são novas e invisíveis para quem segura a conta, que nunca as pede (<c>sessoes_conta</c> e
+/// <c>refresh_tokens</c> não têm chave estrangeira para <c>usuarios</c>); se o login ainda atualizar <c>usuarios</c>,
+/// espera ali sem segurar nada que a outra transação peça. O logout grava só o refresh e a sessão, na mesma ordem de tabelas da troca de senha.
 /// </para>
 /// <para>
 /// A trava não basta para quem decidiu algo pela conta antes dela: a troca de senha (rodada 4 da revisão) e o pedido de

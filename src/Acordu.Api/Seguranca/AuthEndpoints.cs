@@ -55,9 +55,30 @@ internal static class AuthEndpoints
             LoginRequest corpo, IServicoAutenticacao servico, ConfiguracaoJwt jwt, TimeProvider relogio, HttpResponse resposta,
             CancellationToken cancellationToken) =>
         {
-            var sessao = await servico.EntrarAsync(corpo.Email, corpo.Senha, cancellationToken);
+            var resultado = await servico.EntrarAsync(corpo.Email, corpo.Senha, cancellationToken);
+            return resultado switch
+            {
+                { Sessao: { } sessao } => Results.Ok(Responder(sessao, jwt, relogio, resposta)),
+                // Segundo fator ligado (F20-46; ADR 0021, item 5): o desafio, sem cookie nem sessão.
+                { Desafio: { } desafio } => Results.Json(
+                    EmissorDesafio.Emitir(desafio, jwt, relogio.GetUtcNow()), statusCode: StatusCodes.Status202Accepted),
+                _ => NaoAutenticado("E-mail ou senha inválidos, ou acesso bloqueado temporariamente."),
+            };
+        })
+            .RequireRateLimiting(ComposicaoSeguranca.LimiteAuth)
+            .Produces<TokenDeAcesso>()
+            .Produces<EtapaDoCodigo>(StatusCodes.Status202Accepted);
+
+        // A etapa do código (F20-47, F20-49 a F20-52): código errado → 400 em codigo; desafio que não vale ou conta bloqueada
+        // → 401, sem distinguir.
+        publicas.MapPost("/login/codigo", async (
+            LoginCodigoRequest corpo, IServicoAutenticacao servico, ConfiguracaoJwt jwt, TimeProvider relogio, HttpResponse resposta,
+            CancellationToken cancellationToken) =>
+        {
+            var desafio = await EmissorDesafio.LerAsync(corpo.Desafio, jwt);
+            var sessao = await servico.EntrarComCodigoAsync(desafio, corpo.Codigo, cancellationToken);
             return sessao is null
-                ? NaoAutenticado("E-mail ou senha inválidos, ou acesso bloqueado temporariamente.")
+                ? NaoAutenticado(MensagensDoSegundoFator.EtapaVencida)
                 : Results.Ok(Responder(sessao, jwt, relogio, resposta));
         })
             .RequireRateLimiting(ComposicaoSeguranca.LimiteAuth)
@@ -101,7 +122,8 @@ internal static class AuthEndpoints
             AceiteConviteRequest corpo, IServicoAutenticacao servico, ConfiguracaoJwt jwt, TimeProvider relogio,
             HttpResponse resposta, CancellationToken cancellationToken) =>
         {
-            var sessao = await servico.AceitarConviteAsync(corpo.Token, corpo.Nome, corpo.Senha, cancellationToken);
+            var sessao = await servico.AceitarConviteAsync(
+                corpo.Token, corpo.Nome, corpo.Senha, corpo.Codigo, cancellationToken);
             return sessao is null
                 ? ConviteInvalido()
                 : Results.Created("/api/v1/auth/eu", Responder(sessao, jwt, relogio, resposta));
@@ -167,7 +189,7 @@ internal static class AuthEndpoints
             HttpResponse resposta, CancellationToken cancellationToken) =>
         {
             var sessao = await servico.AceitarConviteEquipeAsync(
-                corpo.Token, corpo.Nome, corpo.Senha, corpo.VersaoTermos, corpo.VersaoPrivacidade, cancellationToken);
+                corpo.Token, corpo.Nome, corpo.Senha, corpo.VersaoTermos, corpo.VersaoPrivacidade, corpo.Codigo, cancellationToken);
             return sessao is null
                 ? ConviteInvalido()
                 : Results.Created("/api/v1/auth/eu", Responder(sessao, jwt, relogio, resposta));

@@ -150,7 +150,7 @@ acordu/
 │  │  ├─ EntradaEmail/                 # /internal/email/entrada (Worker da entrada por e-mail, F15d)
 │  │  │  └─ Portal/                    # /api/v1/portal/*
 │  │  ├─ Middleware/                   # contexto de tenant/cliente, Problem Details
-│  │  ├─ Seguranca/                    # autenticação, políticas, JWT, cookie do refresh, rotas /auth (com /auth/conta, F20a)
+│  │  ├─ Seguranca/                    # autenticação, políticas, JWT, desafio do segundo fator, cookie do refresh, rotas /auth (com /auth/conta, F20a)
 │  │  │                                # e os middlewares de segurança: barreira da operação, SessaoDaConta (sessão conferida, F20a);
 │  │  │                                # LimiteDaConta (filtro de /auth/conta: escritas por conta e por IP, F20c)
 │  │  ├─ Program.cs

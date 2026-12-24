@@ -64,7 +64,7 @@ public static class MensagensDoSegundoFator
     public const string SenhaIncorreta = MensagensDaTrocaDeEmail.SenhaIncorreta;
     public const string Bloqueada = MensagensDaTrocaDeSenha.Bloqueada;
 
-    /// <summary>Campo vazio quando o código é pedido (design D5, o mesmo texto do login e dos convites no F20f).</summary>
+    /// <summary>Campo vazio quando o código é pedido (design D5; o mesmo texto no login e nos aceites de convite).</summary>
     public const string InformeOCodigo = "Informe o código do aplicativo autenticador ou um código de recuperação.";
 
     /// <summary>Nem 6 dígitos nem um código de recuperação (F20-59).</summary>
@@ -75,6 +75,9 @@ public static class MensagensDoSegundoFator
     public const string SoDoAplicativo = "Use os 6 dígitos que o aplicativo autenticador mostra.";
 
     public const string CodigoIncorreto = "Código incorreto.";
+
+    /// <summary>A etapa do código do login que não vale mais, sem dizer o motivo (F20-50).</summary>
+    public const string EtapaVencida = "A etapa do código venceu. Entre de novo.";
     public const string JaLigado = "O segundo fator já está ligado nesta conta.";
     public const string NaoLigado = "O segundo fator não está ligado nesta conta.";
     public const string SemAtivacao = "A ativação do segundo fator venceu ou não foi pedida. Comece de novo.";
