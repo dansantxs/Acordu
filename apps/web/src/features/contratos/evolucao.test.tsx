@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mesAtual, nomeDoMes, somarMeses } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json, type Rotas } from '@/testes/app'
-import { graficoNaTela, graficosFalsos } from '@/testes/chartjsFalso'
+import { esperarGrafico, graficoNaTela, graficosFalsos } from '@/testes/chartjsFalso'
 
 /** Evolução do consumo na página do contrato (F19m; F19-73 a F19-79): o gráfico desenha o que a rota devolve. */
 const ID = '0199f0a0-0000-7000-8000-0000000000e1'
@@ -123,7 +123,7 @@ describe('evolução do consumo do contrato', () => {
         await screen.findByRole('img', { name: NOME })
         expect(chamadas.find((c) => c.caminho.endsWith('/evolucao'))?.consulta.get('ate')).toBe(mes)
 
-        const grafico = graficoNaTela(NOME)!
+        const grafico = await esperarGrafico(NOME)
         expect(grafico.data.labels).toHaveLength(12)
         expect(grafico.data.datasets.map((d) => d.label)).toEqual(['Consumido', 'Contratado'])
         expect(emMinutos(grafico.data.datasets[0]!.data)).toEqual(Array.from({ length: 12 }, (_, i) => 60 * (i + 1)))
@@ -153,7 +153,7 @@ describe('evolução do consumo do contrato', () => {
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
 
-        const grafico = graficoNaTela(NOME)!
+        const grafico = await esperarGrafico(NOME)
         expect(grafico.data.datasets.map((d) => d.label)).toEqual(['Consumido no mês', 'Saldo no fim do mês'])
         expect(emMinutos(grafico.data.datasets[0]!.data)).toEqual(Array(12).fill(300))
         expect(emMinutos(grafico.data.datasets[1]!.data)).toEqual(saldos)
@@ -175,7 +175,7 @@ describe('evolução do consumo do contrato', () => {
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
 
-        const grafico = graficoNaTela(NOME)!
+        const grafico = await esperarGrafico(NOME)
         expect(grafico.data.datasets.map((d) => d.label)).toEqual(['Consumido'])
         expect(emMinutos(grafico.data.datasets[0]!.data)).toEqual(Array.from({ length: 12 }, (_, i) => 30 * i))
         const linhas = await alternativa()
@@ -194,7 +194,7 @@ describe('evolução do consumo do contrato', () => {
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
 
-        const grafico = graficoNaTela(NOME)!
+        const grafico = await esperarGrafico(NOME)
         const [acento, verde, vermelho] = ['#111111', '#222222', '#333333']
         expect(grafico.data.datasets[0]!.backgroundColor).toEqual([...Array(10).fill(acento), vermelho, acento])
         expect(grafico.data.datasets[1]!.backgroundColor).toEqual(Array(12).fill(verde))
@@ -216,7 +216,7 @@ describe('evolução do consumo do contrato', () => {
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
 
-        const grafico = graficoNaTela(NOME)!
+        const grafico = await esperarGrafico(NOME)
         const [acento, verde, vermelho] = ['#111111', '#222222', '#333333']
         expect(grafico.data.datasets[0]!.backgroundColor).toEqual(Array(12).fill(acento))
         expect(grafico.data.datasets[1]!.backgroundColor).toEqual([...Array(11).fill(verde), vermelho])
@@ -236,6 +236,7 @@ describe('evolução do consumo do contrato', () => {
         ])
         const roteador = await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
+        const grafico = await esperarGrafico(NOME)
         const ultima = (rota: string, campo: string) =>
             chamadas
                 .filter((c) => c.caminho.endsWith(rota))
@@ -244,7 +245,7 @@ describe('evolução do consumo do contrato', () => {
         const escolhido = somarMeses(mes, -3)
 
         // Mouse ou toque: o Chart.js entrega o clique (o toque vira clique no navegador) com a barra escolhida.
-        act(() => graficoNaTela(NOME)!.options.onClick!({}, [{ index: 8 }]))
+        act(() => grafico.options.onClick!({}, [{ index: 8 }]))
         await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ mes: escolhido }))
         // A régua, os ajustes e o fechamento passam a ser daquele mês; o gráfico vai até ele.
         await vi.waitFor(() => expect(ultima('/consumo', 'periodo')).toBe(escolhido))
@@ -271,7 +272,8 @@ describe('evolução do consumo do contrato', () => {
         await vi.waitFor(() => expect(graficoNaTela(NOME)!.data.labels).toHaveLength(12))
         roteador.history.push(`/contratos/${ID}`)
         await vi.waitFor(() => expect(ultima('/evolucao', 'ate')).toBe(mes))
-        act(() => graficoNaTela(NOME)!.options.onClick!({}, [{ index: 10 }]))
+        const doMesCorrente = await esperarGrafico(NOME)
+        act(() => doMesCorrente.options.onClick!({}, [{ index: 10 }]))
         await vi.waitFor(() => expect(roteador.state.location.search).toEqual({ mes: somarMeses(mes, -1) }))
         act(() => graficoNaTela(NOME)!.options.onClick!({}, [{ index: 11 }]))
         await vi.waitFor(() => expect(roteador.state.location.search.mes).toBeUndefined())
@@ -324,6 +326,7 @@ describe('evolução do consumo do contrato', () => {
         )
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
+        await esperarGrafico(NOME)
         const ultimo = (serie: number) => emMinutos(graficoNaTela(NOME)!.data.datasets[serie]!.data).at(-1)
         expect(ultimo(0)).toBe(600)
         expect(ultimo(1)).toBe(600)
@@ -382,6 +385,7 @@ describe('evolução do consumo do contrato', () => {
         )
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
+        await esperarGrafico(NOME)
         const ultimo = () => emMinutos(graficoNaTela(NOME)!.data.datasets[0]!.data).at(-1)
         expect(ultimo()).toBe(600)
         const usuario = userEvent.setup()
@@ -407,7 +411,7 @@ describe('evolução do consumo do contrato', () => {
         )
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
-        const grafico = graficoNaTela(NOME)!
+        const grafico = await esperarGrafico(NOME)
         expect(grafico.data.datasets[0]!.backgroundColor).toEqual([...Array(10).fill('#111111'), '#333333', '#111111'])
         const linhas = await alternativa()
         expect(linhas[10]).toEqual([nomeDoMes(somarMeses(mes, -2)), '21h', '22h', 'dentro do contratado'])
@@ -431,7 +435,7 @@ describe('evolução do consumo do contrato', () => {
         )
         await abrir(`/contratos/${ID}`)
         await screen.findByRole('img', { name: NOME })
-        expect(graficoNaTela(NOME)!.data.datasets[1]!.data.slice(0, 3)).toEqual([null, null, null])
+        expect((await esperarGrafico(NOME)).data.datasets[1]!.data.slice(0, 3)).toEqual([null, null, null])
         const linhas = await alternativa()
         expect(linhas[1]).toEqual([nomeDoMes(somarMeses(mes, -11)), '10h', '—', 'dentro do contratado'])
     })

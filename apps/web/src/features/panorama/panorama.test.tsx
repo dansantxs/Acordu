@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fimDoMes, mesAtual, somarMeses } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json } from '@/testes/app'
-import { graficoNaTela, graficosFalsos } from '@/testes/chartjsFalso'
+import { esperarGrafico, graficoNaTela, graficosFalsos } from '@/testes/chartjsFalso'
 
 const mes = mesAtual('America/Sao_Paulo')
 const anterior = somarMeses(mes, -1)
@@ -56,7 +56,7 @@ describe('panorama', () => {
         expect(screen.getByText('93%')).toBeInTheDocument()
         expect(screen.getByText(/174h00|174h/)).toBeInTheDocument()
         await screen.findByRole('img', { name: 'Consumo dos contratos este mês' })
-        expect(graficoNaTela('Consumo dos contratos este mês')?.data.datasets[0]?.data).toEqual([86])
+        expect((await esperarGrafico('Consumo dos contratos este mês')).data.datasets[0]?.data).toEqual([86])
         expect(chamadas.find((c) => c.caminho === '/api/v1/dashboard')?.consulta.get('de')).toBe(`${mes}-01`)
 
         await userEvent.setup().click(screen.getByRole('tab', { name: 'Mês passado' }))
@@ -205,7 +205,7 @@ describe('panorama em gráficos', () => {
         expect(horas).toHaveTextContent('174h20 apontadas: 152h faturáveis e 22h20 não faturáveis')
 
         await within(horas).findByRole('img', { name: HORAS })
-        const divisao = graficoNaTela(HORAS)!
+        const divisao = await esperarGrafico(HORAS)
         expect(divisao.data.labels).toEqual(['Faturáveis', 'Não faturáveis'])
         expect(divisao.data.datasets[0]!.data.map((h) => Math.round(h! * 60))).toEqual([9120, 1340])
         expect(await alternativa(HORAS)).toEqual([
@@ -215,7 +215,7 @@ describe('panorama em gráficos', () => {
         ])
 
         await within(horas).findByRole('img', { name: POR_CLIENTE })
-        const porCliente = graficoNaTela(POR_CLIENTE)!
+        const porCliente = await esperarGrafico(POR_CLIENTE)
         expect(porCliente.data.labels).toEqual(['Padaria Bom Grão', 'Oficina Roda Viva', 'Escola Aprender'])
         expect(porCliente.data.datasets[0]!.data.map((h) => Math.round(h! * 60))).toEqual([1035, 600, 45])
         expect(await alternativa(POR_CLIENTE)).toEqual([
@@ -230,9 +230,10 @@ describe('panorama em gráficos', () => {
         comDados(['dashboard.ver', 'cliente.ver'])
         const roteador = await abrir('/panorama')
         await screen.findByRole('img', { name: POR_CLIENTE })
+        const porCliente = await esperarGrafico(POR_CLIENTE)
 
         // Mouse ou toque: o Chart.js entrega o clique (o toque vira clique no navegador) com a barra escolhida.
-        act(() => graficoNaTela(POR_CLIENTE)!.options.onClick!({}, [{ index: 1 }]))
+        act(() => porCliente.options.onClick!({}, [{ index: 1 }]))
         await vi.waitFor(() => expect(roteador.state.location.pathname).toBe(`/clientes/${C2}`))
 
         // Teclado: a alternativa em texto tem o link de cada cliente, como o link de hoje.
@@ -255,7 +256,7 @@ describe('panorama em gráficos', () => {
         const roteador = await abrir('/panorama')
         const bloco = await screen.findByRole('region', { name: 'Contratos este mês' })
         await within(bloco).findByRole('img', { name: CONTRATOS })
-        const consumo = graficoNaTela(CONTRATOS)!
+        const consumo = await esperarGrafico(CONTRATOS)
         expect(consumo.data.labels).toEqual([
             ['Oficina Roda Viva (Banco de horas)', '13h de 10h · 130% (passou do contratado)'],
             ['Padaria Bom Grão (Mensal fixo)', '17h15 de 20h · 86%'],
@@ -288,7 +289,7 @@ describe('panorama em gráficos', () => {
         await abrir('/panorama')
         await screen.findByRole('img', { name: CONTRATOS })
         // No eixo do gráfico, ao lado da barra, e na alternativa: o percentual acima de 100 e o "passou" em texto.
-        expect(graficoNaTela(CONTRATOS)!.data.labels[0]).toEqual([
+        expect((await esperarGrafico(CONTRATOS)).data.labels[0]).toEqual([
             'Oficina Roda Viva (Banco de horas)',
             '13h de 10h · 130% (passou do contratado)',
         ])
@@ -352,7 +353,7 @@ describe('panorama em gráficos', () => {
         })
         const roteador = await abrir('/panorama')
         await screen.findByRole('img', { name: POR_CLIENTE })
-        expect(graficoNaTela(POR_CLIENTE)!.data.labels).toHaveLength(3)
+        expect((await esperarGrafico(POR_CLIENTE)).data.labels).toHaveLength(3)
 
         const usuario = userEvent.setup()
         await usuario.click(screen.getByRole('tab', { name: 'Mês passado' }))
@@ -414,7 +415,12 @@ describe('panorama em gráficos', () => {
         await abrir('/panorama')
         await screen.findByRole('img', { name: CONTRATOS })
         const [acento, ambar, vermelho] = ['#111111', '#222222', '#333333']
-        expect(graficoNaTela(CONTRATOS)!.data.datasets[0]!.backgroundColor).toEqual([vermelho, ambar, acento, acento])
+        expect((await esperarGrafico(CONTRATOS)).data.datasets[0]!.backgroundColor).toEqual([
+            vermelho,
+            ambar,
+            acento,
+            acento,
+        ])
 
         // Outro tema: os tokens mudam e o gráfico lê de novo, sem recarregar a tela.
         fixarTokens('#aaaaaa', '#bbbbbb', '#cccccc')
@@ -452,7 +458,7 @@ describe('panorama em gráficos', () => {
         }))
         await abrir('/panorama')
         await screen.findByRole('img', { name: CONTRATOS })
-        expect(graficoNaTela(CONTRATOS)!.data.datasets[0]!.backgroundColor).toEqual([
+        expect((await esperarGrafico(CONTRATOS)).data.datasets[0]!.backgroundColor).toEqual([
             '#333333',
             '#333333',
             '#222222',
@@ -469,8 +475,7 @@ describe('panorama em gráficos', () => {
         comDados(['dashboard.ver', 'contrato.ver'])
         await abrir('/panorama')
         await screen.findByRole('img', { name: CONTRATOS })
-        const config = graficosFalsos.criados.filter((g) => !g.destruido && g.nome === CONTRATOS).at(-1)!
-            .config as unknown as {
+        const config = (await esperarGrafico(CONTRATOS)) as unknown as {
             plugins: { id: string; afterDatasetsDraw: (g: unknown) => void }[]
         }
         const plugin = config.plugins.find((p) => p.id === 'marcasAcordu')!
@@ -516,7 +521,7 @@ describe('panorama em gráficos', () => {
         const roteador = await abrir('/panorama')
         const bloco = await screen.findByRole('region', { name: 'Contratos este mês' })
         await within(bloco).findByRole('img', { name: CONTRATOS })
-        const config = graficosFalsos.criados.find((g) => g.nome === CONTRATOS)!.config as unknown as {
+        const config = (await esperarGrafico(CONTRATOS)) as unknown as {
             plugins: { id: string; afterDatasetsDraw: (g: unknown) => void }[]
             data: { datasets: { data: unknown[] }[] }
         }
