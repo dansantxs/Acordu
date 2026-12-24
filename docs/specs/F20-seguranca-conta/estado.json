@@ -1,7 +1,7 @@
 {
   "marco": "F20",
   "issue": 317,
-  "etapa": "IMPLEMENTANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F20d-troca-email",
   "pr": {
     "id": "F20d",
@@ -27,7 +27,7 @@
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 5
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -36,8 +36,14 @@
     "G1": "Portão G1: \"Marco da 317\" (chat, 23/12/2026)",
     "G2": "PR #370 mesclado"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "Revisor: sem log quando a confirmação falha; sem caso extra de concorrência",
+    "Testador: releitura depois da trava na confirmação de e-mail e duas redefinições simultâneas sem teste de concorrência",
+    "F20-20 (prazo) sem teste de tempo",
+    "Renovação e troca de empresa sob trava: custo não medido com carga",
+    "Login em curso durante troca/redefinição pode gravar sessão depois do encerramento (pré-existente; vale issue)"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-24T00:47:59Z",
-  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\""
+  "atualizadoEm": "2026-12-24T07:26:22Z",
+  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d)"
 }

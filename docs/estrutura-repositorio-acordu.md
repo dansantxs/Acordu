@@ -138,7 +138,8 @@ acordu/
 │  │  │                                # sessões da conta (F20a, ADR 0020): SessaoConta, fins, lista e encerramento, expurgo,
 │  │  │                                # analisador próprio do navegador e do sistema (NavegadorDaSessao);
 │  │  │                                # a conta em Minha conta (ServicoConta: resumo e troca de senha, F20c; troca de e-mail
-│  │  │                                # com TrocaEmail, tabela global trocas_email, e EmpresasDaConta, F20d)
+│  │  │                                # com TrocaEmail, tabela global trocas_email, e EmpresasDaConta, F20d;
+│  │  │                                # TravaDaConta, a ordem única de travas das transações da conta)
 │  │  └─ DependencyInjection.cs
 │  ├─ Acordu.Api/                      # COMPOSITION ROOT
 │  │  ├─ Endpoints/                    # minimal API por feature
