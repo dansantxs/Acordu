@@ -18,7 +18,14 @@ export async function seguirSeJaEntrou(voltar?: string): Promise<void> {
 export function retirarTokenDaUrl(
     tipo: TipoDeLink,
     token: string,
-    destino: '/convite' | '/portal/convite' | '/cadastro/convite' | '/conta/senha/nova' | '/conta/confirmacao',
+    destino:
+        | '/convite'
+        | '/portal/convite'
+        | '/cadastro/convite'
+        | '/conta/senha/nova'
+        | '/conta/confirmacao'
+        | '/conta/email'
+        | '/conta/email/nao-fui-eu',
 ) {
     guardarTokenDeLink(tipo, token)
     return redirect({ to: destino, replace: true })

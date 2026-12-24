@@ -36,6 +36,9 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['conta.sessao.encerramento', 'Sessão encerrada em Minha conta'],
             ['conta.sessao.encerramento-outras', 'Outras sessões encerradas em Minha conta'],
             ['conta.senha.troca', 'Senha trocada em Minha conta'],
+            ['conta.email.pedido', 'Troca de e-mail pedida em Minha conta'],
+            ['conta.email.confirmacao', 'Troca de e-mail confirmada pelo link'],
+            ['conta.email.cancelamento', 'Troca de e-mail cancelada'],
         ],
     },
     {
