@@ -18,11 +18,11 @@ namespace Acordu.Api.FunctionalTests;
 public sealed class RotasDaContaTests(ApiFixture api)
 {
     /// <summary>
-    /// As rotas da conta que pedem sessão, com o status de quem pode usá-las e não manda corpo. O encerramento leva o id de
-    /// uma sessão que não existe: <c>404</c> é a resposta de quem pode (a rota funcionou e não achou nada); a troca de senha sem
-    /// corpo, <c>400</c> (F20c).
+    /// As rotas da conta que pedem sessão e servem à equipe e ao contato do portal, com o status de quem pode usá-las e não
+    /// manda corpo. O encerramento leva o id de uma sessão que não existe: <c>404</c> é a resposta de quem pode (a rota
+    /// funcionou e não achou nada); a troca de senha sem corpo, <c>400</c> (F20c).
     /// </summary>
-    public static TheoryData<string, string, int> Rotas => new()
+    public static TheoryData<string, string, int> RotasDeQuemTemConta => new()
     {
         { "GET", "/api/v1/auth/conta", 200 },
         { "POST", "/api/v1/auth/conta/senha", 400 },
@@ -30,6 +30,32 @@ public sealed class RotasDaContaTests(ApiFixture api)
         { "POST", $"/api/v1/auth/conta/sessoes/{Guid.Empty}/encerramento", 404 },
         { "POST", "/api/v1/auth/conta/sessoes/encerramento", 204 },
     };
+
+    /// <summary>
+    /// As rotas da conta só da equipe (a troca de e-mail, F20d; pergunta 6 da spec: o contato do portal recebe <c>403</c>): o
+    /// pedido sem corpo, <c>400</c>; o cancelamento sem troca pendente, <c>404</c>.
+    /// </summary>
+    public static TheoryData<string, string, int> RotasDaEquipe => new()
+    {
+        { "POST", "/api/v1/auth/conta/email", 400 },
+        { "POST", "/api/v1/auth/conta/email/cancelamento", 404 },
+    };
+
+    /// <summary>Todas as rotas da conta que pedem sessão.</summary>
+    public static TheoryData<string, string, int> Rotas
+    {
+        get
+        {
+            var todas = new TheoryData<string, string, int>();
+            foreach (var rotas in new[] { RotasDeQuemTemConta, RotasDaEquipe })
+            {
+                foreach (var linha in rotas)
+                    todas.Add((string)linha[0], (string)linha[1], (int)linha[2]);
+            }
+
+            return todas;
+        }
+    }
 
     [Theory] // F20-35 (Leitor)
     [MemberData(nameof(Rotas))]
@@ -58,13 +84,24 @@ public sealed class RotasDaContaTests(ApiFixture api)
     }
 
     [Theory] // F20-35 (o contato do portal com conta usa a mesma conta)
-    [MemberData(nameof(Rotas))]
+    [MemberData(nameof(RotasDeQuemTemConta))]
     public async Task RotaDaConta_ContatoDoPortalComConta_Funciona(string metodo, string rota, int esperado)
     {
         var equipe = await Equipe.CriarAsync(api);
         var contato = await ContatosDoPortal.CriarAsync(api, equipe, await Cenarios.ClienteAsync(equipe));
 
         (await StatusAsync(metodo, rota, contato.Token)).Should().Be(esperado);
+    }
+
+    [Theory] // F20-39 e pergunta 6 (sem troca de e-mail no portal; D4: política Equipe)
+    [MemberData(nameof(RotasDaEquipe))]
+    public async Task RotaDaEquipe_ContatoDoPortalComConta_403(string metodo, string rota, int esperado)
+    {
+        _ = esperado;
+        var equipe = await Equipe.CriarAsync(api);
+        var contato = await ContatosDoPortal.CriarAsync(api, equipe, await Cenarios.ClienteAsync(equipe));
+
+        (await StatusAsync(metodo, rota, contato.Token)).Should().Be(403);
     }
 
     [Theory] // F20-36 (API)
