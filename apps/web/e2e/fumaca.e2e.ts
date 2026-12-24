@@ -362,6 +362,36 @@ test('MinhaConta_SessoesAbertasNaEquipeENoPortal_SemViolacaoDeCspNemDeAxe', asyn
     await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+test('LinksDaTrocaDeEmail_LinkQueNaoVale_PedemCliqueESemViolacaoDeCspNemDeAxe', async ({ page }) => {
+    // Os dois links da troca de e-mail (F20d), públicos, com um token que não existe: a página tira o token da URL, só
+    // chama a API depois do clique e mostra a mesma recusa (F20-16).
+    for (const { link, rota, acao, recusa } of [
+        {
+            link: '/conta/email/token-que-nao-existe',
+            rota: '/conta/email',
+            acao: 'Confirmar o novo e-mail',
+            recusa: /^Este link de confirmação não vale mais/,
+        },
+        {
+            link: '/conta/email/nao-fui-eu/token-que-nao-existe',
+            rota: '/conta/email/nao-fui-eu',
+            acao: 'Cancelar a troca',
+            recusa: /^Este link não vale mais/,
+        },
+    ]) {
+        await page.goto(link)
+        const botao = page.getByRole('button', { name: acao })
+        await expect(botao).toBeVisible()
+        await expect(page).toHaveURL(new RegExp(`${rota}/?$`))
+        await conferirTela(page)
+
+        await botao.click()
+
+        await expect(page.getByRole('alert')).toContainText(recusa)
+        await conferirTela(page)
+    }
+})
+
 // ---- Conferências do conjunto (F19n) ---------------------------------------------------------------------------------
 // O passeio completo com dados de verdade (F19-83, F19-94): as seis listagens com linhas, a troca de aba e a exportação;
 // as telas com abas e escolhas fora das listagens; a página do contrato e o Panorama com os gráficos; os dois temas e os

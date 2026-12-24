@@ -116,6 +116,24 @@ internal static class AuthEndpoints
                 : NaoAutenticado("Link de confirmação inválido, expirado ou já usado. Peça um novo."))
             .RequireRateLimiting(ComposicaoSeguranca.LimiteAuth);
 
+        // Links da troca de e-mail (F20-12, F20-14, F20-16; D11): públicos, com o limite de /auth. A página pede um clique
+        // antes do POST. Link que não vale → 401, sem dizer o motivo.
+        publicas.MapPost("/conta/email/confirmacao", async (
+            TokenTrocaEmailRequest corpo, IContaDoUsuario servico, CancellationToken cancellationToken) =>
+            await servico.ConfirmarTrocaEmailAsync(corpo.Token, cancellationToken)
+                ? Results.NoContent()
+                : NaoAutenticado(MensagensDaTrocaDeEmail.LinkDeConfirmacaoInvalido))
+            .RequireRateLimiting(ComposicaoSeguranca.LimiteAuth)
+            .Produces(StatusCodes.Status204NoContent);
+
+        publicas.MapPost("/conta/email/nao-fui-eu", async (
+            TokenTrocaEmailRequest corpo, IContaDoUsuario servico, CancellationToken cancellationToken) =>
+            await servico.CancelarPeloAvisoAsync(corpo.Token, cancellationToken)
+                ? Results.NoContent()
+                : NaoAutenticado(MensagensDaTrocaDeEmail.LinkDoAvisoInvalido))
+            .RequireRateLimiting(ComposicaoSeguranca.LimiteAuth)
+            .Produces(StatusCodes.Status204NoContent);
+
         // Sempre 202: não revela se o e-mail tem conta.
         publicas.MapPost("/senha/esqueci", async (
             EsqueciSenhaRequest corpo, IServicoAutenticacao servico, CancellationToken cancellationToken) =>
@@ -238,6 +256,25 @@ internal static class AuthEndpoints
         {
             await servico.TrocarSenhaAsync(
                 contexto.UsuarioId!.Value, SessaoAtual(http), corpo.SenhaAtual, corpo.SenhaNova, cancellationToken);
+            return Results.NoContent();
+        })
+            .Produces(StatusCodes.Status204NoContent);
+
+        // Troca de e-mail (F20-10 a F20-24; D11): só a equipe (o contato do portal → 403, pergunta 6 da spec). Sempre 202,
+        // tenha o endereço novo outra conta ou não (F20-20). Dois pedidos da mesma conta ao mesmo tempo: o que perde → 409.
+        var email = conta.MapGroup("/email").RequireAuthorization(Politicas.Equipe);
+        email.MapPost(string.Empty, async (
+            TrocaEmailRequest corpo, ITenantContext contexto, IContaDoUsuario servico, CancellationToken cancellationToken) =>
+        {
+            await servico.PedirTrocaEmailAsync(contexto.UsuarioId!.Value, corpo.Email, corpo.Senha, cancellationToken);
+            return Results.Accepted();
+        })
+            .Produces(StatusCodes.Status202Accepted);
+
+        // Cancelar a troca pendente (F20-14): sem pendente (também a terminada ao mesmo tempo) → 404.
+        email.MapPost("/cancelamento", async (ITenantContext contexto, IContaDoUsuario servico, CancellationToken cancellationToken) =>
+        {
+            await servico.CancelarTrocaEmailAsync(contexto.UsuarioId!.Value, cancellationToken);
             return Results.NoContent();
         })
             .Produces(StatusCodes.Status204NoContent);

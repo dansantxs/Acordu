@@ -26,6 +26,24 @@ public static class AcoesAuditoria
     public const string ContaSenhaTroca = "conta.senha.troca";
 
     /// <summary>
+    /// Troca do e-mail da conta pedida em Minha conta (F20-10; design do F20, §1.2 "Trilha"): no tenant da sessão de onde a
+    /// pessoa agiu, a conta no alvo (<c>usuario</c>), sem <c>dados</c>. Nunca os endereços, nem o antigo nem o novo.
+    /// </summary>
+    public const string ContaEmailPedido = "conta.email.pedido";
+
+    /// <summary>
+    /// Troca do e-mail confirmada pelo link do endereço novo (F20-12, F20-72): a rota é pública, então vai ao último tenant
+    /// usado pela conta (o mesmo em que o login abre; sem vínculo, sem tenant), a conta no alvo, sem <c>dados</c> nem endereços.
+    /// </summary>
+    public const string ContaEmailConfirmacao = "conta.email.confirmacao";
+
+    /// <summary>
+    /// Troca do e-mail cancelada (F20-14): em Minha conta, no tenant da sessão; pelo "não fui eu" do aviso ao e-mail atual,
+    /// no último tenant usado, com <c>dados</c> <c>{ origem: "nao-fui-eu" }</c>. A conta no alvo; nunca os endereços.
+    /// </summary>
+    public const string ContaEmailCancelamento = "conta.email.cancelamento";
+
+    /// <summary>
     /// Sessão de operação aberta (ADR 0014, itens 2 e 6; F14k): sem tenant, com o operador em <c>usuario</c>.
     /// Fica só para a operação, como o login com falha.
     /// </summary>

@@ -328,6 +328,12 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         if (atual is null)
             return null;
 
+        // A renovação grava o refresh, a sessão e o usuário (o último tenant, no Abrir): na ordem única de travas
+        // (TravaDaConta), a conta antes de tudo, para não fechar ciclo com a troca ou a redefinição de senha, que travam a
+        // conta e depois encerram as sessões dela. A sessão é lida depois da trava: a que a senha nova encerrou não renova.
+        // O token não é relido (a renovação simultânea do mesmo token continua como antes, sem virar reuso).
+        await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await TravaDaConta.TravarAsync(_db, atual.UsuarioId, cancellationToken);
         var agora = _relogio.GetUtcNow();
         if (atual.ConsumidoEm is not null)
         {
@@ -342,6 +348,7 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
                 MotivosFimSessao.Reuso,
                 cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
+            await transacao.CommitAsync(cancellationToken);
             return null;
         }
 
@@ -363,17 +370,23 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         {
             sessaoConta?.Encerrar(agora, MotivosFimSessao.SemVinculo);
             await _db.SaveChangesAsync(cancellationToken);
+            await transacao.CommitAsync(cancellationToken);
             return null;
         }
 
         var sessao = Abrir(usuario, vinculo, await PapelAsync(vinculo, cancellationToken), agora, sessaoConta);
         await _db.SaveChangesAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
         return sessao;
     }
 
     public async Task<Sessao?> TrocarTenantAsync(
         Guid usuarioId, Guid tenantId, Guid sessaoId, string? refreshAtual, CancellationToken cancellationToken = default)
     {
+        // Grava os refresh, a sessão e o usuário (o último tenant): a conta travada antes de tudo, como na renovação
+        // (TravaDaConta), e a sessão lida depois da trava.
+        await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await TravaDaConta.TravarAsync(_db, usuarioId, cancellationToken);
         var vinculo = await VinculoAsync(usuarioId, tenantId, cancellationToken);
         var usuario = vinculo is null ? null : await _usuarios.FindByIdAsync(usuarioId.ToString());
         if (vinculo is null || usuario is null)
@@ -397,6 +410,7 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
 
         var sessao = Abrir(usuario, vinculo, await PapelAsync(vinculo, cancellationToken), agora, sessaoConta);
         await _db.SaveChangesAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
         return sessao;
     }
 
@@ -568,23 +582,35 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
 
         var agora = _relogio.GetUtcNow();
         await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        // Na ordem única de travas (TravaDaConta): as empresas, a conta, o resto. Relidos depois da trava: a confirmação da
+        // troca de e-mail que fez commit antes revogou este link (foi ao e-mail antigo), e ele recebe a resposta do vencido.
+        await LiberarEmpresasCriadasAsync(usuario.Id, agora, cancellationToken);
+        await TravaDaConta.TravarAsync(_db, usuario.Id, cancellationToken);
+        if (!await ValidoDepoisDaTravaAsync(registro, usuario, token, agora, cancellationToken))
+            return false;
         registro.Usar(agora);
         usuario.EmailConfirmed = true;
-        await LiberarEmpresasCriadasAsync(usuario.Id, agora, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         await transacao.CommitAsync(cancellationToken);
         return true;
     }
 
     /// <summary>
-    /// O e-mail do criador ficou confirmado: a empresa dele passa a enviar a terceiros (RF-AUT-06; spec do F9, decisão 2).
-    /// Atualização direta, fora do rastreamento: a rota é pública (ou o contexto é de outra empresa do usuário), e a
-    /// condição já restringe às empresas que ele criou e que ainda não foram liberadas, o que a torna idempotente.
+    /// Relê o token e o usuário depois da <see cref="TravaDaConta"/> e confere de novo o link: o que a transação que segurava
+    /// a conta gravou só aparece num comando posterior à trava.
     /// </summary>
-    private async Task LiberarEmpresasCriadasAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken) =>
-        await _db.Tenants.IgnoreQueryFilters(Filtros)
-            .Where(t => t.CriadoPorUsuarioId == usuarioId && t.EnvioLiberadoEm == null)
-            .ExecuteUpdateAsync(t => t.SetProperty(x => x.EnvioLiberadoEm, (DateTimeOffset?)agora), cancellationToken);
+    private async Task<bool> ValidoDepoisDaTravaAsync(
+        TokenConta registro, Usuario usuario, string token, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        await _db.Entry(registro).ReloadAsync(cancellationToken);
+        await _db.Entry(usuario).ReloadAsync(cancellationToken);
+        return _db.Entry(registro).State != EntityState.Detached
+            && _db.Entry(usuario).State != EntityState.Detached
+            && registro.Valido(token, agora);
+    }
+
+    private Task LiberarEmpresasCriadasAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken) =>
+        EmpresasDaConta.LiberarCriadasAsync(_db, usuarioId, agora, cancellationToken);
 
     public async Task ReenviarConfirmacaoAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {
@@ -629,12 +655,22 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
 
         var agora = _relogio.GetUtcNow();
         await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        // Na ordem única de travas (TravaDaConta): as empresas, a conta, o resto. Relidos depois da trava: a confirmação da
+        // troca de e-mail ou outra redefinição que fez commit antes revogou este link (#374), e ele recebe a resposta do
+        // vencido; a liberação acima se desfaz com a transação.
+        await LiberarEmpresasCriadasAsync(usuario.Id, agora, cancellationToken);
+        await TravaDaConta.TravarAsync(_db, usuario.Id, cancellationToken);
+        if (!await ValidoDepoisDaTravaAsync(registro, usuario, token, agora, cancellationToken))
+            return false;
         usuario.PasswordHash = _usuarios.PasswordHasher.HashPassword(usuario, novaSenha);
         usuario.EmailConfirmed = true; // o link chegou pelo e-mail
-        await LiberarEmpresasCriadasAsync(usuario.Id, agora, cancellationToken);
         usuario.AccessFailedCount = 0;
         usuario.LockoutEnd = null;
         await _usuarios.UpdateSecurityStampAsync(usuario);
+        // A troca de e-mail pendente acaba com a senha nova (F20-75): a vítima que redefine a senha sem abrir o "não fui
+        // eu" não deixa o link do endereço novo valendo. Com a conta travada, a confirmação que chega agora espera o commit
+        // e encontra o pedido cancelado.
+        await TrocasEmailDaConta.CancelarPendenteAsync(_db, usuario.Id, agora, cancellationToken);
         registro.Usar(agora);
         // Outro link de redefinição ainda pendente (pedidos simultâneos) deixa de valer com a senha nova (#374).
         await TokensDaConta.RevogarPendentesAsync(_db, usuario.Id, FinalidadeTokenConta.RedefinicaoSenha, agora, cancellationToken);

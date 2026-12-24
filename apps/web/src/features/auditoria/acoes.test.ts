@@ -18,6 +18,12 @@ describe('rótulos das ações da trilha no filtro', () => {
         expect(rotuloAcao('entrega.desmarcacao')).toBe('Entrega formal desmarcada')
     })
 
+    it('troca de e-mail da conta (F20d)', () => {
+        expect(rotuloAcao('conta.email.pedido')).toBe('Troca de e-mail pedida em Minha conta')
+        expect(rotuloAcao('conta.email.confirmacao')).toBe('Troca de e-mail confirmada pelo link')
+        expect(rotuloAcao('conta.email.cancelamento')).toBe('Troca de e-mail cancelada')
+    })
+
     it('ação desconhecida cai no código', () => {
         expect(rotuloAcao('algo.novo')).toBe('algo.novo')
     })

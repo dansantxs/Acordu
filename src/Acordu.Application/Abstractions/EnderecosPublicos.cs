@@ -70,6 +70,20 @@ public sealed class EnderecosPublicos
     /// <summary>"Esqueci a senha": a página que pede o link de redefinição (no aviso de senha trocada, F20-07).</summary>
     public Uri EsqueciSenha() => new(_base, "conta/senha");
 
+    /// <summary>Confirmação da troca de e-mail, no endereço novo (F20-10; design do F20, D11).</summary>
+    public Uri ConfirmacaoTrocaEmail(string token)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(token);
+        return new Uri(_base, $"conta/email/{token}");
+    }
+
+    /// <summary>"Não fui eu" do aviso ao e-mail atual, que cancela a troca pendente (F20-11, F20-14; design do F20, D11).</summary>
+    public Uri NaoFuiEuTrocaEmail(string token)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(token);
+        return new Uri(_base, $"conta/email/nao-fui-eu/{token}");
+    }
+
     /// <summary>Página de aceite do convite para a equipe.</summary>
     public Uri ConviteEquipe(string token)
     {

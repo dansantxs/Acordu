@@ -1,0 +1,56 @@
+using Acordu.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Acordu.Infrastructure.Seguranca;
+
+/// <summary>
+/// A trava da conta (F20d, rodada 3 da revisão): <c>SELECT … FOR UPDATE</c> na linha de <c>usuarios</c>, dentro da
+/// transação de quem chama, antes de gravar qualquer outra coisa da conta.
+/// <para>
+/// Ordem única de travas das transações que mudam a conta: <c>tenants</c> (a liberação do envio das empresas criadas,
+/// <see cref="EmpresasDaConta.LiberarCriadasAsync"/>, quando houver), depois a linha de <c>usuarios</c> (este método),
+/// e só então o resto (<c>tokens_conta</c>, <c>trocas_email</c>, <c>sessoes_conta</c>, <c>refresh_tokens</c>, a trilha).
+/// Quem segura a conta segura todo o resto dela; quem chega depois espera inteiro na conta, sem segurar nada que a primeira
+/// ainda vá pedir, e não há ciclo (o <c>40P01</c> que a revisão reproduziu entre a troca de senha e a confirmação da troca
+/// de e-mail: o <c>SaveChanges</c> ordena os comandos pelo nome da tabela, e <c>trocas_email</c> vinha antes de
+/// <c>usuarios</c>). Seguem a ordem: a troca de senha em Minha conta, a redefinição pelo link, a confirmação do e-mail, a
+/// confirmação da troca de e-mail, a renovação da sessão e a troca de empresa (estas duas atualizam o refresh e a sessão,
+/// que a senha nova também encerra, e o último tenant do usuário) e o pedido de troca de e-mail (rodada 5). Caminho novo que atualize a conta e outra linha que já
+/// existe dela na mesma transação chama este método logo depois da liberação das empresas (ou no início, sem ela). O login,
+/// o cadastro e os aceites de convite só inserem sessão e refresh antes de gravar o usuário, e não fecham ciclo: as linhas
+/// inseridas são novas e invisíveis para quem segura a conta, que nunca as pede (<c>sessoes_conta</c> e
+/// <c>refresh_tokens</c> não têm chave estrangeira para <c>usuarios</c>); se o login ainda atualizar <c>usuarios</c>, espera
+/// ali sem segurar nada que a outra transação peça. O logout grava só o refresh e a sessão,
+/// na mesma ordem de tabelas da troca de senha.
+/// </para>
+/// <para>
+/// A trava não basta para quem decidiu algo pela conta antes dela: a troca de senha (rodada 4 da revisão) e o pedido de
+/// troca de e-mail (rodada 5) conferem a senha de novo no hash relido, e perdem para a redefinição ou a troca de senha que
+/// fez commit antes.
+/// </para>
+/// <para>
+/// Depois da trava, quem chama relê o que decidiu antes dela (o usuário, o token, o pedido): em READ COMMITTED só um comando
+/// posterior à trava vê o que a transação que a segurava gravou.
+/// </para>
+/// </summary>
+internal static class TravaDaConta
+{
+    public static async Task TravarAsync(AcorduDbContext db, Guid usuarioId, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync($"SELECT id FROM usuarios WHERE id = {usuarioId} FOR UPDATE", cancellationToken);
+
+    /// <summary>
+    /// O <c>40P01</c> do Postgres em qualquer ponto da cadeia (o EF o embrulha em <see cref="DbUpdateException"/> e, pela
+    /// estratégia de execução, em <see cref="InvalidOperationException"/> de falha transitória).
+    /// </summary>
+    public static bool Impasse(Exception excecao)
+    {
+        for (var atual = excecao; atual is not null; atual = atual.InnerException)
+        {
+            if (atual is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected })
+                return true;
+        }
+
+        return false;
+    }
+}

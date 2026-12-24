@@ -222,6 +222,50 @@
         }
       }
     },
+    "/api/v1/auth/conta/email/confirmacao": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenTrocaEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/email/nao-fui-eu": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenTrocaEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/auth/senha/esqueci": {
       "post": {
         "tags": [
@@ -512,6 +556,40 @@
       }
     },
     "/api/v1/auth/conta/sessoes/encerramento": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/email": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocaEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/email/cancelamento": {
       "post": {
         "tags": [
           "Autenticação"
@@ -7924,7 +8002,8 @@
       "ContaDto": {
         "required": [
           "email",
-          "emailConfirmado"
+          "emailConfirmado",
+          "trocaEmail"
         ],
         "type": "object",
         "properties": {
@@ -7933,6 +8012,16 @@
           },
           "emailConfirmado": {
             "type": "boolean"
+          },
+          "trocaEmail": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrocaEmailPendenteDto"
+              }
+            ]
           }
         }
       },
@@ -13163,6 +13252,17 @@
           }
         }
       },
+      "TokenTrocaEmailRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
       "TotaisHorasDto": {
         "required": [
           "totalMinutos",
@@ -13209,6 +13309,37 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "TrocaEmailPendenteDto": {
+        "required": [
+          "email",
+          "expiraEm"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TrocaEmailRequest": {
+        "required": [
+          "email",
+          "senha"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string"
           }
         }
       },

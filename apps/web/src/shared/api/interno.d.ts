@@ -339,6 +339,80 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/auth/conta/email/confirmacao': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['TokenTrocaEmailRequest']
+                }
+            }
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/email/nao-fui-eu': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['TokenTrocaEmailRequest']
+                }
+            }
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/auth/senha/esqueci': {
         parameters: {
             query?: never
@@ -813,6 +887,76 @@ export interface paths {
         trace?: never
     }
     '/api/v1/auth/conta/sessoes/encerramento': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/email': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['TrocaEmailRequest']
+                }
+            }
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/email/cancelamento': {
         parameters: {
             query?: never
             header?: never
@@ -6698,6 +6842,7 @@ export interface components {
         ContaDto: {
             email: string
             emailConfirmado: boolean
+            trocaEmail: null | components['schemas']['TrocaEmailPendenteDto']
         }
         ContatoDto: {
             /** Format: uuid */
@@ -7963,6 +8108,9 @@ export interface components {
             solicitacaoId: string
             tipo: string
         }
+        TokenTrocaEmailRequest: {
+            token: string
+        }
         TotaisHorasDto: {
             /** Format: int32 */
             totalMinutos: number | string
@@ -7974,6 +8122,15 @@ export interface components {
         TrocaContratoRequest: {
             /** Format: uuid */
             contratoId: null | string
+        }
+        TrocaEmailPendenteDto: {
+            email: string
+            /** Format: date-time */
+            expiraEm: string
+        }
+        TrocaEmailRequest: {
+            email: string
+            senha: string
         }
         TrocaPapelRequest: {
             /** Format: uuid */
