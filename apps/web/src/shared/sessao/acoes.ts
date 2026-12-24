@@ -1,11 +1,20 @@
 import { api } from '../api/cliente'
 import type { components } from '../api/interno'
+import { ErroApi } from '../api/problema'
 import { abrirSessao, encerrarSessao, estadoSessao, trocarSessao, type TokenDeAcesso } from './sessao'
 
-/** Ações que abrem, trocam ou encerram a sessão. Erros chegam como `ErroApi` (campos em `campos`). */
+/**
+ * Ações que abrem, trocam ou encerram a sessão. Erros chegam como `ErroApi` (campos em `campos`). Com o segundo fator
+ * ligado, o login responde `202` com o desafio e sem sessão (F20-46): até a tela do código (F20g), é um erro com mensagem.
+ */
 export async function entrar(email: string, senha: string): Promise<void> {
     const { data } = await api.POST('/api/v1/auth/login', { body: { email, senha } })
-    abrirSessao(data!)
+    if (!('accessToken' in data!)) {
+        throw new ErroApi(202, {
+            detail: 'Esta conta tem o segundo fator ligado, e a tela do código ainda não está disponível.',
+        })
+    }
+    abrirSessao(data)
 }
 
 /** As versões dos textos legais aceitas (F14h, D10): só com os textos publicados e a caixa marcada. */

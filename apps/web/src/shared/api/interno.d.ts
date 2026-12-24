@@ -148,6 +148,54 @@ export interface paths {
                         'application/json': components['schemas']['TokenDeAcesso']
                     }
                 }
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['EtapaDoCodigo']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/login/codigo': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['LoginCodigoRequest']
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['TokenDeAcesso']
+                    }
+                }
             }
         }
         delete?: never
@@ -6653,11 +6701,13 @@ export interface components {
             versaoTermos?: '1' | null
             /** @enum {null|string} */
             versaoPrivacidade?: '2' | null
+            codigo?: null | string
         }
         AceiteConviteRequest: {
             token: string
             nome: null | string
             senha: string
+            codigo?: null | string
         }
         AcessoPortalContatoDto: {
             situacao: components['schemas']['SituacaoAcessoPortal']
@@ -7289,6 +7339,11 @@ export interface components {
         EsqueciSenhaRequest: {
             email: string
         }
+        EtapaDoCodigo: {
+            desafio: string
+            /** Format: date-time */
+            expiraEm: string
+        }
         EvolucaoConsumoDto: {
             /** Format: uuid */
             contratoId: string
@@ -7492,6 +7547,10 @@ export interface components {
             nomeEmpresa: null | string
             mensagem?: null | string
             tokenTurnstile?: null | string
+        }
+        LoginCodigoRequest: {
+            desafio: string
+            codigo: string
         }
         LoginRequest: {
             email: string
