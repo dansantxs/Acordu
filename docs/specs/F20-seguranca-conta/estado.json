@@ -1,11 +1,11 @@
 {
   "marco": "F20",
   "issue": 317,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F20c-troca-senha",
+  "etapa": "IMPLEMENTANDO",
+  "branch": "feat/F20d-troca-email",
   "pr": {
-    "id": "F20c",
-    "numero": 373
+    "id": "F20d",
+    "numero": null
   },
   "feitos": [
     {
@@ -19,11 +19,15 @@
     {
       "id": "F20b",
       "numero": 372
+    },
+    {
+      "id": "F20c",
+      "numero": 373
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 2
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -32,11 +36,8 @@
     "G1": "Portão G1: \"Marco da 317\" (chat, 23/12/2026)",
     "G2": "PR #370 mesclado"
   },
-  "ressalvas": [
-    "Daniel decide: troca de senha não invalida links de redefinição pendentes",
-    "recusa de campo do servidor segue o padrão FieldError, sem anúncio ativo"
-  ],
+  "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-23T20:41:09Z",
+  "atualizadoEm": "2026-12-24T00:47:59Z",
   "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\""
 }
