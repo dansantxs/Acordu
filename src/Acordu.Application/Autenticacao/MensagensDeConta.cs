@@ -4,12 +4,112 @@ using Acordu.Application.Empresas;
 namespace Acordu.Application.Autenticacao;
 
 /// <summary>
-/// Textos dos e-mails da conta (confirmação, redefinição e troca de senha). Remetente: o Acordu. Nunca o nome do fornecedor
-/// fixo: o canal dele entra pelos marcadores de <see cref="OpcoesFornecedor"/> (ADR 0017).
+/// Textos dos e-mails da conta (confirmação, redefinição e troca de senha, troca de e-mail). Remetente: o Acordu. Nunca o
+/// nome do fornecedor fixo: o canal dele entra pelos marcadores de <see cref="OpcoesFornecedor"/> (ADR 0017).
 /// </summary>
 public static class MensagensDeConta
 {
     public const string CategoriaSenhaTrocada = "senha-trocada";
+    public const string CategoriaTrocaEmailConfirmacao = "troca-email-confirmacao";
+    public const string CategoriaTrocaEmailPedido = "troca-email-pedido";
+    public const string CategoriaTrocaEmailEmUso = "troca-email-em-uso";
+    public const string CategoriaTrocaEmailConfirmada = "troca-email-confirmada";
+
+    /// <summary>
+    /// Link de confirmação ao endereço novo (F20-10): a troca só vale quando ele for aberto, dentro do prazo. A página do
+    /// link pede um clique antes de confirmar (design D11: o leitor de links do provedor não confirma sozinho).
+    /// </summary>
+    public static MensagemEmail ConfirmacaoTrocaEmail(string emailNovo, string nome, Uri link, TimeSpan validade)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        return new MensagemEmail(
+            emailNovo,
+            "Confirme o novo e-mail da sua conta do Acordu",
+            $"""
+            Olá, {nome}!
+
+            Foi pedida a troca do e-mail da sua conta do Acordu para este endereço. Para confirmar, acesse o link abaixo
+            (válido por {validade.TotalHours:0} horas):
+            {link}
+
+            Até a confirmação, nada muda: a conta continua entrando com o e-mail atual.
+
+            Se não foi você que pediu, ignore este e-mail: sem a confirmação, a troca não acontece.
+            """,
+            CategoriaTrocaEmailConfirmacao);
+    }
+
+    /// <summary>
+    /// Aviso ao e-mail atual, confirmado, de que foi pedida a troca (F20-11): o endereço novo, o "não fui eu" que cancela o
+    /// pedido enquanto ele não for confirmado e o canal do fornecedor pelos marcadores (ADR 0017).
+    /// </summary>
+    public static MensagemEmail TrocaEmailPedida(
+        string emailAtual, string nome, string emailNovo, Uri naoFuiEu, TimeSpan validade, OpcoesFornecedor fornecedor)
+    {
+        ArgumentNullException.ThrowIfNull(naoFuiEu);
+        ArgumentNullException.ThrowIfNull(fornecedor);
+        return new MensagemEmail(
+            emailAtual,
+            "Pedido de troca do e-mail da sua conta do Acordu",
+            $"""
+            Olá, {nome}!
+
+            Foi pedida, em Minha conta, a troca do e-mail da sua conta do Acordu para {emailNovo}. A troca só vale quando
+            esse endereço confirmar, em até {validade.TotalHours:0} horas; até lá, a conta continua entrando com este e-mail.
+
+            Se foi você, não precisa fazer nada.
+
+            Se não foi você, cancele o pedido pelo link abaixo (vale enquanto a troca não for confirmada):
+            {naoFuiEu}
+
+            Depois, troque a senha pelo "Esqueci a senha" e, para contar o que aconteceu, {fornecedor.FaleComOFornecedor}.
+            """,
+            CategoriaTrocaEmailPedido);
+    }
+
+    /// <summary>
+    /// Aviso ao endereço que já é de outra conta (F20-20): alguém tentou usá-lo, ele já tem conta, nada mudou. Sem link: a
+    /// troca para ele nunca é confirmada, e quem pediu recebe a mesma resposta do e-mail livre (não revela que ele tem conta).
+    /// </summary>
+    public static MensagemEmail TrocaEmailEmUso(string email, string nome)
+    {
+        return new MensagemEmail(
+            email,
+            "Tentativa de usar o seu e-mail no Acordu",
+            $"""
+            Olá, {nome}!
+
+            Alguém pediu para usar este endereço como o e-mail de outra conta do Acordu. Ele já é o e-mail da sua conta,
+            então nada mudou: nenhuma conta passou a usá-lo, e a sua continua como estava.
+
+            Se foi você, tentando juntar duas contas, entre com este e-mail e a senha dele. Se não foi, pode ignorar este
+            e-mail.
+            """,
+            CategoriaTrocaEmailEmUso);
+    }
+
+    /// <summary>
+    /// Aviso ao e-mail antigo, que era confirmado, de que a troca foi confirmada (F20-13): o endereço novo, que as sessões
+    /// abertas continuam e o canal do fornecedor, se não foi a pessoa.
+    /// </summary>
+    public static MensagemEmail TrocaEmailConfirmada(string emailAntigo, string nome, string emailNovo, OpcoesFornecedor fornecedor)
+    {
+        ArgumentNullException.ThrowIfNull(fornecedor);
+        return new MensagemEmail(
+            emailAntigo,
+            "O e-mail da sua conta do Acordu foi trocado",
+            $"""
+            Olá, {nome}!
+
+            O e-mail da sua conta do Acordu foi trocado para {emailNovo}: o novo endereço confirmou o pedido. A partir de
+            agora, a conta entra só com ele; este endereço deixa de entrar. As sessões abertas continuam.
+
+            Se foi você, não precisa fazer nada.
+
+            Se não foi você, {fornecedor.FaleComOFornecedor}.
+            """,
+            CategoriaTrocaEmailConfirmada);
+    }
 
     /// <summary>
     /// Aviso de senha trocada em Minha conta (F20-07): quando (no fuso da empresa da sessão, <paramref name="quando"/> já

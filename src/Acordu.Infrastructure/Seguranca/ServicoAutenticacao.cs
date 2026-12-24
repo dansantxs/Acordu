@@ -576,15 +576,8 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         return true;
     }
 
-    /// <summary>
-    /// O e-mail do criador ficou confirmado: a empresa dele passa a enviar a terceiros (RF-AUT-06; spec do F9, decisão 2).
-    /// Atualização direta, fora do rastreamento: a rota é pública (ou o contexto é de outra empresa do usuário), e a
-    /// condição já restringe às empresas que ele criou e que ainda não foram liberadas, o que a torna idempotente.
-    /// </summary>
-    private async Task LiberarEmpresasCriadasAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken) =>
-        await _db.Tenants.IgnoreQueryFilters(Filtros)
-            .Where(t => t.CriadoPorUsuarioId == usuarioId && t.EnvioLiberadoEm == null)
-            .ExecuteUpdateAsync(t => t.SetProperty(x => x.EnvioLiberadoEm, (DateTimeOffset?)agora), cancellationToken);
+    private Task LiberarEmpresasCriadasAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken) =>
+        EmpresasDaConta.LiberarCriadasAsync(_db, usuarioId, agora, cancellationToken);
 
     public async Task ReenviarConfirmacaoAsync(Guid usuarioId, CancellationToken cancellationToken = default)
     {

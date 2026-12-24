@@ -84,6 +84,14 @@ public static class FraseAuditoria
                 return "encerrou uma sessão aberta da própria conta";
             case AcoesAuditoria.ContaSenhaTroca:
                 return "trocou a senha da própria conta";
+            case AcoesAuditoria.ContaEmailPedido:
+                return "pediu a troca do e-mail da própria conta";
+            case AcoesAuditoria.ContaEmailConfirmacao:
+                return "confirmou a troca do e-mail da própria conta pelo link enviado ao endereço novo";
+            case AcoesAuditoria.ContaEmailCancelamento:
+                return Texto(C("origem")) == "nao-fui-eu"
+                    ? "cancelou a troca do e-mail da própria conta pelo aviso enviado ao e-mail atual"
+                    : "cancelou a troca do e-mail da própria conta";
             case AcoesAuditoria.ContaSessaoEncerramentoOutras:
                 var quantas = Numero(C("quantas"));
                 return quantas switch

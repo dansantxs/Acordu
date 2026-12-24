@@ -2503,6 +2503,76 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                     b.ToTable("tokens_conta", (string)null);
                 });
 
+            modelBuilder.Entity("Acordu.Infrastructure.Seguranca.TrocaEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CriadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criada_em");
+
+                    b.Property<string>("EmailNovo")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email_novo");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<string>("Fim")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("fim");
+
+                    b.Property<string>("HashConfirmacao")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("hash_confirmacao")
+                        .IsFixedLength();
+
+                    b.Property<string>("HashNaoFuiEu")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("hash_nao_fui_eu")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset?>("TerminadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("terminada_em");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trocas_email");
+
+                    b.HasIndex("HashConfirmacao")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trocas_email_hash_confirmacao");
+
+                    b.HasIndex("HashNaoFuiEu")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trocas_email_hash_nao_fui_eu");
+
+                    b.HasIndex("UsuarioId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_trocas_email_pendente")
+                        .HasFilter("terminada_em IS NULL");
+
+                    b.ToTable("trocas_email", (string)null);
+                });
+
             modelBuilder.Entity("Acordu.Infrastructure.Seguranca.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
