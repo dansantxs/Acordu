@@ -19,7 +19,8 @@ namespace Acordu.Api.FunctionalTests;
 /// <summary>
 /// F20-14, F20-15 e F20-16 (F20d, rodada 1 da revisão): as corridas da troca de e-mail. Uma Api à parte grava a ação em
 /// teste com um interceptor que, logo antes do <c>SaveChanges</c> dela, faz a outra ação na Api principal até o commit; a
-/// ação em teste perde a corrida e não grava por cima do que a outra gravou.
+/// ação em teste perde a corrida e não grava por cima do que a outra gravou. Nos dois pedidos ao mesmo tempo, o outro pedido
+/// faz commit antes da trava da conta do pedido em teste (rodada 5 da revisão).
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class TrocaDeEmailConcorrenciaTests(ApiFixture api)
@@ -105,8 +106,7 @@ public sealed class TrocaDeEmailConcorrenciaTests(ApiFixture api)
         var equipe = await Equipe.CriarAsync(api);
         var vencedor = NovoEmail();
         var perdedor = NovoEmail();
-        var outra = new OutraAcaoNoMeio(
-            e => e.State == EntityState.Added,
+        var outra = new OutroPedidoAntesDaTrava(
             () => EsperarAsync(HttpStatusCode.Accepted, Pedido, equipe.Dono, new { email = vencedor, senha = Equipe.Senha }));
         await using var app = await ApiComAsync(outra);
 
@@ -126,8 +126,7 @@ public sealed class TrocaDeEmailConcorrenciaTests(ApiFixture api)
         await PedirAsync(equipe.Dono, anterior);
         var vencedor = NovoEmail();
         var perdedor = NovoEmail();
-        var outra = new OutraAcaoNoMeio(
-            e => e.Entity.Fim == FinsTrocaEmail.Substituida,
+        var outra = new OutroPedidoAntesDaTrava(
             () => EsperarAsync(HttpStatusCode.Accepted, Pedido, equipe.Dono, new { email = vencedor, senha = Equipe.Senha }));
         await using var app = await ApiComAsync(outra);
 
@@ -142,7 +141,7 @@ public sealed class TrocaDeEmailConcorrenciaTests(ApiFixture api)
 
     private static string NovoEmail() => $"corrida-{Guid.NewGuid():N}@exemplo.com";
 
-    private async Task<WebApplication> ApiComAsync(OutraAcaoNoMeio outra) =>
+    private async Task<WebApplication> ApiComAsync(IInterceptor outra) =>
         await api.NovaApiAsync(
             new Dictionary<string, string?>(),
             servicos: s => s.ConfigureDbContext<AcorduDbContext>((_, opcoes) => opcoes.AddInterceptors(outra)));
@@ -215,6 +214,29 @@ public sealed class TrocaDeEmailConcorrenciaTests(ApiFixture api)
         if (token is not null)
             requisicao.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return requisicao;
+    }
+
+    /// <summary>
+    /// No primeiro <c>SELECT … FOR UPDATE</c> dentro de uma transação (a trava da conta do pedido em teste, que já leu o
+    /// anterior), faz o outro pedido inteiro, até o commit, uma vez só (rodada 5: com a trava, o outro pedido disparado
+    /// depois dela esperaria o pedido em teste, que o espera). Limite de 30 s para não travar a suíte.
+    /// </summary>
+    private sealed class OutroPedidoAntesDaTrava(Func<Task> acao) : DbCommandInterceptor
+    {
+        public bool Feita { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            System.Data.Common.DbCommand command, CommandEventData eventData, InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!Feita && command.Transaction is not null && command.CommandText.Contains("FOR UPDATE", StringComparison.Ordinal))
+            {
+                Feita = true;
+                await Task.Run(acao, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+            }
+
+            return result;
+        }
     }
 
     /// <summary>

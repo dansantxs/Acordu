@@ -111,6 +111,30 @@ describe('minha conta: senha (F20c)', () => {
         expect(within((await linhasDeSessao())[0]!).getByText('esta sessão')).toBeInTheDocument()
     })
 
+    // F20-75 (a senha nova cancela a troca de e-mail pendente: some de Minha conta sem recarregar a página)
+    it('TrocaDeSenha_ComTrocaDeEmailPendente_ATrocaSomeDeMinhaContaEOTextoAvisa', async () => {
+        let pendente: { email: string; expiraEm: string } | null = {
+            email: 'novo@exemplo.com',
+            expiraEm: '2026-12-25T15:00:00Z',
+        }
+        daEquipe({
+            'GET /api/v1/auth/conta': () => json({ email: perfil.email, emailConfirmado: true, trocaEmail: pendente }),
+            'POST /api/v1/auth/conta/senha': () => {
+                pendente = null
+                return new Response(null, { status: 204 })
+            },
+        })
+        await abrir('/conta')
+        const email = within(await screen.findByRole('region', { name: 'E-mail da conta' }))
+        expect(await email.findByText(/Troca pendente para/)).toHaveTextContent('Troca pendente para novo@exemplo.com.')
+        expect((await secao()).getByText(/Uma troca de e-mail pendente é cancelada\./)).toBeInTheDocument()
+
+        await preencher('senha-bem-comprida', 'uma-senha-nova-comprida')
+
+        await vi.waitFor(() => expect(email.queryByText(/Troca pendente para/)).not.toBeInTheDocument())
+        expect(email.queryByRole('button', { name: 'Cancelar a troca' })).not.toBeInTheDocument()
+    })
+
     // F20-03
     it('TrocaDeSenha_SenhaAtualErrada_ErroNoCampoDaSenhaAtual', async () => {
         daEquipe(trocaNoServidor(() => erroDeCampo('senhaAtual', 'Senha atual incorreta.')))
@@ -284,5 +308,7 @@ describe('portal: senha em Minha conta (F20c)', () => {
         ).toBeInTheDocument()
         expect(trocas(chamadas)).toEqual([{ senhaAtual: ContatoSenha, senhaNova: 'uma-senha-nova-comprida' }])
         await vi.waitFor(async () => expect(await linhasDeSessao()).toHaveLength(1))
+        // No portal não há a seção de e-mail: o texto não fala da troca de e-mail (F20-75).
+        expect((await secao()).queryByText(/troca de e-mail/)).not.toBeInTheDocument()
     })
 })
