@@ -23,7 +23,7 @@ A fábrica vem do plugin **`fabrica`** (ADR 0013 e ADR 0018): o processo genéri
 | API | `docs/contrato-api-acordu-v1.md` + `openapi/*.json` |
 | Consultas | `docs/read-side-acordu-v1.md` |
 | Segurança | `docs/seguranca-modelo-acesso-acordu-v1.md` |
-| Arquitetura | `docs/adr/` (0001–0020) |
+| Arquitetura | `docs/adr/` (0001–0021) |
 | Código e estrutura | `docs/convencoes-codigo-acordu.md`, `docs/estrutura-repositorio-acordu.md` |
 | Deploy e infra | `docs/deploy-ci-acordu-v1.md`, `docs/setup-infra-acordu.md` (ADR 0010) |
 | Specs dos marcos | `docs/specs/` |

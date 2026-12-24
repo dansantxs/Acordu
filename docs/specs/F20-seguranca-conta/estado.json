@@ -2,10 +2,10 @@
   "marco": "F20",
   "issue": 317,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F20d-troca-email",
+  "branch": "feat/F20e-segundo-fator-api",
   "pr": {
-    "id": "F20d",
-    "numero": 376
+    "id": "F20e",
+    "numero": 381
   },
   "feitos": [
     {
@@ -23,11 +23,15 @@
     {
       "id": "F20c",
       "numero": 373
+    },
+    {
+      "id": "F20d",
+      "numero": 376
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 5
+    "devolucoesNaEtapa": 1,
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -37,13 +41,13 @@
     "G2": "PR #370 mesclado"
   },
   "ressalvas": [
-    "Revisor: sem log quando a confirmação falha; sem caso extra de concorrência",
-    "Testador: releitura depois da trava na confirmação de e-mail e duas redefinições simultâneas sem teste de concorrência",
-    "F20-20 (prazo) sem teste de tempo",
-    "Renovação e troca de empresa sob trava: custo não medido com carga",
-    "Login em curso durante troca/redefinição pode gravar sessão depois do encerramento (pré-existente; vale issue)"
+    "Comentário em ServicoSegundoFator.cs ~152: a redefinição só encerra a ativação pendente quando concorre com a confirmação; uma redefinição anterior não apaga o SegredoPendente (15 min, exige a chave)",
+    "Limite aceito sem teste: redefinição para a mesma senha e desligamento no mesmo intervalo deixam a troca passar",
+    "Código de recuperação usado para desligar ou gerar não gera conta.segundo-fator.recuperacao nem o e-mail de uso",
+    "F20f: o retorno de AccessFailedAsync é ignorado (falhas em paralelo podem contar menos); o login com código deve manter que a recuperação vale sem a chave",
+    "dotnet format acusa IDE1006 nas constantes de SegundoFatorTests.cs (padrão de outros testes; format não roda na CI)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-24T07:26:22Z",
+  "atualizadoEm": "2026-12-24T15:03:34Z",
   "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d)"
 }

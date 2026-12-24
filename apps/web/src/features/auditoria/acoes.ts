@@ -39,6 +39,10 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['conta.email.pedido', 'Troca de e-mail pedida em Minha conta'],
             ['conta.email.confirmacao', 'Troca de e-mail confirmada pelo link'],
             ['conta.email.cancelamento', 'Troca de e-mail cancelada'],
+            ['conta.segundo-fator.ativacao', 'Segundo fator ligado em Minha conta'],
+            ['conta.segundo-fator.desativacao', 'Segundo fator desligado em Minha conta'],
+            ['conta.segundo-fator.codigos', 'Códigos de recuperação novos em Minha conta'],
+            ['conta.segundo-fator.recuperacao', 'Código de recuperação usado'],
         ],
     },
     {

@@ -33,6 +33,7 @@ public sealed partial class ServicoConta : IContaDoUsuario
     private readonly OpcoesFornecedor _fornecedor;
     private readonly IDominiosDescartaveis _descartaveis;
     private readonly IOrigemRequisicao _origem;
+    private readonly CifraSegundoFator _cifra;
     private readonly ILogger<ServicoConta> _logger;
 
     public ServicoConta(
@@ -45,6 +46,7 @@ public sealed partial class ServicoConta : IContaDoUsuario
         OpcoesFornecedor fornecedor,
         IDominiosDescartaveis descartaveis,
         IOrigemRequisicao origem,
+        CifraSegundoFator cifra,
         ILogger<ServicoConta> logger)
     {
         ArgumentNullException.ThrowIfNull(db);
@@ -56,6 +58,7 @@ public sealed partial class ServicoConta : IContaDoUsuario
         ArgumentNullException.ThrowIfNull(fornecedor);
         ArgumentNullException.ThrowIfNull(descartaveis);
         ArgumentNullException.ThrowIfNull(origem);
+        ArgumentNullException.ThrowIfNull(cifra);
         ArgumentNullException.ThrowIfNull(logger);
         _db = db;
         _usuarios = usuarios;
@@ -66,6 +69,7 @@ public sealed partial class ServicoConta : IContaDoUsuario
         _fornecedor = fornecedor;
         _descartaveis = descartaveis;
         _origem = origem;
+        _cifra = cifra;
         _logger = logger;
     }
 
@@ -78,11 +82,16 @@ public sealed partial class ServicoConta : IContaDoUsuario
             .Where(t => t.UsuarioId == usuarioId && t.TerminadaEm == null && t.ExpiraEm > agora)
             .Select(t => new TrocaEmailPendenteDto(t.EmailNovo, t.ExpiraEm))
             .SingleOrDefaultAsync(cancellationToken);
-        return new ContaDto(usuario.Email ?? string.Empty, usuario.EmailConfirmed, troca);
+        // O segundo fator (F20e): ligado e quantos códigos de recuperação ainda valem, sem mostrá-los (F20-53).
+        var ligado = await _db.Set<SegundoFator>().AsNoTracking()
+            .AnyAsync(f => f.UsuarioId == usuarioId && f.LigadoEm != null && f.Segredo != null, cancellationToken);
+        var restantes = ligado ? await ConferenciaDoSegundoFator.RestantesAsync(_db, usuarioId, cancellationToken) : 0;
+        return new ContaDto(usuario.Email ?? string.Empty, usuario.EmailConfirmed, troca, new SegundoFatorDto(ligado, restantes));
     }
 
     public async Task TrocarSenhaAsync(
-        Guid usuarioId, Guid sessaoAtualId, string? senhaAtual, string? senhaNova, CancellationToken cancellationToken = default)
+        Guid usuarioId, Guid sessaoAtualId, string? senhaAtual, string? senhaNova, string? codigo = null,
+        CancellationToken cancellationToken = default)
     {
         // 1. O que não confere a senha nem conta para o bloqueio (design §1.2, "Ordem das conferências"; F20-05).
         if (string.IsNullOrEmpty(senhaAtual))
@@ -102,6 +111,9 @@ public sealed partial class ServicoConta : IContaDoUsuario
             }
         }
 
+        // O código fora do formato (F20-59), antes de consultar o fator: 400 sem contar para o bloqueio.
+        ConferenciaDoSegundoFator.RecusarForaDoFormato(codigo);
+
         // 2. Bloqueio: recusa sem conferir a senha (F20-04); a sessão continua aberta.
         if (await _usuarios.IsLockedOutAsync(usuario))
             throw ErroDeCampo.Criar(MensagensDaTrocaDeSenha.CampoSenhaAtual, MensagensDaTrocaDeSenha.Bloqueada);
@@ -112,12 +124,18 @@ public sealed partial class ServicoConta : IContaDoUsuario
             throw ErroDeCampo.Criar(MensagensDaTrocaDeSenha.CampoSenhaAtual, MensagensDaTrocaDeSenha.SenhaAtualIncorreta);
         }
 
-        await _usuarios.ResetAccessFailedCountAsync(usuario);
-        // 4. A regra da ação (F20-06): a senha atual já foi conferida, então basta comparar.
+        // 4. Com o segundo fator ligado (F20e; ADR 0021, itens 4 e 6), o código: errado conta para o bloqueio, e só o certo
+        // zera a contagem. Sem ele, a senha certa zera, como o login de hoje.
+        var agora = _relogio.GetUtcNow();
+        var conferido = await ConferenciaDoSegundoFator.ConferirDepoisDaSenhaAsync(
+            _db, _usuarios, _cifra, _logger, usuario, codigo, agora, cancellationToken);
+        // 5. A regra da ação (F20-06): a senha atual já foi conferida, então basta comparar.
         if (string.Equals(senhaAtual, senhaNova, StringComparison.Ordinal))
             throw ErroDeCampo.Criar(MensagensDaTrocaDeSenha.CampoSenhaNova, MensagensDaTrocaDeSenha.IgualAAtual);
 
-        var agora = _relogio.GetUtcNow();
+        // O carimbo de segurança que valia quando a senha e o código conferiram (depois da eventual regravação do hash).
+        var carimbo = usuario.SecurityStamp;
+        UsoDoCodigo uso;
         await using (var transacao = await _db.Database.BeginTransactionAsync(cancellationToken))
         {
             // A conta travada antes de tudo, na ordem única de travas (TravaDaConta), e relida: a confirmação da troca de
@@ -137,6 +155,14 @@ public sealed partial class ServicoConta : IContaDoUsuario
             {
                 throw ErroDeCampo.Criar(MensagensDaTrocaDeSenha.CampoSenhaAtual, MensagensDaTrocaDeSenha.SenhaAtualIncorreta);
             }
+
+            // O código usado sob a trava (F20e): o mesmo código do aplicativo ou de recuperação em outra requisição que fez
+            // commit antes não vale de novo, e esta troca recebe a recusa do código incorreto, sem gravar nada.
+            uso = await ConferenciaDoSegundoFator.UsarSobATravaAsync(_db, usuarioId, conferido, agora, cancellationToken);
+            // O carimbo relido (rodada 1 da revisão do F20e): a redefinição com a mesma senha também perde para a trava.
+            if (ConferenciaDoSegundoFator.CarimboMudouPorOutraAcao(carimbo, usuario, conferido, uso))
+                throw ErroDeCampo.Criar(MensagensDaTrocaDeSenha.CampoSenhaAtual, MensagensDaTrocaDeSenha.SenhaAtualIncorreta);
+            RegistrarRecuperacao(usuarioId, uso);
 
             // Hash novo e carimbo novo: UserManager.ChangePasswordAsync não serve, porque confere a senha de novo e zeraria
             // a contagem de falhas por conta própria (design §1.2, "Troca de senha").
@@ -164,10 +190,11 @@ public sealed partial class ServicoConta : IContaDoUsuario
         // Depois do commit a senha já foi trocada: o aviso não usa o token da requisição (abortar a conexão agora não pode
         // calar o aviso de segurança) e nenhuma falha dele muda a resposta.
         await AvisarAsync(usuario, sessaoAtualId, agora);
+        await AvisarRecuperacaoAsync(usuario, uso);
     }
 
     public async Task PedirTrocaEmailAsync(
-        Guid usuarioId, string? email, string? senha, CancellationToken cancellationToken = default)
+        Guid usuarioId, string? email, string? senha, string? codigo = null, CancellationToken cancellationToken = default)
     {
         // 1. O que não consulta o banco nem conta para o bloqueio (design §1.2, "Ordem das conferências"; F20-18, F20-19).
         if (string.IsNullOrWhiteSpace(email))
@@ -182,6 +209,8 @@ public sealed partial class ServicoConta : IContaDoUsuario
         MensagensDeCadastro.RecusarDescartavel(_descartaveis, novo, MensagensDaTrocaDeEmail.CampoEmail);
         if (string.IsNullOrEmpty(senha))
             throw ErroDeCampo.Criar(MensagensDaTrocaDeEmail.CampoSenha, MensagensDaTrocaDeEmail.InformeASenha);
+        // O código fora do formato (F20-59): 400 sem contar para o bloqueio.
+        ConferenciaDoSegundoFator.RecusarForaDoFormato(codigo);
         var usuario = await _usuarios.FindByIdAsync(usuarioId.ToString())
             ?? throw new NaoEncontradoException("Conta não encontrada.");
 
@@ -194,7 +223,9 @@ public sealed partial class ServicoConta : IContaDoUsuario
             throw ErroDeCampo.Criar(MensagensDaTrocaDeEmail.CampoSenha, MensagensDaTrocaDeEmail.SenhaIncorreta);
         }
 
-        await _usuarios.ResetAccessFailedCountAsync(usuario);
+        // Com o segundo fator ligado (F20e), o código, como na troca de senha: errado conta; só o certo zera a contagem.
+        var conferido = await ConferenciaDoSegundoFator.ConferirDepoisDaSenhaAsync(
+            _db, _usuarios, _cifra, _logger, usuario, codigo, _relogio.GetUtcNow(), cancellationToken);
         // 4. A regra da ação (F20-18): o próprio e-mail, sem diferença de maiúsculas e espaços.
         if (string.Equals(novo, usuario.Email?.Trim(), StringComparison.OrdinalIgnoreCase))
             throw ErroDeCampo.Criar(MensagensDaTrocaDeEmail.CampoEmail, MensagensDaTrocaDeEmail.IgualAoAtual);
@@ -208,8 +239,11 @@ public sealed partial class ServicoConta : IContaDoUsuario
         var anteriores = await _db.Set<TrocaEmail>()
             .Where(t => t.UsuarioId == usuarioId && t.TerminadaEm == null)
             .ToListAsync(cancellationToken);
+        // O carimbo de segurança que valia quando a senha e o código conferiram, como na troca de senha.
+        var carimbo = usuario.SecurityStamp;
         string? tokenConfirmacao;
         string? tokenNaoFuiEu;
+        UsoDoCodigo uso;
         try
         {
             await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
@@ -228,6 +262,12 @@ public sealed partial class ServicoConta : IContaDoUsuario
             {
                 throw ErroDeCampo.Criar(MensagensDaTrocaDeEmail.CampoSenha, MensagensDaTrocaDeEmail.SenhaIncorreta);
             }
+
+            // O código usado sob a trava (F20e) e o carimbo relido, como na troca de senha.
+            uso = await ConferenciaDoSegundoFator.UsarSobATravaAsync(_db, usuarioId, conferido, agora, cancellationToken);
+            if (ConferenciaDoSegundoFator.CarimboMudouPorOutraAcao(carimbo, usuario, conferido, uso))
+                throw ErroDeCampo.Criar(MensagensDaTrocaDeEmail.CampoSenha, MensagensDaTrocaDeEmail.SenhaIncorreta);
+            RegistrarRecuperacao(usuarioId, uso);
 
             // O aviso com o "não fui eu" vai só ao e-mail atual confirmado (F20-11, F20-22), o relido.
             var comAviso = usuario.EmailConfirmed && !string.IsNullOrWhiteSpace(usuario.Email) && !Domain.Common.Email.NuncaEntregue(usuario.Email);
@@ -273,6 +313,8 @@ public sealed partial class ServicoConta : IContaDoUsuario
                 usuario.Email!, usuario.Nome, novo, _enderecos.NaoFuiEuTrocaEmail(tokenNaoFuiEu), TrocaEmail.Validade,
                 _fornecedor));
         }
+
+        await AvisarRecuperacaoAsync(usuario, uso);
     }
 
     public async Task CancelarTrocaEmailAsync(Guid usuarioId, CancellationToken cancellationToken = default)
@@ -486,6 +528,28 @@ public sealed partial class ServicoConta : IContaDoUsuario
         {
             FalhaNoEmail(_logger, MensagensDeConta.CategoriaSenhaTrocada, ex);
         }
+    }
+
+    /// <summary>
+    /// O código de recuperação usado no lugar do código do aplicativo (F20e): a trilha recebe
+    /// <c>conta.segundo-fator.recuperacao</c> com quantos ainda valem, na mesma transação da ação.
+    /// </summary>
+    private void RegistrarRecuperacao(Guid usuarioId, UsoDoCodigo uso)
+    {
+        if (uso.Recuperacao)
+        {
+            _auditoria.Registrar(
+                AcoesAuditoria.ContaSegundoFatorRecuperacao, "usuario", usuarioId, new { restantes = uso.Restantes });
+        }
+    }
+
+    /// <summary>Depois do commit, o e-mail da conta do código de recuperação usado, com quantos restam (design §1.2).</summary>
+    private async Task AvisarRecuperacaoAsync(Usuario usuario, UsoDoCodigo uso)
+    {
+        if (!uso.Recuperacao || string.IsNullOrWhiteSpace(usuario.Email) || Domain.Common.Email.NuncaEntregue(usuario.Email))
+            return;
+        await EnviarDepoisDoCommitAsync(
+            MensagensDeConta.CodigoRecuperacaoUsado(usuario.Email, usuario.Nome, uso.Restantes, _fornecedor));
     }
 
     [LoggerMessage(EventId = 303, Level = LogLevel.Warning, Message = "Falha ao enviar o e-mail '{Categoria}' da conta.")]

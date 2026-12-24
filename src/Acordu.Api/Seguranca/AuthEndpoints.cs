@@ -255,7 +255,7 @@ internal static class AuthEndpoints
             CancellationToken cancellationToken) =>
         {
             await servico.TrocarSenhaAsync(
-                contexto.UsuarioId!.Value, SessaoAtual(http), corpo.SenhaAtual, corpo.SenhaNova, cancellationToken);
+                contexto.UsuarioId!.Value, SessaoAtual(http), corpo.SenhaAtual, corpo.SenhaNova, corpo.Codigo, cancellationToken);
             return Results.NoContent();
         })
             .Produces(StatusCodes.Status204NoContent);
@@ -266,7 +266,7 @@ internal static class AuthEndpoints
         email.MapPost(string.Empty, async (
             TrocaEmailRequest corpo, ITenantContext contexto, IContaDoUsuario servico, CancellationToken cancellationToken) =>
         {
-            await servico.PedirTrocaEmailAsync(contexto.UsuarioId!.Value, corpo.Email, corpo.Senha, cancellationToken);
+            await servico.PedirTrocaEmailAsync(contexto.UsuarioId!.Value, corpo.Email, corpo.Senha, corpo.Codigo, cancellationToken);
             return Results.Accepted();
         })
             .Produces(StatusCodes.Status202Accepted);
@@ -278,6 +278,38 @@ internal static class AuthEndpoints
             return Results.NoContent();
         })
             .Produces(StatusCodes.Status204NoContent);
+
+        // Segundo fator (F20e; ADR 0021; D6, D7, D9): equipe e contato com conta (pergunta 6 da spec), sem permissão de papel.
+        var segundoFator = conta.MapGroup("/segundo-fator");
+
+        // Ligar (F20-42): confirma com a senha; devolve a chave e a URI do QR. Ainda não está ligado.
+        segundoFator.MapPost("/ativacao", async (
+            AtivacaoSegundoFatorRequest corpo, ITenantContext contexto, ISegundoFatorDaConta servico,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await servico.AtivarAsync(contexto.UsuarioId!.Value, corpo.Senha, cancellationToken)))
+            .Produces<AtivacaoSegundoFatorDto>();
+
+        // Confirmar (F20-43, F20-44): o código certo do aplicativo liga e devolve os códigos de recuperação, uma vez.
+        segundoFator.MapPost("/confirmacao", async (
+            ConfirmacaoSegundoFatorRequest corpo, ITenantContext contexto, ISegundoFatorDaConta servico,
+            CancellationToken cancellationToken) =>
+            Results.Ok(await servico.ConfirmarAsync(contexto.UsuarioId!.Value, corpo.Codigo, cancellationToken)))
+            .Produces<CodigosRecuperacaoDto>();
+
+        // Desligar (F20-54, F20-55): a senha e o código do aplicativo ou um de recuperação.
+        segundoFator.MapPost("/desligamento", async (
+            SenhaECodigoRequest corpo, ITenantContext contexto, ISegundoFatorDaConta servico, CancellationToken cancellationToken) =>
+        {
+            await servico.DesligarAsync(contexto.UsuarioId!.Value, corpo.Senha, corpo.Codigo, cancellationToken);
+            return Results.NoContent();
+        })
+            .Produces(StatusCodes.Status204NoContent);
+
+        // Códigos de recuperação novos (F20-53, F20-55): os anteriores deixam de valer.
+        segundoFator.MapPost("/codigos", async (
+            SenhaECodigoRequest corpo, ITenantContext contexto, ISegundoFatorDaConta servico, CancellationToken cancellationToken) =>
+            Results.Ok(await servico.GerarCodigosAsync(contexto.UsuarioId!.Value, corpo.Senha, corpo.Codigo, cancellationToken)))
+            .Produces<CodigosRecuperacaoDto>();
 
         // Sessões abertas (F20-25, F20-26): leitura, nada vai à trilha (F20-71).
         conta.MapGet("/sessoes", async (

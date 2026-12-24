@@ -165,6 +165,8 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
         builder.ApplyConfiguration(new RefreshTokenConfiguration());
         builder.ApplyConfiguration(new TokenContaConfiguration());
         builder.ApplyConfiguration(new TrocaEmailConfiguration());
+        builder.ApplyConfiguration(new SegundoFatorConfiguration());
+        builder.ApplyConfiguration(new CodigoRecuperacaoConfiguration());
 
         // Busca de solicitações semelhantes (read side §8): trigramas e remoção de acentos.
         builder.HasPostgresExtension("pg_trgm");

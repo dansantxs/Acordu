@@ -2329,6 +2329,41 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                     b.ToTable("contadores", (string)null);
                 });
 
+            modelBuilder.Entity("Acordu.Infrastructure.Seguranca.CodigoRecuperacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("GeradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gerado_em");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset?>("UsadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("usado_em");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_codigos_recuperacao");
+
+                    b.HasIndex("UsuarioId", "Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_codigos_recuperacao_usuario_id_hash");
+
+                    b.ToTable("codigos_recuperacao", (string)null);
+                });
+
             modelBuilder.Entity("Acordu.Infrastructure.Seguranca.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2390,6 +2425,38 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_usuario_id_tenant_id");
 
                     b.ToTable("refresh_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Acordu.Infrastructure.Seguranca.SegundoFator", b =>
+                {
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<DateTimeOffset?>("LigadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ligado_em");
+
+                    b.Property<DateTimeOffset?>("PendenteEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pendente_em");
+
+                    b.Property<byte[]>("Segredo")
+                        .HasColumnType("bytea")
+                        .HasColumnName("segredo");
+
+                    b.Property<byte[]>("SegredoPendente")
+                        .HasColumnType("bytea")
+                        .HasColumnName("segredo_pendente");
+
+                    b.Property<long?>("UltimoPasso")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ultimo_passo");
+
+                    b.HasKey("UsuarioId")
+                        .HasName("pk_segundos_fatores");
+
+                    b.ToTable("segundos_fatores", (string)null);
                 });
 
             modelBuilder.Entity("Acordu.Infrastructure.Seguranca.SessaoConta", b =>

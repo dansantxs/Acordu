@@ -989,6 +989,160 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/auth/conta/segundo-fator/ativacao': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['AtivacaoSegundoFatorRequest']
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['AtivacaoSegundoFatorDto']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/segundo-fator/confirmacao': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['ConfirmacaoSegundoFatorRequest']
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['CodigosRecuperacaoDto']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/segundo-fator/desligamento': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['SenhaECodigoRequest']
+                }
+            }
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/auth/conta/segundo-fator/codigos': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['SenhaECodigoRequest']
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['CodigosRecuperacaoDto']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/agenda/{token}.ics': {
         parameters: {
             query?: never
@@ -6620,6 +6774,13 @@ export interface components {
         AssinaturaAgendaRequest: {
             discreta: boolean
         }
+        AtivacaoSegundoFatorDto: {
+            chave: string
+            uri: string
+        }
+        AtivacaoSegundoFatorRequest: {
+            senha: string
+        }
         AtividadeDto: {
             /** Format: uuid */
             id: string
@@ -6759,6 +6920,9 @@ export interface components {
             quantidade: number | string
             itens: components['schemas']['ClienteNoAlvoDto'][]
         }
+        CodigosRecuperacaoDto: {
+            codigosRecuperacao: string[]
+        }
         ComentarioTarefaDto: {
             /** Format: uuid */
             id: string
@@ -6815,6 +6979,9 @@ export interface components {
         ConfirmacaoEmailRequest: {
             token: string
         }
+        ConfirmacaoSegundoFatorRequest: {
+            codigo: string
+        }
         ConsultaConviteRequest: {
             token: string
         }
@@ -6843,6 +7010,7 @@ export interface components {
             email: string
             emailConfirmado: boolean
             trocaEmail: null | components['schemas']['TrocaEmailPendenteDto']
+            segundoFator: components['schemas']['SegundoFatorDto']
         }
         ContatoDto: {
             /** Format: uuid */
@@ -7811,6 +7979,15 @@ export interface components {
             /** Format: int32 */
             pendentes: number | string
         }
+        SegundoFatorDto: {
+            ligado: boolean
+            /** Format: int32 */
+            codigosRestantes: number | string
+        }
+        SenhaECodigoRequest: {
+            senha: string
+            codigo: string
+        }
         SessaoDaContaDto: {
             /** Format: uuid */
             id: string
@@ -8131,6 +8308,7 @@ export interface components {
         TrocaEmailRequest: {
             email: string
             senha: string
+            codigo?: null | string
         }
         TrocaPapelRequest: {
             /** Format: uuid */
@@ -8139,6 +8317,7 @@ export interface components {
         TrocaSenhaRequest: {
             senhaAtual: string
             senhaNova: string
+            codigo?: null | string
         }
         TrocaTenantRequest: {
             /** Format: uuid */

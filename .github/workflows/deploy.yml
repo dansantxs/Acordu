@@ -87,6 +87,10 @@ jobs:
           Turnstile__Segredo: ${{ secrets.API_TURNSTILE_SEGREDO }}
           # Chave do HMAC do registro "um teste por documento" (F14g, design D8): não gira; sem ela a API nem sobe.
           Documentos__ChaveHmac: ${{ secrets.API_DOCUMENTOS_CHAVE }}
+          # Chave AES-256 do segredo do segundo fator (F20e, design do F20 D6): 32 bytes em base64; sem ela a API não sobe.
+          # A anterior é opcional (rotação: ainda decifra, e o próximo código aceito regrava com a atual).
+          Conta__ChaveSegundoFator: ${{ secrets.API_SEGUNDO_FATOR_CHAVE }}
+          Conta__ChaveSegundoFatorAnterior: ${{ secrets.API_SEGUNDO_FATOR_CHAVE_ANTERIOR }}
           # Operadores da área de operação (F14k, ADR 0014): opcional; sem ele a área responde 404 para todos.
           Operacao__Operadores: ${{ secrets.API_OPERACAO_OPERADORES }}
           # Token da rota de entrada por e-mail (F15d, design do F15 D5): o mesmo do Worker acordu-email-entrada; opcional,
@@ -120,7 +124,7 @@ jobs:
           Operacao__LinkErros: ${{ vars.OPERACAO_LINK_ERROS }}
         run: |
           python3 - "$RUNNER_TEMP/env-api.yaml" <<'PY'
-          import json, os, re, sys
+          import base64, json, os, re, sys
 
           fixas = {
               "Cors__Origem": "https://acordu.app.br",
@@ -136,14 +140,15 @@ jobs:
               "App__Versao": os.environ["GITHUB_SHA"][:7],
           }
           # Turnstile__Segredo: sem ele o cadastro público fica sem desafio (RNF-SEG-10; spec do F9, F9-46).
-          # Documentos__ChaveHmac: sem ela a API não sobe (F14g); barrar aqui evita publicar uma revisão que cai.
+          # Documentos__ChaveHmac e Conta__ChaveSegundoFator: sem elas a API não sobe (F14g, F20e); barrar aqui evita publicar
+          # uma revisão que cai.
           obrigatorias = ["ConnectionStrings__Acordu", "Jwt__ChaveAssinatura", "Jobs__Token", "Proxy__TokenOrigem",
-                          "Email__ResendChave", "Turnstile__Segredo", "Documentos__ChaveHmac"]
+                          "Email__ResendChave", "Turnstile__Segredo", "Documentos__ChaveHmac", "Conta__ChaveSegundoFator"]
           # Sem endpoint do R2, a API sobe sem anexos (ComposicaoApi); com ele, as chaves são obrigatórias.
           opcionais = ["Armazenamento__Endpoint", "Armazenamento__ChaveAcesso", "Armazenamento__ChaveSecreta"]
           # Sem webhook, o canal não envia (a API sobe igual); sem o link, o aviso de erro sai sem ele.
           webhooks = ["Discord__Alertas", "Discord__Deploy", "Discord__Sugestoes"]
-          avisos = webhooks + ["Operacao__LinkErros", "EmailEntrada__Token"]
+          avisos = webhooks + ["Operacao__LinkErros", "EmailEntrada__Token", "Conta__ChaveSegundoFatorAnterior"]
 
           faltam = [n for n in obrigatorias if not os.environ.get(n, "").strip()]
           if not os.environ.get("TURNSTILE_CHAVE_SITE", "").strip():
@@ -169,6 +174,17 @@ jobs:
           chave_hmac = os.environ.get("Documentos__ChaveHmac", "")
           if chave_hmac and len(chave_hmac.encode("utf-8")) < 32:
               faltam.append("Documentos__ChaveHmac (precisa de 32 bytes ou mais; secret API_DOCUMENTOS_CHAVE)")
+          # Nem com a chave do segundo fator fora de 32 bytes em base64 (CifraSegundoFator, F20e), a atual ou a anterior.
+          def chave_aes(valor):
+              try:
+                  return len(base64.b64decode(valor.strip(), validate=True)) == 32
+              except ValueError:
+                  return False
+          for nome, secret in (("Conta__ChaveSegundoFator", "API_SEGUNDO_FATOR_CHAVE"),
+                               ("Conta__ChaveSegundoFatorAnterior", "API_SEGUNDO_FATOR_CHAVE_ANTERIOR")):
+              valor = os.environ.get(nome, "")
+              if valor.strip() and not chave_aes(valor):
+                  faltam.append(nome + " (32 bytes em base64, openssl rand -base64 32; secret " + secret + ")")
           # Textos legais publicados (D16): ausente ou vazia → false; true ou false, sem diferenciar maiúsculas → o próprio;
           # qualquer outro valor para o deploy (o SPA o leria como desligado, e a API não subiria).
           textos = os.environ.get("TEXTOS_LEGAIS_PUBLICADOS", "").strip().lower() or "false"

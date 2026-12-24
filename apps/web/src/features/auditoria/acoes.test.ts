@@ -24,6 +24,13 @@ describe('rótulos das ações da trilha no filtro', () => {
         expect(rotuloAcao('conta.email.cancelamento')).toBe('Troca de e-mail cancelada')
     })
 
+    it('segundo fator da conta (F20e)', () => {
+        expect(rotuloAcao('conta.segundo-fator.ativacao')).toBe('Segundo fator ligado em Minha conta')
+        expect(rotuloAcao('conta.segundo-fator.desativacao')).toBe('Segundo fator desligado em Minha conta')
+        expect(rotuloAcao('conta.segundo-fator.codigos')).toBe('Códigos de recuperação novos em Minha conta')
+        expect(rotuloAcao('conta.segundo-fator.recuperacao')).toBe('Código de recuperação usado')
+    })
+
     it('ação desconhecida cai no código', () => {
         expect(rotuloAcao('algo.novo')).toBe('algo.novo')
     })

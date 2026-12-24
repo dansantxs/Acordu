@@ -601,6 +601,115 @@
         }
       }
     },
+    "/api/v1/auth/conta/segundo-fator/ativacao": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtivacaoSegundoFatorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtivacaoSegundoFatorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/segundo-fator/confirmacao": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacaoSegundoFatorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigosRecuperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/segundo-fator/desligamento": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SenhaECodigoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/conta/segundo-fator/codigos": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SenhaECodigoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigosRecuperacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/agenda/{token}.ics": {
       "get": {
         "tags": [
@@ -6968,6 +7077,32 @@
           }
         }
       },
+      "AtivacaoSegundoFatorDto": {
+        "required": [
+          "chave",
+          "uri"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          }
+        }
+      },
+      "AtivacaoSegundoFatorRequest": {
+        "required": [
+          "senha"
+        ],
+        "type": "object",
+        "properties": {
+          "senha": {
+            "type": "string"
+          }
+        }
+      },
       "AtividadeDto": {
         "required": [
           "id",
@@ -7641,6 +7776,20 @@
           }
         }
       },
+      "CodigosRecuperacaoDto": {
+        "required": [
+          "codigosRecuperacao"
+        ],
+        "type": "object",
+        "properties": {
+          "codigosRecuperacao": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ComentarioTarefaDto": {
         "required": [
           "id",
@@ -7897,6 +8046,17 @@
           }
         }
       },
+      "ConfirmacaoSegundoFatorRequest": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
       "ConsultaConviteRequest": {
         "required": [
           "token"
@@ -8003,7 +8163,8 @@
         "required": [
           "email",
           "emailConfirmado",
-          "trocaEmail"
+          "trocaEmail",
+          "segundoFator"
         ],
         "type": "object",
         "properties": {
@@ -8022,6 +8183,9 @@
                 "$ref": "#/components/schemas/TrocaEmailPendenteDto"
               }
             ]
+          },
+          "segundoFator": {
+            "$ref": "#/components/schemas/SegundoFatorDto"
           }
         }
       },
@@ -12111,6 +12275,41 @@
           }
         }
       },
+      "SegundoFatorDto": {
+        "required": [
+          "ligado",
+          "codigosRestantes"
+        ],
+        "type": "object",
+        "properties": {
+          "ligado": {
+            "type": "boolean"
+          },
+          "codigosRestantes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SenhaECodigoRequest": {
+        "required": [
+          "senha",
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "senha": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
       "SessaoDaContaDto": {
         "required": [
           "id",
@@ -13340,6 +13539,12 @@
           },
           "senha": {
             "type": "string"
+          },
+          "codigo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13370,6 +13575,12 @@
           },
           "senhaNova": {
             "type": "string"
+          },
+          "codigo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

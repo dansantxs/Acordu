@@ -66,6 +66,9 @@ public sealed partial class ApagadorDeEmpresa
             await db.Set<RefreshToken>().Where(r => r.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
             await db.Set<TokenConta>().Where(t => t.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
             await db.Set<TrocaEmail>().Where(t => t.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
+            // O segundo fator e os códigos de recuperação saem com a conta (F20-33).
+            await db.Set<CodigoRecuperacao>().Where(c => c.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
+            await db.Set<SegundoFator>().Where(f => f.UsuarioId == conta).ExecuteDeleteAsync(cancellationToken);
             // Claims, logins e tokens do Identity saem pela FK em cascata.
             await db.Users.Where(u => u.Id == conta).ExecuteDeleteAsync(cancellationToken);
         }

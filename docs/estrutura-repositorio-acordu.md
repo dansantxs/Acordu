@@ -139,7 +139,10 @@ acordu/
 │  │  │                                # analisador próprio do navegador e do sistema (NavegadorDaSessao);
 │  │  │                                # a conta em Minha conta (ServicoConta: resumo e troca de senha, F20c; troca de e-mail
 │  │  │                                # com TrocaEmail, tabela global trocas_email, e EmpresasDaConta, F20d;
-│  │  │                                # TravaDaConta, a ordem única de travas das transações da conta)
+│  │  │                                # TravaDaConta, a ordem única de travas das transações da conta);
+│  │  │                                # segundo fator (F20e, ADR 0021): Totp, CifraSegundoFator (AES-GCM), SegundoFator e
+│  │  │                                # CodigoRecuperacao (tabelas globais segundos_fatores e codigos_recuperacao),
+│  │  │                                # ConferenciaDoSegundoFator e ServicoSegundoFator
 │  │  └─ DependencyInjection.cs
 │  ├─ Acordu.Api/                      # COMPOSITION ROOT
 │  │  ├─ Endpoints/                    # minimal API por feature
