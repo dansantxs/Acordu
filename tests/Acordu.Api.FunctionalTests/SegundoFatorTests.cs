@@ -484,7 +484,7 @@ public sealed partial class SegundoFatorTests(ApiFixture api)
         Campo(erro, "codigo").Should().Be(mensagem);
         (await UsuarioDoBancoAsync(usuario)).AccessFailedCount.Should().Be(0, "fora do formato não conta para o bloqueio");
         (await FatorAsync(usuario))!.Ligado.Should().BeTrue();
-        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.OK, "nada muda");
+        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.Accepted, "nada muda");
     }
 
     [Theory] // F20-59 (na confirmação, só o código do aplicativo)
@@ -529,7 +529,7 @@ public sealed partial class SegundoFatorTests(ApiFixture api)
 
         Campo(erro, "codigo").Should().Be(MensagensDoSegundoFator.InformeOCodigo);
         (await UsuarioDoBancoAsync(usuario)).AccessFailedCount.Should().Be(0);
-        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.OK, "a senha continua a atual");
+        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.Accepted, "a senha continua a atual");
     }
 
     [Fact] // ADR 0021, item 6 (o código errado conta para o bloqueio, como a senha errada)
@@ -556,7 +556,7 @@ public sealed partial class SegundoFatorTests(ApiFixture api)
 
         await EsperarAsync(HttpStatusCode.NoContent, Senha, equipe.Dono, new { senhaAtual = Equipe.Senha, senhaNova = NovaSenha, codigo = CodigoDe(chave, 0) });
 
-        (await StatusLoginAsync(equipe.EmailDono, NovaSenha)).Should().Be(HttpStatusCode.OK);
+        (await StatusLoginAsync(equipe.EmailDono, NovaSenha)).Should().Be(HttpStatusCode.Accepted);
         (await FatorAsync(usuario))!.Ligado.Should().BeTrue();
         api.Emails.Para(equipe.EmailDono).Should().Contain(m => m.Categoria == MensagensDeConta.CategoriaSenhaTrocada);
     }
@@ -623,7 +623,7 @@ public sealed partial class SegundoFatorTests(ApiFixture api)
         senha.Status.Should().Be(HttpStatusCode.BadRequest, "o código já foi usado sob a trava; corpo: {0}", senha.Corpo);
         Campo(JsonDocument.Parse(senha.Corpo).RootElement, "codigo").Should().Be(MensagensDoSegundoFator.CodigoIncorreto);
         (await UsuarioDoBancoAsync(usuario)).AccessFailedCount.Should().Be(0, "a corrida não é tentativa errada");
-        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.OK, "a senha não mudou");
+        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.Accepted, "a senha não mudou");
         await using var db = api.DaEquipe(equipe.TenantId);
         (await db.Set<CodigoRecuperacao>().AsNoTracking().CountAsync(c => c.UsuarioId == usuario && c.UsadoEm != null))
             .Should().Be(1, "o código foi usado uma vez só");
@@ -765,7 +765,7 @@ public sealed partial class SegundoFatorTests(ApiFixture api)
             .And.NotContain("conta.segundo-fator.recuperacao");
         api.Emails.Para(equipe.EmailDono).Should().NotContain(m =>
             m.Categoria == MensagensDeConta.CategoriaCodigoRecuperacaoUsado || m.Categoria == MensagensDeConta.CategoriaSenhaTrocada);
-        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.OK, "a senha não mudou");
+        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.Accepted, "a senha não mudou");
         (await HashesQueValemAsync(usuario)).Should().BeEquivalentTo(HashesDe(codigos), "o código de recuperação não foi gasto");
         await using var db = api.DaEquipe(equipe.TenantId);
         (await db.Set<TrocaEmail>().AsNoTracking().CountAsync(t => t.UsuarioId == usuario && t.TerminadaEm == null))
@@ -1069,7 +1069,7 @@ public sealed partial class SegundoFatorTests(ApiFixture api)
         troca.Status.Should().Be(HttpStatusCode.BadRequest, "corpo: {0}", troca.Corpo);
         Campo(JsonDocument.Parse(troca.Corpo).RootElement, "codigo").Should().Be(MensagensDoSegundoFator.InformeOCodigo);
         (await UsuarioDoBancoAsync(usuario)).AccessFailedCount.Should().Be(0);
-        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.OK);
+        (await StatusLoginAsync(equipe.EmailDono, Equipe.Senha)).Should().Be(HttpStatusCode.Accepted, "a senha não mudou, e o fator ligou");
     }
 
     [Fact] // ADR 0021, itens 3 e 6 (o código de recuperação também vale na troca de e-mail, com aviso e trilha)
