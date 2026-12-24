@@ -1,6 +1,6 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 24/12/2026 (F20e: segundo fator na conta, API).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 24/12/2026 (F20f: login em duas etapas, API).
 
 ## Em revisão
 
@@ -8,7 +8,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Marco em andamento
 
-- **F20 — segurança da conta: senha, e-mail, sessões e segundo fator** (#317; [spec](specs/F20-seguranca-conta/spec.md), [design](specs/F20-seguranca-conta/design.md)): G1 no chat em 23/12 ("Marco da 317"); as 11 perguntas da spec decididas no chat em 23/12 ("Aceitar as 11"), inclusive o segundo fator obrigatório na área de operação (ADR 0021 emenda o 0014); D16 (a) no chat em 23/12. ADRs 0020 (sessão da conta no servidor) e 0021 (segundo fator) aceitos com o merge do PR #370 (G2). 75 cenários em 8 PRs (F20a a F20h); a parte 1 (F20a a F20d: sessões, senha e e-mail) vai ao ar antes da parte 2 (F20e a F20h: segundo fator); o F20h só depois de o operador ligar o segundo fator. G2: PR #370 mesclado. F20a a F20d mesclados (PRs #371, #372, #373 e #376; o F20d com o cenário novo F20-75, decidido no chat em 24/12, "Cancelar neste PR", e a ordem única de travas da conta, `TravaDaConta`); as correções da #374 e da #377 mescladas nos PRs #375 e #378. Em revisão: F20e (segundo fator na conta, API; PR #381, branch `feat/F20e-segundo-fator-api`), que pede o secret `API_SEGUNDO_FATOR_CHAVE` antes do próximo deploy (setup-infra). Próximo: F20f (login em duas etapas).
+- **F20 — segurança da conta: senha, e-mail, sessões e segundo fator** (#317; [spec](specs/F20-seguranca-conta/spec.md), [design](specs/F20-seguranca-conta/design.md)): G1 no chat em 23/12 ("Marco da 317"); as 11 perguntas da spec decididas no chat em 23/12 ("Aceitar as 11"), inclusive o segundo fator obrigatório na área de operação (ADR 0021 emenda o 0014); D16 (a) no chat em 23/12. ADRs 0020 (sessão da conta no servidor) e 0021 (segundo fator) aceitos com o merge do PR #370 (G2). 75 cenários em 8 PRs (F20a a F20h); a parte 1 (F20a a F20d: sessões, senha e e-mail) vai ao ar antes da parte 2 (F20e a F20h: segundo fator); o F20h só depois de o operador ligar o segundo fator. G2: PR #370 mesclado. F20a a F20d mesclados (PRs #371, #372, #373 e #376; o F20d com o cenário novo F20-75, decidido no chat em 24/12, "Cancelar neste PR", e a ordem única de travas da conta, `TravaDaConta`); as correções da #374 e da #377 mescladas nos PRs #375 e #378. F20e mesclado (PR #381); ele pede o secret `API_SEGUNDO_FATOR_CHAVE` antes do próximo deploy (setup-infra). Em revisão: F20f (login em duas etapas, API; branch `feat/F20f-login-duas-etapas`). Próximo: F20g (telas do segundo fator).
 
 ## Marco concluído
 
@@ -53,9 +53,9 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Limitações conhecidas do ambiente
 
-- Sessão na nuvem: sem SDK .NET e com nuget.org bloqueado; Infrastructure e Api só compilam na CI. Validar abrindo o PR como rascunho (a CI só roda com PR aberto).
+- Sessão na nuvem: o SDK .NET não vem instalado, mas em 24/12 entrou por `apt-get install dotnet-sdk-10.0`, com nuget.org liberado e o `dockerd` iniciado à mão: build, unidade, arquitetura, funcionais e integração rodam ali (menos os do s3mock e do mailpit, se o Docker Hub recusar as imagens). Sem isso, Infrastructure e Api só compilam na CI, com o PR aberto como rascunho.
 - PR em rascunho não roda E2E nem imagem (deploy-ci §3): a CI completa só roda quando o PR é marcado como pronto, e a sessão na nuvem não consegue marcar (a API REST não converte rascunho). Quem marca é o Daniel.
-- Antes do push, `scripts/ci-local.sh` roda o que a CI rodaria (deploy-ci §3.1); na nuvem, sem `dotnet`, o backend fica para a CI.
+- Antes do push, `scripts/ci-local.sh` roda o que a CI rodaria (deploy-ci §3.1); na nuvem, sem o `dotnet` instalado, o backend fica para a CI.
 - Sessão na nuvem: `gh pr create` não funciona (GraphQL bloqueado); usar `gh api repos/dansantxs/acordu/pulls`. O token não aciona workflows nem rerun (403).
 - Migrations e capturas do manual são geradas por bot: commitar `.github/migration-request` ou `.github/ajuda-request` na branch; commit do bot não dispara a CI (`git commit --allow-empty`).
 - Logs da CI só pelas annotations do check run (`gh api .../check-runs/<id>/annotations`).

@@ -2,10 +2,10 @@
   "marco": "F20",
   "issue": 317,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F20e-segundo-fator-api",
+  "branch": "feat/F20f-login-duas-etapas",
   "pr": {
-    "id": "F20e",
-    "numero": 381
+    "id": "F20f",
+    "numero": null
   },
   "feitos": [
     {
@@ -27,10 +27,14 @@
     {
       "id": "F20d",
       "numero": 376
+    },
+    {
+      "id": "F20e",
+      "numero": 381
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 1
   },
   "verificacao": [
@@ -41,13 +45,12 @@
     "G2": "PR #370 mesclado"
   },
   "ressalvas": [
-    "Comentário em ServicoSegundoFator.cs ~152: a redefinição só encerra a ativação pendente quando concorre com a confirmação; uma redefinição anterior não apaga o SegredoPendente (15 min, exige a chave)",
-    "Limite aceito sem teste: redefinição para a mesma senha e desligamento no mesmo intervalo deixam a troca passar",
-    "Código de recuperação usado para desligar ou gerar não gera conta.segundo-fator.recuperacao nem o e-mail de uso",
-    "F20f: o retorno de AccessFailedAsync é ignorado (falhas em paralelo podem contar menos); o login com código deve manter que a recuperação vale sem a chave",
-    "dotnet format acusa IDE1006 nas constantes de SegundoFatorTests.cs (padrão de outros testes; format não roda na CI)"
+    "Redefinir a senha zera o bloqueio também com o fator ligado (F20-58, como hoje): decisão levada ao Daniel no PR",
+    "Telas de convite sem o campo do código até o F20g: o 400 em codigo não aparece",
+    "Limite aceito: a requisição abortada espera a trava da conta até o tempo limite do comando; se estourar, aquela falha não conta",
+    "F20h: segundo fator exigido na abertura da operação (hoje só a contagem mudou)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-24T15:03:34Z",
+  "atualizadoEm": "2026-12-24T17:15:42Z",
   "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d)"
 }

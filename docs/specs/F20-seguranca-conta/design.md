@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md). Processo: skill `fabrica:processo` §3.3 (plugin `fabr
 
 | | |
 |---|---|
-| **Status** | Rascunho |
+| **Status** | Aprovado |
 | **Data** | 23/12/2026 |
 | **Issue** | #317 |
 
@@ -208,3 +208,8 @@ Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na imple
   - **Chave que não abre o segredo** (perdida ou anterior já retirada): o código do aplicativo não confere (conta como errado) e o de recuperação ainda vale; a ativação pendente que não abre recomeça (`422`). Nunca `500`; um log de erro (evento 305, só com o id da conta) avisa da chave errada.
   - **Carimbo de segurança comparado depois da trava** (rodada 1): a confirmação que perde para uma troca ou redefinição de senha recebe `422 transicao-invalida`; as demais ações do fator e as trocas com código, `400` "Senha incorreta.". Limite aceito: redefinição para a mesma senha e desligamento no mesmo intervalo deixam a troca passar.
   - **Login:** até o F20f, o login com a senha certa ainda zera a contagem de falhas, mesmo com o fator ligado (contrato §2, segurança §4).
+- 24/12 — F20f (desenvolvedor): login em duas etapas, só API (D5): `202` com o desafio (`EmissorDesafio`), `POST /auth/login/codigo`, código nos dois aceites de convite, contagem de falhas que só o código certo zera (login, convites e abertura da operação), trilha do login (`codigo`, `desafio-vencido`) e do código de recuperação, conferência de todas as ações `conta.*` da trilha (`TrilhaDaContaTests`). No SPA, só os tipos e uma mensagem no `202`, até o F20g. Premissas em `notas/desenvolvedor-F20f.md`. Decisões que surgiram:
+  - **Código conferido sob a trava da conta** no login e nos convites (bloqueio, conferência e contagem juntos), para tentativas em paralelo não passarem das 5; toda falha contada passa por `FalhasDaConta`, que trava e relê a conta (o `AccessFailedAsync` perdia falhas simultâneas). Rodada 1 da revisão: conhecido o erro, a contagem e a recusa na trilha não usam o token da requisição (abortar a conexão não evita a contagem), e a abertura da operação também conta por ali.
+  - **No convite, o código é gasto na transação do aceite:** o aceite que falha depois (empresa só leitura, vínculo existente) não o gasta. A falha de código ali conta para o bloqueio e não vai à trilha, como a senha errada do convite hoje.
+  - **Desafio que o Acordu não assinou** → `401` sem trilha: não há conta a quem atribuir.
+  - **Redefinir a senha continua zerando a contagem e o bloqueio** também com o fator ligado (F20-58, "como hoje"): quem controla a caixa de e-mail ganha 5 tentativas de código a cada redefinição (segurança §4). Para o Daniel ver no PR.
