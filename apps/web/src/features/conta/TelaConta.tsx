@@ -72,7 +72,7 @@ export function TelaConta({ perfil }: { perfil: Perfil }) {
     return (
         <Pagina ajuda="conta" titulo="Minha conta" contexto={`${perfil.nome} · ${perfil.email}`}>
             <div className="flex max-w-2xl flex-col gap-10">
-                <TrocaDeSenha />
+                <TrocaDeSenha comTrocaDeEmail />
                 <TrocaDeEmail fuso={perfil.tenant.fusoHorario} />
                 <SessoesAbertas fuso={perfil.tenant.fusoHorario} />
                 <Emails />

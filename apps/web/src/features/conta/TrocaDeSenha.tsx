@@ -7,6 +7,7 @@ import { avisar } from '@/shared/avisos/avisos'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoSenha } from '@/shared/ui/CampoSenha'
+import { consultaConta } from './email'
 import { trocarSenha } from './senha'
 import { consultaSessoes } from './sessoes'
 
@@ -16,9 +17,11 @@ import { consultaSessoes } from './sessoes'
  * sessões foram encerradas e a lista de sessões é relida. Os erros do servidor (senha atual errada, conta bloqueada, a
  * nova igual à atual) ficam no campo; o limite de tentativas, num alerta. Não grava dado da empresa: funciona também com a
  * empresa só leitura (F20-09). Deu certo: o formulário nasce de novo e leva junto o botão focado; o foco vai para o
- * título da seção, como nas sessões abertas (convenções §4), e não se perde no corpo da página.
+ * título da seção, como nas sessões abertas (convenções §4), e não se perde no corpo da página. A senha nova cancela a
+ * troca de e-mail pendente (F20-75): o resumo da conta também é relido, e na equipe (`comTrocaDeEmail`, a `TelaConta`,
+ * onde a seção "E-mail da conta" existe) o texto avisa disso; no portal, não.
  */
-export function TrocaDeSenha() {
+export function TrocaDeSenha({ comTrocaDeEmail = false }: { comTrocaDeEmail?: boolean }) {
     const consultas = useQueryClient()
     // Muda a cada troca que dá certo: o formulário nasce de novo, vazio e sem os erros anteriores.
     const [versao, setVersao] = useState(0)
@@ -29,7 +32,10 @@ export function TrocaDeSenha() {
             setVersao((v) => v + 1)
             setTimeout(() => titulo.current?.focus(), 0)
             avisar('Senha trocada. As outras sessões da sua conta foram encerradas; esta continua aberta.')
-            await consultas.invalidateQueries({ queryKey: consultaSessoes.queryKey })
+            await Promise.all([
+                consultas.invalidateQueries({ queryKey: consultaSessoes.queryKey }),
+                consultas.invalidateQueries({ queryKey: consultaConta.queryKey }),
+            ])
         },
     })
     return (
@@ -45,6 +51,7 @@ export function TrocaDeSenha() {
             <p className="text-sm text-suave">
                 Para trocar, confirme com a senha atual. As outras sessões abertas da sua conta, em qualquer empresa ou
                 portal, são encerradas; esta continua. Você recebe um e-mail avisando da troca.
+                {comTrocaDeEmail && ' Uma troca de e-mail pendente é cancelada.'}
             </p>
             <FormularioSenha
                 key={versao}
