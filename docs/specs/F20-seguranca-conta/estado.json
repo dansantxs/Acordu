@@ -5,7 +5,7 @@
   "branch": "feat/F20h-operacao-segundo-fator",
   "pr": {
     "id": "F20h",
-    "numero": null
+    "numero": 387
   },
   "feitos": [
     {
@@ -54,6 +54,6 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-25T17:37:42Z",
+  "atualizadoEm": "2026-12-25T17:43:16Z",
   "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d); chat 25/12: \"Sim\" (redefinir a senha continua zerando o bloqueio também com o segundo fator ligado); chat 25/12: \"Sim, deixa para todos e abre as issues\" (segundo fator disponível para todos antes do F20h; issues #384 a #386)"
 }
