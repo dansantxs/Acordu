@@ -1,6 +1,6 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 24/12/2026 (F20f: login em duas etapas, API).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 25/12/2026 (F20g: segundo fator nas telas).
 
 ## Em revisão
 
@@ -8,7 +8,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Marco em andamento
 
-- **F20 — segurança da conta: senha, e-mail, sessões e segundo fator** (#317; [spec](specs/F20-seguranca-conta/spec.md), [design](specs/F20-seguranca-conta/design.md)): G1 no chat em 23/12 ("Marco da 317"); as 11 perguntas da spec decididas no chat em 23/12 ("Aceitar as 11"), inclusive o segundo fator obrigatório na área de operação (ADR 0021 emenda o 0014); D16 (a) no chat em 23/12. ADRs 0020 (sessão da conta no servidor) e 0021 (segundo fator) aceitos com o merge do PR #370 (G2). 75 cenários em 8 PRs (F20a a F20h); a parte 1 (F20a a F20d: sessões, senha e e-mail) vai ao ar antes da parte 2 (F20e a F20h: segundo fator); o F20h só depois de o operador ligar o segundo fator. G2: PR #370 mesclado. F20a a F20d mesclados (PRs #371, #372, #373 e #376; o F20d com o cenário novo F20-75, decidido no chat em 24/12, "Cancelar neste PR", e a ordem única de travas da conta, `TravaDaConta`); as correções da #374 e da #377 mescladas nos PRs #375 e #378. F20e mesclado (PR #381); ele pede o secret `API_SEGUNDO_FATOR_CHAVE` antes do próximo deploy (setup-infra). Em revisão: F20f (login em duas etapas, API; PR #382, branch `feat/F20f-login-duas-etapas`). Próximo: F20g (telas do segundo fator).
+- **F20 — segurança da conta: senha, e-mail, sessões e segundo fator** (#317; [spec](specs/F20-seguranca-conta/spec.md), [design](specs/F20-seguranca-conta/design.md)): G1 no chat em 23/12 ("Marco da 317"); as 11 perguntas da spec decididas no chat em 23/12 ("Aceitar as 11"), inclusive o segundo fator obrigatório na área de operação (ADR 0021 emenda o 0014); D16 (a) no chat em 23/12. ADRs 0020 (sessão da conta no servidor) e 0021 (segundo fator) aceitos com o merge do PR #370 (G2). 75 cenários em 8 PRs (F20a a F20h); a parte 1 (F20a a F20d: sessões, senha e e-mail) vai ao ar antes da parte 2 (F20e a F20h: segundo fator); o F20h só depois de o operador ligar o segundo fator. G2: PR #370 mesclado. F20a a F20d mesclados (PRs #371, #372, #373 e #376; o F20d com o cenário novo F20-75, decidido no chat em 24/12, "Cancelar neste PR", e a ordem única de travas da conta, `TravaDaConta`); as correções da #374 e da #377 mescladas nos PRs #375 e #378. F20e mesclado (PR #381); ele pede o secret `API_SEGUNDO_FATOR_CHAVE` antes do próximo deploy (setup-infra). F20f mesclado (PR #382; redefinir a senha continua zerando o bloqueio também com o segundo fator ligado, decidido no chat em 25/12). Em revisão: F20g (telas do segundo fator; branch `feat/F20g-segundo-fator-telas`). Próximo: F20h (área de operação), que só vai para produção depois que o F20g estiver no ar e o operador ligar o segundo fator.
 
 ## Marco concluído
 

@@ -2,10 +2,10 @@
   "marco": "F20",
   "issue": 317,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F20f-login-duas-etapas",
+  "branch": "feat/F20g-segundo-fator-telas",
   "pr": {
-    "id": "F20f",
-    "numero": 382
+    "id": "F20g",
+    "numero": null
   },
   "feitos": [
     {
@@ -31,11 +31,15 @@
     {
       "id": "F20e",
       "numero": 381
+    },
+    {
+      "id": "F20f",
+      "numero": 382
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 2
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -45,12 +49,13 @@
     "G2": "PR #370 mesclado"
   },
   "ressalvas": [
-    "Redefinir a senha zera o bloqueio também com o fator ligado (F20-58, como hoje): decisão levada ao Daniel no PR",
-    "Telas de convite sem o campo do código até o F20g: o 400 em codigo não aparece",
-    "Limite aceito: a requisição abortada espera a trava da conta até o tempo limite do comando; se estourar, aquela falha não conta",
-    "F20h: segundo fator exigido na abertura da operação (hoje só a contagem mudou)"
+    "Até o F20h não há como desligar o segundo fator de quem perdeu o aplicativo e os códigos (levado ao Daniel no PR)",
+    "Sair da tela com os códigos de recuperação abertos os perde; dá para gerar novos com a senha e o aplicativo",
+    "Trocas de senha e de e-mail e convites sem gcTime 0: senha e código até 5 min no cache de mutações, só em memória",
+    "A ajuda do portal não diz o canal do fornecedor",
+    "Fora do PR: /auth/textos/ciente não renova o token (F14); envio duplicado com Enter em outros formulários; testes que falham perto da meia-noite de São Paulo"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-24T17:15:42Z",
-  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d)"
+  "atualizadoEm": "2026-12-25T04:01:18Z",
+  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d); chat 25/12: \"Sim\" (redefinir a senha continua zerando o bloqueio também com o segundo fator ligado)"
 }
