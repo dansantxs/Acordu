@@ -2,10 +2,10 @@
   "marco": "F20",
   "issue": 317,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F20g-segundo-fator-telas",
+  "branch": "feat/F20h-operacao-segundo-fator",
   "pr": {
-    "id": "F20g",
-    "numero": 383
+    "id": "F20h",
+    "numero": null
   },
   "feitos": [
     {
@@ -35,11 +35,15 @@
     {
       "id": "F20f",
       "numero": 382
+    },
+    {
+      "id": "F20g",
+      "numero": 383
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 2
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -48,14 +52,8 @@
     "G1": "Portão G1: \"Marco da 317\" (chat, 23/12/2026)",
     "G2": "PR #370 mesclado"
   },
-  "ressalvas": [
-    "Até o F20h não há como desligar o segundo fator de quem perdeu o aplicativo e os códigos (levado ao Daniel no PR)",
-    "Sair da tela com os códigos de recuperação abertos os perde; dá para gerar novos com a senha e o aplicativo",
-    "Trocas de senha e de e-mail e convites sem gcTime 0: senha e código até 5 min no cache de mutações, só em memória",
-    "A ajuda do portal não diz o canal do fornecedor",
-    "Fora do PR: /auth/textos/ciente não renova o token (F14); envio duplicado com Enter em outros formulários; testes que falham perto da meia-noite de São Paulo"
-  ],
+  "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-25T04:11:00Z",
-  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d); chat 25/12: \"Sim\" (redefinir a senha continua zerando o bloqueio também com o segundo fator ligado)"
+  "atualizadoEm": "2026-12-25T17:37:42Z",
+  "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d); chat 25/12: \"Sim\" (redefinir a senha continua zerando o bloqueio também com o segundo fator ligado); chat 25/12: \"Sim, deixa para todos e abre as issues\" (segundo fator disponível para todos antes do F20h; issues #384 a #386)"
 }
