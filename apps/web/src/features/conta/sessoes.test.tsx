@@ -463,8 +463,10 @@ describe('portal: Minha conta (F20b)', () => {
             const daLista = chamadas.filter((c) => c.caminho === '/api/v1/auth/conta/sessoes')
             expect(daLista.length).toBeGreaterThan(0)
             for (const chamada of daLista) expect([...chamada.consulta.keys()]).toEqual([])
-            // Nenhuma rota do portal com dado de outro contato ou cliente: só o perfil, o /portal/eu e as sessões.
+            // Nenhuma rota do portal com dado de outro contato ou cliente: só o perfil, o /portal/eu, o resumo da
+            // conta (segundo fator, F20g) e as sessões.
             expect([...new Set(chamadas.map((c) => c.caminho))].filter((p) => p !== '/api/v1/eventos').sort()).toEqual([
+                '/api/v1/auth/conta',
                 '/api/v1/auth/conta/sessoes',
                 '/api/v1/auth/eu',
                 '/api/v1/auth/refresh',

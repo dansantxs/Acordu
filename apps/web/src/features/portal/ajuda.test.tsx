@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { textoDoFornecedor } from '@/shared/config/fornecedor'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comContato, json } from '@/testes/app'
 
@@ -26,5 +27,22 @@ describe('portal: ajuda', () => {
         await abrir('/portal/ajuda')
         expect(await screen.findByRole('region', { name: 'Abrir uma solicitação' })).toBeInTheDocument()
         expect(screen.queryByRole('region', { name: 'Conferir o contrato' })).not.toBeInTheDocument()
+    })
+
+    // F20-73
+    it('AjudaPortal_MinhaConta_ExplicaSenhaSessoesESegundoFatorSemTrocaDeEmail', async () => {
+        comContato()
+        await abrir('/portal/ajuda')
+        const secao = await screen.findByRole('region', { name: 'Minha conta' })
+        for (const trecho of [
+            /Em "Senha"/,
+            /O e-mail com que você entra não muda por aqui/,
+            /"Sessões abertas"/,
+            /Serve qualquer aplicativo autenticador/,
+            /Guarde os códigos de recuperação/,
+            /Perdeu ou trocou o celular\?/,
+            new RegExp(textoDoFornecedor('só {{a fornecedor}} pode desligar o segundo fator')),
+        ])
+            expect(secao).toHaveTextContent(trecho)
     })
 })

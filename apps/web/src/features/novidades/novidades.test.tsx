@@ -110,4 +110,22 @@ describe('novidades', () => {
         await abrir('/novidades')
         expect(await screen.findByRole('heading', { name: 'Listas em tabela e gráficos' })).toBeInTheDocument()
     })
+
+    // F20-74
+    it('Novidades_DepoisDoF20_AnunciamSenhaEmailSessoesESegundoFator', async () => {
+        const nota = notasDo('equipe').find((n) => n.titulo === 'Sua conta mais segura')!
+        const texto = nota.itens.join(' ')
+        for (const trecho of ['trocar a senha', 'trocar o e-mail', '"Sessões abertas"', 'segundo fator'])
+            expect(texto).toContain(trecho)
+        for (const { itens } of NOTAS.filter((n) => n.data === nota.data)) {
+            expect(itens.join(' ')).not.toContain(FORNECEDOR.nome)
+            expect(itens.join(' ')).not.toContain(NOME_PADRAO_FORNECEDOR)
+        }
+
+        comPerfil([])
+        await abrir('/ajuda')
+        const menu = await screen.findByRole('navigation', { name: 'Principal' })
+        await userEvent.setup().click(within(menu).getByRole('link', { name: 'Novidades, há novidades' }))
+        expect(await screen.findByRole('heading', { name: 'Sua conta mais segura' })).toBeInTheDocument()
+    })
 })

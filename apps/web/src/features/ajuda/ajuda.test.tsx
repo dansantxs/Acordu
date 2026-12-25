@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { textoDoFornecedor } from '@/shared/config/fornecedor'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json } from '@/testes/app'
 import { SECOES_AJUDA } from './conteudo'
@@ -98,5 +99,26 @@ describe('ajuda', () => {
             expect(texto).toMatch(/[Cc]lique (ou toque )?n(a barra|um mês)/)
         }
         expect(secao.imagens?.length).toBeGreaterThan(0)
+    })
+
+    // F20-73
+    it('Ajuda_MinhaConta_ExplicaSenhaEmailSessoesESegundoFatorComMarcadorDoFornecedor', async () => {
+        comPerfil([])
+        await abrir('/ajuda')
+        const secao = await screen.findByRole('region', { name: 'Minha conta' })
+        for (const trecho of [
+            /"Trocar senha"/,
+            /"Trocar e-mail"/,
+            /"Sessões abertas"/,
+            /Serve qualquer aplicativo autenticador/,
+            /Guarde os códigos de recuperação/,
+            /Perdeu ou trocou o celular\?/,
+        ])
+            expect(secao).toHaveTextContent(trecho)
+        // O único lugar com o nome do fornecedor é o do marcador (ADR 0017).
+        const semSaida = within(secao).getByText(/^Sem o aplicativo e sem os códigos/)
+        expect(semSaida).toHaveTextContent(textoDoFornecedor('só {{a fornecedor}} pode desligar o segundo fator'))
+        // Marcador cru na tela é texto que esqueceu o `textoDoFornecedor`.
+        expect(JSON.stringify(SECOES_AJUDA)).not.toContain('{{')
     })
 })
