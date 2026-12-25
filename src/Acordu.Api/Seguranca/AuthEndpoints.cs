@@ -61,7 +61,9 @@ internal static class AuthEndpoints
                 { Sessao: { } sessao } => Results.Ok(Responder(sessao, jwt, relogio, resposta)),
                 // Segundo fator ligado (F20-46; ADR 0021, item 5): o desafio, sem cookie nem sessão.
                 { Desafio: { } desafio } => Results.Json(
-                    EmissorDesafio.Emitir(desafio, jwt, relogio.GetUtcNow()), statusCode: StatusCodes.Status202Accepted),
+                    new EtapaDoCodigo(
+                        EmissorDesafio.Emitir(desafio, EmissorDesafio.AudienciaDoLogin, jwt, relogio.GetUtcNow()), desafio.ExpiraEm),
+                    statusCode: StatusCodes.Status202Accepted),
                 _ => NaoAutenticado("E-mail ou senha inválidos, ou acesso bloqueado temporariamente."),
             };
         })
@@ -75,7 +77,7 @@ internal static class AuthEndpoints
             LoginCodigoRequest corpo, IServicoAutenticacao servico, ConfiguracaoJwt jwt, TimeProvider relogio, HttpResponse resposta,
             CancellationToken cancellationToken) =>
         {
-            var desafio = await EmissorDesafio.LerAsync(corpo.Desafio, jwt);
+            var desafio = await EmissorDesafio.LerAsync(corpo.Desafio, EmissorDesafio.AudienciaDoLogin, jwt);
             var sessao = await servico.EntrarComCodigoAsync(desafio, corpo.Codigo, cancellationToken);
             return sessao is null
                 ? NaoAutenticado(MensagensDoSegundoFator.EtapaVencida)

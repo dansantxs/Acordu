@@ -462,7 +462,7 @@ internal static class ComposicaoApi
     /// <summary>Na área de operação, o token é o da sessão de operação.</summary>
     private static Task DeclararBearerDaOperacao(
         OpenApiDocument documento, OpenApiDocumentTransformerContext contexto, CancellationToken cancellationToken) =>
-        DeclararBearer(documento, "Access token da sessão de operação (/api/v1/operacao/sessao).");
+        DeclararBearer(documento, "Access token da sessão de operação (/api/v1/operacao/sessao/codigo).");
 
     private static Task DeclararBearer(OpenApiDocument documento, string descricao)
     {

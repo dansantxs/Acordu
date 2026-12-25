@@ -9,8 +9,8 @@ namespace Acordu.Api.Seguranca;
 /// <list type="bullet">
 /// <item>em <c>/api/v1/operacao</c>, qualquer requisição sem sessão de operação (equipe, contato, link ou ninguém) recebe o
 /// mesmo <c>404</c> de uma rota inexistente, qualquer que seja o método ou o caminho: nem o <c>405</c> nem o <c>401</c>
-/// revelam a área. Só a abertura da sessão (<see cref="AberturaDaSessaoOperacao"/>) passa, e ela também responde
-/// <c>404</c> à credencial recusada;</item>
+/// revelam a área. Só as duas etapas da abertura da sessão (<see cref="AberturaDaSessaoOperacao"/>) passam, e elas
+/// também respondem <c>404</c> a qualquer recusa;</item>
 /// <item>fora da área, a sessão de operação recebe <c>404</c> em toda rota da API que não é pública: ela não tem tenant e
 /// não serve para mais nada.</item>
 /// </list>
@@ -75,5 +75,8 @@ internal static class BarreiraDaOperacao
     }
 }
 
-/// <summary>Marca da rota <c>POST /operacao/sessao</c>, a única da área aberta a quem ainda não tem a sessão de operação.</summary>
+/// <summary>
+/// Marca das rotas <c>POST /operacao/sessao</c> e <c>POST /operacao/sessao/codigo</c>, as únicas da área abertas a quem ainda não
+/// tem a sessão de operação.
+/// </summary>
 internal sealed class AberturaDaSessaoOperacao;

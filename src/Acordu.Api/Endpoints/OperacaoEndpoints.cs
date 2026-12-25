@@ -9,7 +9,8 @@ namespace Acordu.Api.Endpoints;
 /// <summary>
 /// Área de operação (contrato §17, ADR 0014): sessão de operação sem tenant, lista e detalhe das empresas, só com os campos
 /// da relação com o fornecedor (RNF-PRIV-01), ações sobre a situação delas e liberação de documento (F14l), e convites de
-/// empresa (F14n), a lista de espera (F14o) e a empresa de demonstração (F14s). Quem não tem a sessão de operação recebe
+/// empresa (F14n), a lista de espera (F14o), a empresa de demonstração (F14s) e o desligamento do segundo fator de uma conta
+/// (F20h). Quem não tem a sessão de operação recebe
 /// <c>404</c> antes de chegar aqui
 /// (<see cref="BarreiraDaOperacao"/>).
 /// Documento OpenAPI próprio (<c>openapi/operacao.json</c>).
@@ -20,15 +21,35 @@ internal static class OperacaoEndpoints
     {
         var grupo = api.MapGroup("/operacao").WithTags("Área de operação");
 
-        // Abre a sessão de operação: 404 para qualquer recusa (credencial, bloqueio, fora da lista, e-mail não confirmado e
-        // até corpo malformado), igual à rota inexistente; o limite das rotas de /auth vale (ADR 0014, item 2).
+        // Abre a sessão de operação em duas etapas (ADR 0014, item 2; ADR 0021, item 7): a senha devolve o desafio, e o código do
+        // segundo fator abre a sessão. 404 para qualquer recusa das duas (credencial, bloqueio, fora da lista, e-mail não
+        // confirmado, sem segundo fator, código, desafio vencido e até corpo malformado), igual à rota inexistente; o limite das
+        // rotas de /auth vale.
         grupo.MapPost("/sessao", async (
             HttpRequest requisicao, IServicoOperacao servico, ConfiguracaoJwt jwt, TimeProvider relogio,
             CancellationToken cancellationToken) =>
         {
-            var corpo = await LerCorpoAsync(requisicao, cancellationToken);
-            var operador = corpo is null ? null : await servico.AbrirSessaoAsync(corpo.Email, corpo.Senha, cancellationToken);
-            if (operador is not { } id)
+            var corpo = await LerCorpoAsync<SessaoOperacaoRequest>(requisicao, cancellationToken);
+            var desafio = corpo is null ? null : await servico.ConferirSenhaAsync(corpo.Email, corpo.Senha, cancellationToken);
+            return desafio is null
+                ? Results.NotFound()
+                : Results.Ok(new EtapaDoCodigoDaOperacao(
+                    EmissorDesafio.Emitir(desafio, EmissorDesafio.AudienciaDaOperacao, jwt, relogio.GetUtcNow()), desafio.ExpiraEm));
+        })
+            .AllowAnonymous()
+            .WithMetadata(new AberturaDaSessaoOperacao())
+            .RequireRateLimiting(ComposicaoSeguranca.LimiteAuth)
+            .Accepts<SessaoOperacaoRequest>("application/json")
+            .Produces<EtapaDoCodigoDaOperacao>();
+
+        grupo.MapPost("/sessao/codigo", async (
+            HttpRequest requisicao, IServicoOperacao servico, ConfiguracaoJwt jwt, TimeProvider relogio,
+            CancellationToken cancellationToken) =>
+        {
+            // Sem corpo legível, o serviço recusa do mesmo jeito: toda recusa daqui faz o mesmo trabalho (segurança §5.5).
+            var corpo = await LerCorpoAsync<SessaoOperacaoCodigoRequest>(requisicao, cancellationToken);
+            var desafio = await EmissorDesafio.LerAsync(corpo?.Desafio, EmissorDesafio.AudienciaDaOperacao, jwt);
+            if (await servico.AbrirSessaoAsync(desafio, corpo?.Codigo, cancellationToken) is not { } id)
                 return Results.NotFound();
             var acesso = EmissorJwt.EmitirOperacao(id, jwt, relogio.GetUtcNow());
             return Results.Ok(new TokenDeOperacao(acesso.AccessToken, acesso.ExpiraEm, ClaimsAcordu.TipoOperacao));
@@ -36,7 +57,7 @@ internal static class OperacaoEndpoints
             .AllowAnonymous()
             .WithMetadata(new AberturaDaSessaoOperacao())
             .RequireRateLimiting(ComposicaoSeguranca.LimiteAuth)
-            .Accepts<SessaoOperacaoRequest>("application/json")
+            .Accepts<SessaoOperacaoCodigoRequest>("application/json")
             .Produces<TokenDeOperacao>();
 
         var area = grupo.MapGroup(string.Empty)
@@ -71,6 +92,16 @@ internal static class OperacaoEndpoints
             LiberacaoDocumentoRequest corpo, LiberacaoDocumentos liberacao, CancellationToken cancellationToken) =>
         {
             await liberacao.LiberarAsync(corpo, cancellationToken);
+            return Results.NoContent();
+        })
+            .Produces(StatusCodes.Status204NoContent);
+
+        // Segundo fator de quem perdeu o aplicativo e os códigos (F20-65, F20-66; ADR 0021, item 8): ação sobre a conta, pelo
+        // e-mail; a recusa é no campo, porque quem pede já tem a sessão de operação.
+        area.MapPost("/contas/segundo-fator/desligamento", async (
+            DesligamentoSegundoFatorRequest corpo, ISegundoFatorDasContas contas, CancellationToken cancellationToken) =>
+        {
+            await contas.DesligarAsync(corpo.Email, cancellationToken);
             return Results.NoContent();
         })
             .Produces(StatusCodes.Status204NoContent);
@@ -184,13 +215,14 @@ internal static class OperacaoEndpoints
         await consultas.ObterEmpresaAsync(id, cancellationToken) ?? throw new NaoEncontradoException("Empresa não encontrada.");
 
     /// <summary>Corpo da sessão sem o binding padrão: o 400 do corpo malformado revelaria a rota a quem não é operador.</summary>
-    private static async Task<SessaoOperacaoRequest?> LerCorpoAsync(HttpRequest requisicao, CancellationToken cancellationToken)
+    private static async Task<T?> LerCorpoAsync<T>(HttpRequest requisicao, CancellationToken cancellationToken)
+        where T : class
     {
         if (!requisicao.HasJsonContentType())
             return null;
         try
         {
-            return await requisicao.ReadFromJsonAsync<SessaoOperacaoRequest>(cancellationToken);
+            return await requisicao.ReadFromJsonAsync<T>(cancellationToken);
         }
         catch (JsonException)
         {
