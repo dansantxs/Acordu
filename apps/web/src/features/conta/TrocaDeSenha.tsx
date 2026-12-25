@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { SENHA_MINIMA, validarSenha } from '@/features/sessao/FormularioCadastro'
@@ -6,7 +6,10 @@ import { errosDeCampo, mensagemDeErro } from '@/shared/api/mensagens'
 import { avisar } from '@/shared/avisos/avisos'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
+import { CampoCodigo } from '@/shared/ui/CampoCodigo'
 import { CampoSenha } from '@/shared/ui/CampoSenha'
+import { useFocoNoErro, usePedeCodigo } from '@/shared/ui/errosNoFormulario'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { consultaConta } from './email'
 import { trocarSenha } from './senha'
 import { consultaSessoes } from './sessoes'
@@ -20,14 +23,16 @@ import { consultaSessoes } from './sessoes'
  * título da seção, como nas sessões abertas (convenções §4), e não se perde no corpo da página. A senha nova cancela a
  * troca de e-mail pendente (F20-75): o resumo da conta também é relido, e na equipe (`comTrocaDeEmail`, a `TelaConta`,
  * onde a seção "E-mail da conta" existe) o texto avisa disso; no portal, não.
+ * Com o segundo fator ligado, o formulário pede também o código (F20g), e quantos códigos de recuperação restam é relido.
  */
 export function TrocaDeSenha({ comTrocaDeEmail = false }: { comTrocaDeEmail?: boolean }) {
     const consultas = useQueryClient()
     // Muda a cada troca que dá certo: o formulário nasce de novo, vazio e sem os erros anteriores.
     const [versao, setVersao] = useState(0)
     const titulo = useRef<HTMLHeadingElement>(null)
+    const conta = useQuery(consultaConta)
     const envio = useMutation({
-        mutationFn: ({ atual, nova }: { atual: string; nova: string }) => trocarSenha(atual, nova),
+        mutationFn: ({ atual, nova, codigo }: DadosDaTroca) => trocarSenha(atual, nova, codigo),
         onSuccess: async () => {
             setVersao((v) => v + 1)
             setTimeout(() => titulo.current?.focus(), 0)
@@ -38,6 +43,7 @@ export function TrocaDeSenha({ comTrocaDeEmail = false }: { comTrocaDeEmail?: bo
             ])
         },
     })
+    const { enviar, limpar } = useEnvioUnico(envio)
     return (
         <section aria-labelledby="conta-senha" className="flex flex-col gap-3">
             <h2
@@ -57,31 +63,47 @@ export function TrocaDeSenha({ comTrocaDeEmail = false }: { comTrocaDeEmail?: bo
                 key={versao}
                 ocupado={envio.isPending}
                 erro={envio.isError ? envio.error : null}
-                aoEnviar={(atual, nova) => envio.mutate({ atual, nova })}
+                comSegundoFator={conta.data?.segundoFator?.ligado}
+                aoEnviar={enviar}
+                aoLimparErro={limpar}
             />
         </section>
     )
 }
 
+interface DadosDaTroca {
+    atual: string
+    nova: string
+    codigo?: string
+}
+
 function FormularioSenha({
     ocupado,
     erro,
+    comSegundoFator,
     aoEnviar,
+    aoLimparErro,
 }: {
     ocupado: boolean
     erro: unknown
-    aoEnviar: (atual: string, nova: string) => void
+    comSegundoFator?: boolean
+    aoEnviar: (dados: DadosDaTroca) => void
+    aoLimparErro: () => void
 }) {
     const [atual, setAtual] = useState('')
     const [nova, setNova] = useState('')
+    const formulario = useFocoNoErro(erro)
+    const pedeCodigo = usePedeCodigo(erro, comSegundoFator)
     const mensagem = erro ? mensagemDeErro(erro) : null
     return (
         <Form
+            ref={formulario}
             className="flex flex-col gap-4"
             validationErrors={errosDeCampo(erro)}
             onSubmit={(evento) => {
                 evento.preventDefault()
-                aoEnviar(atual, nova)
+                const codigo = new FormData(evento.currentTarget).get('codigo')
+                aoEnviar({ atual, nova, codigo: pedeCodigo ? String(codigo) : undefined })
             }}
         >
             {mensagem && <Alerta>{mensagem}</Alerta>}
@@ -110,6 +132,7 @@ function FormularioSenha({
                 validate={(valor) => (valor !== nova ? 'As senhas não são iguais.' : null)}
                 isRequired
             />
+            {pedeCodigo && <CampoCodigo aoTrocar={aoLimparErro} />}
             <div>
                 <Botao type="submit" isPending={ocupado}>
                     Trocar senha

@@ -14,8 +14,8 @@ export const consultaConta = queryOptions({
 })
 
 /** Pede a troca: nada muda até o link do endereço novo ser aberto. Sempre `202`, tenha o endereço outra conta ou não. */
-export async function pedirTrocaEmail(email: string, senha: string): Promise<void> {
-    await api.POST('/api/v1/auth/conta/email', { body: { email, senha } })
+export async function pedirTrocaEmail(email: string, senha: string, codigo?: string): Promise<void> {
+    await api.POST('/api/v1/auth/conta/email', { body: { email, senha, codigo } })
 }
 
 /** Cancela a troca pendente: o link do endereço novo deixa de valer. */

@@ -15,6 +15,26 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-25',
+        publico: 'equipe',
+        titulo: 'Sua conta mais segura',
+        itens: [
+            'Em Minha conta, no menu com o seu nome, dá para trocar a senha informando a atual. As outras sessões da sua conta são encerradas, e você recebe um e-mail avisando.',
+            'Também dá para trocar o e-mail com que você entra: a troca só vale depois que você abrir o link que chega no e-mail novo, e o atual recebe um aviso.',
+            '"Sessões abertas" mostra os navegadores em que a sua conta está aberta. Não reconheceu um? Encerre só ele ou todas as outras sessões de uma vez.',
+            'O segundo fator é opcional: com ele ligado, a entrada pede, além da senha, um código de um aplicativo autenticador no celular. Ao ligar, guarde os códigos de recuperação: são eles que deixam você entrar se perder o aparelho.',
+        ],
+    },
+    {
+        data: '2026-12-25',
+        publico: 'cliente',
+        titulo: 'Minha conta no portal',
+        itens: [
+            'No menu com o seu nome, "Minha conta" troca a sua senha, mostra os navegadores em que a sua conta está aberta e encerra os que você não reconhecer.',
+            'Se quiser, ligue o segundo fator: além da senha, a entrada passa a pedir um código de um aplicativo autenticador no seu celular.',
+        ],
+    },
+    {
         data: '2026-12-23',
         publico: 'equipe',
         titulo: 'Concluídos e pausados legíveis na agenda',

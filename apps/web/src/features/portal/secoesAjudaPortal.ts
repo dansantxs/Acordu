@@ -1,4 +1,5 @@
 import type { CapturaAjuda } from '@/features/ajuda/capturas'
+import { textoDoFornecedor } from '@/shared/config/fornecedor'
 
 /**
  * Guia do portal (marco do manual, M3): curto, em linguagem de cliente, versionado com as telas do portal. PR que muda
@@ -88,9 +89,16 @@ export const SECOES_AJUDA_PORTAL: SecaoAjudaPortal[] = [
     {
         id: 'conta',
         titulo: 'Minha conta',
-        resumo: 'No menu com o seu nome, "Minha conta" troca a sua senha e mostra onde a sua conta está aberta.',
+        resumo: 'No menu com o seu nome, "Minha conta" troca a sua senha, liga o segundo fator e mostra onde a sua conta está aberta.',
         passos: [
             'Em "Senha", informe a senha atual e a nova (pelo menos 10 caracteres). As outras sessões da sua conta são encerradas, inclusive em outra empresa; esta continua, e chega um e-mail avisando da troca.',
+            'O e-mail com que você entra não muda por aqui.',
+            'Em "Segundo fator", você pode pedir, além da senha, um código de 6 dígitos do celular. Serve qualquer aplicativo autenticador que leia QR code: confirme com a senha, leia o QR code (ou digite a chave em texto) e informe o código que o aplicativo mostrar. Depois disso, trocar a senha também pede o código.',
+            'Guarde os códigos de recuperação que aparecem ao ligar, fora do celular: eles não são mostrados de novo, e cada um vale uma vez, no lugar do código do aplicativo.',
+            'Perdeu ou trocou o celular? Na entrada, escolha "Usar um código de recuperação". Depois, desligue o segundo fator com outro código e ligue de novo no aparelho novo.',
+            textoDoFornecedor(
+                'Sem o aplicativo e sem os códigos de recuperação, só {{a fornecedor}} pode desligar o segundo fator, depois de conferir que é você.',
+            ),
             'Em "Sessões abertas" aparece cada navegador em que você entrou, com o sistema, quando abriu e o último uso. A deste navegador vem marcada como "esta sessão".',
             'Não reconhece uma sessão? Use "Encerrar" nela, ou "Encerrar todas as outras", e confirme: quem estiver nela sai na hora e precisa da senha para voltar.',
             'Para sair daqui, use Sair no menu.',
