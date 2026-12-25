@@ -31,6 +31,7 @@ public sealed class TrilhaOperacaoTests(ApiFixture api)
         AcoesAuditoria.OperacaoEmpresaCancelamento,
         AcoesAuditoria.OperacaoEmpresaReativacao,
         AcoesAuditoria.OperacaoDocumentoLiberacao,
+        AcoesAuditoria.OperacaoContaSegundoFatorDesligamento,
         AcoesAuditoria.OperacaoConviteEmissao,
         AcoesAuditoria.OperacaoConviteReenvio,
         AcoesAuditoria.OperacaoConviteRevogacao,
@@ -50,6 +51,7 @@ public sealed class TrilhaOperacaoTests(ApiFixture api)
         [AcoesAuditoria.OperacaoEmpresaCancelamento] = "POST /api/v1/operacao/empresas/{id}/cancelamento",
         [AcoesAuditoria.OperacaoEmpresaReativacao] = "POST /api/v1/operacao/empresas/{id}/reativacao",
         [AcoesAuditoria.OperacaoDocumentoLiberacao] = "POST /api/v1/operacao/documentos/liberacao",
+        [AcoesAuditoria.OperacaoContaSegundoFatorDesligamento] = "POST /api/v1/operacao/contas/segundo-fator/desligamento",
         [AcoesAuditoria.OperacaoConviteEmissao] = "POST /api/v1/operacao/convites",
         [AcoesAuditoria.OperacaoConviteReenvio] = "POST /api/v1/operacao/convites/{id}/reenvio",
         [AcoesAuditoria.OperacaoConviteRevogacao] = "POST /api/v1/operacao/convites/{id}/revogacao",
@@ -79,13 +81,20 @@ public sealed class TrilhaOperacaoTests(ApiFixture api)
         linha.TenantId.Should().BeNull("a trilha da área fica fora do alcance de qualquer empresa");
         linha.UsuarioId.Should().Be(operador, "quem fez é o operador da sessão");
         linha.OcorridoEm.Should().Be(api.Relogio.Agora, "quando");
+        novas.Should().OnlyContain(
+            l => l.UsuarioId == operador && l.TenantId == null,
+            "a ação não deixa outra linha fora da trilha da operação");
+        if (acao == AcoesAuditoria.OperacaoContaSegundoFatorDesligamento)
+        {
+            // Só a conta no alvo: nem o e-mail nem código nenhum, e o antes e o depois estão no nome da ação (design do F20, D12).
+            (linha.AlvoTipo, linha.AlvoId, linha.Dados).Should().Be(("usuario", (Guid?)alvo.Id, (string?)null));
+            return;
+        }
+
         var dados = JsonDocument.Parse(linha.Dados ?? "{}").RootElement;
         dados.TryGetProperty("antes", out _).Should().BeTrue("o antes, nulo quando o alvo não existia ({0})", linha.Dados);
         dados.TryGetProperty("depois", out _).Should().BeTrue("o depois, nulo quando o alvo deixou de existir ({0})", linha.Dados);
         ConferirAfetado(acao, alvo, linha, dados);
-        novas.Should().OnlyContain(
-            l => l.UsuarioId == operador && l.TenantId == null,
-            "a ação não deixa outra linha fora da trilha da operação");
     }
 
     [Fact] // F14-70: o convite a partir da lista deixa também a emissão do convite, no mesmo formato
@@ -148,10 +157,10 @@ public sealed class TrilhaOperacaoTests(ApiFixture api)
 
         var rotas = documento.GetProperty("paths").EnumerateObject()
             .SelectMany(caminho => caminho.Value.EnumerateObject().Select(metodo => $"{metodo.Name.ToUpperInvariant()} {caminho.Name}"))
-            .Where(r => !r.StartsWith("GET ", StringComparison.Ordinal) && r != "POST /api/v1/operacao/sessao");
+            .Where(r => !r.StartsWith("GET ", StringComparison.Ordinal) && !r.StartsWith("POST /api/v1/operacao/sessao", StringComparison.Ordinal));
 
         rotas.Should().BeEquivalentTo(
-            RotaDaAcao.Values, "toda rota de ação da área tem a trilha conferida aqui (a sessão tem a sua, no F14k)");
+            RotaDaAcao.Values, "toda rota de ação da área tem a trilha conferida aqui (a sessão tem a sua, no F14k e no F20h)");
     }
 
     // ---------- apoio ----------
@@ -187,6 +196,12 @@ public sealed class TrilhaOperacaoTests(ApiFixture api)
                 });
                 registro.StatusCode.Should().Be(HttpStatusCode.Created, "o documento precisa ter tido teste");
                 return new Alvo(Guid.Empty, Documento: cpf);
+            }
+
+            case AcoesAuditoria.OperacaoContaSegundoFatorDesligamento:
+            {
+                var email = NovoEmail();
+                return new Alvo(await OperadorDaOperacao.ComSegundoFatorAsync(api.App, email), email);
             }
 
             case AcoesAuditoria.OperacaoConviteEmissao:
@@ -242,6 +257,8 @@ public sealed class TrilhaOperacaoTests(ApiFixture api)
             AcoesAuditoria.OperacaoEmpresaCancelamento => await PostAsync(token, $"{Area}/empresas/{alvo.Id}/cancelamento"),
             AcoesAuditoria.OperacaoEmpresaReativacao => await PostAsync(token, $"{Area}/empresas/{alvo.Id}/reativacao"),
             AcoesAuditoria.OperacaoDocumentoLiberacao => await PostAsync(token, $"{Area}/documentos/liberacao", new { documento = alvo.Documento }),
+            AcoesAuditoria.OperacaoContaSegundoFatorDesligamento => await PostAsync(
+                token, $"{Area}/contas/segundo-fator/desligamento", new { email = alvo.Email }),
             AcoesAuditoria.OperacaoConviteEmissao => await PostAsync(token, $"{Area}/convites", new { email = alvo.Email }),
             AcoesAuditoria.OperacaoConviteReenvio => await PostAsync(token, $"{Area}/convites/{alvo.Id}/reenvio"),
             AcoesAuditoria.OperacaoConviteRevogacao => await PostAsync(token, $"{Area}/convites/{alvo.Id}/revogacao"),

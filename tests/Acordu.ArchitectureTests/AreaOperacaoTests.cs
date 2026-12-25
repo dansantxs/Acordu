@@ -83,6 +83,18 @@ public sealed class AreaOperacaoTests
             string.Join(", ", resultado.FailingTypeNames ?? []));
     }
 
+    [Fact] // ADR 0021, itens 7 e 8 (F20h): da conta, a área usa só o desafio da etapa do código
+    public void ApplicationOperacao_DaAutenticacaoSoODesafio()
+    {
+        const string autenticacao = "Acordu.Application.Autenticacao";
+        var usados = Il.TiposReferenciados(Camadas.Application, AreaNaApplication)
+            .Where(par => par.Referenciado.Namespace == autenticacao)
+            .Select(par => par.Referenciado.Name)
+            .Distinct();
+
+        usados.Should().BeSubsetOf(["DesafioDeLogin"], "a área não lê nem devolve outro dado da conta");
+    }
+
     [Fact]
     public void DtosDaArea_SoComCamposDaRelacao()
     {
