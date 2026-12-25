@@ -298,9 +298,8 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         var agora = _relogio.GetUtcNow();
         if (comSegundoFator)
         {
-            // A etapa do código (F20-46): nada é gravado aqui. Em segundos inteiros, como a validade do token do desafio.
-            var expiraEm = DateTimeOffset.FromUnixTimeSeconds((agora + ValidadeDesafio).ToUnixTimeSeconds());
-            return ResultadoDoLogin.PedeCodigo(new DesafioDeLogin(usuario.Id, HashDoCarimbo(usuario), expiraEm));
+            // A etapa do código (F20-46): nada é gravado aqui.
+            return ResultadoDoLogin.PedeCodigo(ConferenciaDoSegundoFator.NovoDesafio(usuario, agora));
         }
 
         var sessao = await AbrirNoLoginAsync(usuario, vinculo, agora, cancellationToken);

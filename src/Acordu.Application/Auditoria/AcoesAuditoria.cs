@@ -60,8 +60,8 @@ public static class AcoesAuditoria
 
     /// <summary>
     /// Um código de recuperação usado no lugar do código do aplicativo (F20e: nas trocas de senha e de e-mail; F20f: no
-    /// login, F20-69, e no aceite de convite): a conta no alvo e <c>dados</c> <c>{ restantes }</c>, quantos ainda valem.
-    /// Nunca o código.
+    /// login, F20-69, e no aceite de convite; F20h: na abertura da área de operação, sem tenant): a conta no alvo e
+    /// <c>dados</c> <c>{ restantes }</c>, quantos ainda valem. Nunca o código.
     /// </summary>
     public const string ContaSegundoFatorRecuperacao = "conta.segundo-fator.recuperacao";
 
@@ -71,8 +71,18 @@ public static class AcoesAuditoria
     /// </summary>
     public const string OperacaoSessao = "operacao.sessao";
 
-    /// <summary>Sessão de operação recusada: sem tenant, com o e-mail digitado e o motivo (a resposta não distingue).</summary>
+    /// <summary>
+    /// Sessão de operação recusada, em qualquer das duas etapas: sem tenant, com o e-mail (o digitado; na etapa do código, o da
+    /// conta, vazio se o desafio não aponta nenhuma) e o motivo, que a resposta não distingue. Desde o F20h, também
+    /// <c>sem-segundo-fator</c>, <c>codigo</c> e <c>desafio-vencido</c> (F20-63, F20-64). Nunca a senha nem o código.
+    /// </summary>
     public const string OperacaoSessaoFalha = "operacao.sessao.falha";
+
+    /// <summary>
+    /// Segundo fator de uma conta desligado pelo fornecedor (F20-65; ADR 0021, item 8): sem tenant, o operador em
+    /// <c>usuario</c>, a conta no alvo (<c>usuario</c>), sem <c>dados</c>. Nunca o e-mail da conta nem código nenhum.
+    /// </summary>
+    public const string OperacaoContaSegundoFatorDesligamento = "operacao.conta.segundo-fator.desligamento";
 
     /// <summary>
     /// Ações do fornecedor sobre a situação de uma empresa (F14l): sem tenant, o operador em <c>usuario</c>, a empresa no alvo e

@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using System.Text;
 using Acordu.Application.Autenticacao;
 using Acordu.Application.Common;
+using Acordu.Domain.Common;
 using Acordu.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +41,26 @@ internal sealed record UsoDoCodigo(bool Recuperacao, int Restantes, bool Ligado)
 /// </summary>
 internal static partial class ConferenciaDoSegundoFator
 {
+    /// <summary>Quanto tempo a etapa do código vale depois da senha certa (F20-50; pergunta 10 da spec).</summary>
+    public static readonly TimeSpan ValidadeDesafio = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// O desafio da etapa do código, do login ou da área de operação: amarrado ao carimbo de segurança de agora e com a
+    /// validade em segundos inteiros, como a do token que o leva.
+    /// </summary>
+    public static DesafioDeLogin NovoDesafio(Usuario usuario, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(usuario);
+        return new DesafioDeLogin(
+            usuario.Id, HashDoCarimbo(usuario), DateTimeOffset.FromUnixTimeSeconds((agora + ValidadeDesafio).ToUnixTimeSeconds()));
+    }
+
+    /// <summary>O carimbo do desafio é o de agora: a senha e o segundo fator não mudaram desde a primeira etapa.</summary>
+    public static bool MesmoCarimbo(string hash, Usuario usuario) =>
+        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(hash), Encoding.UTF8.GetBytes(HashDoCarimbo(usuario)));
+
+    private static string HashDoCarimbo(Usuario usuario) => TokenSeguro.Hash(usuario.SecurityStamp ?? string.Empty);
+
     /// <summary>
     /// O campo do código fora do formato (F20-59): <c>400</c> em <c>codigo</c>, antes de qualquer consulta, sem contar para o
     /// bloqueio. Vazio passa (quem precisa do código recusa depois, conforme o fator).

@@ -172,7 +172,7 @@ public static class MensagensDeConta
     }
 
     /// <summary>
-    /// Aviso de segundo fator desligado (F20-54): a conta volta a entrar só com a senha e os códigos de recuperação deixaram
+    /// Aviso de segundo fator desligado, pela própria pessoa (F20-54) ou pela área de operação (F20-65): a conta volta a entrar só com a senha e os códigos de recuperação deixaram
     /// de valer; se não foi a pessoa, o canal do fornecedor.
     /// </summary>
     public static MensagemEmail SegundoFatorDesligado(string email, string nome, OpcoesFornecedor fornecedor)
