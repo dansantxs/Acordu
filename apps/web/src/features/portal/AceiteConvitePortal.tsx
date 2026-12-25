@@ -9,12 +9,16 @@ import { aceitarConvitePortal } from '@/shared/sessao/acoes'
 import { descartarTokenDeLink } from '@/shared/sessao/tokenDaUrl'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
+import { CampoCodigo } from '@/shared/ui/CampoCodigo'
 import { CampoSenha } from '@/shared/ui/CampoSenha'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
+import { useFocoNoErro, usePedeCodigo } from '@/shared/ui/errosNoFormulario'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 
 /**
  * Aceite do convite do portal (contrato §2, F7a): conta nova pede nome (já sugerido pelo contato) e senha; conta que já
- * existe, só a senha dela. Depois de aceitar, o contato cai na lista do portal.
+ * existe, só a senha dela. Depois de aceitar, o contato cai na lista do portal. O campo do código
+ * aparece quando a API o pede: a conta existente tem o segundo fator ligado (F20-57).
  */
 export function AceiteConvitePortal({ token }: { token: string | null }) {
     const navegar = useNavigate()
@@ -34,6 +38,10 @@ export function AceiteConvitePortal({ token }: { token: string | null }) {
         },
     })
 
+    const { enviar, limpar } = useEnvioUnico(aceite)
+    const formulario = useFocoNoErro(aceite.error)
+    const pedeCodigo = usePedeCodigo(aceite.error)
+
     if (token === null || linkRecusado(convite.error) || linkRecusado(aceite.error)) {
         return (
             <Alerta>
@@ -49,15 +57,17 @@ export function AceiteConvitePortal({ token }: { token: string | null }) {
     const mensagem = aceite.isError ? mensagemDeErro(aceite.error) : null
     return (
         <Form
+            ref={formulario}
             className="flex flex-col gap-4"
             validationErrors={errosDeCampo(aceite.error)}
             onSubmit={(evento) => {
                 evento.preventDefault()
                 const dados = new FormData(evento.currentTarget)
-                aceite.mutate({
+                enviar({
                     token,
                     nome: temConta ? null : String(dados.get('nome')),
                     senha: String(dados.get('senha')),
+                    codigo: pedeCodigo ? String(dados.get('codigo')) : undefined,
                 })
             }}
         >
@@ -95,6 +105,7 @@ export function AceiteConvitePortal({ token }: { token: string | null }) {
                     />
                 </>
             )}
+            {pedeCodigo && <CampoCodigo descricao="A sua conta tem o segundo fator ligado." aoTrocar={limpar} />}
             <div className="flex items-center justify-between gap-4">
                 {temConta ? (
                     <Link to="/conta/senha" className="text-sm text-acento-texto underline-offset-4 hover:underline">

@@ -539,12 +539,21 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         grupo: 'telas',
         permissoes: [],
         tela: '/conta',
-        resumo: 'O que é só seu: a senha, o e-mail e as sessões abertas da sua conta, quais avisos chegam por e-mail, as notificações deste navegador e a sua agenda no calendário.',
+        resumo: 'O que é só seu: a senha, o e-mail, o segundo fator e as sessões abertas da sua conta, quais avisos chegam por e-mail, as notificações deste navegador e a sua agenda no calendário.',
         passos: [
             'Abra pelo menu com o seu nome, no pé da barra lateral.',
             'Em "Senha", informe a senha atual e a nova (pelo menos 10 caracteres) e use "Trocar senha". As outras sessões da sua conta são encerradas, em qualquer empresa ou portal; esta continua, e chega um e-mail avisando da troca. Uma troca de e-mail pendente é cancelada. Errar a senha atual conta para o bloqueio, como no login.',
             'Em "E-mail da conta", informe o e-mail novo, confirme com a senha e use "Trocar e-mail". Nada muda até você abrir o link que chega no e-mail novo (vale 48 horas); até lá, você entra com o atual, e "Cancelar a troca" desfaz o pedido. O e-mail atual recebe um aviso com um link "Não fui eu", que cancela a troca. As sessões abertas continuam, e o e-mail de contato que um prestador cadastrou para você no portal não muda.',
-            'Se você opera a área {{da fornecedor}}, trocar o e-mail da conta tira você da lista de operadores, que é pelo e-mail: antes, peça para incluir o endereço novo.',
+            textoDoFornecedor(
+                'Se você opera a área {{da fornecedor}}, trocar o e-mail da conta tira você da lista de operadores, que é pelo e-mail: antes, peça para incluir o endereço novo.',
+            ),
+            'Em "Segundo fator", use "Ligar o segundo fator" para a entrada pedir, além da senha, um código de 6 dígitos do celular. Serve qualquer aplicativo autenticador que leia QR code e mostre códigos que mudam a cada 30 segundos. Confirme com a senha, leia o QR code (ou digite a chave em texto) e informe o código que o aplicativo mostrar.',
+            'Guarde os códigos de recuperação que aparecem ao ligar: use "Copiar os códigos" ou "Baixar .txt" e deixe-os fora do celular. Eles não são mostrados de novo, e cada um vale uma vez, no lugar do código do aplicativo.',
+            'Com o segundo fator ligado, trocar a senha ou o e-mail da conta também pede o código. "Gerar códigos novos" invalida os anteriores, e "Desligar o segundo fator" volta à entrada só com a senha; os dois pedem a senha e o código.',
+            'Perdeu ou trocou o celular? Na entrada, escolha "Usar um código de recuperação". Depois, em "Segundo fator", desligue com outro código de recuperação e ligue de novo no aparelho novo.',
+            textoDoFornecedor(
+                'Sem o aplicativo e sem os códigos de recuperação, só {{a fornecedor}} pode desligar o segundo fator, depois de conferir que é você: use o canal de atendimento. "Esqueci a senha" não o desliga.',
+            ),
             'Em "Sessões abertas", veja os navegadores em que a sua conta está aberta, em qualquer empresa ou portal: navegador e sistema, onde, quando abriu e o último uso. A deste navegador vem marcada como "esta sessão".',
             'Não reconhece uma sessão? Use "Encerrar" nela, ou "Encerrar todas as outras", e confirme: quem estiver nela sai na hora e precisa da senha para voltar. Para sair desta, use Sair no menu.',
             'Marque quais avisos também chegam por e-mail; o sino continua mostrando tudo.',

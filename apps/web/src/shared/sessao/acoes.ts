@@ -1,20 +1,27 @@
 import { api } from '../api/cliente'
 import type { components } from '../api/interno'
-import { ErroApi } from '../api/problema'
 import { abrirSessao, encerrarSessao, estadoSessao, trocarSessao, type TokenDeAcesso } from './sessao'
 
 /**
- * Ações que abrem, trocam ou encerram a sessão. Erros chegam como `ErroApi` (campos em `campos`). Com o segundo fator
- * ligado, o login responde `202` com o desafio e sem sessão (F20-46): até a tela do código (F20g), é um erro com mensagem.
+ * Ações que abrem, trocam ou encerram a sessão. Erros chegam como `ErroApi` (campos em `campos`).
+ *
+ * Com o segundo fator ligado, a senha certa responde `202` com o desafio e sem sessão (F20-46): `entrar` o devolve, e a
+ * tela pede o código (`entrarComCodigo`). O desafio fica só na memória da tela, nunca na URL nem em armazenamento.
  */
-export async function entrar(email: string, senha: string): Promise<void> {
+export async function entrar(email: string, senha: string): Promise<string | null> {
     const { data } = await api.POST('/api/v1/auth/login', { body: { email, senha } })
-    if (!('accessToken' in data!)) {
-        throw new ErroApi(202, {
-            detail: 'Esta conta tem o segundo fator ligado, e a tela do código ainda não está disponível.',
-        })
-    }
-    abrirSessao(data)
+    if ('desafio' in data!) return data.desafio
+    abrirSessao(data!)
+    return null
+}
+
+/**
+ * Etapa do código (F20-47, F20-52): o do aplicativo autenticador ou um de recuperação. `400` em `codigo` deixa tentar de
+ * novo com o mesmo desafio; `401`, o desafio não vale mais (venceu em 5 min, ou a conta mudou ou foi bloqueada).
+ */
+export async function entrarComCodigo(desafio: string, codigo: string): Promise<void> {
+    const { data } = await api.POST('/api/v1/auth/login/codigo', { body: { desafio, codigo } })
+    abrirSessao(data!)
 }
 
 /** As versões dos textos legais aceitas (F14h, D10): só com os textos publicados e a caixa marcada. */
@@ -65,10 +72,10 @@ export async function sair(): Promise<void> {
 
 /**
  * Aceite do convite da equipe: conta nova manda `nome`; conta existente, só a senha dela. Com os textos legais
- * publicados, as versões aceitas (F14-82).
+ * publicados, as versões aceitas (F14-82). `codigo`: só quando a API o pede (conta com o segundo fator ligado, F20-57).
  */
 export async function aceitarConvite(
-    corpo: { token: string; nome: string | null; senha: string } & VersoesAceitas,
+    corpo: { token: string; nome: string | null; senha: string; codigo?: string } & VersoesAceitas,
 ): Promise<void> {
     const { data } = await api.POST('/api/v1/auth/convite', { body: corpo })
     abrirSessao(data as unknown as TokenDeAcesso)
@@ -79,6 +86,7 @@ export async function aceitarConvitePortal(corpo: {
     token: string
     nome: string | null
     senha: string
+    codigo?: string
 }): Promise<void> {
     const { data } = await api.POST('/api/v1/auth/portal/convite', { body: corpo })
     abrirSessao(data as unknown as TokenDeAcesso)

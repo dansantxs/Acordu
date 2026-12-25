@@ -34,6 +34,7 @@ import {
     type CategoriaAviso,
     type Preferencias,
 } from './consultas'
+import { SegundoFator } from './SegundoFator'
 import { SessoesAbertas } from './SessoesAbertas'
 import { TrocaDeEmail } from './TrocaDeEmail'
 import { TrocaDeSenha } from './TrocaDeSenha'
@@ -74,6 +75,7 @@ export function TelaConta({ perfil }: { perfil: Perfil }) {
             <div className="flex max-w-2xl flex-col gap-10">
                 <TrocaDeSenha comTrocaDeEmail />
                 <TrocaDeEmail fuso={perfil.tenant.fusoHorario} />
+                <SegundoFator />
                 <SessoesAbertas fuso={perfil.tenant.fusoHorario} />
                 <Emails />
                 <NotificacoesNavegador

@@ -6,8 +6,11 @@ import { avisar, avisarErro } from '@/shared/avisos/avisos'
 import { dataHora } from '@/shared/format/prazo'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
+import { CampoCodigo } from '@/shared/ui/CampoCodigo'
 import { CampoSenha } from '@/shared/ui/CampoSenha'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
+import { useFocoNoErro, usePedeCodigo } from '@/shared/ui/errosNoFormulario'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { cancelarTrocaEmail, consultaConta, pedirTrocaEmail } from './email'
 
 /**
@@ -18,7 +21,7 @@ import { cancelarTrocaEmail, consultaConta, pedirTrocaEmail } from './email'
  * servidor (e-mail inválido, descartável ou o próprio, senha errada, conta bloqueada) ficam no campo; o limite de
  * tentativas, num alerta. O que tinha o foco some (o formulário remonta, o botão de cancelar sai): o foco vai para o
  * título da seção, como na senha e nas sessões (convenções §4). Não grava dado da empresa: funciona com a empresa só
- * leitura (F20-24).
+ * leitura (F20-24). Com o segundo fator ligado, o pedido leva também o código (F20g).
  */
 export function TrocaDeEmail({ fuso }: { fuso: string }) {
     const consultas = useQueryClient()
@@ -29,7 +32,7 @@ export function TrocaDeEmail({ fuso }: { fuso: string }) {
     const focarTitulo = () => setTimeout(() => titulo.current?.focus(), 0)
     const reler = () => consultas.invalidateQueries({ queryKey: consultaConta.queryKey })
     const pedido = useMutation({
-        mutationFn: ({ email, senha }: { email: string; senha: string }) => pedirTrocaEmail(email, senha),
+        mutationFn: ({ email, senha, codigo }: DadosDoPedido) => pedirTrocaEmail(email, senha, codigo),
         onSuccess: async (_, { email }) => {
             setVersao((v) => v + 1)
             focarTitulo()
@@ -39,6 +42,7 @@ export function TrocaDeEmail({ fuso }: { fuso: string }) {
             await reler()
         },
     })
+    const { enviar, limpar } = useEnvioUnico(pedido)
     const cancelamento = useMutation({
         mutationFn: cancelarTrocaEmail,
         onSuccess: async () => {
@@ -101,31 +105,47 @@ export function TrocaDeEmail({ fuso }: { fuso: string }) {
                 key={versao}
                 ocupado={pedido.isPending}
                 erro={pedido.isError ? pedido.error : null}
-                aoEnviar={(email, senha) => pedido.mutate({ email, senha })}
+                comSegundoFator={conta.data?.segundoFator?.ligado}
+                aoEnviar={enviar}
+                aoLimparErro={limpar}
             />
         </section>
     )
 }
 
+interface DadosDoPedido {
+    email: string
+    senha: string
+    codigo?: string
+}
+
 function FormularioEmail({
     ocupado,
     erro,
+    comSegundoFator,
     aoEnviar,
+    aoLimparErro,
 }: {
     ocupado: boolean
     erro: unknown
-    aoEnviar: (email: string, senha: string) => void
+    comSegundoFator?: boolean
+    aoEnviar: (dados: DadosDoPedido) => void
+    aoLimparErro: () => void
 }) {
     const [email, setEmail] = useState('')
     const [senha, setSenha] = useState('')
+    const formulario = useFocoNoErro(erro)
+    const pedeCodigo = usePedeCodigo(erro, comSegundoFator)
     const mensagem = erro ? mensagemDeErro(erro) : null
     return (
         <Form
+            ref={formulario}
             className="flex flex-col gap-4"
             validationErrors={errosDeCampo(erro)}
             onSubmit={(evento) => {
                 evento.preventDefault()
-                aoEnviar(email, senha)
+                const codigo = new FormData(evento.currentTarget).get('codigo')
+                aoEnviar({ email, senha, codigo: pedeCodigo ? String(codigo) : undefined })
             }}
         >
             {mensagem && <Alerta>{mensagem}</Alerta>}
@@ -146,6 +166,7 @@ function FormularioEmail({
                 onChange={setSenha}
                 isRequired
             />
+            {pedeCodigo && <CampoCodigo aoTrocar={aoLimparErro} />}
             <div>
                 <Botao type="submit" isPending={ocupado}>
                     Trocar e-mail

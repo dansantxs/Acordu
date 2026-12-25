@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { semViolacaoCsp, semViolacaoSeria, vigiarCsp } from './conferencias'
 import { criarDadosDaFumaca, type DadosDaFumaca } from './dadosDaFumaca'
 import { cnpjNovo } from './documentoDeTeste'
+import { codigoDoAplicativo } from './totp'
 
 // Cada execução cria a própria conta: o banco da CI é novo, mas localmente o teste pode rodar várias vezes.
 const sufixo = `${Date.now()}`
@@ -360,6 +361,100 @@ test('MinhaConta_SessoesAbertasNaEquipeENoPortal_SemViolacaoDeCspNemDeAxe', asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
     await conferirTela(page)
     await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+/** Segura cada pedido da rota por um instante, para dar tempo de um segundo Enter, e devolve quantos saíram. */
+async function comEsperaNoEnvio(page: Page, rota: string) {
+    let pedidos = 0
+    await page.route(rota, async (chamada) => {
+        pedidos++
+        await new Promise((resolver) => setTimeout(resolver, 400))
+        await chamada.continue()
+    })
+    return () => pedidos
+}
+
+test('SegundoFator_LigarEntrarComOCodigoEDesligar_SoPeloTecladoSemViolacaoDeCspNemDeAxe', async ({ page }) => {
+    // Na conta da fumaça, que termina com o segundo fator desligado (F20g): os testes seguintes entram só com a senha.
+    const entrarNaConta = async () => {
+        await page.goto('/entrar?voltar=%2Fconta')
+        await page.getByLabel('E-mail').fill(conta.email)
+        await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
+        await page.keyboard.press('Enter')
+    }
+    const secao = page.getByRole('region', { name: 'Segundo fator' })
+    const campo = page.getByLabel('Código do aplicativo autenticador')
+    const codigos = secao.getByRole('list', { name: 'Códigos de recuperação' }).getByRole('listitem')
+
+    // Ligar, só pelo teclado: senha, QR (com a chave em texto), código e códigos de recuperação.
+    await entrarNaConta()
+    const ligar = secao.getByRole('button', { name: 'Ligar o segundo fator' })
+    await expect(ligar).toBeVisible()
+    await conferirTela(page)
+    await ligar.focus()
+    await page.keyboard.press('Enter')
+    await expect(secao.getByLabel('Senha da conta')).toBeFocused()
+    await page.keyboard.type(conta.senha)
+    await page.keyboard.press('Enter')
+    await expect(secao.getByRole('heading', { name: 'Cadastre a conta no aplicativo' })).toBeFocused()
+    await expect(secao.getByRole('img', { name: /^QR code/ })).toBeVisible()
+    await conferirTela(page)
+    const chave = (await secao.locator('code').innerText()).replace(/\s/g, '')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    // Código errado: o erro no campo focado; digitar por cima e Enter manda de novo.
+    const passo = Math.floor(Date.now() / 30_000)
+    const certo = codigoDoAplicativo(chave, passo)
+    await page.keyboard.type(certo === '000000' ? '111111' : '000000')
+    await page.keyboard.press('Enter')
+    await expect(campo).toHaveAccessibleDescription(/Código incorreto\./)
+    await expect(campo).toBeFocused()
+    await conferirTela(page)
+    await page.keyboard.type(certo)
+    // Enter duas vezes com o envio no ar: vai uma vez só, e os códigos, que não se repetem, ficam na tela.
+    const confirmacoes = await comEsperaNoEnvio(page, '**/auth/conta/segundo-fator/confirmacao')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(secao.getByRole('heading', { name: 'Guarde os códigos de recuperação' })).toBeFocused()
+    expect(confirmacoes()).toBe(1)
+    await expect(codigos).toHaveCount(10)
+    const [primeiro] = await codigos.allInnerTexts()
+    await conferirTela(page)
+    const baixado = page.waitForEvent('download')
+    await secao.getByRole('button', { name: 'Baixar .txt' }).press('Enter')
+    expect((await baixado).suggestedFilename()).toBe('acordu-codigos-de-recuperacao.txt')
+    await secao.getByRole('button', { name: 'Já guardei os códigos' }).press('Enter')
+    await expect(secao.getByText('Restam 10 códigos de recuperação.')).toBeVisible()
+    await conferirTela(page)
+
+    // Entrar de novo: a etapa do código, com um de recuperação, leva ao destino pedido.
+    await page.getByRole('button', { name: new RegExp(conta.nome) }).click()
+    await page.getByRole('menuitem', { name: 'Sair' }).click()
+    await expect(page).toHaveURL(/\/entrar/)
+    await entrarNaConta()
+    await expect(campo).toBeFocused()
+    await conferirTela(page)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(page.getByLabel('Código de recuperação')).toBeFocused()
+    await conferirTela(page)
+    await page.keyboard.type(primeiro!)
+    const entradas = await comEsperaNoEnvio(page, '**/auth/login/codigo')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/conta$/)
+    expect(entradas()).toBe(1)
+    await expect(secao.getByText('Restam 9 códigos de recuperação.')).toBeVisible()
+
+    // Desligar, com a senha e o código do passo seguinte (o do anterior já foi gasto).
+    await secao.getByRole('button', { name: 'Desligar o segundo fator' }).press('Enter')
+    await page.keyboard.type(conta.senha)
+    await conferirTela(page)
+    const daSecao = secao.getByLabel('Código do aplicativo autenticador')
+    await daSecao.fill(codigoDoAplicativo(chave, Math.max(passo + 1, Math.floor(Date.now() / 30_000))))
+    await daSecao.press('Enter')
+    await expect(secao.getByText('Desligado: você entra só com a senha.')).toBeVisible()
+    await expect(secao.getByRole('heading', { name: 'Segundo fator' })).toBeFocused()
 })
 
 test('LinksDaTrocaDeEmail_LinkQueNaoVale_PedemCliqueESemViolacaoDeCspNemDeAxe', async ({ page }) => {
