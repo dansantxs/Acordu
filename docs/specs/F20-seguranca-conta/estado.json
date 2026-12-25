@@ -5,7 +5,7 @@
   "branch": "feat/F20g-segundo-fator-telas",
   "pr": {
     "id": "F20g",
-    "numero": null
+    "numero": 383
   },
   "feitos": [
     {
@@ -56,6 +56,6 @@
     "Fora do PR: /auth/textos/ciente não renova o token (F14); envio duplicado com Enter em outros formulários; testes que falham perto da meia-noite de São Paulo"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-25T04:01:18Z",
+  "atualizadoEm": "2026-12-25T04:11:00Z",
   "decisoes": "Chat 23/12: \"Aceitar as 11\" (recomendações 1–11 da spec, inclusive 2FA obrigatório na operação, mudando o ADR 0014); chat 23/12: \"Ajustes e D16 (a)\"; chat 24/12: \"Cancelar neste PR\" (trocar ou redefinir a senha cancela a troca de e-mail pendente, cenário novo no F20d); chat 25/12: \"Sim\" (redefinir a senha continua zerando o bloqueio também com o segundo fator ligado)"
 }
