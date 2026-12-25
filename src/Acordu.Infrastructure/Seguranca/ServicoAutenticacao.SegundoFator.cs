@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Acordu.Application.Auditoria;
 using Acordu.Application.Autenticacao;
 using Acordu.Application.Common;
@@ -20,9 +18,6 @@ namespace Acordu.Infrastructure.Seguranca;
 /// </summary>
 public sealed partial class ServicoAutenticacao
 {
-    /// <summary>Quanto tempo a etapa do código vale depois da senha certa (F20-50; pergunta 10 da spec).</summary>
-    public static readonly TimeSpan ValidadeDesafio = TimeSpan.FromMinutes(5);
-
     private const string MotivoCodigo = "codigo";
     private const string MotivoDesafioVencido = "desafio-vencido";
     private const string MotivoBloqueado = "bloqueado";
@@ -57,7 +52,7 @@ public sealed partial class ServicoAutenticacao
 
             // O carimbo muda ao trocar ou redefinir a senha e ao ligar ou desligar o fator: o desafio de antes não vale.
             var fator = await ConferenciaDoSegundoFator.LerAsync(_db, usuario.Id, cancellationToken);
-            if (fator is not { Ligado: true } || !MesmoCarimbo(desafio.HashDoCarimbo, usuario))
+            if (fator is not { Ligado: true } || !ConferenciaDoSegundoFator.MesmoCarimbo(desafio.HashDoCarimbo, usuario))
                 return await RecusarAsync(MotivoDesafioVencido);
             if (await _usuarios.IsLockedOutAsync(usuario))
                 return await RecusarAsync(MotivoBloqueado);
@@ -166,11 +161,6 @@ public sealed partial class ServicoAutenticacao
         await _usuarios.ResetAccessFailedCountAsync(usuario);
         return uso;
     }
-
-    private static string HashDoCarimbo(Usuario usuario) => TokenSeguro.Hash(usuario.SecurityStamp ?? string.Empty);
-
-    private static bool MesmoCarimbo(string hash, Usuario usuario) =>
-        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(hash), Encoding.UTF8.GetBytes(HashDoCarimbo(usuario)));
 
     /// <summary>O código de recuperação usado para entrar, na trilha do tenant em que a sessão abre (F20-69).</summary>
     private void RegistrarRecuperacao(Guid usuarioId, Guid tenantId, UsoDoCodigo uso, DateTimeOffset agora)

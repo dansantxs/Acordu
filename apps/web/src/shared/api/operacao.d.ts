@@ -32,6 +32,45 @@ export interface paths {
                         [name: string]: unknown
                     }
                     content: {
+                        'application/json': components['schemas']['EtapaDoCodigoDaOperacao']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/operacao/sessao/codigo': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['SessaoOperacaoCodigoRequest']
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
                         'application/json': components['schemas']['TokenDeOperacao']
                     }
                 }
@@ -290,6 +329,43 @@ export interface paths {
             requestBody: {
                 content: {
                     'application/json': components['schemas']['LiberacaoDocumentoRequest']
+                }
+            }
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content?: never
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/operacao/contas/segundo-fator/desligamento': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['DesligamentoSegundoFatorRequest']
                 }
             }
             responses: {
@@ -788,6 +864,9 @@ export interface components {
             criadaEm: null | string
             indicadas: components['schemas']['PessoaIndicadaOperacaoDto'][]
         }
+        DesligamentoSegundoFatorRequest: {
+            email: null | string
+        }
         EmpresaOperacaoDto: {
             /** Format: uuid */
             id: string
@@ -850,6 +929,11 @@ export interface components {
             convite: components['schemas']['ConviteEmpresaOperacaoDto']
             emailEnviado: boolean
         }
+        EtapaDoCodigoDaOperacao: {
+            desafio: string
+            /** Format: date-time */
+            expiraEm: string
+        }
         IndicacaoDemonstracaoRequest: {
             email: null | string
         }
@@ -892,6 +976,10 @@ export interface components {
             tamanhoPagina: number | string
             /** Format: int32 */
             total: number | string
+        }
+        SessaoOperacaoCodigoRequest: {
+            desafio: string
+            codigo: string
         }
         SessaoOperacaoRequest: {
             email: string

@@ -224,7 +224,7 @@ Para recomeçar os testes antes do primeiro cliente: Actions → **Resetar banco
 1. **Backup** do banco como estava (`pg_dump`, o mesmo do §8) em `acordu-backups/db/reset/AAAA-MM-DD-HHMMSS.dump`; sem as chaves do R2 de backup, para antes de apagar. Volta pelo restore do setup-infra.
 2. **Schema `public` recriado** numa transação só, com as permissões da Parte B do setup-infra (o `acordu_app` lê e grava, sem DDL), e as **migrations** da `main` pelo bundle do deploy (§4).
 3. **Anexos e logotipos** (opção marcada por padrão): o bucket `acordu-anexos` esvaziado, com as chaves da API; sem elas, só avisa.
-4. **Convite aos operadores** (`/internal/jobs/convite-operadores`, §5): o e-mail do convite chega a cada operador; ele se cadastra pelo link (a empresa nasce em teste) e volta a abrir a área de operação. A API em produção precisa ter a rota (deploy da `main`); sem ela, o passo só avisa, e o convite é pedido depois pela mesma rota.
+4. **Convite aos operadores** (`/internal/jobs/convite-operadores`, §5): o e-mail do convite chega a cada operador; ele se cadastra pelo link (a empresa nasce em teste), liga o segundo fator em Minha conta e volta a abrir a área de operação. A API em produção precisa ter a rota (deploy da `main`); sem ela, o passo só avisa, e o convite é pedido depois pela mesma rota.
 5. **Discord:** sucesso em #deploy (com o nome do backup e o resultado do convite), falha em #alertas.
 
 As sessões abertas caem (as contas não existem mais) e o diário seguinte roda num banco vazio. Entre o `DROP` e o fim das migrations a API e o Scheduler falham (alguns minutos): pode chegar aviso em #alertas. A conversão da connection string para a libpq (backup e reset) é a action `conexao-neon`.
@@ -256,4 +256,5 @@ As sessões abertas caem (as contas não existem mais) e o diário seguinte roda
 - [ ] Backup diário + restore testado.
 - [ ] Domínio de envio verificado no Resend (SPF/DKIM) antes do primeiro e-mail a cliente.
 - [ ] Política de privacidade informa dados hospedados nos EUA (LGPD, transferência internacional): página `https://acordu.app.br/privacidade` (F14f, segurança §6), com o texto revisado pelo Daniel e os marcadores "a preencher" resolvidos antes de valer.
+- [ ] **Antes do deploy do F20h:** o F20g está no ar, e cada operador de `API_OPERACAO_OPERADORES` ligou o segundo fator na própria conta (Minha conta) e guardou os códigos de recuperação fora do celular. Sem isso, a área de operação responde `404` a ele; o conserto é ligar o fator (o login não muda) ou, sem o aplicativo e os códigos, o procedimento do setup-infra ("Operador sem o segundo fator").
 - [ ] MFA com códigos de recuperação em Google, Neon, Cloudflare, GitHub e Resend.

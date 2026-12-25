@@ -208,10 +208,10 @@ public sealed partial class AreaOperacaoTests(ApiFixture api)
 
         documento.GetProperty("paths").EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
             [
-                "/api/v1/operacao/sessao", "/api/v1/operacao/empresas", "/api/v1/operacao/empresas/{id}",
+                "/api/v1/operacao/sessao", "/api/v1/operacao/sessao/codigo", "/api/v1/operacao/empresas", "/api/v1/operacao/empresas/{id}",
                 "/api/v1/operacao/empresas/{id}/ativacao", "/api/v1/operacao/empresas/{id}/prorrogacao",
                 "/api/v1/operacao/empresas/{id}/cancelamento", "/api/v1/operacao/empresas/{id}/reativacao",
-                "/api/v1/operacao/documentos/liberacao",
+                "/api/v1/operacao/documentos/liberacao", "/api/v1/operacao/contas/segundo-fator/desligamento",
                 "/api/v1/operacao/convites", "/api/v1/operacao/convites/{id}",
                 "/api/v1/operacao/convites/{id}/reenvio", "/api/v1/operacao/convites/{id}/revogacao",
                 "/api/v1/operacao/lista-espera", "/api/v1/operacao/lista-espera/{id}/convite", "/api/v1/operacao/lista-espera/{id}",
@@ -236,6 +236,11 @@ public sealed partial class AreaOperacaoTests(ApiFixture api)
         { "POST", "/api/v1/operacao/documentos/liberacao" },
         { "GET", "/api/v1/operacao/documentos/liberacao" },
         { "GET", "/api/v1/operacao/sessao" },
+        // F20h: a etapa do código, com o corpo errado ou outro método, e o desligamento do segundo fator de uma conta.
+        { "GET", "/api/v1/operacao/sessao/codigo" },
+        { "POST", "/api/v1/operacao/sessao/codigo" },
+        { "POST", "/api/v1/operacao/contas/segundo-fator/desligamento" },
+        { "GET", "/api/v1/operacao/contas/segundo-fator/desligamento" },
         // F14n: convites de empresa. O {tenant} é só um Guid qualquer para o {id} do convite.
         { "GET", "/api/v1/operacao/convites" },
         { "POST", "/api/v1/operacao/convites" },
@@ -375,9 +380,12 @@ public sealed partial class AreaOperacaoTests(ApiFixture api)
     [Fact]
     public async Task Sessao_Operador_TokenDeTrintaMinutosSemTenantSemRefreshNaTrilha() // F14-63 (o outro lado) e ADR 0014, item 2
     {
-        var operador = await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        var operador = await OperadorDaOperacao.ComSegundoFatorAsync(api.App, OperadorDaOperacao.Email);
+        var desafio = await OperadorDaOperacao.DesafioAsync(
+            api.NovoHttp(), OperadorDaOperacao.Email.ToUpperInvariant(), OperadorDaOperacao.Senha);
 
-        using var resposta = await OperadorDaOperacao.SessaoAsync(api.NovoHttp(), OperadorDaOperacao.Email.ToUpperInvariant(), OperadorDaOperacao.Senha);
+        using var resposta = await OperadorDaOperacao.CodigoAsync(
+            api.NovoHttp(), desafio, SegundoFatorNosTestes.CodigoDe(api, OperadorDaOperacao.Chave, 0));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         resposta.Headers.Contains("Set-Cookie").Should().BeFalse("a sessão de operação não tem refresh nem cookie");
@@ -446,7 +454,7 @@ public sealed partial class AreaOperacaoTests(ApiFixture api)
     {
         var email = $"operacao-{Guid.NewGuid():N}@fornecedor.test";
         await using var app = await api.NovaApiAsync(new Dictionary<string, string?> { ["Operacao:Operadores"] = email });
-        await OperadorDaOperacao.ContaAsync(app, email);
+        await OperadorDaOperacao.ComSegundoFatorAsync(app, email);
 
         for (var i = 0; i < 5; i++)
         {
@@ -462,17 +470,19 @@ public sealed partial class AreaOperacaoTests(ApiFixture api)
     [Fact] // ADR 0014, item 2: o limite de /auth vale, e o estouro responde 404 na área (o 429 revelaria a rota)
     public async Task Sessao_LimiteDeAuthEstourado_404()
     {
-        await OperadorDaOperacao.ContaAsync(api.App, OperadorDaOperacao.Email);
+        await OperadorDaOperacao.ComSegundoFatorAsync(api.App, OperadorDaOperacao.Email);
         await using var app = await api.NovaApiAsync(new Dictionary<string, string?> { ["RateLimit:Auth:PorMinuto"] = "1" });
 
         using var primeira = await OperadorDaOperacao.SessaoAsync(app.GetTestClient(), OperadorDaOperacao.Email, OperadorDaOperacao.Senha);
         using var segunda = await OperadorDaOperacao.SessaoAsync(app.GetTestClient(), OperadorDaOperacao.Email, OperadorDaOperacao.Senha);
+        using var codigo = await OperadorDaOperacao.CodigoAsync(app.GetTestClient(), "qualquer", "000000");
         using var http = app.GetTestClient();
         using var login = await http.PostAsJsonAsync(
             new Uri("/api/v1/auth/login", UriKind.Relative), new { email = OperadorDaOperacao.Email, senha = OperadorDaOperacao.Senha });
 
         primeira.StatusCode.Should().Be(HttpStatusCode.OK);
         segunda.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        codigo.StatusCode.Should().Be(HttpStatusCode.NotFound);
         login.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, "o limite é o mesmo das rotas de /auth");
     }
 

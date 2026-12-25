@@ -82,6 +82,27 @@ public sealed class OperacaoTests
             string.Join(", ", fora.FailingTypeNames ?? []));
     }
 
+    [Theory] // ADR 0014, item 7; design do F20, §1.2 "Testes de arquitetura" (F20h)
+    [InlineData("Acordu.Infrastructure.Seguranca.SegundoFator")]
+    [InlineData("Acordu.Infrastructure.Seguranca.CodigoRecuperacao")]
+    public void SegundoFatorDaConta_SoASegurancaDaContaUsa(string tipo)
+    {
+        Camadas.Infrastructure.GetType(tipo).Should().NotBeNull("o teste perde o sentido se o tipo mudar de nome");
+        var fora = Types.InAssemblies([Camadas.Api, Camadas.Application, Camadas.Infrastructure])
+            .That().DoNotResideInNamespace("Acordu.Infrastructure.Seguranca")
+            .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Migrations")
+            .And().DoNotHaveNameMatching("^ApagadorDeEmpresa")
+            // Só a declaração do conjunto no contexto do EF.
+            .And().DoNotHaveNameMatching("^AcorduDbContext$")
+            .ShouldNot().HaveDependencyOn(tipo)
+            .GetResult();
+
+        fora.IsSuccessful.Should().BeTrue(
+            "o segundo fator é lido só pelos serviços da conta, onde ficam a abertura da área de operação e o desligamento por "
+            + "ela; as consultas da área não o leem; violações: {0}",
+            string.Join(", ", fora.FailingTypeNames ?? []));
+    }
+
     [Fact] // Design do F14, D4 e D10 (F14h)
     public void AceiteTexto_SoORegistroDosAceitesUsa()
     {

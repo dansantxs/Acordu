@@ -171,6 +171,7 @@ public static class DependencyInjection
         services.AddScoped<ISegundoFatorDaConta, ServicoSegundoFator>();
         // Sessão de operação (ADR 0014): depende de OperadoresDaOperacao, que a Api lê da configuração.
         services.AddScoped<Application.AreaOperacao.IServicoOperacao, ServicoOperacao>();
+        services.AddScoped<Application.AreaOperacao.ISegundoFatorDasContas, SegundoFatorDasContas>();
         return services;
     }
 }

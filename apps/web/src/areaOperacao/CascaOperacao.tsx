@@ -21,9 +21,8 @@ function horaDoFim(expiraEm: string): string {
 }
 
 /**
- * Moldura da área de operação: faixa de couro no topo com Empresas, Convites, Lista de espera, Liberar documento,
- * Demonstração e Sair. Não tem nada do app da
- * equipe (capa, sino, paleta, ajuda): a área fica fora do manual. Quando a sessão de operação acaba (prazo, recusa da
+ * Moldura da área de operação: faixa de couro no topo com Empresas, Convites, Lista de espera, Liberar documento, Segundo
+ * fator, Demonstração e Sair. Não tem nada do app da equipe (capa, sino, paleta, ajuda): a área fica fora do manual. Quando a sessão de operação acaba (prazo, recusa da
  * API ou "Sair"), o cache da área some e as rotas voltam para a entrada.
  */
 export function CascaOperacao() {
@@ -50,7 +49,7 @@ export function CascaOperacao() {
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
                     <span className="font-titulo text-2xl font-semibold italic text-dourado">acordu</span>
                     <span className="text-sm text-lateral-suave">{FORNECEDOR.nome}</span>
-                    <nav aria-label="Área de operação" className="flex gap-1">
+                    <nav aria-label="Área de operação" className="flex flex-wrap gap-1">
                         <Link to="/operacao/empresas" className={estiloLink}>
                             Empresas
                         </Link>
@@ -62,6 +61,9 @@ export function CascaOperacao() {
                         </Link>
                         <Link to="/operacao/documentos" className={estiloLink}>
                             Liberar documento
+                        </Link>
+                        <Link to="/operacao/segundo-fator" className={estiloLink}>
+                            Segundo fator
                         </Link>
                         <Link to="/operacao/demonstracao" className={estiloLink}>
                             Demonstração

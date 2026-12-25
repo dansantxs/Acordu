@@ -80,17 +80,20 @@ describe('área de operação', () => {
     afterEach(() => vi.unstubAllGlobals())
 
     describe('F14-64: quem não opera não vê a área', () => {
-        it.each(['/operacao', '/operacao/empresas', `/operacao/empresas/${empresa.id}`, '/operacao/documentos'])(
-            'Rota_SessaoDaEmpresa_NaoEncontrado (%s)',
-            async (caminho) => {
-                const chamadas = comPerfil(['cliente.ver'])
-                await abrir(caminho)
-                expect(await screen.findByText('Página não encontrada.')).toBeInTheDocument()
-                expect(screen.queryByRole('heading', { name: 'Área de operação' })).not.toBeInTheDocument()
-                expect(screen.queryByRole('heading', { name: 'Empresas' })).not.toBeInTheDocument()
-                expect(chamadas.some((c) => c.caminho.startsWith('/api/v1/operacao'))).toBe(false)
-            },
-        )
+        it.each([
+            '/operacao',
+            '/operacao/empresas',
+            `/operacao/empresas/${empresa.id}`,
+            '/operacao/documentos',
+            '/operacao/segundo-fator',
+        ])('Rota_SessaoDaEmpresa_NaoEncontrado (%s)', async (caminho) => {
+            const chamadas = comPerfil(['cliente.ver'])
+            await abrir(caminho)
+            expect(await screen.findByText('Página não encontrada.')).toBeInTheDocument()
+            expect(screen.queryByRole('heading', { name: 'Área de operação' })).not.toBeInTheDocument()
+            expect(screen.queryByRole('heading', { name: 'Empresas' })).not.toBeInTheDocument()
+            expect(chamadas.some((c) => c.caminho.startsWith('/api/v1/operacao'))).toBe(false)
+        })
 
         it('Rota_SessaoDaEmpresaComSessaoDeOperacaoAberta_EncerraAOperacaoENaoEncontrado', async () => {
             operando()
@@ -121,7 +124,8 @@ describe('área de operação', () => {
     describe('entrada', () => {
         it('Entrar_CredencialAceita_SessaoSoEmMemoriaEListaComOBearer', async () => {
             const chamadas = semEmpresa({
-                'POST /api/v1/operacao/sessao': () =>
+                'POST /api/v1/operacao/sessao': () => json({ desafio: 'desafio', expiraEm: daquiA(5 * 60_000) }),
+                'POST /api/v1/operacao/sessao/codigo': () =>
                     json({ accessToken: TOKEN, expiraEm: daquiA(30 * 60_000), tipo: 'OPERACAO' }),
                 '/api/v1/operacao/empresas': () => lista(),
             })
@@ -129,6 +133,8 @@ describe('área de operação', () => {
             const roteador = await abrir('/operacao')
             await usuario.type(await screen.findByLabelText('E-mail'), 'operacao@fornecedor.com.br')
             await usuario.type(screen.getByLabelText('Senha', { exact: true }), 'umasenhaboa')
+            await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
+            await usuario.type(await screen.findByLabelText('Código do aplicativo autenticador'), '123456')
             await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
 
             expect(await screen.findByRole('link', { name: 'Estúdio Traço' })).toBeInTheDocument()
@@ -153,7 +159,7 @@ describe('área de operação', () => {
             await usuario.type(screen.getByLabelText('Senha', { exact: true }), 'qualquercoisa')
             await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
             expect(await screen.findByRole('alert')).toHaveTextContent(
-                'Não deu para entrar. Confira o e-mail e a senha.',
+                'Não deu para entrar. Confira os dados e tente de novo.',
             )
             expect(sessaoOperacao()).toBeNull()
         })
