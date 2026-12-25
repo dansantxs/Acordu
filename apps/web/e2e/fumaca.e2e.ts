@@ -820,12 +820,28 @@ test('AreaDeOperacao_AbasDasEmpresas_SemViolacaoDeCspNemDeAxeESemTabelaNemGrafic
         const url = new URL(rota.request().url())
         if (url.pathname.endsWith('/operacao/sessao'))
             return rota.fulfill({
+                json: { desafio: 'desafio-de-teste', expiraEm: new Date(Date.now() + 5 * 60_000).toISOString() },
+            })
+        if (url.pathname.endsWith('/operacao/sessao/codigo'))
+            return rota.fulfill({
                 json: {
                     accessToken: 'token-de-teste',
                     expiraEm: new Date(Date.now() + 30 * 60_000).toISOString(),
                     tipo: 'OPERACAO',
                 },
             })
+        if (url.pathname.endsWith('/segundo-fator/desligamento'))
+            return rota.request().postDataJSON().email === 'sem-fator@exemplo.com'
+                ? rota.fulfill({
+                      status: 400,
+                      contentType: 'application/problem+json',
+                      json: {
+                          type: 'https://acordu.app.br/erros/validacao',
+                          status: 400,
+                          errors: { email: ['Esta conta não tem o segundo fator ligado.'] },
+                      },
+                  })
+                : rota.fulfill({ status: 204 })
         if (url.pathname.endsWith('/operacao/empresas')) {
             const fase = url.searchParams.get('situacao') ?? url.searchParams.get('fase')
             const itens = [
@@ -839,6 +855,13 @@ test('AreaDeOperacao_AbasDasEmpresas_SemViolacaoDeCspNemDeAxeESemTabelaNemGrafic
     await page.goto('/operacao')
     await page.getByLabel('E-mail').fill('operacao@exemplo.com')
     await page.getByLabel('Senha', { exact: true }).fill('umasenhaboa')
+    await conferirTela(page)
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    // A etapa do código (F20-62), com o foco no campo.
+    const codigo = page.getByLabel('Código do aplicativo autenticador')
+    await expect(codigo).toBeFocused()
+    await conferirTela(page)
+    await codigo.fill('123456')
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('link', { name: 'Estúdio Traço' })).toBeVisible()
     await conferirTela(page)
@@ -846,6 +869,26 @@ test('AreaDeOperacao_AbasDasEmpresas_SemViolacaoDeCspNemDeAxeESemTabelaNemGrafic
     await abas.nth(1).click()
     await expect(abas.nth(1)).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('tabpanel')).toBeVisible()
+    await conferirTela(page)
+
+    // Desligar o segundo fator de uma conta (F20-65, F20-66): a confirmação, a recusa no campo e o foco de volta a ele.
+    await page.getByRole('link', { name: 'Segundo fator' }).click()
+    const email = page.getByLabel('E-mail da conta')
+    await email.fill('sem-fator@exemplo.com')
+    await email.press('Enter')
+    await expect(page.getByRole('dialog')).toContainText('Confira fora do sistema')
+    await conferirTela(page)
+    await page.getByRole('button', { name: 'Conferi, desligar' }).click()
+    await expect(page.getByText('Esta conta não tem o segundo fator ligado.')).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(email).toBeFocused()
+    await conferirTela(page)
+    await email.fill('ana@exemplo.com')
+    await page.getByRole('button', { name: 'Desligar o segundo fator' }).click()
+    await page.getByRole('button', { name: 'Conferi, desligar' }).click()
+    await expect(page.getByText('Segundo fator de ana@exemplo.com desligado.')).toBeVisible()
+    await expect(email).toHaveValue('')
+    await expect(email).toBeFocused()
     await conferirTela(page)
     expect(pedidos).toEqual([])
 })
