@@ -5,7 +5,7 @@
   "branch": "feat/F21b-conferencia-clientes",
   "pr": {
     "id": "F21b",
-    "numero": null
+    "numero": 396
   },
   "feitos": [
     {
@@ -34,5 +34,5 @@
     "F21-27: nome que começa por apóstrofo seguido de =, +, - ou @ perde o apóstrofo na volta (limite aceito no D11)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-28T19:34:02Z"
+  "atualizadoEm": "2026-12-28T19:34:06Z"
 }
