@@ -169,6 +169,29 @@ describe('aceite dos textos legais, publicados', () => {
         )
     })
 
+    // #385: a sessão vale, só o access token venceu.
+    it('Ciente_TokenVencidoComSessaoValida_RenovaEGravaSemEncerrar', async () => {
+        let pendentes: unknown[] = [{ texto: 'TERMOS', versao: '2' }]
+        let tentativas = 0
+        const chamadas = equipe(() => pendentes, {
+            'POST /api/v1/auth/textos/ciente': () => {
+                if (++tentativas === 1) return json({ status: 401 }, 401)
+                pendentes = []
+                return new Response(null, { status: 204 })
+            },
+        })
+        await abrir('/clientes')
+        const aviso = await screen.findByRole('status', { name: 'Textos legais' })
+        const renovacoes = () => chamadas.filter((c) => c.caminho === '/api/v1/auth/refresh').length
+        const antes = renovacoes()
+
+        await userEvent.setup().click(within(aviso).getByRole('button', { name: 'Ciente' }))
+        await waitFor(() => expect(screen.queryByRole('status', { name: 'Textos legais' })).not.toBeInTheDocument())
+        expect(tentativas).toBe(2)
+        expect(renovacoes()).toBe(antes + 1)
+        expect(screen.getByRole('heading', { level: 1, name: 'Clientes' })).toBeInTheDocument()
+    })
+
     it('Casca_SemAceiteNenhum_AvisaDosDoisTextos (F14-119)', async () => {
         equipe(() => [
             { texto: 'TERMOS', versao: '1' },

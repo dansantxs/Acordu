@@ -13,7 +13,8 @@ import { anunciarRecusaSomenteLeitura, ehRecusaSomenteLeitura } from '../sessao/
  *
  * Rotas com sessão renovam o token antes de enviar, se ele está vencendo, e repetem uma vez depois de um 401 (laptop
  * que dormiu, relógio adiantado). As rotas de `/auth` que abrem ou dispensam sessão ficam fora disso, e também a troca
- * de empresa, que roda sob o lock da renovação e renova antes dele (`trocarSessao`). As da conta (`/auth/conta`) pedem
+ * de empresa, que roda sob o lock da renovação e renova antes dele (`trocarSessao`). As demais de `/auth` que pedem
+ * sessão (`eu`, o reenvio da confirmação e o "ciente" dos textos legais) renovam. As da conta (`/auth/conta`) pedem
  * sessão e renovam, inclusive as que vierem a existir; as exceções são as duas públicas, dos links da troca de e-mail.
  *
  * Repetir uma escrita é seguro: o 401 de uma rota com sessão sai da conferência do token e da sessão, antes de a ação
@@ -24,7 +25,7 @@ import { anunciarRecusaSomenteLeitura, ehRecusaSomenteLeitura } from '../sessao/
  * empresa anterior falha com `empresa-trocada` em vez de ir para a nova.
  */
 const ROTAS_SEM_RENOVACAO =
-    /^\/api\/v1\/auth\/(?!eu$|confirmacao-email\/reenvio$|conta(?:$|\/(?!email\/(?:confirmacao|nao-fui-eu)$)))/
+    /^\/api\/v1\/auth\/(?!eu$|confirmacao-email\/reenvio$|textos\/ciente$|conta(?:$|\/(?!email\/(?:confirmacao|nao-fui-eu)$)))/
 
 // Pela global a cada chamada (e não a capturada na criação), para os testes poderem trocar o fetch.
 const buscar = (requisicao: Request) => globalThis.fetch(requisicao)

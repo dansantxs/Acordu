@@ -37,31 +37,49 @@ function servidor(rotas: Record<string, (() => Response)[]>) {
 
 const perfil = { usuarioId: 'u', nome: 'Ana' }
 
-type RotaDaConta = Extract<keyof paths, `/api/v1/auth/conta${string}`>
+type RotaDeAuth = Extract<keyof paths, `/api/v1/auth/${string}`>
 
-/** Todas as rotas da conta do contrato: rota nova sem linha aqui não passa no typecheck. */
-const ROTAS_DA_CONTA: Record<RotaDaConta, { metodo: 'GET' | 'POST'; sessao: boolean }> = {
-    '/api/v1/auth/conta': { metodo: 'GET', sessao: true },
-    '/api/v1/auth/conta/senha': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/email': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/email/cancelamento': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/email/confirmacao': { metodo: 'POST', sessao: false },
-    '/api/v1/auth/conta/email/nao-fui-eu': { metodo: 'POST', sessao: false },
-    '/api/v1/auth/conta/sessoes': { metodo: 'GET', sessao: true },
-    '/api/v1/auth/conta/sessoes/{id}/encerramento': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/sessoes/encerramento': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/segundo-fator/ativacao': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/segundo-fator/confirmacao': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/segundo-fator/desligamento': { metodo: 'POST', sessao: true },
-    '/api/v1/auth/conta/segundo-fator/codigos': { metodo: 'POST', sessao: true },
+/**
+ * Todas as rotas de `/auth` do contrato: rota nova sem linha aqui não passa no typecheck. Renova a que pede sessão, menos
+ * a troca de empresa, que renova por conta própria (`trocarSessao`).
+ */
+const ROTAS_DE_AUTH: Record<RotaDeAuth, { metodo: 'GET' | 'POST'; renova: boolean }> = {
+    '/api/v1/auth/cadastro': { metodo: 'GET', renova: false },
+    '/api/v1/auth/registro': { metodo: 'POST', renova: false },
+    '/api/v1/auth/registro/convite/consulta': { metodo: 'POST', renova: false },
+    '/api/v1/auth/login': { metodo: 'POST', renova: false },
+    '/api/v1/auth/login/codigo': { metodo: 'POST', renova: false },
+    '/api/v1/auth/refresh': { metodo: 'POST', renova: false },
+    '/api/v1/auth/logout': { metodo: 'POST', renova: false },
+    '/api/v1/auth/portal/convite/consulta': { metodo: 'POST', renova: false },
+    '/api/v1/auth/portal/convite': { metodo: 'POST', renova: false },
+    '/api/v1/auth/portal/link': { metodo: 'POST', renova: false },
+    '/api/v1/auth/confirmacao-email': { metodo: 'POST', renova: false },
+    '/api/v1/auth/senha/esqueci': { metodo: 'POST', renova: false },
+    '/api/v1/auth/senha/redefinir': { metodo: 'POST', renova: false },
+    '/api/v1/auth/convite/consulta': { metodo: 'POST', renova: false },
+    '/api/v1/auth/convite': { metodo: 'POST', renova: false },
+    '/api/v1/auth/tenant-ativo': { metodo: 'POST', renova: false },
+    '/api/v1/auth/eu': { metodo: 'GET', renova: true },
+    '/api/v1/auth/confirmacao-email/reenvio': { metodo: 'POST', renova: true },
+    '/api/v1/auth/textos/ciente': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta': { metodo: 'GET', renova: true },
+    '/api/v1/auth/conta/senha': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/email': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/email/cancelamento': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/email/confirmacao': { metodo: 'POST', renova: false },
+    '/api/v1/auth/conta/email/nao-fui-eu': { metodo: 'POST', renova: false },
+    '/api/v1/auth/conta/sessoes': { metodo: 'GET', renova: true },
+    '/api/v1/auth/conta/sessoes/{id}/encerramento': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/sessoes/encerramento': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/segundo-fator/ativacao': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/segundo-fator/confirmacao': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/segundo-fator/desligamento': { metodo: 'POST', renova: true },
+    '/api/v1/auth/conta/segundo-fator/codigos': { metodo: 'POST', renova: true },
 }
-const daConta = Object.entries(ROTAS_DA_CONTA).map(([rota, { metodo, sessao }]) => ({ rota, metodo, sessao }))
-const comSessaoDaConta = daConta.filter((r) => r.sessao)
-const publicas = [
-    ...daConta.filter((r) => !r.sessao),
-    { rota: '/api/v1/auth/login/codigo', metodo: 'POST' as const },
-    { rota: '/api/v1/auth/logout', metodo: 'POST' as const },
-]
+const deAuth = Object.entries(ROTAS_DE_AUTH).map(([rota, { metodo, renova }]) => ({ rota, metodo, renova }))
+const comRenovacao = deAuth.filter((r) => r.renova)
+const semRenovacao = deAuth.filter((r) => !r.renova)
 
 /** Chama qualquer rota pelo caminho do contrato, sem o tipo de cada corpo. */
 const chamar = (metodo: 'GET' | 'POST', rota: string) =>
@@ -146,7 +164,7 @@ describe('cliente HTTP', () => {
     })
 
     // Devolução do F20g: a sessão vale, só o access token venceu (D2 do design do F20).
-    it.each(comSessaoDaConta)('RotaDaConta_401ComSessaoValida_RenovaERepete: $rota', async ({ rota, metodo }) => {
+    it.each(comRenovacao)('RotaDeAuthComSessao_401ComSessaoValida_RenovaERepete: $rota', async ({ rota, metodo }) => {
         abrirSessao({ accessToken: 'recusado', expiraEm: daquiA(3_600_000) })
         const chamadas = servidor({
             [caminhoDe(rota)]: [() => json({ status: 401 }, 401), () => json({ certo: true })],
@@ -159,7 +177,7 @@ describe('cliente HTTP', () => {
         expect(chamadas[2]?.corpo).toBe(metodo === 'POST' ? '{"codigo":"123456"}' : '')
     })
 
-    it.each(comSessaoDaConta)('RotaDaConta_TokenVencendo_RenovaAntesDeEnviar: $rota', async ({ rota, metodo }) => {
+    it.each(comRenovacao)('RotaDeAuthComSessao_TokenVencendo_RenovaAntesDeEnviar: $rota', async ({ rota, metodo }) => {
         abrirSessao({ accessToken: 'velho', expiraEm: daquiA(5_000) })
         const chamadas = servidor({
             [caminhoDe(rota)]: [() => json({ certo: true })],
@@ -183,11 +201,14 @@ describe('cliente HTTP', () => {
         expect(tokenAtual()).toBeNull()
     })
 
-    it.each(publicas)('RotaPublica_401ComTokenVencendo_NaoRenovaNemEncerra: $rota', async ({ rota, metodo }) => {
-        abrirSessao({ accessToken: 'velho', expiraEm: daquiA(5_000) })
-        const chamadas = servidor({ [caminhoDe(rota)]: [() => json({ status: 401 }, 401)] })
-        await expect(chamar(metodo, rota)).rejects.toMatchObject({ status: 401 })
-        expect(chamadas.map((c) => c.caminho)).toEqual([rota])
-        expect(estadoSessao().situacao).toBe('ativa')
-    })
+    it.each(semRenovacao)(
+        'RotaDeAuthSemRenovacao_401ComTokenVencendo_NaoRenovaNemEncerra: $rota',
+        async ({ rota, metodo }) => {
+            abrirSessao({ accessToken: 'velho', expiraEm: daquiA(5_000) })
+            const chamadas = servidor({ [caminhoDe(rota)]: [() => json({ status: 401 }, 401)] })
+            await expect(chamar(metodo, rota)).rejects.toMatchObject({ status: 401 })
+            expect(chamadas.map((c) => c.caminho)).toEqual([rota])
+            expect(estadoSessao().situacao).toBe('ativa')
+        },
+    )
 })
