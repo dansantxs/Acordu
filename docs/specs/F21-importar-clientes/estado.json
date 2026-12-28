@@ -1,7 +1,7 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F21b-conferencia-clientes",
   "pr": {
     "id": "F21b",
@@ -18,7 +18,7 @@
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 1
   },
   "verificacao": [
@@ -34,5 +34,5 @@
     "F21-27: nome que começa por apóstrofo seguido de =, +, - ou @ perde o apóstrofo na volta (limite aceito no D11)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-28T19:32:51Z"
+  "atualizadoEm": "2026-12-28T19:34:02Z"
 }
