@@ -87,6 +87,17 @@ public sealed class PreviaImportacaoClientesTests
             "Etiquetas", "Exemplo");
     }
 
+    [Fact] // F21-16: a célula enorme para no limite do cadastro
+    public async Task Prever_CelulaComMuitasEtiquetas_ErroDoCadastroSoNaLinha()
+    {
+        var etiquetas = string.Join(",", Enumerable.Range(1, 250_000));
+
+        var previa = await PreverAsync($"Nome;Etiquetas\r\nPadaria;\"{etiquetas}\"\r\nOficina;a,b\r\n");
+
+        previa.Linhas[0].Erros.Should().Equal(new ErroDaLinhaDto("Etiquetas", "No máximo 10 etiquetas por cliente."));
+        previa.Linhas[1].Situacao.Should().Be(SituacaoDaLinha.Nova);
+    }
+
     [Theory] // endereço: existe se qualquer das sete colunas tem valor
     [InlineData(";;;;;;", "")]
     [InlineData(" ; ;;;;;", "")]

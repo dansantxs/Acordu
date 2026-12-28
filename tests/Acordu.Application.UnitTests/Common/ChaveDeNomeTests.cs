@@ -21,6 +21,10 @@ public sealed class ChaveDeNomeTests
     public void De_NomesDiferentes_ChavesDiferentes() =>
         ChaveDeNome.De("Bar do Zé").Should().NotBe(ChaveDeNome.De("Bar do Zeca"));
 
+    [Fact] // no texto inteiro, o Normalize levaria minutos para reordenar estas marcas
+    public void De_CelulaEnormeSoDeMarcas_MesmaChave() =>
+        ChaveDeNome.De("Jo" + string.Concat(Enumerable.Repeat("\u0301\u0323", 500_000)) + "ão").Should().Be("JOAO");
+
     [Fact] // um nome cadastrado pela API pode ter o caractere que o Normalize não aceita
     public void De_CaractereQueNaoSeNormaliza_NaoLanca() =>
         ChaveDeNome.De("Padária\uFFFE").Should().Be("PADARIA\uFFFD");
