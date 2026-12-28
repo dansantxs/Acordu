@@ -170,6 +170,21 @@ public sealed partial class ImportacaoClientesTests(ApiFixture api)
         erro.GetRawText().Should().NotContain("secreto");
     }
 
+    [Fact] // F21-12: o U+FFFE no título é UTF-8 válido, mas a comparação dos títulos não o aceita
+    public async Task Previa_CaractereInvalidoNoTitulo_400SoNoArquivoSemOConteudo()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        using var formulario = Formulario(Encoding.UTF8.GetBytes("Nome;Titulo-secreto\uFFFE\r\nvalor-secreto;x"));
+
+        var (status, erro) = await PreverAsync(equipe.Dono, formulario);
+
+        status.Should().Be(HttpStatusCode.BadRequest);
+        var campo = erro.GetProperty("errors").EnumerateObject().Should().ContainSingle().Subject;
+        campo.Name.Should().Be("arquivo");
+        campo.Value[0].GetString().Should().Contain("não é um CSV");
+        erro.GetRawText().Should().NotContain("secreto");
+    }
+
     [Fact] // F21-13
     public async Task Previa_MaisDeMilLinhas_RecusadoInteiro()
     {

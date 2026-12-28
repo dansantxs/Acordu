@@ -1,4 +1,5 @@
 using System.Text;
+using Acordu.Application.Common;
 using Acordu.Application.Common.Csv;
 
 namespace Acordu.Application.UnitTests.Common.Csv;
@@ -29,6 +30,7 @@ public sealed class DecodificadorCsvTests
         { "utf-16", [0xFF, 0xFE, .. Encoding.Unicode.GetBytes("Nome\r\nAna")] },
         { "nulo no fim", [.. "Nome\r\nAna"u8, 0x00] },
         { "controle", [.. "Nome\r\nAna"u8, 0x07] },
+        { "U+FFFE em UTF-8", Encoding.UTF8.GetBytes("Nome\uFFFE\r\nAna") },
         { "byte sem uso no 1252", [.. "Nome\r\nAna"u8, 0x81] },
     };
 
@@ -36,4 +38,23 @@ public sealed class DecodificadorCsvTests
     [MemberData(nameof(NaoSaoCsv))]
     public void Ler_NaoECsv_Nulo(string caso, byte[] conteudo) =>
         DecodificadorCsv.Ler(conteudo).Should().BeNull(caso);
+
+    [Theory] // raros, mas não fazem a ChaveDeNome lançar: não são motivo de recusa
+    [InlineData("Padaria 🥖")]
+    [InlineData("👩\u200D🍳 Ana")]
+    [InlineData("\uE000 área privada")]
+    [InlineData("\uFFFF \uFDD0 \uFDEF \U0001FFFE \U0010FFFF")]
+    public void Ler_CaracteresRaros_Aceitos(string texto) =>
+        DecodificadorCsv.Ler(Encoding.UTF8.GetBytes(texto)).Should().Be(texto);
+
+    [Fact] // todo o Unicode: o que o decodificador aceita, a ChaveDeNome compara sem lançar
+    public void Ler_TodosOsCaracteresAceitos_ChaveDeNomeNaoLanca()
+    {
+        var aceitos = Enumerable.Range(0, 0x110000).Where(Rune.IsValid).Select(c => new Rune(c).ToString())
+            .Where(c => c != "\uFFFE" && (!char.IsControl(c[0]) || c is "\t" or "\r" or "\n"));
+        var texto = DecodificadorCsv.Ler(Encoding.UTF8.GetBytes("Nome" + string.Concat(aceitos)));
+
+        texto.Should().NotBeNull();
+        FluentActions.Invoking(() => ChaveDeNome.De(texto)).Should().NotThrow();
+    }
 }

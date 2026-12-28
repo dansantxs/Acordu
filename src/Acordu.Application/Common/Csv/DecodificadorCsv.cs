@@ -23,8 +23,14 @@ public static class DecodificadorCsv
         if (conteudo.StartsWith(Encoding.UTF8.Preamble))
             conteudo = conteudo[Encoding.UTF8.Preamble.Length..];
         var texto = (Utf8.IsValid(conteudo) ? Encoding.UTF8 : Windows1252).GetString(conteudo);
-        return texto.Any(c => char.IsControl(c) && c is not ('\t' or '\r' or '\n')) ? null : texto;
+        return texto.Any(NaoEDeTexto) ? null : texto;
     }
+
+    /// <summary>
+    /// Controle fora de tabulação e quebra de linha, ou U+FFFE: a marca de ordem do UTF-16 invertida, que não é caractere e é
+    /// o único valor que chega até aqui e faz o <see cref="string.Normalize()"/> da <see cref="ChaveDeNome"/> lançar.
+    /// </summary>
+    private static bool NaoEDeTexto(char c) => c == '\uFFFE' || (char.IsControl(c) && c is not ('\t' or '\r' or '\n'));
 
     /// <summary>Formato binário conhecido. O nome fixo só tira a extensão da conta; o OLE cai na regra dos controles.</summary>
     private static bool TemAssinatura(ReadOnlySpan<byte> conteudo)
