@@ -1,14 +1,15 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 28/12/2026 (deploy das correções #384 e #385).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 28/12/2026 (spec e design do F21).
 
 ## Em revisão
 
+- **Spec e design do F21** (#318, PR #393, branch `docs/F21-spec`): o merge é o G2.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-Nenhum.
+- **F21 — importar clientes e contatos por CSV** (#318; [spec](specs/F21-importar-clientes/spec.md), [design](specs/F21-importar-clientes/design.md)): G1 no chat em 28/12 ("Importar clientes"). 78 cenários em 6 PRs (F21a a F21f), sem migration nem ADR novo. As 11 perguntas da spec §4 decididas no chat em 28/12 ("Aceitar as 11"). **Aguarda o G2:** o merge do PR #393.
 
 ## Marco concluído
 

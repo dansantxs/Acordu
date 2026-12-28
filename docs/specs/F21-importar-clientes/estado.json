@@ -1,0 +1,29 @@
+{
+  "marco": "F21",
+  "issue": 318,
+  "etapa": "AGUARDANDO_G2",
+  "branch": "docs/F21-spec",
+  "pr": {
+    "id": "spec",
+    "numero": 393
+  },
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 0,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Portão G1: \"Importar clientes\" (chat, 28/12/2026)",
+    "G2": null
+  },
+  "ressalvas": [
+    "F21-24 e F21-28: a parte gravada (responsável, ativo) se confere na confirmação, no F21c com o F21-38",
+    "F21-77: linha com Exemplo = Sim que coincide com cliente real: dizer qual situação vence (nada é gravado nas duas)",
+    "F21-44: colunas ignoradas (ex.: Inativo) ficam fora do CSV das recusadas"
+  ],
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-28T17:35:06Z"
+}
