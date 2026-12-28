@@ -1,11 +1,11 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F21a-leitura-previa",
   "pr": {
     "id": "F21a",
-    "numero": null
+    "numero": 395
   },
   "feitos": [
     {
@@ -15,7 +15,7 @@
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -30,5 +30,5 @@
     "O 413 do teto do corpo só é exercitado num Kestrel montado pelo teste, porque o TestServer não aplica o limite"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-28T18:23:21Z"
+  "atualizadoEm": "2026-12-28T18:41:10Z"
 }

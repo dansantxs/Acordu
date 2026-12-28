@@ -286,7 +286,7 @@ Decidido no marco 16 (14/10):
 1. envio sem arquivo (corpo que não é formulário, sem o campo `arquivo`) ou com mais de um;
 2. arquivo acima de 2 MB (2 × 1024 × 1024 bytes) → `413 arquivo-grande-demais`;
 3. arquivo vazio;
-4. conteúdo que não é CSV (planilha, imagem, PDF, UTF-16, caractere de controle), mesmo com o nome terminado em `.csv`; a resposta não traz nada do conteúdo;
+4. conteúdo que não é CSV (planilha, imagem, PDF, UTF-16, caractere de controle ou o inválido U+FFFE), mesmo com o nome terminado em `.csv`; a resposta não traz nada do conteúdo;
 5. coluna obrigatória que falta;
 6. coluna repetida; a desconhecida é citada pela posição, não pelo título;
 7. aspas que abrem e não fecham, com o número da linha em que abrem; mais de 1.000 linhas de dado; nenhuma linha de dado.
