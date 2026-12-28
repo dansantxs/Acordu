@@ -30,6 +30,7 @@ import { Confirmacao } from '@/shared/ui/Confirmacao'
 import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Icone } from '@/shared/ui/Icone'
 import { Janela } from '@/shared/ui/Janela'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { CabecalhoSecao } from './TelaConfiguracoes'
 
 /** Capacidade semanal: 0 a 168h (contrato §3). */
@@ -260,6 +261,7 @@ function JanelaConvite({ papeis, aoFechar }: { papeis: Papel[]; aoFechar: () => 
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     return (
         <Janela titulo="Convidar pessoa" aberta aoMudar={(a) => !a && aoFechar()} ocupada={envio.isPending}>
             <Form
@@ -268,7 +270,7 @@ function JanelaConvite({ papeis, aoFechar }: { papeis: Papel[]; aoFechar: () => 
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     if (!papel) return
-                    envio.mutate({ email: String(new FormData(evento.currentTarget).get('email')).trim() })
+                    enviar({ email: String(new FormData(evento.currentTarget).get('email')).trim() })
                 }}
             >
                 <p className="text-sm text-suave">
@@ -308,13 +310,14 @@ function JanelaPapel({ pessoa, papeis, aoFechar }: { pessoa: Pessoa; papeis: Pap
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     return (
         <Janela titulo={`Papel de ${pessoa.nome}`} aberta aoMudar={(a) => !a && aoFechar()} ocupada={envio.isPending}>
             <Form
                 className="flex flex-col gap-4"
                 onSubmit={(evento) => {
                     evento.preventDefault()
-                    if (papel && papel !== pessoa.papel.id) envio.mutate()
+                    if (papel && papel !== pessoa.papel.id) enviar()
                     else aoFechar()
                 }}
             >
@@ -357,6 +360,7 @@ function JanelaCapacidade({ pessoa, aoFechar }: { pessoa: Pessoa; aoFechar: () =
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     return (
         <Janela
             titulo={`Capacidade de ${pessoa.nome}`}
@@ -368,7 +372,7 @@ function JanelaCapacidade({ pessoa, aoFechar }: { pessoa: Pessoa; aoFechar: () =
                 className="flex flex-col gap-4"
                 onSubmit={(evento) => {
                     evento.preventDefault()
-                    if (!invalida) envio.mutate(minutos)
+                    if (!invalida) enviar(minutos)
                 }}
             >
                 {envio.isError && <Alerta>{mensagemDeErro(envio.error)}</Alerta>}

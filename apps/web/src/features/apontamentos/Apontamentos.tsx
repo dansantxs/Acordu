@@ -15,6 +15,7 @@ import { Confirmacao } from '@/shared/ui/Confirmacao'
 import { Janela } from '@/shared/ui/Janela'
 import { Marcador } from '@/shared/ui/Marcador'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { criarApontamento, editarApontamento, excluirApontamento, type Apontamento } from './consultas'
 
 /** A tarefa já conhecida (lançar pelo painel dela) ou nenhuma (escolher na tela "Horas trabalhadas"). */
@@ -111,6 +112,7 @@ function Formulario({
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
 
     return (
         <Form
@@ -121,7 +123,7 @@ function Formulario({
                 const duracao = lerDuracao(String(dados.get('duracao') ?? ''))
                 setDuracaoInvalida(duracao === null)
                 if (duracao === null) return
-                envio.mutate({
+                enviar({
                     data: String(dados.get('data')),
                     duracaoMinutos: duracao,
                     descricao: String(dados.get('descricao')).trim(),

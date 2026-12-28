@@ -21,6 +21,7 @@ import { CampoSelecao } from '@/shared/ui/CampoSelecao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import {
     consultaEtiquetas,
     criarCliente,
@@ -177,6 +178,7 @@ function JanelaClienteAberta({
             aoSalvar?.(salvo)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
 
     const mudarEndereco = (campo: keyof CamposEndereco) => (valor: string) =>
@@ -304,7 +306,7 @@ function JanelaClienteAberta({
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     const dados = new FormData(evento.currentTarget)
-                    envio.mutate({
+                    enviar({
                         nome: String(dados.get('nome')).trim(),
                         razaoSocial: opcional(dados.get('razaoSocial')),
                         documento: opcional(dados.get('documento')),

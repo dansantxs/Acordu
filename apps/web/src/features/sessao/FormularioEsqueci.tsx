@@ -6,11 +6,13 @@ import { errosDeCampo, mensagemDeErro } from '@/shared/api/mensagens'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 
 export function FormularioEsqueci() {
     const envio = useMutation({
         mutationFn: (email: string) => api.POST('/api/v1/auth/senha/esqueci', { body: { email } }),
     })
+    const { enviar } = useEnvioUnico(envio)
 
     if (envio.isSuccess) {
         return (
@@ -34,7 +36,7 @@ export function FormularioEsqueci() {
             validationErrors={errosDeCampo(envio.error)}
             onSubmit={(evento) => {
                 evento.preventDefault()
-                envio.mutate(String(new FormData(evento.currentTarget).get('email')))
+                enviar(String(new FormData(evento.currentTarget).get('email')))
             }}
         >
             {mensagem && <Alerta>{mensagem}</Alerta>}

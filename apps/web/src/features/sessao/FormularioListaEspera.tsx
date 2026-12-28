@@ -9,6 +9,7 @@ import { FORNECEDOR, textoDoFornecedor } from '@/shared/config/fornecedor'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { entrarNaListaEspera } from './cadastro'
 import { DesafioTurnstile } from './DesafioTurnstile'
 
@@ -40,6 +41,7 @@ export function FormularioListaEspera({ chaveTurnstile = CHAVE_TURNSTILE }: { ch
             if (chaveTurnstile) setVersaoDesafio((v) => v + 1)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
 
     if (envio.isSuccess)
         return (
@@ -80,7 +82,7 @@ export function FormularioListaEspera({ chaveTurnstile = CHAVE_TURNSTILE }: { ch
                 evento.preventDefault()
                 const dados = new FormData(evento.currentTarget)
                 const texto = String(dados.get('mensagem') ?? '').trim()
-                envio.mutate({
+                enviar({
                     nome: String(dados.get('nome')),
                     email: String(dados.get('email')),
                     nomeEmpresa: String(dados.get('nomeEmpresa')),

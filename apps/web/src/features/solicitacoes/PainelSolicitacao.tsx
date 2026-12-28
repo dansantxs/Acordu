@@ -30,6 +30,7 @@ import {
 import { JanelaNovaTarefa } from '@/features/tarefas/JanelaNovaTarefa'
 import { consultaContrato } from '@/features/contratos/consultas'
 import { JanelaProjeto } from '@/features/projetos/JanelaProjeto'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { Conversa } from './Conversa'
 import { JanelaContrato } from './JanelaContrato'
 import { JanelaLinkPortal } from './JanelaLinkPortal'
@@ -588,6 +589,7 @@ function AcoesStatus({
                 void consultas.invalidateQueries({ queryKey: ['solicitacoes', 'detalhe', s.id] })
         },
     })
+    const { enviar } = useEnvioUnico(transicao)
     const acoes = TRANSICOES[s.status]
     if (acoes.length === 0) return null
 
@@ -595,7 +597,7 @@ function AcoesStatus({
         if (acao === 'resolucao' || acao === 'reabertura' || acao === 'cancelamento') {
             transicao.reset()
             setJanela(acao)
-        } else transicao.mutate({ acao }, { onError: aoFalhar })
+        } else enviar({ acao }, { onError: aoFalhar })
     }
     const principal = acoes[0]
     const demais = acoes.slice(1).filter((a) => a !== 'cancelamento')
@@ -639,7 +641,7 @@ function AcoesStatus({
                 erro={transicao.error}
                 tarefasAbertas={tarefasAbertas}
                 podeMexerTarefas={podeMexerTarefas}
-                aoResolver={(solucao, tarefas) => transicao.mutate({ acao: 'resolucao', solucao, tarefas })}
+                aoResolver={(solucao, tarefas) => enviar({ acao: 'resolucao', solucao, tarefas })}
             />
             <JanelaMotivo
                 titulo="Reabrir solicitação"
@@ -649,7 +651,7 @@ function AcoesStatus({
                 aoMudar={(a) => !a && setJanela(null)}
                 ocupada={transicao.isPending}
                 erro={transicao.error}
-                aoConfirmar={(motivo) => transicao.mutate({ acao: 'reabertura', motivo })}
+                aoConfirmar={(motivo) => enviar({ acao: 'reabertura', motivo })}
             />
             <JanelaMotivo
                 tarefasAbertas={tarefasAbertas}
@@ -663,7 +665,7 @@ function AcoesStatus({
                 aoMudar={(a) => !a && setJanela(null)}
                 ocupada={transicao.isPending}
                 erro={transicao.error}
-                aoConfirmar={(motivo, tarefas) => transicao.mutate({ acao: 'cancelamento', motivo, tarefas })}
+                aoConfirmar={(motivo, tarefas) => enviar({ acao: 'cancelamento', motivo, tarefas })}
             />
         </div>
     )

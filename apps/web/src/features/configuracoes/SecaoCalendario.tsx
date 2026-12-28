@@ -9,6 +9,7 @@ import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoSelecao } from '@/shared/ui/CampoSelecao'
 import { Marcador } from '@/shared/ui/Marcador'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { consultaCalendario, salvarCalendario, type Calendario, type DiaDaSemana } from './consultas'
 import { feriadosNacionais } from './feriados'
 import { CabecalhoSecao } from './TelaConfiguracoes'
@@ -87,6 +88,7 @@ function Formulario({ calendario }: { calendario: Calendario }) {
             avisar('Calendário salvo. Vale para as solicitações novas.')
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const erroDe = (campo: string) => (envio.error instanceof ErroApi ? envio.error.doCampo(campo) : undefined)
     const invertidos = DIAS.filter(({ dia }) => janelas[dia].ligado && janelas[dia].fim <= janelas[dia].inicio)
     const nenhumDia = DIAS.every(({ dia }) => !janelas[dia].ligado)
@@ -114,7 +116,7 @@ function Formulario({ calendario }: { calendario: Calendario }) {
             onSubmit={(evento) => {
                 evento.preventDefault()
                 if (invertidos.length || nenhumDia) return
-                envio.mutate({
+                enviar({
                     fusoHorario: fuso,
                     expediente: DIAS.filter(({ dia }) => janelas[dia].ligado).map(({ dia }) => ({
                         diaSemana: dia,

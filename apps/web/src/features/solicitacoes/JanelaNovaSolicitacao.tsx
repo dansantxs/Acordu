@@ -14,6 +14,7 @@ import { CampoSelecao } from '@/shared/ui/CampoSelecao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { abrirSolicitacao, consultaCategorias, consultaContratosAtivos, type Solicitacao } from './consultas'
 import { PRIORIDADE, TIPO_CONTRATO, type Prioridade } from './rotulos'
 
@@ -90,6 +91,7 @@ function Formulario({
             aoAbrir(solicitacao)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
 
     function trocarCliente(id: string | null) {
@@ -108,7 +110,7 @@ function Formulario({
                 evento.preventDefault()
                 if (!clienteId) return
                 const dados = new FormData(evento.currentTarget)
-                envio.mutate({
+                enviar({
                     clienteId,
                     contatoId: contato,
                     contratoId: contrato,

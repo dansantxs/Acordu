@@ -14,6 +14,7 @@ import { Botao } from '@/shared/ui/Botao'
 import { CampoSelecao } from '@/shared/ui/CampoSelecao'
 import { Janela } from '@/shared/ui/Janela'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { criarContrato, editarContrato, SLA_PADRAO, type Contrato, type PrazoSla } from './consultas'
 import { lerTextosSla, PRIORIDADES, TabelaSla, textosSla } from './TabelaSla'
 
@@ -106,6 +107,7 @@ function Formulario({
             aoSalvar(salvo)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
     const erroDe = (campo: string) => (envio.error instanceof ErroApi ? envio.error.doCampo(campo) : undefined)
     const comFranquia = tipo !== 'AVULSO'
@@ -127,7 +129,7 @@ function Formulario({
                 ruins.push(...slaInvalido)
                 setInvalidos(ruins)
                 if (ruins.length) return
-                envio.mutate({
+                enviar({
                     inicio: String(dados.get('inicio') ?? c?.inicio),
                     fim: String(dados.get('fim') ?? '') || null,
                     franquiaMinutos: franquia,

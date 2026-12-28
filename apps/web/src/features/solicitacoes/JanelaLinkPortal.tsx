@@ -9,6 +9,7 @@ import { Alerta } from '@/shared/ui/Alerta'
 import { Botao, BotaoTexto } from '@/shared/ui/Botao'
 import { CampoSelecao } from '@/shared/ui/CampoSelecao'
 import { Janela } from '@/shared/ui/Janela'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import {
     consultaLinksPortal,
     emitirLinkPortal,
@@ -85,6 +86,7 @@ function Conteudo({
             void consultas.invalidateQueries({ queryKey: consultaLinksPortal(s.id).queryKey })
         },
     })
+    const { enviar } = useEnvioUnico(emissao)
     const revogacao = useMutation({
         mutationFn: (acessoId: string) => revogarLinkPortal(s.id, acessoId),
         onSuccess: (_, acessoId) => {
@@ -142,7 +144,7 @@ function Conteudo({
                     validationErrors={errosDeCampo(emissao.error)}
                     onSubmit={(evento) => {
                         evento.preventDefault()
-                        if (contato) emissao.mutate()
+                        if (contato) enviar()
                     }}
                 >
                     {emissao.isError && mensagemDeErro(emissao.error) && (

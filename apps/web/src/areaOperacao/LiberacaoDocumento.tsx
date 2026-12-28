@@ -9,6 +9,7 @@ import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoMascarado } from '@/shared/ui/CampoMascarado'
 import { Pagina } from '@/shared/ui/Pagina'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { apiOperacao } from './api'
 
 function validar(valor: string): string | null {
@@ -36,6 +37,7 @@ export function LiberacaoDocumento() {
         },
         gcTime: 0,
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError
         ? envio.error instanceof ErroApi && envio.error.status === 422
             ? (envio.error.detalhe ?? envio.error.message)
@@ -55,7 +57,7 @@ export function LiberacaoDocumento() {
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     setLiberado(false)
-                    envio.mutate(String(new FormData(evento.currentTarget).get('documento') ?? ''))
+                    enviar(String(new FormData(evento.currentTarget).get('documento') ?? ''))
                 }}
             >
                 {liberado && <Alerta tom="sucesso">Documento liberado. O próximo cadastro com ele vai passar.</Alerta>}

@@ -16,6 +16,7 @@ import { consultaDemonstracao } from './consultas'
 import { recusaDaAcao } from './convites'
 import { data } from './situacao'
 import { textoDoFornecedor } from '@/shared/config/fornecedor'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 
 const SUMIU = 'A empresa de demonstração não existe mais. A tela abaixo é a de agora.'
 
@@ -249,6 +250,7 @@ function IndicarPessoa({
             aoSumir(erro)
         },
     })
+    const { enviar } = useEnvioUnico(indicacao)
     const recusa =
         indicacao.error instanceof ErroApi && indicacao.error.status === 404 ? null : recusaDaAcao(indicacao.error)
 
@@ -267,7 +269,7 @@ function IndicarPessoa({
                 validationErrors={errosDeCampo(indicacao.error)}
                 onSubmit={(evento) => {
                     evento.preventDefault()
-                    indicacao.mutate(String(new FormData(evento.currentTarget).get('email') ?? '').trim())
+                    enviar(String(new FormData(evento.currentTarget).get('email') ?? '').trim())
                 }}
             >
                 <CampoTexto name="email" type="email" rotulo="E-mail da conta" autoComplete="off" isRequired />

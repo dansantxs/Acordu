@@ -10,6 +10,7 @@ import { Alerta } from '@/shared/ui/Alerta'
 import { Botao, BotaoTexto } from '@/shared/ui/Botao'
 import { Confirmacao } from '@/shared/ui/Confirmacao'
 import { Janela } from '@/shared/ui/Janela'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import {
     convidarParaPortal,
     mudarEscopoPortal,
@@ -196,6 +197,7 @@ function JanelaAcesso({
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     return (
         <Janela
             titulo={
@@ -209,7 +211,7 @@ function JanelaAcesso({
                 className="flex flex-col gap-4"
                 onSubmit={(evento) => {
                     evento.preventDefault()
-                    envio.mutate()
+                    enviar()
                 }}
             >
                 {modo === 'convite' && (

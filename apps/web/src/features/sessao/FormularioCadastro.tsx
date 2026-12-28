@@ -16,6 +16,7 @@ import { Botao } from '@/shared/ui/Botao'
 import { CampoMascarado } from '@/shared/ui/CampoMascarado'
 import { CampoSenha } from '@/shared/ui/CampoSenha'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { DesafioTurnstile } from './DesafioTurnstile'
 
 /** Mesma regra da API (contrato §2): senha com pelo menos 10 caracteres. */
@@ -80,6 +81,7 @@ export function FormularioCadastro({
             if (!convite && falha instanceof ErroApi && falha.doCampo('convite')) aoExigirConvite?.()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const erro = envio.error
     const mensagem =
         erro instanceof ErroApi && erro.status === 429
@@ -97,7 +99,7 @@ export function FormularioCadastro({
             onSubmit={(evento) => {
                 evento.preventDefault()
                 const dados = new FormData(evento.currentTarget)
-                envio.mutate({
+                enviar({
                     nome: String(dados.get('nome')),
                     email: convite ? convite.email : String(dados.get('email')),
                     senha: String(dados.get('senha')),

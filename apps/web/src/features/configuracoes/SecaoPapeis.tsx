@@ -21,6 +21,7 @@ import { Confirmacao } from '@/shared/ui/Confirmacao'
 import { Icone } from '@/shared/ui/Icone'
 import { Janela } from '@/shared/ui/Janela'
 import { Marcador } from '@/shared/ui/Marcador'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { CabecalhoSecao } from './TelaConfiguracoes'
 
 type Aberto = { modo: 'novo' } | { modo: 'editar' | 'ver'; papel: Papel } | null
@@ -171,6 +172,7 @@ function JanelaPapel({
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const marcar = (codigos: string[], ligar: boolean) =>
         setMarcadas((atual) =>
             ligar ? [...new Set([...atual, ...codigos])] : atual.filter((c) => !codigos.includes(c)),
@@ -202,7 +204,7 @@ function JanelaPapel({
                         evento.preventDefault()
                         setVazio(marcadas.length === 0)
                         if (marcadas.length === 0) return
-                        envio.mutate(String(new FormData(evento.currentTarget).get('nome')).trim())
+                        enviar(String(new FormData(evento.currentTarget).get('nome')).trim())
                     }}
                 >
                     {envio.isError && mensagemDeErro(envio.error) && <Alerta>{mensagemDeErro(envio.error)}</Alerta>}

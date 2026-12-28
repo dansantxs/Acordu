@@ -8,6 +8,7 @@ import { CampoMascarado } from '@/shared/ui/CampoMascarado'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { adicionarContato, editarContato, opcional, type Cliente, type Contato, type DadosContato } from './consultas'
 
 /** Adicionar (sem `contato`) ou editar um contato do cliente. */
@@ -31,6 +32,7 @@ export function JanelaContato({
             aoMudar(false)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
     const mudar = (estado: boolean) => {
         if (!estado) envio.reset()
@@ -50,7 +52,7 @@ export function JanelaContato({
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     const dados = new FormData(evento.currentTarget)
-                    envio.mutate({
+                    enviar({
                         nome: String(dados.get('nome')).trim(),
                         email: String(dados.get('email')).trim(),
                         telefone: opcional(dados.get('telefone')),
