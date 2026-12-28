@@ -6,6 +6,10 @@ import { NOTAS } from '@/features/novidades/notas'
 import { FORNECEDOR, NOME_PADRAO_FORNECEDOR } from '@/shared/config/fornecedor'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json, perfil, servidor, type Rotas } from '@/testes/app'
+import { comRelogioEm } from '@/testes/relogio'
+
+// As datas daqui são de 2026 e aparecem sem o ano.
+comRelogioEm('2026-10-20T15:00:00Z')
 
 const C = '0199f0a0-0000-7000-8000-0000000000c1'
 const R = '0199f0a0-0000-7000-8000-0000000000f1'
