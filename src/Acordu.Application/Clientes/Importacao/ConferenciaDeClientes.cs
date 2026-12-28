@@ -43,8 +43,8 @@ internal sealed class ConferenciaDeClientes
         }
 
         var erros = new List<ErroDaLinhaDto>();
-        if (linha.TemCamposAMais)
-            erros.Add(new(null, "A linha tem mais campos do que o cabeçalho."));
+        if (linha.ErroDosCamposAMais is { } daLinha)
+            erros.Add(new(null, daLinha));
         erros.AddRange(ValidacaoDaLinha.Conferir(linha, documento, _equipe));
         if (ErroDoExemplo(exemplo) is { } doExemplo)
             erros.Add(new(ColunasImportacao.Exemplo, doExemplo));

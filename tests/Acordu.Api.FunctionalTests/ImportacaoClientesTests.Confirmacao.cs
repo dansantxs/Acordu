@@ -198,6 +198,43 @@ public sealed partial class ImportacaoClientesTests
         (await ImportarAsync(equipe, "Nome\r\nOficina")).GetProperty("arquivoRecusadas").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
+    /// <summary>
+    /// O arquivo como a planilha o salva: toda linha com o mesmo número de campos, inclusive o cabeçalho, e sem as aspas de
+    /// que não precisa (nenhum valor destes testes precisa).
+    /// </summary>
+    private static string ComoAPlanilhaSalva(byte[] arquivo)
+    {
+        var linhas = Encoding.UTF8.GetString(arquivo).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        var campos = linhas.Max(l => l.Count(c => c == ';'));
+        return string.Concat(linhas.Select(l => l + new string(';', campos - l.Count(c => c == ';')) + "\r\n"));
+    }
+
+    [Fact] // F21-10, F21-44, F21-45: a planilha completa o cabeçalho com títulos vazios ao salvar
+    public async Task Confirmar_CabecalhoCompletadoPelaPlanilha_ValorSemTituloSoEntraCorrigido()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        const string arquivo = "Nome;Telefone;;\r\nPadaria;1;;\r\nBar;Rua A;11;a mais\r\n";
+        Linhas(await PreviaAsync(equipe, arquivo)).Should().Equal((2, "Padaria", "NOVA"), (3, "Bar", "COM_ERRO"));
+
+        var recusadas = await ImportarAsync(equipe, arquivo);
+
+        Contagem(recusadas).Should().Equal(1, 0, 1);
+        for (var volta = 0; volta < 3; volta++)
+        {
+            var salvo = ComoAPlanilhaSalva(Recusadas(recusadas));
+            salvo.Split("\r\n")[0].Should().EndWith(";Linha;Erros;;");
+            recusadas = await ImportarAsync(equipe, salvo);
+            Contagem(recusadas).Should().Equal([0, 0, 1], "sem correção, na volta {0}", volta);
+            Encoding.UTF8.GetString(Recusadas(recusadas)).Should().EndWith(";11;a mais\r\n");
+        }
+
+        (await ClientesDaAsync(equipe)).Select(c => c.Nome).Should().Equal("Padaria");
+        var corrigido = ComoAPlanilhaSalva(Recusadas(recusadas))
+            .Replace("Rua A", "11", StringComparison.Ordinal).Replace(";11;a mais", ";;", StringComparison.Ordinal);
+        Contagem(await ImportarAsync(equipe, corrigido)).Should().Equal(1, 0, 0);
+        (await ClientesDaAsync(equipe)).Select(c => (c.Nome, c.Telefone)).Should().Equal(("Bar", "11"), ("Padaria", "1"));
+    }
+
     [Theory] // F21-52
     [InlineData("VENCIDA")]
     [InlineData("CANCELADA")]

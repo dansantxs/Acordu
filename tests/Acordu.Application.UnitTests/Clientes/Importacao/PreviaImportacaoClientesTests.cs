@@ -54,6 +54,20 @@ public sealed class PreviaImportacaoClientesTests
         (await LinhaAsync("Nome;Telefone", "Padaria;1;x")).Situacao.Should().Be(SituacaoDaLinha.ComErro);
     }
 
+    [Fact] // F21-10: cabeçalho completado pela planilha
+    public async Task Prever_ValorEmColunaSemTitulo_ComErroQueVenceOJaExiste()
+    {
+        _empresa.Cliente("Padaria");
+
+        var previa = await PreverAsync("Nome;;Telefone;;\r\nPadaria;;1;x;\r\nBar;y;1;;\r\nMercado;; 1;;\r\n");
+
+        previa.Linhas.Select(l => l.Situacao).Should().Equal(SituacaoDaLinha.ComErro, SituacaoDaLinha.ComErro, SituacaoDaLinha.Nova);
+        previa.Linhas[0].ClienteExistente.Should().BeNull();
+        previa.Linhas.Take(2).Should().AllSatisfy(l => l.Erros.Should().Equal(new ErroDaLinhaDto(
+            null, "A linha tem valor numa coluna sem título. Confira se algum valor mudou de coluna, ou dê um título à coluna.")));
+        previa.ColunasIgnoradas.Should().BeEmpty();
+    }
+
     [Fact] // F21-15
     public async Task Prever_TresSituacoes_TotaisEMotivos()
     {

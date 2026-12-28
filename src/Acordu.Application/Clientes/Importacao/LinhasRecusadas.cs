@@ -32,7 +32,8 @@ internal static class LinhasRecusadas
                 csv.Texto(linha.Valor(coluna));
             csv.Numero(linha.Numero).Texto(string.Join(' ', erros.Select(Descrever)));
             // Os campos a mais continuam sobrando depois da última coluna: sem eles, a linha reenviada sem correção passaria
-            // com os valores talvez trocados de coluna.
+            // com os valores talvez trocados de coluna. Se a planilha completar o cabeçalho, ficam sob coluna sem título, que
+            // também é erro.
             foreach (var campo in linha.CamposAMais)
                 csv.Texto(campo);
             csv.FimDaLinha();

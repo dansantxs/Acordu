@@ -5,10 +5,12 @@ namespace Acordu.Application.Clientes.Importacao;
 /// <summary>A primeira linha do arquivo enviado, já conferida contra o esquema (F21-02, F21-03, F21-05).</summary>
 internal sealed class CabecalhoImportado
 {
-    private CabecalhoImportado(int totalDeColunas, IReadOnlyDictionary<string, int> posicoes, IReadOnlyList<string> ignoradas)
+    private CabecalhoImportado(
+        int totalDeColunas, IReadOnlyDictionary<string, int> posicoes, IReadOnlyList<int> semTitulo, IReadOnlyList<string> ignoradas)
     {
         TotalDeColunas = totalDeColunas;
         Posicoes = posicoes;
+        SemTitulo = semTitulo;
         Ignoradas = ignoradas;
     }
 
@@ -16,6 +18,12 @@ internal sealed class CabecalhoImportado
 
     /// <summary>Posição de cada coluna conhecida que o arquivo traz.</summary>
     public IReadOnlyDictionary<string, int> Posicoes { get; }
+
+    /// <summary>
+    /// Posições das colunas sem título, em ordem. A planilha as cria ao salvar, quando alguma linha tem mais campos do que o
+    /// cabeçalho.
+    /// </summary>
+    public IReadOnlyList<int> SemTitulo { get; }
 
     /// <summary>Títulos que a importação não conhece, como vieram. Coluna sem título fica de fora.</summary>
     public IReadOnlyList<string> Ignoradas { get; }
@@ -27,6 +35,7 @@ internal sealed class CabecalhoImportado
 
         var posicoes = new Dictionary<string, int>(StringComparer.Ordinal);
         var desconhecidas = new Dictionary<string, int>(StringComparer.Ordinal);
+        var semTitulo = new List<int>();
         var ignoradas = new List<string>();
         for (var i = 0; i < titulos.Count; i++)
         {
@@ -38,7 +47,11 @@ internal sealed class CabecalhoImportado
             }
 
             if (string.IsNullOrWhiteSpace(titulos[i]))
+            {
+                semTitulo.Add(i);
                 continue;
+            }
+
             // O título desconhecido é conteúdo do arquivo e não entra na mensagem, que iria ao log da exceção.
             if (!desconhecidas.TryAdd(ChaveDeNome.De(titulos[i]), i))
             {
@@ -50,7 +63,7 @@ internal sealed class CabecalhoImportado
             ignoradas.Add(titulos[i].Trim());
         }
 
-        return new CabecalhoImportado(titulos.Count, posicoes, ignoradas);
+        return new CabecalhoImportado(titulos.Count, posicoes, semTitulo, ignoradas);
     }
 
     private static void ExigirColunas(List<string?> reconhecidas, EsquemaImportacao esquema)
