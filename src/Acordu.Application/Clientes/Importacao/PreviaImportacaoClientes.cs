@@ -36,6 +36,7 @@ public sealed class PreviaImportacaoClientes
             linhas.Count(l => l.Situacao == SituacaoDaLinha.JaExiste),
             linhas.Count(l => l.Situacao == SituacaoDaLinha.ComErro),
             arquivo.ColunasIgnoradas,
-            linhas);
+            linhas,
+            LinhasRecusadas.Escrever(ColunasImportacao.Clientes, arquivo, arquivo.Linhas.Zip(linhas, (l, d) => (l, d.Erros))));
     }
 }

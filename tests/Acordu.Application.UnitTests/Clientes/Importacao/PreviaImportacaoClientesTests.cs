@@ -274,6 +274,13 @@ public sealed class PreviaImportacaoClientesTests
         previa.Novas.Should().Be(1);
     }
 
+    [Fact] // F21-44: o conteúdo do arquivo está em LinhasRecusadasTests
+    public async Task Prever_ComESemLinhaComErro_ArquivoDasRecusadasSoComErro()
+    {
+        (await PreverAsync("Nome\r\nPadaria")).ArquivoRecusadas.Should().BeNull();
+        (await PreverAsync("Nome;UF\r\nPadaria;XX")).ArquivoRecusadas.Should().NotBeNull();
+    }
+
     [Fact] // F21-47: antes de olhar o arquivo, que aqui seria recusado
     public async Task Prever_SemClienteGerenciar_AcessoNegado() =>
         await FluentActions.Awaiting(() => PreverComAsync("", Permissoes.ClienteVer)).Should().ThrowAsync<AcessoNegadoException>();
@@ -284,33 +291,5 @@ public sealed class PreviaImportacaoClientesTests
         await FluentActions.Awaiting(() => PreverAsync("Documento\r\n1")).Should().ThrowAsync<ArgumentException>();
 
         _empresa.Leituras.Should().Be(0);
-    }
-
-    private sealed class EmpresaFalsa : IImportacaoClientes
-    {
-        private readonly List<ClienteCadastrado> _clientes = [];
-
-        public List<PessoaDaEquipe> Equipe { get; } = [];
-
-        public int Leituras { get; private set; }
-
-        public ClienteCadastrado Cliente(string nome, string? documento = null, bool ativo = true)
-        {
-            var cliente = new ClienteCadastrado(Guid.NewGuid(), nome, documento, ativo);
-            _clientes.Add(cliente);
-            return cliente;
-        }
-
-        public Task<IReadOnlyList<ClienteCadastrado>> ClientesAsync(CancellationToken cancellationToken = default)
-        {
-            Leituras++;
-            return Task.FromResult<IReadOnlyList<ClienteCadastrado>>(_clientes);
-        }
-
-        public Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default)
-        {
-            Leituras++;
-            return Task.FromResult<IReadOnlyList<PessoaDaEquipe>>(Equipe);
-        }
     }
 }

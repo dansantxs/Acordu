@@ -31,6 +31,7 @@ public static class CsvAuditoria
         ["documento"] = "Documento",
         ["lista-espera"] = "Lista de espera",
         ["sessao"] = "Sessão",
+        ["importacao"] = "Importação",
     };
 
     public static readonly CatalogoCsv<LinhaAuditoriaCsv> Catalogo = new("auditoria", "oQue",

@@ -1,11 +1,17 @@
 namespace Acordu.Application.Clientes.Importacao;
 
 /// <summary>
-/// O que a importação lê da empresa do contexto (design do F21, D6): cada método é uma consulta só, qualquer que seja o
-/// tamanho do arquivo.
+/// O que a importação lê da empresa do contexto (design do F21, D6): cada leitura é uma consulta só, qualquer que seja o
+/// tamanho do arquivo. E a trava que põe em fila as confirmações da empresa (D8).
 /// </summary>
 public interface IImportacaoClientes
 {
+    /// <summary>
+    /// Espera as outras confirmações da mesma empresa e segura as próximas até o fim da transação da unidade de trabalho,
+    /// que começa aqui (F21-43). O que decide a gravação é lido depois dela.
+    /// </summary>
+    Task TravarAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Os clientes da empresa, ativos primeiro, menos os de exemplo (F21-74).</summary>
     Task<IReadOnlyList<ClienteCadastrado>> ClientesAsync(CancellationToken cancellationToken = default);
 

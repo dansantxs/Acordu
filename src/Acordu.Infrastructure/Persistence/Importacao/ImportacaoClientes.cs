@@ -1,17 +1,39 @@
 using Acordu.Application.Clientes.Importacao;
+using Acordu.Infrastructure.Persistence.Consultas;
 using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.Persistence.Importacao;
 
-/// <summary>Leituras da importação de clientes pelos filtros globais: só a empresa do contexto (F21-49, F21-51).</summary>
+/// <summary>
+/// Leituras da importação de clientes pelos filtros globais, só a empresa do contexto (F21-49, F21-51), e a trava por
+/// empresa (design do F21, D8; convenções §1, "Trava por empresa").
+/// </summary>
 public sealed class ImportacaoClientes : IImportacaoClientes
 {
     private readonly AcorduDbContext _db;
+    private readonly ConsultaSql _sql;
 
-    public ImportacaoClientes(AcorduDbContext db)
+    public ImportacaoClientes(AcorduDbContext db, ConsultaSql sql)
     {
         ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(sql);
         _db = db;
+        _sql = sql;
+    }
+
+    /// <summary>
+    /// <c>pg_advisory_xact_lock</c> na transação da unidade de trabalho, aberta aqui como no <c>GeradorProtocolo</c>: o commit
+    /// ou o rollback a solta. É da transação, e não da sessão, porque o pooler do Neon troca a conexão entre transações (ADR
+    /// 0010, item 6). A chave vem do tenant com um prefixo próprio, para não coincidir com a de outra trava.
+    /// </summary>
+    public async Task TravarAsync(CancellationToken cancellationToken = default)
+    {
+        if (_db.Database.CurrentTransaction is null)
+            await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _sql.ListarAsync<int>(e => $"""
+            SELECT 1 AS "Value"
+            FROM pg_advisory_xact_lock(hashtextextended('importacao:' || CAST({e.TenantId} AS text), 0))
+            """, cancellationToken);
     }
 
     // A ordem decide qual cliente a prévia mostra quando mais de um tem o mesmo dado: o ativo, e sempre o mesmo.

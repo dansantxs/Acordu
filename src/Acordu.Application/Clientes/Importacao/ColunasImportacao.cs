@@ -26,8 +26,15 @@ public static class ColunasImportacao
     /// <summary>Só na leitura do arquivo de clientes: vem da exportação e não está no modelo (F21-77).</summary>
     public const string Exemplo = "Exemplo";
 
-    /// <summary>As duas colunas que o CSV das linhas recusadas acrescenta: aceitas no reenvio e ignoradas sem aviso (F21-45).</summary>
-    private static readonly string[] DasRecusadas = ["Linha", "Erros"];
+    /// <summary>
+    /// As duas colunas que o CSV das linhas recusadas acrescenta (<see cref="LinhasRecusadas"/>): aceitas no reenvio e
+    /// ignoradas sem aviso (F21-45).
+    /// </summary>
+    public const string Linha = "Linha";
+
+    public const string Erros = "Erros";
+
+    private static readonly string[] DasRecusadas = [Linha, Erros];
 
     /// <summary>
     /// "Exemplo" vem da exportação: é conhecida, para não sair entre as ignoradas, mas não está no modelo (F21-77). "Inativo"
