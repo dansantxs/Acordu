@@ -43,6 +43,7 @@ public sealed record ResultadoDoLogin
 
 /// <summary>
 /// O conteúdo do desafio, que a Api assina e lê: a conta, o SHA-256 do carimbo de segurança (trocar a senha, ligar ou
-/// desligar o segundo fator o muda e invalida o desafio) e até quando vale (5 min), em segundos inteiros.
+/// desligar o segundo fator o muda e invalida o desafio) e até quando vale (5 min), em segundos inteiros. O da área de
+/// operação leva o mesmo conteúdo, com outra audiência: um não vale no lugar do outro (ADR 0021, item 7).
 /// </summary>
 public sealed record DesafioDeLogin(Guid UsuarioId, string HashDoCarimbo, DateTimeOffset ExpiraEm);

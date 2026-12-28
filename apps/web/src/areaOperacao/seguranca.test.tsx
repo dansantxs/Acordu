@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
@@ -8,6 +8,7 @@ import { abrir, daquiA, json, semSessao, servidor } from '@/testes/app'
 // Spec do F14, área de operação (F14m): token e documento não ficam em cookie, armazenamento, endereço nem cache.
 
 const TOKEN = 'token-de-operacao-secreto'
+const DESAFIO = 'desafio-da-operacao-secreto'
 
 describe('área de operação: o que não pode ficar no navegador', () => {
     beforeEach(() => {
@@ -21,7 +22,8 @@ describe('área de operação: o que não pode ficar no navegador', () => {
     it('Entrar_TokenNaoVaiParaCookieArmazenamentoNemCache', async () => {
         servidor({
             '/api/v1/auth/refresh': semSessao,
-            'POST /api/v1/operacao/sessao': () =>
+            'POST /api/v1/operacao/sessao': () => json({ desafio: DESAFIO, expiraEm: daquiA(5 * 60_000) }),
+            'POST /api/v1/operacao/sessao/codigo': () =>
                 json({ accessToken: TOKEN, expiraEm: daquiA(30 * 60_000), tipo: 'OPERACAO' }),
             '/api/v1/operacao/empresas': () => json({ itens: [], pagina: 1, tamanhoPagina: 25, total: 0 }),
         })
@@ -29,6 +31,19 @@ describe('área de operação: o que não pode ficar no navegador', () => {
         const roteador = await abrir('/operacao')
         await usuario.type(await screen.findByLabelText('E-mail'), 'operacao@fornecedor.com.br')
         await usuario.type(screen.getByLabelText('Senha', { exact: true }), 'umasenhaboa')
+        await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
+        const codigo = await screen.findByLabelText('Código do aplicativo autenticador')
+        // Na etapa do código (F20-62), a senha já saiu da memória e o desafio não está em lugar nenhum fora da tela.
+        const mutacoes = () =>
+            JSON.stringify(
+                roteador.options.context.consultas
+                    .getMutationCache()
+                    .getAll()
+                    .map((m) => [m.state.variables, m.state.data]),
+            )
+        await waitFor(() => expect(mutacoes()).not.toMatch(/umasenhaboa|desafio-da-operacao/))
+        expect(roteador.state.location.href).not.toContain(DESAFIO)
+        await usuario.type(codigo, '123456')
         await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
         await screen.findByRole('heading', { name: 'Empresas' })
 

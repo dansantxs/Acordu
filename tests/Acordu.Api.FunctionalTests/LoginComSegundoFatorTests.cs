@@ -797,7 +797,7 @@ public sealed class LoginComSegundoFatorTests(ApiFixture api)
             .Should().Be(1);
     }
 
-    // ---------- Área de operação: só a regra da contagem (design §1.2; a etapa do código é do F20h) ----------
+    // ---------- Área de operação: só a regra da contagem (design §1.2; a etapa do código está em OperacaoComSegundoFatorTests) ----------
 
     [Fact] // F20-49 (ADR 0021, item 4: a senha certa na área não vira atalho para zerar a contagem)
     public async Task SessaoDeOperacao_SenhaCertaComSegundoFator_NaoZeraAContagem()
@@ -809,7 +809,7 @@ public sealed class LoginComSegundoFatorTests(ApiFixture api)
 
         using var sessao = await OperadorDaOperacao.SessaoAsync(app.GetTestClient(), equipe.EmailDono, Equipe.Senha);
 
-        sessao.StatusCode.Should().Be(HttpStatusCode.OK, "a resposta da área só muda no F20h");
+        sessao.StatusCode.Should().Be(HttpStatusCode.OK, "a senha certa leva à etapa do código");
         (await UsuarioAsync(equipe.EmailDono)).AccessFailedCount.Should().Be(1);
     }
 

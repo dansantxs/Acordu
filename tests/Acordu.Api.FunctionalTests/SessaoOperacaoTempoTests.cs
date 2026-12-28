@@ -18,12 +18,14 @@ public sealed class SessaoOperacaoTempoTests(ApiFixture api)
     public async Task AbrirSessao_TodaRecusa_ConfereUmHashDeSenha()
     {
         var bloqueado = $"operacao-{Guid.NewGuid():N}@fornecedor.test";
+        var semFator = $"operacao-{Guid.NewGuid():N}@fornecedor.test";
         var contador = new HasherQueConta();
         await using var app = await api.NovaApiAsync(
-            new Dictionary<string, string?> { ["Operacao:Operadores"] = $"{OperadorDaOperacao.Email},{bloqueado}" },
+            new Dictionary<string, string?> { ["Operacao:Operadores"] = $"{OperadorDaOperacao.Email},{bloqueado},{semFator}" },
             servicos: s => s.AddSingleton<IPasswordHasher<Usuario>>(contador));
         await OperadorDaOperacao.ContaAsync(app, OperadorDaOperacao.Email);
         await OperadorDaOperacao.ContaAsync(app, bloqueado);
+        await OperadorDaOperacao.ContaAsync(app, semFator);
         for (var i = 0; i < 5; i++)
         {
             using var errada = await OperadorDaOperacao.SessaoAsync(app.GetTestClient(), bloqueado, "senha-errada-123");
@@ -35,6 +37,7 @@ public sealed class SessaoOperacaoTempoTests(ApiFixture api)
                      ("senha vazia", OperadorDaOperacao.Email, string.Empty),
                      ("conta bloqueada", bloqueado, OperadorDaOperacao.Senha),
                      ("senha errada", OperadorDaOperacao.Email, "senha-errada-456"),
+                     ("sem segundo fator", semFator, OperadorDaOperacao.Senha), // F20-64
                  })
         {
             var antes = contador.Conferencias;

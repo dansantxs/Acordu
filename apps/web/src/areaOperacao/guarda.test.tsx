@@ -12,6 +12,7 @@ const ROTAS = [
     '/operacao/empresas',
     '/operacao/empresas/0193a1b2-0000-7000-8000-000000000001',
     '/operacao/documentos',
+    '/operacao/segundo-fator',
 ]
 
 const tocouAArea = (chamadas: { caminho: string }[]) => chamadas.some((c) => c.caminho.startsWith('/api/v1/operacao'))

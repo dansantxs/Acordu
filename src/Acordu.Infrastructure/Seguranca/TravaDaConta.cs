@@ -22,7 +22,8 @@ namespace Acordu.Infrastructure.Seguranca;
 /// e as trocas de senha e de e-mail com o código (<c>segundos_fatores</c> e <c>codigos_recuperacao</c> depois da conta,
 /// <see cref="ConferenciaDoSegundoFator.UsarSobATravaAsync"/>). Desde o F20f, também a etapa do código do login e o aceite
 /// de convite com conta existente (o código e a contagem de falhas depois da conta) e toda falha contada para o bloqueio
-/// (<see cref="FalhasDaConta"/>). Caminho novo que atualize a conta e outra linha que já existe dela na mesma transação
+/// (<see cref="FalhasDaConta"/>). Desde o F20h, a etapa do código da área de operação (<see cref="ServicoOperacao"/>) e o
+/// desligamento do segundo fator de uma conta pela área (<see cref="SegundoFatorDasContas"/>). Caminho novo que atualize a conta e outra linha que já existe dela na mesma transação
 /// chama este método logo depois da liberação das empresas (ou no início, sem ela). O login sem segundo fator, o cadastro
 /// e o aceite de convite com conta nova só inserem sessão e refresh antes de gravar o usuário, e não fecham ciclo: as
 /// linhas inseridas são novas e invisíveis para quem segura a conta, que nunca as pede (<c>sessoes_conta</c> e

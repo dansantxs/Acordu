@@ -26,6 +26,35 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/EtapaDoCodigoDaOperacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/sessao/codigo": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessaoOperacaoCodigoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
                   "$ref": "#/components/schemas/TokenDeOperacao"
                 }
               }
@@ -256,6 +285,28 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LiberacaoDocumentoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/operacao/contas/segundo-fator/desligamento": {
+      "post": {
+        "tags": [
+          "Área de operação"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DesligamentoSegundoFatorRequest"
               }
             }
           },
@@ -758,6 +809,20 @@
           }
         }
       },
+      "DesligamentoSegundoFatorRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EmpresaOperacaoDto": {
         "required": [
           "id",
@@ -1009,6 +1074,22 @@
           }
         }
       },
+      "EtapaDoCodigoDaOperacao": {
+        "required": [
+          "desafio",
+          "expiraEm"
+        ],
+        "type": "object",
+        "properties": {
+          "desafio": {
+            "type": "string"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "IndicacaoDemonstracaoRequest": {
         "required": [
           "email"
@@ -1195,6 +1276,21 @@
           }
         }
       },
+      "SessaoOperacaoCodigoRequest": {
+        "required": [
+          "desafio",
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "desafio": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        }
+      },
       "SessaoOperacaoRequest": {
         "required": [
           "email",
@@ -1256,7 +1352,7 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "Access token da sessão de operação (/api/v1/operacao/sessao).",
+        "description": "Access token da sessão de operação (/api/v1/operacao/sessao/codigo).",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }

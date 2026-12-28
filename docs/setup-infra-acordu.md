@@ -211,7 +211,7 @@ Repositório → Settings → Secrets and variables → Actions. Só os nomes fi
 | Secret | `API_DOCUMENTOS_CHAVE` | Texto aleatório de pelo menos 32 bytes (`openssl rand -base64 32`, 44 caracteres; criado assim em 16/11; `Documentos__ChaveHmac`, F14g): chave do HMAC do registro "um teste por documento". Obrigatória no `deploy.yml` (≥ 32 bytes). **Nunca trocar:** trocar ou perder a chave faz o Acordu esquecer quais documentos já tiveram teste nas empresas expurgadas (segurança §4). Guarde uma cópia fora do GitHub |
 | Secret | `API_SEGUNDO_FATOR_CHAVE` | 32 bytes aleatórios em base64 (`openssl rand -base64 32`, 44 caracteres; `Conta__ChaveSegundoFator`, F20e): chave AES-256-GCM que cifra o segredo do segundo fator de cada conta (segurança §6). Obrigatória no `deploy.yml` (32 bytes em base64). **Criar antes do primeiro deploy depois do merge do F20e:** sem ele, o `deploy.yml` para antes de publicar. **Guarde uma cópia fora do GitHub:** perder a chave desliga, na prática, o segundo fator de todos (cada pessoa entra pela recuperação). Para girar: copie o valor atual para `API_SEGUNDO_FATOR_CHAVE_ANTERIOR`, gere um novo em `API_SEGUNDO_FATOR_CHAVE` e faça o deploy; o próximo código aceito de cada conta regrava o segredo com a nova |
 | Secret | `API_SEGUNDO_FATOR_CHAVE_ANTERIOR` | Opcional, vazio sem rotação (`Conta__ChaveSegundoFatorAnterior`, F20e): a chave anterior do segundo fator, que ainda decifra os segredos gravados antes da rotação. Presente e fora de 32 bytes em base64, o `deploy.yml` para |
-| Secret | `API_OPERACAO_OPERADORES` | Opcional (F14k, ADR 0014): e-mails das contas que abrem a área de operação, separados por vírgula (`Operacao__Operadores`). A conta precisa existir no Acordu, com o e-mail confirmado. Sem ele, a área inteira responde `404` e o deploy só avisa no log; um item que não é e-mail para o deploy. Trocar o operador: mudar o secret e fazer um deploy. É secret (e não variável) para a lista de quem opera não ficar visível nos logs do Actions |
+| Secret | `API_OPERACAO_OPERADORES` | Opcional (F14k, ADR 0014): e-mails das contas que abrem a área de operação, separados por vírgula (`Operacao__Operadores`). A conta precisa existir no Acordu, com o e-mail confirmado e, desde o F20h, com o segundo fator ligado (Minha conta; guarde os códigos de recuperação). Sem ele, a área inteira responde `404` e o deploy só avisa no log; um item que não é e-mail para o deploy. Trocar o operador: mudar o secret e fazer um deploy. É secret (e não variável) para a lista de quem opera não ficar visível nos logs do Actions |
 | Secret | `API_EMAIL_ENTRADA_TOKEN` | Opcional (F15d, design do F15, D5): `openssl rand -base64 48`. O mesmo valor vai à API (`EmailEntrada__Token`) e ao Worker `acordu-email-entrada` (`TOKEN_ENTRADA`), pelo `deploy.yml`. Sem ele, a rota de entrada responde `404`, o Worker não repassa nada (os servidores de origem recebem falha temporária) e o deploy avisa no log. **Criar antes do merge do F15d** (Parte D, passo 5). Trocar: mudar o secret e fazer um deploy (API e Worker mudam juntos) |
 | Secret | `R2_ENDPOINT` | Endpoint S3 do R2 (C2) |
 | Secret | `API_R2_CHAVE_ACESSO`, `API_R2_CHAVE_SECRETA` | Token `acordu-api-anexos` (C2) |
@@ -248,10 +248,47 @@ O `deploy.yml` recusa publicar se faltar algum obrigatório; sem `R2_ENDPOINT`, 
 Antes do primeiro cliente, para recomeçar os testes: Actions → **Resetar banco** → Run workflow, na `main`, digitando `APAGAR acordu-prod`. Deixe marcada a opção dos anexos para não sobrar arquivo órfão no R2. O workflow faz o backup antes (`db/reset/` no `acordu-backups`), recria o schema com as permissões da Parte B, aplica as migrations e manda o convite de empresa a cada e-mail de `API_OPERACAO_OPERADORES` sem conta (deploy-ci §8a). Depois:
 
 1. Abrir o e-mail "Seu convite para o Acordu" e se cadastrar pelo link (confirma o e-mail na hora).
-2. Entrar em `/operacao` com a mesma conta e ativar a empresa (senão ela vence com o teste e é expurgada com a conta).
-3. Recriar o que for preciso: a demonstração (`/operacao/demonstracao`) e os convites de quem estava testando.
+2. Ligar o segundo fator em Minha conta e guardar os códigos de recuperação: sem ele, a área de operação não abre.
+3. Entrar em `/operacao` com a mesma conta e ativar a empresa (senão ela vence com o teste e é expurgada com a conta).
+4. Recriar o que for preciso: a demonstração (`/operacao/demonstracao`) e os convites de quem estava testando.
 
 Voltar atrás: o restore acima, com o dump de `db/reset/`. Requer as variáveis e os secrets do deploy, mais `R2_BACKUP_CHAVE_*`, `API_R2_CHAVE_*`, `R2_ENDPOINT` e `API_JOBS_TOKEN`.
+
+---
+
+## Operador sem o segundo fator (F20, D16; ADR 0021)
+
+Só para o operador que perdeu o aplicativo **e** os códigos de recuperação: sem o código ele não abre a área de operação, que é onde se desliga o segundo fator dos outros. Quem ainda tem um código de recuperação o usa e, em Minha conta, desliga e liga de novo. Outra pessoa que perdeu os dois: a área de operação resolve, sem tocar no banco. Com outro operador na lista, ele também resolve pela área.
+
+1. Console do Neon → SQL Editor, banco `acordu`, role `acordu_migrator`.
+2. Trocar `operador@exemplo.com.br` pelo e-mail da conta (três lugares neste bloco e um na conferência do passo 3) e rodar o bloco inteiro de uma vez:
+   ```sql
+   BEGIN;
+
+   -- A conta (trava a linha primeiro, como o Acordu faz) e o carimbo, que invalida as etapas do código já começadas.
+   UPDATE usuarios
+      SET security_stamp = upper(replace(gen_random_uuid()::text, '-', '')),
+          concurrency_stamp = gen_random_uuid()::text
+    WHERE normalized_email = upper('operador@exemplo.com.br');
+
+   DELETE FROM codigos_recuperacao
+    WHERE usuario_id = (SELECT id FROM usuarios WHERE normalized_email = upper('operador@exemplo.com.br'));
+
+   DELETE FROM segundos_fatores
+    WHERE usuario_id = (SELECT id FROM usuarios WHERE normalized_email = upper('operador@exemplo.com.br'));
+
+   COMMIT;
+   ```
+   O `UPDATE` precisa dizer 1 linha e o último `DELETE` também. Com 0, o e-mail está errado ou o segundo fator já estava desligado: nada a fazer além de conferir o e-mail.
+3. Conferir (`segundo_fator_ligado` falso e `codigos` 0):
+   ```sql
+   SELECT u.email, u.lockout_end, f.ligado_em IS NOT NULL AS segundo_fator_ligado,
+          (SELECT count(*) FROM codigos_recuperacao c WHERE c.usuario_id = u.id) AS codigos
+     FROM usuarios u LEFT JOIN segundos_fatores f ON f.usuario_id = u.id
+    WHERE u.normalized_email = upper('operador@exemplo.com.br');
+   ```
+4. Registrar em **#deploy**: a data, quem fez e o motivo, sem o e-mail nem os códigos. O sistema não grava esta ação na trilha nem manda e-mail.
+5. O operador entra só com a senha (se `lockout_end` está no futuro, espera até lá), liga o segundo fator de novo em Minha conta e guarda os códigos. Só então a área volta a abrir.
 
 ---
 

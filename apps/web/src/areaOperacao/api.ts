@@ -31,11 +31,12 @@ export class SessaoOperacaoEncerrada extends Error {
 // Pela global a cada chamada, para os testes poderem trocar o fetch.
 const buscar = (requisicao: Request) => globalThis.fetch(requisicao)
 
-const ROTA_SESSAO = '/api/v1/operacao/sessao'
+/** As duas etapas da abertura da sessão: as únicas rotas da área sem o Bearer. */
+const ROTAS_DA_ABERTURA: readonly string[] = ['/api/v1/operacao/sessao', '/api/v1/operacao/sessao/codigo']
 
 const operacao: Middleware = {
     onRequest({ request, schemaPath }) {
-        if (schemaPath === ROTA_SESSAO) return request
+        if (ROTAS_DA_ABERTURA.includes(schemaPath)) return request
         const atual = sessaoOperacao()
         if (!atual) throw new SessaoOperacaoEncerrada()
         request.headers.set('Authorization', `Bearer ${atual.accessToken}`)

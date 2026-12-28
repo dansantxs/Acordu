@@ -14,7 +14,7 @@
 
 Convenções gerais, com as adaptações marcadas como (Acordu):
 
-- **Autenticação:** `Authorization: Bearer <token>` em tudo, exceto `/auth/*`, a troca de link do portal, o feed ICS da agenda (`/agenda/{token}.ics`, §11d), o relato de erro do app (`POST /erros-web`, §16) e a abertura da sessão de operação (`POST /operacao/sessao`, §17).
+- **Autenticação:** `Authorization: Bearer <token>` em tudo, exceto `/auth/*`, a troca de link do portal, o feed ICS da agenda (`/agenda/{token}.ics`, §11d), o relato de erro do app (`POST /erros-web`, §16) e as duas etapas da abertura da sessão de operação (`POST /operacao/sessao` e `POST /operacao/sessao/codigo`, §17).
 - **Tenant:** sempre derivado do token (tenant ativo). Nunca na URL nem no corpo.
 - **Duas superfícies (ADR 0002):**
   - `/api/v1/*` — equipe do prestador. Token com papel **Cliente** → **403** em qualquer rota interna.
@@ -764,7 +764,7 @@ Decidido no marco 15 (14/10):
 ```
 - `de`/`ate`: datas no fuso do tenant, inclusivas. `ate` antes de `de` → `400 validacao` em `errors.ate` ("O fim do período não pode ser anterior ao início.", como o relatório de horas, a agenda e o Panorama), na lista e no `.csv` (sem arquivo), antes de qualquer leitura (F19f, F19-64; até o F19e a lista respondia `200` vazia). `usuario` nulo: o sistema (job) ou uma sessão de link do portal.
 - `frase` (F19d; design do F19, D5): o que aconteceu, sem o autor ("trocou o papel de Ana de Membro para Leitor"), montada pela API (`FraseAuditoria`, Application) a partir da ação e de `dados`, com os rótulos de status, tipo de contrato, escopo e motivo da triagem e o tempo em `1h30`. Pessoa citada (o alvo de `equipe.papel.troca`, `equipe.capacidade` e `equipe.remocao`, o novo responsável de `solicitacao.responsavel`) sai com o nome dela se ainda está na equipe deste tenant, ou como "uma pessoa que já saiu da equipe" (o nome nunca vem de outra empresa); na remoção, "removeu da equipe uma pessoa que já saiu", sem repetir "da equipe" (issue #302). Ação sem frase própria sai com o código da ação. A tela e o CSV usam este campo; o SPA não monta frase (convenções §3, "Frase da trilha"). Os casos ficam em `tests/fixtures/frases-auditoria.json`.
-- Ações (`acao`, alvo, `dados`). Login com falha não aparece: `login.falha` fica sem tenant, só para a operação, com `dados` `email` (o digitado; na etapa do código, o da conta) e `motivo`: `email-desconhecido`, `senha`, `bloqueado`, `sem-vinculo` e, desde o F20f, na etapa do código, `codigo` (código errado ou já usado) e `desafio-vencido` (a etapa passou dos 5 min, ou a senha ou o segundo fator mudou depois do desafio); nunca a senha nem o código. Também não aparecem as ações da área de operação (`operacao.*`, sem tenant, só para a operação; §17): `operacao.sessao` (o operador em `usuario`), `operacao.sessao.falha` (`dados`: `email` digitado e `motivo`), as ações sobre a situação da empresa (`operacao.empresa.ativacao`, `.prorrogacao`, `.cancelamento`, `.reativacao`) a liberação de documento (`operacao.documento.liberacao`) os convites de empresa (`operacao.convite.emissao`, `.reenvio`, `.revogacao`, com o e-mail convidado) a lista de espera (`operacao.lista.convite`, `operacao.lista.descarte`, com o e-mail da entrada) e a empresa de demonstração (`operacao.demonstracao.criacao`, `.restauracao`, `.indicacao`, `.retirada`, as duas últimas com o e-mail da pessoa), com o operador em `usuario` e o antes e o depois em `dados`.
+- Ações (`acao`, alvo, `dados`). Login com falha não aparece: `login.falha` fica sem tenant, só para a operação, com `dados` `email` (o digitado; na etapa do código, o da conta) e `motivo`: `email-desconhecido`, `senha`, `bloqueado`, `sem-vinculo` e, desde o F20f, na etapa do código, `codigo` (código errado ou já usado) e `desafio-vencido` (a etapa passou dos 5 min, ou a senha ou o segundo fator mudou depois do desafio); nunca a senha nem o código. Também não aparecem as ações da área de operação (`operacao.*`, sem tenant, só para a operação; §17): `operacao.sessao` (o operador em `usuario`), `operacao.sessao.falha` (`dados`: `email`, o digitado ou, na etapa do código, o da conta, e `motivo`: `email-desconhecido`, `senha`, `bloqueado`, `nao-operador`, `email-nao-confirmado` e, desde o F20h, `sem-segundo-fator`, `codigo` e `desafio-vencido`), o código de recuperação gasto para abrir a área (`conta.segundo-fator.recuperacao`, aqui sem tenant), o segundo fator desligado pela operação (`operacao.conta.segundo-fator.desligamento`, F20h, alvo a conta, sem `dados`), as ações sobre a situação da empresa (`operacao.empresa.ativacao`, `.prorrogacao`, `.cancelamento`, `.reativacao`) a liberação de documento (`operacao.documento.liberacao`) os convites de empresa (`operacao.convite.emissao`, `.reenvio`, `.revogacao`, com o e-mail convidado) a lista de espera (`operacao.lista.convite`, `operacao.lista.descarte`, com o e-mail da entrada) e a empresa de demonstração (`operacao.demonstracao.criacao`, `.restauracao`, `.indicacao`, `.retirada`, as duas últimas com o e-mail da pessoa), com o operador em `usuario` e o antes e o depois em `dados`.
 
 | Área | Ações | Alvo | `dados` |
 |---|---|---|---|
@@ -1161,20 +1161,26 @@ Qualquer pessoa da equipe com conta, sem permissão específica (decisão 5 da s
 
 Operação sobre as empresas (RF-NEB-01): só os dados da relação com o fornecedor, nunca dado de negócio do prestador (RNF-PRIV-01). Documento OpenAPI próprio, `openapi/operacao.json`, fora do `interno.json`.
 
-**Sessão de operação (F14k).** Quem é operador vem só de `Operacao__Operadores` (e-mails de contas existentes, com o e-mail confirmado; deploy-ci §7); sem a configuração, a área inteira responde `404`.
+**Sessão de operação (F14k; em duas etapas desde o F20h, ADR 0021, item 7).** Quem é operador vem só de `Operacao__Operadores` (e-mails de contas existentes, com o e-mail confirmado; deploy-ci §7); sem a configuração, a área inteira responde `404`.
 
 ```json
-// POST /operacao/sessao (público, sem cookie)
+// 1. POST /operacao/sessao (público, sem cookie)
 { "email": "operacao@fornecedor.com.br", "senha": "…" }
+// 200: a senha confere, e a conta é de operador com o segundo fator ligado; nenhuma sessão ainda
+{ "desafio": "eyJ...", "expiraEm": "2026-11-18T14:05:00Z" }
+
+// 2. POST /operacao/sessao/codigo (público, sem cookie): código do aplicativo ou de recuperação
+{ "desafio": "eyJ...", "codigo": "123456" }
 // 200
 { "accessToken": "eyJ...", "expiraEm": "2026-11-18T14:30:00Z", "tipo": "OPERACAO" }
 ```
 
+- O operador precisa ter o **segundo fator ligado** na conta (Minha conta, §2). O `desafio` vale 5 min e só aqui (o do login não serve, nem o daqui no login, nem como token); deixa de valer se a senha ou o segundo fator mudar. O código de recuperação vale uma vez, e a conta recebe o e-mail "código de recuperação usado".
 - O token vale 30 min, **sem refresh e sem cookie**; claims só `sub` e `tipo = OPERACAO`, sem `tenant_id`, papel nem permissões (segurança §5.5). O SPA guarda só em memória.
-- Qualquer recusa responde `404 nao-encontrado`, o mesmo de uma rota inexistente, sem distinguir: senha errada, conta bloqueada (5 falhas, 15 min, como o login), e-mail sem conta, conta fora da lista, e-mail não confirmado, corpo vazio ou malformado. O limite das rotas de `/auth` (10 por minuto por IP) vale, e o estouro também responde `404`.
-- Sucesso e recusa vão para a trilha **sem tenant** (`operacao.sessao`, `operacao.sessao.falha` com o e-mail digitado e o motivo; §11a), visível só para a operação.
+- Qualquer recusa das duas etapas responde `404 nao-encontrado`, o mesmo de uma rota inexistente, sem distinguir: segundo fator desligado, código errado, já usado, vazio ou fora do formato, desafio vencido, conta que deixou de ser operadora entre as etapas, senha errada, conta bloqueada (5 falhas, 15 min, como o login; o código errado conta junto com a senha, e só o código certo zera a contagem), e-mail sem conta, conta fora da lista, e-mail não confirmado, corpo vazio ou malformado. O limite das rotas de `/auth` (10 por minuto por IP) vale, e o estouro também responde `404`.
+- Sucesso e recusa vão para a trilha **sem tenant** (`operacao.sessao`, quando a sessão abre; `operacao.sessao.falha`, com o e-mail e o motivo; §11a), visível só para a operação. A primeira etapa aceita não grava nada.
 
-**Barreira (F14-63).** Toda rota de `/api/v1/operacao/*` (inclusive caminho inexistente, método errado ou outra caixa de letras), chamada por equipe (inclusive Dono), contato do portal, sessão de link, token expirado ou ninguém, responde o mesmo `404 nao-encontrado` de uma rota inexistente, antes de qualquer outra resposta (`401`, `403`, `405`, `400`). A única exceção é o `POST /operacao/sessao`, que responde `404` à recusa. A conta do token é conferida a cada requisição: quem sai da lista recebe `404` na revisão seguinte, sem esperar o token expirar. No sentido inverso, a sessão de operação recebe `404` em toda rota da API fora da área que não é pública (clientes, solicitações, `/auth/eu`, portal, sugestões…).
+**Barreira (F14-63).** Toda rota de `/api/v1/operacao/*` (inclusive caminho inexistente, método errado ou outra caixa de letras), chamada por equipe (inclusive Dono), contato do portal, sessão de link, token expirado ou ninguém, responde o mesmo `404 nao-encontrado` de uma rota inexistente, antes de qualquer outra resposta (`401`, `403`, `405`, `400`). As únicas exceções são o `POST /operacao/sessao` e o `POST /operacao/sessao/codigo`, que respondem `404` à recusa. A conta do token é conferida a cada requisição: quem sai da lista recebe `404` na revisão seguinte, sem esperar o token expirar. No sentido inverso, a sessão de operação recebe `404` em toda rota da API fora da área que não é pública (clientes, solicitações, `/auth/eu`, portal, sugestões…).
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -1185,6 +1191,7 @@ Operação sobre as empresas (RF-NEB-01): só os dados da relação com o fornec
 | POST | `/operacao/empresas/{id}/cancelamento` | TESTE, ATIVA ou VENCIDA → CANCELADA (só leitura). F14-67. |
 | POST | `/operacao/empresas/{id}/reativacao` | CANCELADA → ATIVA. F14-68. |
 | POST | `/operacao/documentos/liberacao` | Libera um CPF ou CNPJ que já teve teste para um novo cadastro. F14-71, F14-108. |
+| POST | `/operacao/contas/segundo-fator/desligamento` | Desliga o segundo fator de uma conta, pelo e-mail. F20-65, F20-66. |
 | GET | `/operacao/convites` | Convites de empresa, os emitidos por último primeiro (`?pagina=&tamanhoPagina=`). F14n. |
 | GET | `/operacao/convites/{id}` | Um convite de empresa. Inexistente → `404`. |
 | POST | `/operacao/convites` | Emite um convite de empresa para um e-mail e envia o link. F14-72. |
@@ -1246,6 +1253,18 @@ Operação sobre as empresas (RF-NEB-01): só os dados da relação com o fornec
 - O documento é normalizado como no cadastro (com ou sem pontuação, CNPJ alfanumérico em qualquer caixa); vazio ou inválido → `400` em `errors.documento`. O registro é achado pelo HMAC (segurança §4), inclusive o de uma empresa já expurgada, da qual só ficou o registro. O documento digitado não é guardado nem vai para a trilha.
 - O próximo cadastro com o documento passa e usa a liberação (§2, F14-59); ela vale para um cadastro só. Uma liberação já usada é substituída por uma nova; a usada não volta sozinha (nem pelo expurgo do cadastro abandonado).
 - Documento que nunca teve teste (o cadastro já passa) ou com uma liberação ainda não usada → `422 transicao-invalida`, sem gravar nada.
+
+**Desligar o segundo fator de uma conta (F20h; ADR 0021, item 8).** Para quem perdeu o aplicativo e os códigos de recuperação, depois de a operação conferir fora do sistema que é a pessoa.
+
+```json
+// POST /operacao/contas/segundo-fator/desligamento
+{ "email": "ana@exemplo.com" }
+// 204
+```
+
+- Apaga o segundo fator e os códigos de recuperação da conta; a próxima entrada é só com a senha, e as etapas do código já começadas deixam de valer. As sessões abertas continuam. A conta recebe o e-mail "segundo fator desligado".
+- E-mail vazio, sem conta, ou de conta sem o segundo fator ligado → `400 validacao` em `errors.email`, sem gravar nem enviar nada.
+- Trilha sem tenant: `operacao.conta.segundo-fator.desligamento`, alvo a conta, sem `dados` (nem o e-mail).
 
 **Convites de empresa (RF-AUT-08, F14-72 a F14-74; design do F14, D12; decisões 4 e 7 do G2).** Só o fornecedor convida. O convite vale para um e-mail e um cadastro só (§2), por `Cadastro__DiasConvite` dias (padrão 7) a partir do último envio.
 
