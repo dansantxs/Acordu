@@ -25,11 +25,14 @@ public sealed class EscritorCsv
 
     private bool _inicioDaLinha = true;
 
+    /// <summary>Caractere que, no começo do campo, a planilha leria como fórmula. O <see cref="LeitorCsv"/> usa a mesma lista.</summary>
+    internal static bool IniciaFormula(char caractere) => Array.IndexOf(Inicios, caractere) >= 0;
+
     /// <summary>Campo de texto livre (nome de pessoa, de cliente): neutralizado contra fórmula e citado se preciso.</summary>
     public EscritorCsv Texto(string? valor)
     {
         var campo = valor ?? string.Empty;
-        if (campo.Length > 0 && Array.IndexOf(Inicios, campo[0]) >= 0)
+        if (campo.Length > 0 && IniciaFormula(campo[0]))
             campo = "'" + campo;
         return Campo(campo);
     }

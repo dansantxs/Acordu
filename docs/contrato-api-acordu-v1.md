@@ -251,6 +251,48 @@ Decidido no marco 16 (14/10):
 - **Download:** o mesmo `GET /anexos/{id}/download`.
 - **Portal:** sem aba de arquivos no v1; o cliente vê os anexos dentro de cada solicitação.
 
+### 4.4 Importação de clientes e contatos (F21, RF-CLI-09 a RF-CLI-11)
+
+| Método | Rota | Descrição | Permissão |
+|---|---|---|---|
+| GET | `/importacoes/clientes/modelo.csv` | Modelo do arquivo de clientes (`modelo-clientes.csv`): só o cabeçalho, no formato das exportações (UTF-8 com BOM, `;`), com `Cache-Control: no-store`. | `cliente.gerenciar` |
+| GET | `/importacoes/contatos/modelo.csv` | Modelo do arquivo de contatos (`modelo-contatos.csv`), igual. | `cliente.gerenciar` |
+| POST | `/importacoes/clientes/previa` | Lê o arquivo e diz a situação de cada linha, sem gravar nada. | `cliente.gerenciar` |
+
+> **Prévia parcial (F21a).** Por ora a prévia de clientes só lê o arquivo: as únicas linhas com erro são as com campos a mais do que o cabeçalho e as sem Nome, e **todas as outras saem `NOVA`**, mesmo as que o cadastro recusaria, as repetidas e as de clientes que já existem. A conferência das linhas, com a situação `JA_EXISTE` e os campos dela, entra no F21b; a confirmação e o CSV das linhas recusadas, no F21c; a prévia e a confirmação de contatos, no F21d e no F21e.
+
+**Envio:** `multipart/form-data` com um arquivo no campo `arquivo`. O nome do arquivo não importa.
+
+**Colunas**, reconhecidas pelo título, em qualquer ordem, sem diferenciar maiúsculas, acentos e espaços; a que falta conta como vazia:
+- **clientes:** Nome (obrigatória), Razão social, Documento, Inscrição estadual, E-mail, Telefone, CEP, Logradouro, Número, Complemento, Bairro, Cidade, UF, Observações, Responsável e Etiquetas;
+- **contatos:** Documento do cliente, Cliente, Nome do contato, E-mail, Telefone e Cargo. Obrigatórias: Nome do contato, E-mail e ao menos uma das duas do cliente;
+- "Linha" e "Erros" são aceitas nos dois arquivos e "Exemplo" no de clientes: não estão no modelo nem saem em `colunasIgnoradas`. No F21a, o valor de "Exemplo" ainda não é conferido.
+
+**Leitura:** UTF-8, com ou sem BOM, ou Windows-1252; `;` ou vírgula, o que reconhecer mais títulos. Campo entre aspas pode ter separador, aspas duplicadas e quebra de linha. O apóstrofo que a exportação põe antes de `=`, `+`, `-`, `@`, tabulação ou `\r` sai do valor. Linha em branco é pulada e não conta no total nem no limite.
+
+```json
+// POST /importacoes/clientes/previa → 200
+{ "linhasDoArquivo": 2, "novas": 1, "comErro": 1, "colunasIgnoradas": ["Inativo"],
+  "linhas": [
+    { "numero": 2, "nome": "Padaria Bom Grão", "situacao": "NOVA", "erros": [] },
+    { "numero": 4, "nome": null, "situacao": "COM_ERRO", "erros": [{ "coluna": "Nome", "mensagem": "O texto é obrigatório." }] } ] }
+```
+
+- `numero` é o da linha na planilha: o cabeçalho é a linha 1, a em branco conta, e um campo com quebra de linha ocupa uma linha só.
+- `erros[].coluna` é o título da coluna no modelo; `null` quando o erro é da linha inteira (campos a mais).
+- `colunasIgnoradas` traz os títulos desconhecidos como vieram. Coluna sem título é ignorada sem aparecer ali.
+
+**Recusas do arquivo inteiro**, nesta ordem, depois do `403` (que vem antes de ler o corpo). Fora a do tamanho, `400 validacao` só com `errors.arquivo`:
+1. envio sem arquivo (corpo que não é formulário, sem o campo `arquivo`) ou com mais de um;
+2. arquivo acima de 2 MB (2 × 1024 × 1024 bytes) → `413 arquivo-grande-demais`;
+3. arquivo vazio;
+4. conteúdo que não é CSV (planilha, imagem, PDF, UTF-16, caractere de controle ou o inválido U+FFFE), mesmo com o nome terminado em `.csv`; a resposta não traz nada do conteúdo;
+5. coluna obrigatória que falta;
+6. coluna repetida; a desconhecida é citada pela posição, não pelo título;
+7. aspas que abrem e não fecham, com o número da linha em que abrem; mais de 1.000 linhas de dado; nenhuma linha de dado.
+
+A empresa só leitura baixa o modelo e pede a prévia, que são leitura. O portal não tem rota de importação.
+
 ---
 
 ## 5. Contratos
@@ -1075,7 +1117,7 @@ O `tick` responde também `alertasSla` (solicitações alertadas), `tarefasRecor
 }
 ```
 
-Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao` (409: `If-Match` divergente ou, sem ele, a gravação que perdeu a corrida, como o pedido de troca de e-mail, §2), `cronometro-ativo`, `solicitacao-encerrada` (409), `entrega-nao-permitida` (422: o anexo não é de uma resposta EXTERNA da equipe e não pode ser entrega formal, §7), `entrega-lida` (409: a entrega já tem leitura e não pode ser desmarcada, §7), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `exportacao-grande-demais` (422: a lista inteira passou do máximo de linhas da exportação CSV, com `limite`; §1), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
+Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `arquivo-grande-demais` (413: CSV de importação acima de 2 MB, §4.4), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao` (409: `If-Match` divergente ou, sem ele, a gravação que perdeu a corrida, como o pedido de troca de e-mail, §2), `cronometro-ativo`, `solicitacao-encerrada` (409), `entrega-nao-permitida` (422: o anexo não é de uma resposta EXTERNA da equipe e não pode ser entrega formal, §7), `entrega-lida` (409: a entrega já tem leitura e não pode ser desmarcada, §7), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `exportacao-grande-demais` (422: a lista inteira passou do máximo de linhas da exportação CSV, com `limite`; §1), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
 
 ---
 
@@ -1089,7 +1131,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 | `403` | Sem permissão; papel Cliente em rota interna; sessão de link fora do seu escopo. |
 | `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área de operação sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
 | `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); entrega formal já lida, ao desmarcar (`entrega-lida`, §7; as rotas da entrega não usam `If-Match`); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`); pedido de troca de e-mail gravado ao mesmo tempo que outro da mesma conta (`conflito-versao`, §2, sem `If-Match`). |
-| `413` | Anexo acima do limite; relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
+| `413` | Anexo acima do limite; CSV de importação acima de 2 MB (`arquivo-grande-demais`, §4.4); relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
 | `422` | Regra de negócio violada; exportação CSV de uma lista acima do limite de linhas (`exportacao-grande-demais`, §1). |
 | `429` | Rate limit (login, portal, link, relato de erro do app, cadastro, lista de espera, ações da conta por conta e por IP, §2); limite de sugestões por hora. |
 

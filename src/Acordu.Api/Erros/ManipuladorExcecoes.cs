@@ -3,6 +3,7 @@ using Acordu.Api.Seguranca;
 using Acordu.Application.Abstractions.Operacao;
 using Acordu.Application.Anexos;
 using Acordu.Application.Common;
+using Acordu.Application.Common.Csv;
 using Acordu.Application.Empresas;
 using Acordu.Application.EntradaEmail.Triagem;
 using Acordu.Domain.Exceptions;
@@ -108,6 +109,7 @@ internal static partial class ManipuladorExcecoes
         EntregaNaoPermitidaException e => Problema(422, "entrega-nao-permitida", "Arquivo não pode ser entrega", e.Message),
         EntregaLidaException e => Problema(409, "entrega-lida", "Entrega já aberta pelo cliente", e.Message),
         ArquivoGrandeDemaisException e => Problema(413, "anexo-grande-demais", "Anexo acima do limite", e.Message),
+        CsvGrandeDemaisException e => Problema(413, "arquivo-grande-demais", "Arquivo acima do limite", e.Message),
         BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => Problema(
             413, "anexo-grande-demais", "Anexo acima do limite", "O corpo da requisição passa do limite de anexos."),
         DominioException e => Problema(422, "validacao", "Regra de negócio violada", e.Message),

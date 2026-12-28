@@ -2619,6 +2619,136 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/importacoes/clientes/modelo.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/importacoes/contatos/modelo.csv': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'text/csv': string
+                    }
+                }
+            }
+        }
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/importacoes/clientes/previa': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'multipart/form-data': {
+                        /** Format: binary */
+                        arquivo: string
+                    }
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['PreviaImportacaoDto']
+                    }
+                }
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+                /** @description Payload Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/contratos': {
         parameters: {
             query?: never
@@ -7327,6 +7457,10 @@ export interface components {
             marcadaPor: components['schemas']['Referencia']
             primeiraLeitura: null | components['schemas']['PrimeiraLeituraDto']
         }
+        ErroDaLinhaDto: {
+            coluna: null | string
+            mensagem: string
+        }
         ErroWebRequest: {
             mensagem: null | string
             pilha: null | string
@@ -7495,6 +7629,13 @@ export interface components {
             primeiraEm: string
             /** Format: date-time */
             ultimaEm: string
+        }
+        LinhaDaPreviaDto: {
+            /** Format: int32 */
+            numero: number | string
+            nome: null | string
+            situacao: components['schemas']['SituacaoDaLinha']
+            erros: components['schemas']['ErroDaLinhaDto'][]
         }
         LinhaRelatorioHorasDto: {
             pessoa: null | components['schemas']['Referencia']
@@ -7747,6 +7888,16 @@ export interface components {
         }
         PreferenciasDto: {
             categorias: components['schemas']['PreferenciaDto'][]
+        }
+        PreviaImportacaoDto: {
+            /** Format: int32 */
+            linhasDoArquivo: number | string
+            /** Format: int32 */
+            novas: number | string
+            /** Format: int32 */
+            comErro: number | string
+            colunasIgnoradas: string[]
+            linhas: components['schemas']['LinhaDaPreviaDto'][]
         }
         PreviaRegraRequest: {
             regra: null | components['schemas']['RegraRecorrenciaDto']
@@ -8062,6 +8213,8 @@ export interface components {
         }
         /** @enum {unknown} */
         SituacaoAcessoPortal: 'CONVIDADO' | 'ATIVO'
+        /** @enum {unknown} */
+        SituacaoDaLinha: 'NOVA' | 'COM_ERRO'
         /** @enum {unknown} */
         SituacaoEmpresa: 'TESTE' | 'ATIVA' | 'VENCIDA' | 'CANCELADA'
         /** @enum {unknown} */
