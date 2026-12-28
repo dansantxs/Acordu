@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json, perfil, type Rotas } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 const PADARIA = '0199f0a0-0000-7000-8000-0000000000c1'
 const RAFAEL = '0199f0a0-0000-7000-8000-000000000002'
@@ -143,5 +144,19 @@ describe('nova solicitação', () => {
         await screen.findByText('Nada em aberto')
         expect(screen.queryByRole('button', { name: 'Nova solicitação' })).not.toBeInTheDocument()
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    // #384
+    it('NovaSolicitacao_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = app(TODAS, { 'POST /api/v1/solicitacoes': rota })
+        const usuario = userEvent.setup()
+        await abrir('/solicitacoes?nova=true')
+        const janela = await screen.findByRole('dialog', { name: 'Nova solicitação' })
+        await usuario.type(within(janela).getByRole('combobox', { name: 'Cliente' }), 'pada')
+        await usuario.click(await screen.findByRole('option', { name: 'Padaria Bom Grão' }))
+        const campo = await within(janela).findByLabelText('Título')
+        await usuario.type(campo, 'Forno não liga')
+        await conferirEnvioUnico(usuario, campo, chamadas, ['POST', '/api/v1/solicitacoes'], responder)
     })
 })

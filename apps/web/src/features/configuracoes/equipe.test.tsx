@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json, perfil, type Rotas } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 const DONO = { id: 'p1', nome: 'Dono' }
 const MEMBRO = { id: 'p2', nome: 'Membro' }
@@ -54,6 +55,18 @@ const app = (permissoes: string[], rotas: Rotas = {}) =>
 describe('equipe e papéis', () => {
     beforeEach(() => reiniciarParaTestes())
     afterEach(() => vi.unstubAllGlobals())
+
+    // #384
+    it('ConvidarPessoa_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = app(TUDO, { 'POST /api/v1/convites': rota })
+        const usuario = userEvent.setup()
+        await abrir('/configuracoes/equipe')
+        await usuario.click(await screen.findByRole('button', { name: 'Convidar pessoa' }))
+        const campo = within(await screen.findByRole('dialog', { name: 'Convidar pessoa' })).getByLabelText('E-mail')
+        await usuario.type(campo, 'bia@prado.com')
+        await conferirEnvioUnico(usuario, campo, chamadas, ['POST', '/api/v1/convites'], responder)
+    })
 
     it('convida como Membro por padrão e cancela convite pendente', async () => {
         const chamadas = app(TUDO, {

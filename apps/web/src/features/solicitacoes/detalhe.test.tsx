@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, daquiA, json, perfil, type Rotas } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 const ID = '0199f0a0-0000-7000-8000-0000000000a1'
 const RAFAEL = '0199f0a0-0000-7000-8000-000000000002'
@@ -221,6 +222,24 @@ describe('detalhe da solicitação', () => {
             tarefas: null,
         })
         expect(within(aside).queryByRole('button', { name: /Cancelar|Resolver/ })).not.toBeInTheDocument()
+    })
+
+    // #384
+    it('CancelarSolicitacao_EnvioRepetido_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = app(EDITAR, { [`POST /api/v1/solicitacoes/${ID}/cancelamento`]: rota })
+        const usuario = userEvent.setup()
+        await abrir(`/solicitacoes/${ID}`)
+        await usuario.click(within(await painel()).getByRole('button', { name: 'Cancelar solicitação' }))
+        const campo = within(await screen.findByRole('dialog')).getByLabelText('Motivo')
+        await usuario.type(campo, 'Duplicada')
+        await conferirEnvioUnico(
+            usuario,
+            campo,
+            chamadas,
+            ['POST', `/api/v1/solicitacoes/${ID}/cancelamento`],
+            responder,
+        )
     })
 
     it('segue e deixa de seguir', async () => {

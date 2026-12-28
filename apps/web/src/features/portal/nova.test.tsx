@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comContato, json } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 const detalhe = {
     id: 's9',
@@ -47,6 +48,17 @@ describe('portal: nova solicitação', () => {
                 prioridade: 'URGENTE',
             },
         )
+    })
+
+    // #384
+    it('NovaSolicitacaoPortal_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = comContato({ 'POST /api/v1/portal/solicitacoes': rota })
+        const usuario = userEvent.setup()
+        await abrir('/portal/nova')
+        const campo = await screen.findByRole('textbox', { name: /Assunto/ })
+        await usuario.type(campo, 'Site fora do ar')
+        await conferirEnvioUnico(usuario, campo, chamadas, ['POST', '/api/v1/portal/solicitacoes'], responder)
     })
 
     it('com anexo vai em multipart; arquivo grande é recusado antes', async () => {

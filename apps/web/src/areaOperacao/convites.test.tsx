@@ -10,6 +10,7 @@ import {
     sessaoOperacao,
 } from '@/shared/sessao/sessaoOperacao'
 import { abrir, daquiA, json, semSessao, servidor, type Rotas } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 import { repetirConsulta, SessaoOperacaoEncerrada } from './api'
 
 // Spec do F14, telas da área para convites e lista de espera (F14q), sobre a API do F14n e do F14o (contrato §17).
@@ -150,6 +151,18 @@ describe('área de operação: convites e lista de espera', () => {
             await usuario.click(screen.getByRole('button', { name: 'Enviar convite' }))
 
             expect(await screen.findByRole('status')).toHaveTextContent(/o e-mail não saiu/)
+        })
+
+        // #384
+        it('NovoConvite_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+            const { rota, responder } = rotaPresa()
+            const chamadas = operando({ [`GET ${CONVITES}`]: () => pagina([]), [`POST ${CONVITES}`]: rota })
+            const usuario = userEvent.setup()
+            await abrir('/operacao/convites')
+            await usuario.click(await screen.findByRole('button', { name: 'Novo convite' }))
+            const campo = screen.getByLabelText('E-mail')
+            await usuario.type(campo, convite.email)
+            await conferirEnvioUnico(usuario, campo, chamadas, ['POST', CONVITES], responder)
         })
 
         it('NovoConvite_ConviteEmAberto422_MostraAExplicacaoNaJanela', async () => {
