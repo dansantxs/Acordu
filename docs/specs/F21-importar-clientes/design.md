@@ -169,3 +169,6 @@ Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na imple
 
 - 28/12 — rascunho; ajustado à spec revisada (11 perguntas, F21-70).
 - 28/12 — segunda revisão (78 cenários): a rota da prévia nasce no F21a e os contatos se dividem em dois PRs (seis no total); quem traduz o `409` do F21-70; rótulos da trilha; "Exemplo" em Sim é erro.
+- 28/12 — G2: PR #393 mesclado, com a recomendação das 11 perguntas.
+- 28/12 — **F21a:** leitor de CSV, decodificação, recusas do arquivo, `ColunasImportacao`, `ChaveDeNome`, os dois modelos e a rota da prévia de clientes, parcial até o F21b. Não óbvio: aspas abertas já no cabeçalho dão a recusa das aspas, e não a de coluna que falta (F21-75); a rota não usa `.Accepts`, que responderia `415` antes do `403` e no lugar do `400` em `errors.arquivo`; multipart ilegível conta como envio sem arquivo; coluna desconhecida repetida é citada pela posição, para o título não ir ao log; `jaExistem`, `motivo`, `clienteExistente` e `arquivoRecusadas` só entram na resposta quando tiverem significado (F21b e F21c).
+- **Pendências da revisão da spec:** F21-24 e F21-28, a parte gravada (responsável, ativo) se confere na confirmação (F21c, com o F21-38); F21-77, dizer qual situação vence quando a linha de exemplo coincide com um cliente real (F21b); F21-44, as colunas ignoradas ficam fora do CSV das recusadas (F21c).

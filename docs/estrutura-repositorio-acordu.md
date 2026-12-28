@@ -87,6 +87,8 @@ acordu/
 │  │  ├─ Abstractions/                 # ITenantContext, IUnitOfWork, repositórios, IArmazenamentoArquivos,
 │  │  │                                # IEnviadorEmail, IGeradorProtocolo
 │  │  ├─ Clientes/
+│  │  │  └─ Importacao/                # importação por CSV (F21): colunas e modelos (ColunasImportacao), leitura e recusas do arquivo
+│  │  │                                # (LeituraDoArquivo) e a prévia de clientes
 │  │  ├─ Contratos/
 │  │  ├─ Solicitacoes/                 # comandos/queries + handlers (CQRS-lite)
 │  │  ├─ Entregas/                     # entrega formal (F17): marcar e desmarcar (ComandosEntrega), registrar a leitura (RegistroDeLeitura), a porta da trava (IEntregasFormais) e os DTOs
@@ -110,10 +112,11 @@ acordu/
 │  │  ├─ Portal/                       # casos de uso e DTOs EXCLUSIVOS do portal (ADR 0002)
 │  │  │  ├─ Solicitacoes/
 │  │  │  └─ Extrato/
-│  │  └─ Common/                       # validação, paginação, ordem das listas (OrdemDaLista), erros, comportamento transversal
+│  │  └─ Common/                       # validação, paginação, ordem das listas (OrdemDaLista), chave de nome (ChaveDeNome), erros, comportamento transversal
 │  │     └─ Csv/                       # exportação CSV (F16, F19e): EscritorCsv (formato fixo, contra fórmula), Rotulos dos enums,
 │  │                                   # CatalogoCsv das colunas, ExportacaoListagem (coluna, LIMIT máximo + 1, 422) e o limite
-│  │                                   # (OpcoesExportacao); o catálogo de cada listagem fica na pasta dela (CsvSolicitacoes...)
+│  │                                   # (OpcoesExportacao); o catálogo de cada listagem fica na pasta dela (CsvSolicitacoes...);
+│  │                                   # importação (F21a): LeitorCsv, par do escritor, e DecodificadorCsv (UTF-8 ou Windows-1252)
 │  ├─ Acordu.Infrastructure/           # IMPLEMENTAÇÕES — depende de Application + Domain
 │  │  ├─ Persistence/
 │  │  │  ├─ AcorduDbContext.cs
