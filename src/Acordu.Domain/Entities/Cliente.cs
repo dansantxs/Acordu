@@ -117,12 +117,14 @@ public sealed class Cliente : EntidadeBase
             var etiqueta = Common.Etiquetas.Normalizar(bruta, nameof(etiquetas));
             if (etiqueta.Length == 0)
                 continue;
-            if (!lista.Exists(e => string.Equals(e, etiqueta, StringComparison.OrdinalIgnoreCase)))
-                lista.Add(etiqueta);
+            if (lista.Exists(e => string.Equals(e, etiqueta, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            // Dentro do laço: cada etiqueta é comparada com as anteriores, e uma lista enorme custaria o quadrado do tamanho.
+            if (lista.Count == MaximoEtiquetas)
+                throw new ArgumentException($"No máximo {MaximoEtiquetas} etiquetas por cliente.", nameof(etiquetas));
+            lista.Add(etiqueta);
         }
 
-        if (lista.Count > MaximoEtiquetas)
-            throw new ArgumentException($"No máximo {MaximoEtiquetas} etiquetas por cliente.", nameof(etiquetas));
         _etiquetas = lista;
     }
 

@@ -259,28 +259,44 @@ Decidido no marco 16 (14/10):
 | GET | `/importacoes/contatos/modelo.csv` | Modelo do arquivo de contatos (`modelo-contatos.csv`), igual. | `cliente.gerenciar` |
 | POST | `/importacoes/clientes/previa` | Lê o arquivo e diz a situação de cada linha, sem gravar nada. | `cliente.gerenciar` |
 
-> **Prévia parcial (F21a).** Por ora a prévia de clientes só lê o arquivo: as únicas linhas com erro são as com campos a mais do que o cabeçalho e as sem Nome, e **todas as outras saem `NOVA`**, mesmo as que o cadastro recusaria, as repetidas e as de clientes que já existem. A conferência das linhas, com a situação `JA_EXISTE` e os campos dela, entra no F21b; a confirmação e o CSV das linhas recusadas, no F21c; a prévia e a confirmação de contatos, no F21d e no F21e.
+> **Entregue por partes.** Hoje há os modelos e a prévia de clientes. A confirmação de clientes e o CSV das linhas recusadas entram no F21c; a prévia e a confirmação de contatos, no F21d e no F21e.
 
 **Envio:** `multipart/form-data` com um arquivo no campo `arquivo`. O nome do arquivo não importa.
 
 **Colunas**, reconhecidas pelo título, em qualquer ordem, sem diferenciar maiúsculas, acentos e espaços; a que falta conta como vazia:
 - **clientes:** Nome (obrigatória), Razão social, Documento, Inscrição estadual, E-mail, Telefone, CEP, Logradouro, Número, Complemento, Bairro, Cidade, UF, Observações, Responsável e Etiquetas;
 - **contatos:** Documento do cliente, Cliente, Nome do contato, E-mail, Telefone e Cargo. Obrigatórias: Nome do contato, E-mail e ao menos uma das duas do cliente;
-- "Linha" e "Erros" são aceitas nos dois arquivos e "Exemplo" no de clientes: não estão no modelo nem saem em `colunasIgnoradas`. No F21a, o valor de "Exemplo" ainda não é conferido.
+- "Linha" e "Erros" são aceitas nos dois arquivos e "Exemplo" no de clientes: não estão no modelo nem saem em `colunasIgnoradas`. "Inativo", da exportação de Clientes, é desconhecida e sai entre as ignoradas: todo cliente importado entra ativo.
 
 **Leitura:** UTF-8, com ou sem BOM, ou Windows-1252; `;` ou vírgula, o que reconhecer mais títulos. Campo entre aspas pode ter separador, aspas duplicadas e quebra de linha. O apóstrofo que a exportação põe antes de `=`, `+`, `-`, `@`, tabulação ou `\r` sai do valor. Linha em branco é pulada e não conta no total nem no limite.
 
 ```json
 // POST /importacoes/clientes/previa → 200
-{ "linhasDoArquivo": 2, "novas": 1, "comErro": 1, "colunasIgnoradas": ["Inativo"],
+{ "linhasDoArquivo": 3, "novas": 1, "jaExistem": 1, "comErro": 1, "colunasIgnoradas": ["Inativo"],
   "linhas": [
-    { "numero": 2, "nome": "Padaria Bom Grão", "situacao": "NOVA", "erros": [] },
-    { "numero": 4, "nome": null, "situacao": "COM_ERRO", "erros": [{ "coluna": "Nome", "mensagem": "O texto é obrigatório." }] } ] }
+    { "numero": 2, "nome": "Padaria Bom Grão", "situacao": "NOVA", "motivo": null, "erros": [], "clienteExistente": null },
+    { "numero": 3, "nome": "Oficina", "situacao": "JA_EXISTE", "motivo": "Já existe um cliente com este documento.", "erros": [],
+      "clienteExistente": { "id": "0199…", "nome": "Oficina Central", "ativo": false } },
+    { "numero": 5, "nome": null, "situacao": "COM_ERRO", "motivo": null,
+      "erros": [{ "coluna": "Nome", "mensagem": "O texto é obrigatório." }], "clienteExistente": null } ] }
 ```
 
 - `numero` é o da linha na planilha: o cabeçalho é a linha 1, a em branco conta, e um campo com quebra de linha ocupa uma linha só.
-- `erros[].coluna` é o título da coluna no modelo; `null` quando o erro é da linha inteira (campos a mais).
+- `erros[].coluna` é o título da coluna no modelo (ou "Exemplo"); `null` quando o erro é da linha inteira (campos a mais). `erros` só vem na `COM_ERRO`; `motivo` e `clienteExistente`, só na `JA_EXISTE`.
 - `colunasIgnoradas` traz os títulos desconhecidos como vieram. Coluna sem título é ignorada sem aparecer ali.
+
+**Situação de cada linha do arquivo de clientes:**
+- **`JA_EXISTE`** (será pulada): a empresa tem, ativo ou inativo, um cliente com o mesmo documento, sem pontuação; ou, se a linha ou o cadastrado não tem documento, um com o mesmo nome, sem diferenciar maiúsculas, acentos e espaços repetidos. Mesmo nome com documentos diferentes são dois clientes. Documento inválido só coincide pelo nome com cliente sem documento. Cliente de exemplo não conta. Se mais de um coincide, vem o ativo. Vence os erros das colunas e a repetição, porque nada da linha seria gravado, menos nos dois casos marcados com (*).
+- **`COM_ERRO`** (não será gravada), com todos os erros de uma vez: primeiro o de campos a mais, depois os das colunas, na ordem do modelo, e por fim o de "Exemplo" e o da linha repetida:
+  - campos a mais do que o cabeçalho (*): os valores podem ter mudado de coluna;
+  - valor que o cadastro recusa, com a mesma mensagem do `POST /clientes` (§4.1). Com qualquer das sete colunas do endereço preenchida, CEP, Logradouro, Cidade e UF são exigidos. Etiquetas são separadas por vírgula;
+  - documento inválido que parece estragado pela planilha (notação científica ou zeros à esquerda perdidos): a mensagem do cadastro mais a sugestão de formatar a coluna como texto. O valor não é adivinhado;
+  - Responsável que não identifica uma pessoa da equipe pelo nome, sem diferenciar maiúsculas, acentos e espaços repetidos: ninguém com o nome (contato do portal e pessoa de outra empresa não contam) ou mais de uma pessoa;
+  - "Exemplo" com Sim (*): cliente de exemplo não é importado, **mesmo que a linha coincida com um cliente real da empresa**. Não e vazio passam; outro valor também é erro;
+  - mesmo cliente, pela regra do `JA_EXISTE`, de uma linha anterior sem erro: o erro cita o número dela e vai na coluna que coincidiu (Documento ou Nome).
+- **`NOVA`**: as outras. O cliente entraria com os campos da linha.
+
+Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa não muda a resposta.
 
 **Recusas do arquivo inteiro**, nesta ordem, depois do `403` (que vem antes de ler o corpo). Fora a do tamanho, `400 validacao` só com `errors.arquivo`:
 1. envio sem arquivo (corpo que não é formulário, sem o campo `arquivo`) ou com mais de um;

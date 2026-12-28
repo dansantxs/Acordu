@@ -292,8 +292,7 @@ public sealed class ComandosRecorrencia
         }
         catch (ArgumentException e) when (e.ParamName is not null)
         {
-            var mensagem = e.Message.Split('\n')[0].Replace($" (Parameter '{e.ParamName}')", "", StringComparison.Ordinal).Trim();
-            throw ErroDeCampo.Criar($"{objeto}.{e.ParamName}", mensagem);
+            throw ErroDeCampo.Criar($"{objeto}.{e.ParamName}", ErroDeCampo.Mensagem(e));
         }
     }
 }

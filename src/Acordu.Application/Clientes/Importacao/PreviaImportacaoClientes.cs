@@ -7,16 +7,19 @@ namespace Acordu.Application.Clientes.Importacao;
 
 /// <summary>
 /// Prévia da importação de clientes (RF-CLI-09, RF-CLI-11; design do F21): lê o arquivo e diz a situação de cada linha, sem
-/// gravar. No F21a só a leitura é conferida; as regras do cadastro e a comparação com quem já existe entram no F21b.
+/// gravar. O banco só é lido depois de o arquivo ser aceito, em duas consultas, qualquer que seja o número de linhas.
 /// </summary>
 public sealed class PreviaImportacaoClientes
 {
     private readonly ITenantContext _contexto;
+    private readonly IImportacaoClientes _importacao;
 
-    public PreviaImportacaoClientes(ITenantContext contexto)
+    public PreviaImportacaoClientes(ITenantContext contexto, IImportacaoClientes importacao)
     {
         ArgumentNullException.ThrowIfNull(contexto);
+        ArgumentNullException.ThrowIfNull(importacao);
         _contexto = contexto;
+        _importacao = importacao;
     }
 
     public async Task<PreviaImportacaoDto> PreverAsync(
@@ -24,20 +27,15 @@ public sealed class PreviaImportacaoClientes
     {
         _contexto.Exigir(Permissoes.ClienteGerenciar);
         var arquivo = await LeituraDoArquivo.LerAsync(ColunasImportacao.Clientes, arquivos, cancellationToken);
-        var linhas = arquivo.Linhas.Select(Conferir).ToList();
-        var comErro = linhas.Count(l => l.Situacao == SituacaoDaLinha.ComErro);
-        return new PreviaImportacaoDto(linhas.Count, linhas.Count - comErro, comErro, arquivo.ColunasIgnoradas, linhas);
-    }
-
-    private static LinhaDaPreviaDto Conferir(LinhaImportada linha)
-    {
-        var nome = linha.Valor(ColunasImportacao.Nome).Trim();
-        var erros = new List<ErroDaLinhaDto>();
-        if (linha.TemCamposAMais)
-            erros.Add(new(null, "A linha tem mais campos do que o cabeçalho."));
-        if (nome.Length == 0)
-            erros.Add(new(ColunasImportacao.Nome, "O texto é obrigatório."));
-        return new(
-            linha.Numero, nome.Length == 0 ? null : nome, erros.Count == 0 ? SituacaoDaLinha.Nova : SituacaoDaLinha.ComErro, erros);
+        var conferencia = new ConferenciaDeClientes(
+            await _importacao.ClientesAsync(cancellationToken), await _importacao.EquipeAsync(cancellationToken));
+        var linhas = arquivo.Linhas.Select(conferencia.Conferir).ToList();
+        return new PreviaImportacaoDto(
+            linhas.Count,
+            linhas.Count(l => l.Situacao == SituacaoDaLinha.Nova),
+            linhas.Count(l => l.Situacao == SituacaoDaLinha.JaExiste),
+            linhas.Count(l => l.Situacao == SituacaoDaLinha.ComErro),
+            arquivo.ColunasIgnoradas,
+            linhas);
     }
 }

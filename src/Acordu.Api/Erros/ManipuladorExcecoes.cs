@@ -168,10 +168,7 @@ internal static partial class ManipuladorExcecoes
     /// <summary>Mensagem do domínio sem o sufixo "(Parameter 'x')" do .NET, e o campo em <c>errors</c>.</summary>
     private static ProblemDetails Validacao(ArgumentException e)
     {
-        var mensagem = e.Message.Split('\n')[0].Trim();
-        if (e.ParamName is { } campo)
-            mensagem = mensagem.Replace($" (Parameter '{campo}')", "", StringComparison.Ordinal);
-
+        var mensagem = ErroDeCampo.Mensagem(e);
         var problema = Problema(400, "validacao", "Dados inválidos", mensagem);
         if (e.ParamName is { } nome)
             problema.Extensions["errors"] = new Dictionary<string, string[]> { [nome] = [mensagem] };

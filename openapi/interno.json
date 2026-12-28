@@ -7716,6 +7716,26 @@
           }
         }
       },
+      "ClienteExistenteDto": {
+        "required": [
+          "id",
+          "nome",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
+      },
       "ClienteNoAlvoDto": {
         "required": [
           "cliente",
@@ -10178,7 +10198,9 @@
           "numero",
           "nome",
           "situacao",
-          "erros"
+          "motivo",
+          "erros",
+          "clienteExistente"
         ],
         "type": "object",
         "properties": {
@@ -10199,11 +10221,27 @@
           "situacao": {
             "$ref": "#/components/schemas/SituacaoDaLinha"
           },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "erros": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ErroDaLinhaDto"
             }
+          },
+          "clienteExistente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClienteExistenteDto"
+              }
+            ]
           }
         }
       },
@@ -11240,6 +11278,7 @@
         "required": [
           "linhasDoArquivo",
           "novas",
+          "jaExistem",
           "comErro",
           "colunasIgnoradas",
           "linhas"
@@ -11255,6 +11294,14 @@
             "format": "int32"
           },
           "novas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "jaExistem": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -12639,6 +12686,7 @@
       "SituacaoDaLinha": {
         "enum": [
           "NOVA",
+          "JA_EXISTE",
           "COM_ERRO"
         ]
       },

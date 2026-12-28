@@ -348,6 +348,39 @@ public sealed class ClienteTests
         }
 
         [Fact]
+        public void Etiquetas_AcimaDoLimite_ParaDeLerNaPrimeiraQueNaoCabe()
+        {
+            static IEnumerable<string> Sequencia()
+            {
+                for (var i = 1; i <= Cliente.MaximoEtiquetas; i++)
+                {
+                    yield return $"e{i}";
+                    yield return $"E{i}";
+                    yield return " ";
+                }
+
+                yield return "a que não cabe";
+                throw new InvalidOperationException("Leu além do necessário.");
+            }
+
+            var cliente = Criar();
+            var acao = () => cliente.DefinirEtiquetas(Sequencia());
+
+            acao.Should().Throw<ArgumentException>().WithParameterName("etiquetas").WithMessage("No máximo 10 etiquetas por cliente.*");
+            cliente.Etiquetas.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void Etiquetas_NoLimiteComRepetidasEVaziasDepois_Aceita()
+        {
+            var cliente = Criar();
+
+            cliente.DefinirEtiquetas([.. Enumerable.Range(1, Cliente.MaximoEtiquetas).Select(i => $"e{i}"), "E1", " ", "e10"]);
+
+            cliente.Etiquetas.Should().HaveCount(Cliente.MaximoEtiquetas);
+        }
+
+        [Fact]
         public void Etiquetas_AcimaDoLimite_LancaNoCampo()
         {
             var acao = () => Criar().DefinirEtiquetas(Enumerable.Range(1, Cliente.MaximoEtiquetas + 1).Select(i => $"e{i}"));
