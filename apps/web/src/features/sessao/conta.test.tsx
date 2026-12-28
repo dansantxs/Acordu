@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comSessao, json, perfil, semSessao, servidor } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 describe('telas de conta', () => {
     beforeEach(() => {
@@ -69,6 +70,17 @@ describe('telas de conta', () => {
         await usuario.type(await screen.findByLabelText('E-mail da conta'), 'quem@exemplo.com')
         await usuario.click(screen.getByRole('button', { name: 'Enviar link' }))
         expect(await screen.findByRole('status')).toHaveTextContent('Se existir uma conta com esse e-mail')
+    })
+
+    // #384
+    it('EsqueciASenha_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = servidor({ '/api/v1/auth/refresh': semSessao, '/api/v1/auth/senha/esqueci': rota })
+        const usuario = userEvent.setup()
+        await abrir('/conta/senha')
+        const campo = await screen.findByLabelText('E-mail da conta')
+        await usuario.type(campo, 'quem@exemplo.com')
+        await conferirEnvioUnico(usuario, campo, chamadas, ['POST', '/api/v1/auth/senha/esqueci'], responder)
     })
 
     it('senha nova: confere a repetição e manda o token do link', async () => {

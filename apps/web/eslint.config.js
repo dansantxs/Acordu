@@ -66,6 +66,20 @@ export default tseslint.config(
         },
     },
     {
+        // Um pedido por vez (#384; convenções §4): com o `mutate` direto no formulário, o segundo Enter manda de novo.
+        files: ['src/**/*.tsx'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'JSXAttribute[name.name="onSubmit"] CallExpression[callee.property.name=/^mutate(Async)?$/]',
+                    message: 'Formulário envia pelo `enviar` do @/shared/ui/useEnvioUnico, não pelo `mutate`.',
+                },
+            ],
+        },
+    },
+    {
         // Fronteira da tabela e dos gráficos em todo o app (ADR 0019, item 4).
         files: ['src/**/*.{ts,tsx}'],
         ignores: [...INVOLUCROS, 'src/bancada/**'],

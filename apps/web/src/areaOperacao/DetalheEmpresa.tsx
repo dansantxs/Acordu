@@ -12,6 +12,7 @@ import { Botao } from '@/shared/ui/Botao'
 import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Janela } from '@/shared/ui/Janela'
 import { Pagina } from '@/shared/ui/Pagina'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { apiOperacao, type Empresa } from './api'
 import { consultaEmpresa } from './consultas'
 import {
@@ -192,6 +193,7 @@ function AcoesEmpresa({ empresa, aoAvisar }: { empresa: Empresa; aoAvisar: (text
             }
         },
     })
+    const { enviar } = useEnvioUnico(acao)
     const acoes = ACOES_POR_SITUACAO[empresa.situacao]
     const abrir = (qual: Acao) => {
         acao.reset()
@@ -262,7 +264,7 @@ function AcoesEmpresa({ empresa, aoAvisar }: { empresa: Empresa; aoAvisar: (text
                         onSubmit={(evento) => {
                             evento.preventDefault()
                             const ate = String(new FormData(evento.currentTarget).get('ate') ?? '')
-                            acao.mutate({ qual: 'prorrogacao', ate })
+                            enviar({ qual: 'prorrogacao', ate })
                         }}
                     >
                         <p className="text-sm text-suave">

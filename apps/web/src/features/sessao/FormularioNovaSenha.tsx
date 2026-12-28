@@ -8,6 +8,7 @@ import { descartarTokenDeLink } from '@/shared/sessao/tokenDaUrl'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoSenha } from '@/shared/ui/CampoSenha'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { SENHA_MINIMA, validarSenha } from './FormularioCadastro'
 import { linkRecusado } from './linkInvalido'
 
@@ -17,6 +18,7 @@ export function FormularioNovaSenha({ token }: { token: string | null }) {
         mutationFn: (novaSenha: string) => redefinirSenha(token ?? '', novaSenha),
         onSuccess: () => descartarTokenDeLink('senha'),
     })
+    const { enviar } = useEnvioUnico(envio)
 
     if (envio.isSuccess) {
         return (
@@ -47,7 +49,7 @@ export function FormularioNovaSenha({ token }: { token: string | null }) {
             validationErrors={errosDeCampo(envio.error)}
             onSubmit={(evento) => {
                 evento.preventDefault()
-                envio.mutate(senha)
+                enviar(senha)
             }}
         >
             {mensagem && <Alerta>{mensagem}</Alerta>}

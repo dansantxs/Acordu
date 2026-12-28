@@ -20,6 +20,7 @@ import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { alterarRecebimentoEmail, consultaEmpresa, salvarEmpresa, type Empresa } from './consultas'
 import { CabecalhoSecao } from './TelaConfiguracoes'
 
@@ -206,6 +207,7 @@ function Formulario({ empresa }: { empresa: Empresa }) {
             avisar('Dados da empresa salvos.')
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const erroSla = envio.error instanceof ErroApi ? envio.error.doCampo('slaPadrao') : undefined
     return (
         <Form
@@ -217,7 +219,7 @@ function Formulario({ empresa }: { empresa: Empresa }) {
                 const { prazos, invalidos: ruins } = lerTextosSla(sla)
                 setInvalidos(ruins)
                 if (ruins.length) return
-                envio.mutate({
+                enviar({
                     nome: String(dados.get('nome')).trim(),
                     responderPara: String(dados.get('responderPara') ?? '').trim() || null,
                     slaPadrao: prazos,

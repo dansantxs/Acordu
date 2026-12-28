@@ -62,6 +62,7 @@ function EtapaDaSenha({
         gcTime: 0,
         onSuccess: (desafio, { email }) => (desafio === null ? aoEntrar() : aoPedirCodigo(email, desafio)),
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : envio.isIdle ? motivo : null
 
     return (
@@ -71,7 +72,7 @@ function EtapaDaSenha({
             onSubmit={(evento) => {
                 evento.preventDefault()
                 const dados = new FormData(evento.currentTarget)
-                envio.mutate({ email: String(dados.get('email')), senha: String(dados.get('senha')) })
+                enviar({ email: String(dados.get('email')), senha: String(dados.get('senha')) })
             }}
         >
             {mensagem && <Alerta>{mensagem}</Alerta>}

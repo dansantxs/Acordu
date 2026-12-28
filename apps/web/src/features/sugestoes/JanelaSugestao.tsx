@@ -9,6 +9,7 @@ import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { enviarSugestao, TEXTO_MAXIMO, TEXTO_MINIMO } from './consultas'
 
 /**
@@ -27,6 +28,7 @@ export function JanelaSugestao({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
             aoMudar(false)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
     const tamanho = texto.trim().length
     const curto = tamanho < TEXTO_MINIMO
@@ -44,7 +46,7 @@ export function JanelaSugestao({ aberta, aoMudar }: { aberta: boolean; aoMudar: 
                 validationErrors={errosDeCampo(envio.error)}
                 onSubmit={(evento) => {
                     evento.preventDefault()
-                    if (!curto) envio.mutate()
+                    if (!curto) enviar()
                 }}
             >
                 <Alerta tom="aviso">

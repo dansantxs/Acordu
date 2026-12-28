@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hojeNoFuso } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json, type Rotas } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 const ano = Number(hojeNoFuso('America/Sao_Paulo').slice(0, 4))
 const sla = [
@@ -133,6 +134,17 @@ describe('configurações', () => {
         await usuario.upload(entrada, new File([new Uint8Array(10)], 'logo.png', { type: 'image/png' }))
         expect(await screen.findByRole('img', { name: 'Logotipo atual' })).toBeInTheDocument()
         expect(chamadas.filter((c) => c.caminho.endsWith('/portal/logo'))).toHaveLength(1)
+    })
+
+    // #384
+    it('NovaCategoria_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = app(GERENCIA, { 'POST /api/v1/categorias': rota })
+        const usuario = userEvent.setup()
+        await abrir('/configuracoes/categorias')
+        const campo = await screen.findByRole('textbox', { name: 'Nova categoria' })
+        await usuario.type(campo, 'Ajuste')
+        await conferirEnvioUnico(usuario, campo, chamadas, ['POST', '/api/v1/categorias'], responder)
     })
 
     it('categorias: cria, inativa com desfazer e renomeia', async () => {

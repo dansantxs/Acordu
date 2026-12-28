@@ -11,6 +11,7 @@ import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Janela } from '@/shared/ui/Janela'
 import { Pagina } from '@/shared/ui/Pagina'
 import { Paginacao } from '@/shared/ui/Paginacao'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { apiOperacao, encerrarSeRecusada, type EnvioConvite } from './api'
 import { consultaConvites, TAMANHO_PAGINA, type FiltroPagina } from './consultas'
 import {
@@ -128,6 +129,7 @@ function NovoConvite({ aoFechar, aoEmitir }: { aoFechar: () => void; aoEmitir: (
             aoEmitir(envio)
         },
     })
+    const { enviar } = useEnvioUnico(emissao)
     // `400` no e-mail fica no campo; `422` (convite em aberto para o e-mail) e as demais falhas, aqui.
     const recusa = recusaDaAcao(emissao.error)
 
@@ -138,7 +140,7 @@ function NovoConvite({ aoFechar, aoEmitir }: { aoFechar: () => void; aoEmitir: (
                 validationErrors={errosDeCampo(emissao.error)}
                 onSubmit={(evento) => {
                     evento.preventDefault()
-                    emissao.mutate(String(new FormData(evento.currentTarget).get('email') ?? ''))
+                    enviar(String(new FormData(evento.currentTarget).get('email') ?? ''))
                 }}
             >
                 <p className="text-sm text-suave">

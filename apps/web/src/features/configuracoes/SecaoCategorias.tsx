@@ -9,6 +9,7 @@ import { Botao, BotaoTexto } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { EstadoVazio } from '@/shared/ui/EstadoVazio'
 import { Janela } from '@/shared/ui/Janela'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { criarCategoria, editarCategoria, inativarCategoria, type Categoria } from './consultas'
 import { CabecalhoSecao } from './TelaConfiguracoes'
 
@@ -29,6 +30,7 @@ export function SecaoCategorias() {
             avisar(`Categoria "${c.nome}" criada.`)
         },
     })
+    const { enviar } = useEnvioUnico(criacao)
     const situacao = useMutation({
         mutationFn: async ({ c, ativa }: { c: Categoria; ativa: boolean }) => {
             if (ativa) await editarCategoria(c, { ativa: true })
@@ -59,7 +61,7 @@ export function SecaoCategorias() {
                     onSubmit={(evento) => {
                         evento.preventDefault()
                         const nome = String(new FormData(evento.currentTarget).get('nome') ?? '').trim()
-                        if (nome) criacao.mutate(nome)
+                        if (nome) enviar(nome)
                     }}
                 >
                     <CampoTexto name="nome" rotulo="Nova categoria" maxLength={100} className="min-w-56 flex-1" />
@@ -149,6 +151,7 @@ function JanelaRenomear({ categoria, aoFechar }: { categoria: Categoria; aoFecha
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     return (
         <Janela
             titulo={`Renomear "${categoria.nome}"`}
@@ -161,7 +164,7 @@ function JanelaRenomear({ categoria, aoFechar }: { categoria: Categoria; aoFecha
                 validationErrors={errosDeCampo(envio.error)}
                 onSubmit={(evento) => {
                     evento.preventDefault()
-                    envio.mutate(String(new FormData(evento.currentTarget).get('nome') ?? '').trim())
+                    enviar(String(new FormData(evento.currentTarget).get('nome') ?? '').trim())
                 }}
             >
                 {envio.isError && mensagemDeErro(envio.error) && <Alerta>{mensagemDeErro(envio.error)}</Alerta>}

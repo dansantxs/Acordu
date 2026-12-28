@@ -23,6 +23,7 @@ import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Confirmacao } from '@/shared/ui/Confirmacao'
 import { Janela } from '@/shared/ui/Janela'
 import { Marcador } from '@/shared/ui/Marcador'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 
 /** Depois de parar ou descartar: o cronômetro some e as horas da tarefa, das listas e do consumo do contrato mudam. */
 async function atualizar(consultas: ReturnType<typeof useQueryClient>) {
@@ -102,6 +103,7 @@ export function BotaoCronometro({ tarefaId, fuso }: { tarefaId: string; fuso: st
             if (!antes) avisarErro(erro)
         },
     })
+    const { enviar } = useEnvioUnico(inicio)
     if (cronometro.isPending) return null
     const c = cronometro.data
     if (c && c.tarefa.id === tarefaId)
@@ -153,7 +155,7 @@ export function BotaoCronometro({ tarefaId, fuso }: { tarefaId: string; fuso: st
                         }
                         ocupado={inicio.isPending}
                         aoFechar={() => setAntes(false)}
-                        aoIniciar={(iniciadoEm) => inicio.mutate(iniciadoEm, { onSuccess: () => setAntes(false) })}
+                        aoIniciar={(iniciadoEm) => enviar(iniciadoEm, { onSuccess: () => setAntes(false) })}
                     />
                 )}
             </Janela>
@@ -268,6 +270,7 @@ function FormularioParada({ cronometro: c, aoFechar }: { cronometro: Cronometro;
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(parada)
     const descarte = useMutation({
         mutationFn: descartarCronometro,
         onSuccess: async () => {
@@ -291,7 +294,7 @@ function FormularioParada({ cronometro: c, aoFechar }: { cronometro: Cronometro;
                 const invalida = duracao === null || duracao < 1 || duracao > 24 * 60
                 setDuracaoInvalida(invalida)
                 if (invalida) return
-                parada.mutate({
+                enviar({
                     descricao: texto('descricao'),
                     // Só o apontamento visível leva a descrição para o cliente (modelo de domínio §4.8).
                     descricaoExterna: (temCliente && visivelEfetivo && descricaoExterna.trim()) || null,

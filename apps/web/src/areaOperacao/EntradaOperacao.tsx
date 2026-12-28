@@ -94,6 +94,7 @@ function EtapaDaSenha({
         // A senha não fica no cache das mutações.
         gcTime: 0,
     })
+    const { enviar } = useEnvioUnico(envio)
 
     return (
         <Form
@@ -101,7 +102,7 @@ function EtapaDaSenha({
             onSubmit={(evento) => {
                 evento.preventDefault()
                 const dados = new FormData(evento.currentTarget)
-                envio.mutate({ email: String(dados.get('email')), senha: String(dados.get('senha')) })
+                enviar({ email: String(dados.get('email')), senha: String(dados.get('senha')) })
             }}
         >
             {envio.isError ? (

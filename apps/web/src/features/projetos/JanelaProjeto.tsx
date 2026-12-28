@@ -16,6 +16,7 @@ import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { Marcador } from '@/shared/ui/Marcador'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { criarProjeto, editarProjeto, type Projeto } from './consultas'
 
 /** Projeto novo a partir de uma solicitação (F11-21, F11-22): cliente fixo, contrato e nome sugeridos. */
@@ -104,6 +105,7 @@ function Formulario({
             aoSalvar(salvo)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
     // Datas são <input type="date"> nativos: o erro de campo da API (início depois do prazo) vai embaixo à mão.
     const erroDe = (campo: string) => (envio.error instanceof ErroApi ? envio.error.doCampo(campo) : undefined)
@@ -121,7 +123,7 @@ function Formulario({
                 setEstimativaInvalida(Boolean(textoEstimativa) && estimativa === null)
                 if (textoEstimativa && estimativa === null) return
                 const data = (nome: string) => String(dados.get(nome) ?? '') || null
-                envio.mutate({
+                enviar({
                     nome: String(dados.get('nome')).trim(),
                     inicio: data('inicio'),
                     prazo: data('prazo'),

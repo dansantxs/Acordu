@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, daquiA, json, type Rotas } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 const ID = '0199f0a0-0000-7000-8000-0000000000b1'
 const semCronometro = () => new Response(null, { status: 204 })
@@ -278,6 +279,21 @@ describe('cronômetro', () => {
         expect(noFuso).toBe('08:40')
         await usuario.click(within(janela).getByRole('button', { name: 'Iniciar cronômetro' }))
         await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Começou antes' })).not.toBeInTheDocument())
+    })
+
+    // #384
+    it('ComecouAntes_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = app({
+            'GET /api/v1/cronometro': () => semCronometro(),
+            'POST /api/v1/cronometro/inicio': rota,
+        })
+        const usuario = userEvent.setup()
+        await abrir(`/tarefas/${ID}`)
+        await usuario.click(await screen.findByRole('button', { name: 'Começou antes?' }))
+        const campo = await screen.findByLabelText('Começou às')
+        fireEvent.change(campo, { target: { value: '08:40' } })
+        await conferirEnvioUnico(usuario, campo, chamadas, ['POST', '/api/v1/cronometro/inicio'], responder)
     })
 
     it('parar com outra duração manda a escolhida; inválida não manda (F12-04 a F12-06)', async () => {

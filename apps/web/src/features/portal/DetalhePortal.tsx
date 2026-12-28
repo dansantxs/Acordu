@@ -13,6 +13,7 @@ import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { AnexosDoPortal } from './AnexosDoPortal'
 import {
     aprovarEntrega,
@@ -173,6 +174,7 @@ function JanelaAjuste({
             aoFechar()
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     return (
         <Janela titulo="Pedir ajuste" aberta aoMudar={(a) => !a && aoFechar()} ocupada={envio.isPending}>
             <Form
@@ -180,7 +182,7 @@ function JanelaAjuste({
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     const motivo = String(new FormData(evento.currentTarget).get('motivo') ?? '').trim()
-                    if (motivo) envio.mutate(motivo)
+                    if (motivo) enviar(motivo)
                 }}
             >
                 {envio.isError && <Alerta>{mensagemDeErro(envio.error) ?? 'Conte o que falta.'}</Alerta>}

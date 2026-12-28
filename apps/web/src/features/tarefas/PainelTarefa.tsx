@@ -40,6 +40,7 @@ import {
 } from './consultas'
 import { HorasDaTarefa } from '@/features/apontamentos/HorasDaTarefa'
 import { BotaoCronometro } from '@/features/cronometro/Cronometro'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { Comentarios } from './Comentarios'
 import {
     ESTILO_STATUS_TAREFA,
@@ -441,12 +442,14 @@ function Checklist({ tarefa: t, editavel, aoMudar }: { tarefa: Tarefa; editavel:
     const [novo, setNovo] = useState('')
     const adicao = useMutation({
         mutationFn: (texto: string) => adicionarItem(t.id, texto),
-        onSuccess: () => {
-            setNovo('')
+        onSuccess: (_, texto) => {
+            // O que a pessoa já escreveu para o próximo item, com este no ar, fica no campo.
+            setNovo((atual) => (atual.trim() === texto ? '' : atual))
             aoMudar()
         },
         onError: avisarErro,
     })
+    const { enviar: adicionar } = useEnvioUnico(adicao)
     const marcacao = useMutation({
         mutationFn: ({ itemId, texto, feito }: { itemId: string; texto: string; feito: boolean }) =>
             editarItem(t.id, itemId, texto, feito),
@@ -464,7 +467,7 @@ function Checklist({ tarefa: t, editavel, aoMudar }: { tarefa: Tarefa; editavel:
 
     function enviar(evento: FormEvent) {
         evento.preventDefault()
-        if (novo.trim() && !bloqueio.bloqueado) adicao.mutate(novo.trim())
+        if (novo.trim() && !bloqueio.bloqueado) adicionar(novo.trim())
     }
     return (
         <section aria-labelledby="checklist" className="flex flex-col gap-2">
@@ -709,6 +712,7 @@ function JanelaEdicaoTarefa({
         mutationFn: (dados: { titulo: string; descricao: string | null }) => editarTarefa(tarefa, dados),
         onSuccess: aoSalvar,
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
     return (
         <Janela
@@ -727,7 +731,7 @@ function JanelaEdicaoTarefa({
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     const dados = new FormData(evento.currentTarget)
-                    envio.mutate({
+                    enviar({
                         titulo: String(dados.get('titulo')).trim(),
                         descricao: opcional(dados.get('descricao')),
                     })

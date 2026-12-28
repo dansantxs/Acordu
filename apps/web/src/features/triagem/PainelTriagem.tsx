@@ -20,6 +20,7 @@ import { Confirmacao } from '@/shared/ui/Confirmacao'
 import { Janela } from '@/shared/ui/Janela'
 import { Dado, PainelLateral } from '@/shared/ui/PainelLateral'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { CampoSolicitacaoAberta, type SolicitacaoEscolhida } from './CampoSolicitacaoAberta'
 import {
     baixarAnexoTriagem,
@@ -363,6 +364,7 @@ function FormularioConverter({
         },
         onError: (erro) => recarregarSeSaiu(conclusao.consultas, erro),
     })
+    const { enviar } = useEnvioUnico(envio)
     const campos = errosDeCampo(envio.error)
     // O pedido de cadastrar o remetente sai do campo do contato: o erro dele aparece ali.
     const erros = campos.cadastrarRemetente ? { ...campos, contatoId: campos.cadastrarRemetente } : campos
@@ -376,7 +378,7 @@ function FormularioConverter({
             validationErrors={erros}
             onSubmit={(evento) => {
                 evento.preventDefault()
-                if (clienteId && escolhido) envio.mutate()
+                if (clienteId && escolhido) enviar()
             }}
         >
             <p className="text-sm text-suave">
@@ -505,6 +507,7 @@ function FormularioJuntar({
         },
         onError: (erro) => recarregarSeSaiu(conclusao.consultas, erro),
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDaAcao(envio.error, ['solicitacaoId', 'contatoId']) : null
 
     return (
@@ -513,7 +516,7 @@ function FormularioJuntar({
             validationErrors={errosDeCampo(envio.error)}
             onSubmit={(evento) => {
                 evento.preventDefault()
-                if (solicitacao && escolhido) envio.mutate()
+                if (solicitacao && escolhido) enviar()
             }}
         >
             <p className="text-sm text-suave">

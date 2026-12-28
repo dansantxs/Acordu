@@ -7,6 +7,7 @@ import { avisar, avisarErro } from '@/shared/avisos/avisos'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { consultaPortal, enviarLogo, removerLogo, salvarPortal, type ConfiguracaoPortal } from './consultas'
 import { CabecalhoSecao } from './TelaConfiguracoes'
 
@@ -120,6 +121,7 @@ function Formulario({ portal }: { portal: ConfiguracaoPortal }) {
             avisar('Portal salvo.')
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const numero = Number(dias)
     const diasValidos = Number.isInteger(numero) && numero >= 1 && numero <= 60
     const erroDias = !diasValidos
@@ -135,7 +137,7 @@ function Formulario({ portal }: { portal: ConfiguracaoPortal }) {
                 evento.preventDefault()
                 if (!diasValidos) return
                 const nome = String(new FormData(evento.currentTarget).get('nomeExibido') ?? '').trim()
-                envio.mutate({ nomeExibido: nome || null, diasFechamentoAutomatico: numero })
+                enviar({ nomeExibido: nome || null, diasFechamentoAutomatico: numero })
             }}
         >
             {envio.isError && mensagemDeErro(envio.error) && <Alerta>{mensagemDeErro(envio.error)}</Alerta>}

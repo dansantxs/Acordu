@@ -10,6 +10,7 @@ import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Icone } from '@/shared/ui/Icone'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { abrirNoPortal, type Prioridade } from './consultas'
 import { TituloPortal } from './CascaPortal'
 
@@ -39,6 +40,7 @@ export function NovaSolicitacaoPortal() {
             void navegar({ to: '/portal/solicitacoes/$id', params: { id: s.id } })
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const adicionar = (arquivos: File[]) => {
         setProblema(null)
         const grandes = arquivos.filter((a) => a.size > TAMANHO_MAXIMO)
@@ -60,7 +62,7 @@ export function NovaSolicitacaoPortal() {
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     const dados = new FormData(evento.currentTarget)
-                    envio.mutate({
+                    enviar({
                         titulo: String(dados.get('titulo')).trim(),
                         descricao: String(dados.get('descricao') ?? '').trim() || null,
                     })

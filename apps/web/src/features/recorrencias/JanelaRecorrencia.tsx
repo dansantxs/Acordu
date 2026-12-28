@@ -20,6 +20,7 @@ import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { Marcador } from '@/shared/ui/Marcador'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { CampoEtiquetaAlvo } from './CampoEtiquetaAlvo'
 import {
     criarRecorrencia,
@@ -214,6 +215,7 @@ function Formulario({
             aoSalvar(salva)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
     const erroDe = (campo: string, origens: unknown[] = [envio.error, previa.error, previaAlvo.error]) => {
         for (const erro of origens) if (erro instanceof ErroApi && erro.doCampo(campo)) return erro.doCampo(campo)
@@ -248,7 +250,7 @@ function Formulario({
                     .split('\n')
                     .map((l) => l.trim())
                     .filter(Boolean)
-                envio.mutate({
+                enviar({
                     titulo: String(dados.get('modelo.titulo')).trim(),
                     descricao: opcional(dados.get('modelo.descricao')),
                     responsavelId: responsavel,

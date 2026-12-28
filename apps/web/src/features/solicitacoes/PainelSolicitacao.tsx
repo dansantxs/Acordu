@@ -30,6 +30,7 @@ import {
 import { JanelaNovaTarefa } from '@/features/tarefas/JanelaNovaTarefa'
 import { consultaContrato } from '@/features/contratos/consultas'
 import { JanelaProjeto } from '@/features/projetos/JanelaProjeto'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { Conversa } from './Conversa'
 import { JanelaContrato } from './JanelaContrato'
 import { JanelaLinkPortal } from './JanelaLinkPortal'
@@ -588,15 +589,19 @@ function AcoesStatus({
                 void consultas.invalidateQueries({ queryKey: ['solicitacoes', 'detalhe', s.id] })
         },
     })
+    const { enviar, limpar } = useEnvioUnico(transicao)
     const acoes = TRANSICOES[s.status]
     if (acoes.length === 0) return null
 
     const executar = (acao: AcaoStatus) => {
         if (acao === 'resolucao' || acao === 'reabertura' || acao === 'cancelamento') {
-            transicao.reset()
+            limpar()
             setJanela(acao)
-        } else transicao.mutate({ acao }, { onError: aoFalhar })
+        } else enviar({ acao }, { onError: aoFalhar })
     }
+    // Uma ação por vez: com uma no ar, a trava ignoraria a outra, e a resposta muda o status e as ações.
+    const noAr = (acao: AcaoStatus) => transicao.isPending && transicao.variables.acao === acao
+    const espera = (acao: AcaoStatus) => transicao.isPending && !noAr(acao)
     const principal = acoes[0]
     const demais = acoes.slice(1).filter((a) => a !== 'cancelamento')
 
@@ -606,7 +611,8 @@ function AcoesStatus({
                 <Botao
                     grava
                     onPress={() => executar(principal)}
-                    isPending={transicao.isPending && transicao.variables.acao === principal}
+                    isPending={noAr(principal)}
+                    isDisabled={espera(principal)}
                 >
                     {ROTULO_ACAO[principal]}
                 </Botao>
@@ -617,7 +623,8 @@ function AcoesStatus({
                     key={acao}
                     variante="secundario"
                     onPress={() => executar(acao)}
-                    isPending={transicao.isPending && transicao.variables.acao === acao}
+                    isPending={noAr(acao)}
+                    isDisabled={espera(acao)}
                 >
                     {ROTULO_ACAO[acao]}
                 </Botao>
@@ -626,6 +633,7 @@ function AcoesStatus({
                 <BotaoTexto
                     grava
                     onPress={() => executar('cancelamento')}
+                    isDisabled={espera('cancelamento')}
                     className="ml-auto rounded-couro px-2 py-1 text-sm text-suave hover:text-vermelho hover:underline"
                 >
                     {ROTULO_ACAO.cancelamento}
@@ -639,7 +647,7 @@ function AcoesStatus({
                 erro={transicao.error}
                 tarefasAbertas={tarefasAbertas}
                 podeMexerTarefas={podeMexerTarefas}
-                aoResolver={(solucao, tarefas) => transicao.mutate({ acao: 'resolucao', solucao, tarefas })}
+                aoResolver={(solucao, tarefas) => enviar({ acao: 'resolucao', solucao, tarefas })}
             />
             <JanelaMotivo
                 titulo="Reabrir solicitação"
@@ -649,7 +657,7 @@ function AcoesStatus({
                 aoMudar={(a) => !a && setJanela(null)}
                 ocupada={transicao.isPending}
                 erro={transicao.error}
-                aoConfirmar={(motivo) => transicao.mutate({ acao: 'reabertura', motivo })}
+                aoConfirmar={(motivo) => enviar({ acao: 'reabertura', motivo })}
             />
             <JanelaMotivo
                 tarefasAbertas={tarefasAbertas}
@@ -663,7 +671,7 @@ function AcoesStatus({
                 aoMudar={(a) => !a && setJanela(null)}
                 ocupada={transicao.isPending}
                 erro={transicao.error}
-                aoConfirmar={(motivo, tarefas) => transicao.mutate({ acao: 'cancelamento', motivo, tarefas })}
+                aoConfirmar={(motivo, tarefas) => enviar({ acao: 'cancelamento', motivo, tarefas })}
             />
         </div>
     )

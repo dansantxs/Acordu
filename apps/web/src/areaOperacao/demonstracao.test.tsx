@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrirSessaoOperacao, reiniciarSessaoOperacaoParaTestes, sessaoOperacao } from '@/shared/sessao/sessaoOperacao'
 import { abrir, daquiA, json, semSessao, servidor, type Rotas } from '@/testes/app'
+import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 
 // Spec do F14, empresa de demonstração na área (F14s: F14-87 a F14-90, F14-110), sobre a API do contrato §17.
 
@@ -118,6 +119,17 @@ describe('área de operação: empresa de demonstração', () => {
         })
         expect(screen.getByText('Ana Souza')).toBeInTheDocument()
         expect(screen.getByLabelText('E-mail da conta')).toHaveValue('')
+    })
+
+    // #384
+    it('Indicar_EnterDuasVezes_MandaUmPedidoPorVez', async () => {
+        const { rota, responder } = rotaPresa()
+        const chamadas = operando({ [`GET ${ROTA}`]: () => json(criada()), [`POST ${ROTA}/indicacoes`]: rota })
+        const usuario = userEvent.setup()
+        await abrir('/operacao/demonstracao')
+        const campo = await screen.findByLabelText('E-mail da conta')
+        await usuario.type(campo, ana.email)
+        await conferirEnvioUnico(usuario, campo, chamadas, ['POST', `${ROTA}/indicacoes`], responder)
     })
 
     it('Indicar_EmailSemConta400_MostraAExplicacaoNoCampo', async () => {

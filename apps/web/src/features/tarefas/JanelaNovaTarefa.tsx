@@ -17,6 +17,7 @@ import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { Marcador } from '@/shared/ui/Marcador'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { criarTarefa, type Tarefa } from './consultas'
 
 /** De onde a tarefa nasce quando vem do painel da solicitação ou do projeto (o cliente é herdado pela API). */
@@ -98,6 +99,7 @@ function Formulario({
             aoCriar(tarefa)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
 
     return (
@@ -111,7 +113,7 @@ function Formulario({
                 const estimativa = textoEstimativa ? lerDuracao(textoEstimativa) : null
                 setEstimativaInvalida(Boolean(textoEstimativa) && estimativa === null)
                 if (textoEstimativa && estimativa === null) return
-                envio.mutate({
+                enviar({
                     titulo: String(dados.get('titulo')).trim(),
                     descricao: opcional(dados.get('descricao')),
                     solicitacaoId: origem?.tipo === 'solicitacao' ? origem.id : null,

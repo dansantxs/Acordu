@@ -21,6 +21,7 @@ import { Janela } from '@/shared/ui/Janela'
 import { Pagina } from '@/shared/ui/Pagina'
 import { Dado } from '@/shared/ui/PainelLateral'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import {
     ajustarSaldo,
     consultaConsumo,
@@ -416,6 +417,7 @@ function JanelaAjuste({
             aoMudar(false)
         },
     })
+    const { enviar } = useEnvioUnico(envio)
     return (
         <Janela
             titulo="Ajustar saldo"
@@ -434,7 +436,7 @@ function JanelaAjuste({
                     const minutos = lerDuracao(String(dados.get('horas') ?? ''))
                     setInvalido(minutos === null)
                     if (minutos === null) return
-                    envio.mutate({
+                    enviar({
                         minutos,
                         motivo: String(dados.get('motivo')).trim(),
                         data: String(dados.get('data') ?? '') || null,

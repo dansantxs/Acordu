@@ -9,6 +9,7 @@ import { Botao } from '@/shared/ui/Botao'
 import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
+import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
 import { editarSolicitacao, type Solicitacao, type Solucao } from './consultas'
 
 /** Título e descrição (o resto do formulário muda direto no painel). */
@@ -27,6 +28,7 @@ export function JanelaEdicao({
         mutationFn: (dados: { titulo: string; descricao: string | null }) => editarSolicitacao(solicitacao, dados),
         onSuccess: aoSalvar,
     })
+    const { enviar } = useEnvioUnico(envio)
     const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
     return (
         <Janela
@@ -45,7 +47,7 @@ export function JanelaEdicao({
                 onSubmit={(evento) => {
                     evento.preventDefault()
                     const dados = new FormData(evento.currentTarget)
-                    envio.mutate({
+                    enviar({
                         titulo: String(dados.get('titulo')).trim(),
                         descricao: opcional(dados.get('descricao')),
                     })
