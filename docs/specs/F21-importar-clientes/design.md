@@ -8,7 +8,7 @@ Spec: [spec.md](spec.md). Processo: skill `fabrica:processo` §3.3 (plugin `fabr
 | **Data** | 28/12/2026 |
 | **Issue** | #318 |
 
-Os comportamentos estão nos cenários; aqui fica o **como**. As 11 perguntas da spec §4 são as escolhas do Daniel e estão em aberto até o G2: o design segue a recomendação de cada uma, e a §1.3 diz o que muda com as outras opções.
+Os comportamentos estão nos cenários; aqui fica o **como**. As 11 perguntas da spec §4 foram decididas pelo Daniel no chat em 28/12/2026 ("Aceitar as 11"): vale a recomendação de cada uma, e a §1.3 fica como registro do que as outras opções mudariam.
 
 Em uma frase: a API lê o arquivo, a prévia só confere, a confirmação recebe o mesmo arquivo de novo, confere outra vez e grava tudo numa transação; nada do arquivo fica guardado. **Sem tabela nova, sem migration, sem pacote novo e sem variável de ambiente nova.**
 

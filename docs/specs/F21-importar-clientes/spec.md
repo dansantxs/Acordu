@@ -28,7 +28,7 @@ Termos usados nos cenários:
 - **Linhas recusadas**: o CSV com as linhas com erro, para corrigir e reenviar (pergunta 2).
 - **Número da linha**: o da linha na planilha; o cabeçalho é a linha 1.
 - **Só leitura**: empresa VENCIDA ou CANCELADA (RF-EMP-02).
-- A importação só cria e nunca edita cliente ou contato que já existe; o `If-Match` não se aplica (o `409` do F21-70 é de outra causa). "Pergunta N" aponta para a seção 4; enquanto o G2 não decide, os cenários seguem a recomendação. Rotas, nomes de campo e de erro, onde o arquivo é lido, textos exatos e a divisão em PRs ficam para o design.
+- A importação só cria e nunca edita cliente ou contato que já existe; o `If-Match` não se aplica (o `409` do F21-70 é de outra causa). "Pergunta N" aponta para a seção 4; o Daniel escolheu a recomendação de todas no chat em 28/12/2026. Rotas, nomes de campo e de erro, onde o arquivo é lido, textos exatos e a divisão em PRs ficam para o design.
 
 ### Modelo e leitura do arquivo
 
@@ -153,7 +153,7 @@ Termos usados nos cenários:
 
 ## 4. Perguntas ao Daniel (G2)
 
-Nenhuma está decidida. Os cenários adotam a recomendação de cada uma.
+**Decididas pelo Daniel no chat em 28/12/2026 ("Aceitar as 11"): vale a recomendação de cada uma, como está escrita abaixo.** As opções ficam como registro.
 
 1. **Cliente que já existe.** Recomendo **pular e mostrar na prévia, sem sobrescrever** (F21-20 a F21-22, F21-40), contando como "já existe" o mesmo documento ou, sem documento num dos lados, o mesmo nome. Um arquivo velho não apaga dado novo, e reenviar é seguro. Opções: (a) atualizar o cadastrado com os dados do arquivo; (b) perguntar linha a linha; (c) comparar só pelo documento (quem não tem documento duplica ao reenviar).
 2. **Linhas com erro.** Recomendo **gravar as válidas e devolver as recusadas num CSV** para corrigir e reenviar (F21-38, F21-44, F21-45). Opção: (a) tudo ou nada: com um erro, nada entra até o arquivo estar todo certo.

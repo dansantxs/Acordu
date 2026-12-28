@@ -5,7 +5,7 @@
   "branch": "docs/F21-spec",
   "pr": {
     "id": "spec",
-    "numero": null
+    "numero": 393
   },
   "feitos": [],
   "contadores": {
@@ -25,5 +25,5 @@
     "F21-44: colunas ignoradas (ex.: Inativo) ficam fora do CSV das recusadas"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-28T16:20:43Z"
+  "atualizadoEm": "2026-12-28T17:35:06Z"
 }
