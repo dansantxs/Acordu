@@ -287,7 +287,7 @@ Decidido no marco 16 (14/10):
 
 **Situação de cada linha do arquivo de clientes:**
 - **`JA_EXISTE`** (será pulada): a empresa tem, ativo ou inativo, um cliente com o mesmo documento, sem pontuação; ou, se a linha ou o cadastrado não tem documento, um com o mesmo nome, sem diferenciar maiúsculas, acentos e espaços repetidos. Mesmo nome com documentos diferentes são dois clientes. Documento inválido só coincide pelo nome com cliente sem documento. Cliente de exemplo não conta. Se mais de um coincide, vem o ativo. Vence os erros das colunas e a repetição, porque nada da linha seria gravado, menos nos dois casos marcados com (*).
-- **`COM_ERRO`** (não será gravada), com todos os erros de uma vez, na ordem das colunas do modelo:
+- **`COM_ERRO`** (não será gravada), com todos os erros de uma vez: primeiro o de campos a mais, depois os das colunas, na ordem do modelo, e por fim o de "Exemplo" e o da linha repetida:
   - campos a mais do que o cabeçalho (*): os valores podem ter mudado de coluna;
   - valor que o cadastro recusa, com a mesma mensagem do `POST /clientes` (§4.1). Com qualquer das sete colunas do endereço preenchida, CEP, Logradouro, Cidade e UF são exigidos. Etiquetas são separadas por vírgula;
   - documento inválido que parece estragado pela planilha (notação científica ou zeros à esquerda perdidos): a mensagem do cadastro mais a sugestão de formatar a coluna como texto. O valor não é adivinhado;

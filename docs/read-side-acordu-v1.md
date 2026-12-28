@@ -230,7 +230,7 @@ A prévia faz duas leituras, pelos filtros globais e só depois de o arquivo ser
 
 A comparação é em memória, sem segunda regra em SQL:
 
-- **Chave do nome** (`ChaveDeNome`, Application): decomposição Unicode sem as marcas de acento, maiúsculas, espaços aparados e juntos. A mesma função vale para os dois lados: clientes, linhas, Responsável e títulos das colunas.
+- **Chave do nome** (`ChaveDeNome`, Application): decomposição Unicode sem as marcas de acento, maiúsculas, espaços aparados e juntos, caractere a caractere, para uma célula enorme custar só o tamanho dela. A mesma função vale para os dois lados: clientes, linhas, Responsável e títulos das colunas.
 - **Índice de clientes** (`IndiceDeClientes`): três dicionários, por documento, por nome e por nome só de quem não tem documento. Linha com documento válido procura por documento e, se não achar, por nome entre os sem documento; sem documento, por nome entre todos; com documento inválido, só por nome entre os sem documento. As linhas já aceitas do arquivo formam outro índice igual, que acha as repetidas.
 - **Índice da equipe** (`IndiceDaEquipe`): os Ids por nome; nenhum e mais de um são erros diferentes.
 

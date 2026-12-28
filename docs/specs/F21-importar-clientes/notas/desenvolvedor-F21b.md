@@ -13,6 +13,7 @@ Cenários: F21-15 a F21-25, F21-27, F21-28, F21-51, F21-74, F21-77 e F21-78. A p
 7. **Nome cadastrado com U+FFFE:** a API do cadastro o aceita, e a `ChaveDeNome` lançaria, o que daria `500` na prévia da empresa inteira. A `ChaveDeNome` agora troca o caractere; o arquivo com ele continua recusado.
 8. **Limpeza da mensagem** ("(Parameter 'x')"): estava escrita em três lugares; virou `ErroDeCampo.Mensagem`, usado também pelo `ManipuladorExcecoes`, pelo `ComandosCliente` e pelo `ComandosRecorrencia`, sem mudar o texto.
 9. **Observado, sem mudança:** a prévia mostra o nome do cliente que coincide a quem tem `cliente.gerenciar` (F21-20), sem exigir `cliente.ver`. Só faz diferença num papel personalizado com a primeira e sem a segunda: Dono e Membro têm as duas.
+10. **Célula enorme** (devolução 1): `DefinirEtiquetas` para na 11ª etiqueta distinta, com o mesmo erro. Uma lista que também tem etiqueta longa demais depois da 11ª passa a dar o erro do máximo, e não o do tamanho. O mesmo custo quadrático existia na `ChaveDeNome` (títulos, Nome, Responsável e "Exemplo"): o `Normalize` do texto inteiro reordena as marcas de acento seguidas, e 200 mil delas levaram 13 s aqui; agora vai caractere a caractere (1 milhão em 0,25 s). O `Split(',')` de 2 MB só de vírgulas ou de etiquetas repetidas fica entre 0,1 e 0,3 s, com o laço junto. As outras colunas conferem o tamanho antes ou percorrem o texto uma vez.
 
 ## Para os próximos PRs
 
