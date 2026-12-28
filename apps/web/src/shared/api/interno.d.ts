@@ -7060,6 +7060,12 @@ export interface components {
             etiquetas: string[]
             exemplo: boolean
         }
+        ClienteExistenteDto: {
+            /** Format: uuid */
+            id: string
+            nome: string
+            ativo: boolean
+        }
         ClienteNoAlvoDto: {
             cliente: components['schemas']['Referencia']
             temContrato: boolean
@@ -7635,7 +7641,9 @@ export interface components {
             numero: number | string
             nome: null | string
             situacao: components['schemas']['SituacaoDaLinha']
+            motivo: null | string
             erros: components['schemas']['ErroDaLinhaDto'][]
+            clienteExistente: null | components['schemas']['ClienteExistenteDto']
         }
         LinhaRelatorioHorasDto: {
             pessoa: null | components['schemas']['Referencia']
@@ -7894,6 +7902,8 @@ export interface components {
             linhasDoArquivo: number | string
             /** Format: int32 */
             novas: number | string
+            /** Format: int32 */
+            jaExistem: number | string
             /** Format: int32 */
             comErro: number | string
             colunasIgnoradas: string[]
@@ -8214,7 +8224,7 @@ export interface components {
         /** @enum {unknown} */
         SituacaoAcessoPortal: 'CONVIDADO' | 'ATIVO'
         /** @enum {unknown} */
-        SituacaoDaLinha: 'NOVA' | 'COM_ERRO'
+        SituacaoDaLinha: 'NOVA' | 'JA_EXISTE' | 'COM_ERRO'
         /** @enum {unknown} */
         SituacaoEmpresa: 'TESTE' | 'ATIVA' | 'VENCIDA' | 'CANCELADA'
         /** @enum {unknown} */
