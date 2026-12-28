@@ -242,6 +242,24 @@ describe('detalhe da solicitação', () => {
         )
     })
 
+    it('AcoesDaSolicitacao_UmaNoAr_AsOutrasEsperamAResposta', async () => {
+        const { rota, responder } = rotaPresa()
+        app(EDITAR, { [`POST /api/v1/solicitacoes/${ID}/inicio`]: rota })
+        const usuario = userEvent.setup()
+        await abrir(`/solicitacoes/${ID}`)
+        const aside = await painel()
+        const cancelar = within(aside).getByRole('button', { name: 'Cancelar solicitação' })
+
+        await usuario.click(within(aside).getByRole('button', { name: 'Iniciar' }))
+        await vi.waitFor(() => expect(cancelar).toBeDisabled())
+
+        await responder()
+        await vi.waitFor(() => expect(cancelar).toBeEnabled())
+        await usuario.click(cancelar)
+        const janela = await screen.findByRole('dialog', { name: 'Cancelar a solicitação #1042?' })
+        expect(within(janela).getByRole('button', { name: 'Cancelar solicitação' })).toBeEnabled()
+    })
+
     it('segue e deixa de seguir', async () => {
         let seguindo = false
         const chamadas = app(['solicitacao.ver'], {

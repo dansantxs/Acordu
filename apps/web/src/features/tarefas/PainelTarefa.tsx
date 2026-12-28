@@ -442,8 +442,9 @@ function Checklist({ tarefa: t, editavel, aoMudar }: { tarefa: Tarefa; editavel:
     const [novo, setNovo] = useState('')
     const adicao = useMutation({
         mutationFn: (texto: string) => adicionarItem(t.id, texto),
-        onSuccess: () => {
-            setNovo('')
+        onSuccess: (_, texto) => {
+            // O que a pessoa já escreveu para o próximo item, com este no ar, fica no campo.
+            setNovo((atual) => (atual.trim() === texto ? '' : atual))
             aoMudar()
         },
         onError: avisarErro,

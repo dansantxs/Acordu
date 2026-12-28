@@ -187,6 +187,28 @@ describe('detalhe da tarefa', () => {
         await conferirEnvioUnico(usuario, campo, chamadas, ['POST', `/api/v1/tarefas/${ID}/itens`], responder)
     })
 
+    it('Checklist_TextoTrocadoComOItemNoAr_FicaNoCampo', async () => {
+        let responder = () => {}
+        const chamadas = app(EDITAR, {
+            [`POST /api/v1/tarefas/${ID}/itens`]: () =>
+                new Promise<Response>((r) => {
+                    responder = () => r(json({ id: 'i2', ordem: 2, texto: 'Instalar', feito: false }, 201))
+                }),
+        })
+        const usuario = userEvent.setup()
+        await abrir(`/tarefas/${ID}`)
+        const campo = within(await painel()).getByLabelText('Novo item da checklist')
+        await usuario.type(campo, 'Instalar{Enter}')
+        await vi.waitFor(() => expect(chamadas.filter((c) => c.caminho.endsWith('/itens'))).toHaveLength(1))
+        await usuario.clear(campo)
+        await usuario.type(campo, 'Testar o forno')
+        const lidas = () => chamadas.filter((c) => c.metodo === 'GET' && c.caminho === `/api/v1/tarefas/${ID}`).length
+        const antes = lidas()
+        responder()
+        await vi.waitFor(() => expect(lidas()).toBeGreaterThan(antes))
+        expect(campo).toHaveValue('Testar o forno')
+    })
+
     it('checklist: adiciona, marca e tira itens', async () => {
         const chamadas = app(EDITAR, {
             [`POST /api/v1/tarefas/${ID}/itens`]: () =>
