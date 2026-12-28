@@ -7,6 +7,24 @@ namespace Acordu.Application.Clientes.Importacao;
 public static class ColunasImportacao
 {
     public const string Nome = "Nome";
+    public const string RazaoSocial = "Razão social";
+    public const string Documento = "Documento";
+    public const string InscricaoEstadual = "Inscrição estadual";
+    public const string Email = "E-mail";
+    public const string Telefone = "Telefone";
+    public const string Cep = "CEP";
+    public const string Logradouro = "Logradouro";
+    public const string Numero = "Número";
+    public const string Complemento = "Complemento";
+    public const string Bairro = "Bairro";
+    public const string Cidade = "Cidade";
+    public const string Uf = "UF";
+    public const string Observacoes = "Observações";
+    public const string Responsavel = "Responsável";
+    public const string Etiquetas = "Etiquetas";
+
+    /// <summary>Só na leitura do arquivo de clientes: vem da exportação e não está no modelo (F21-77).</summary>
+    public const string Exemplo = "Exemplo";
 
     /// <summary>As duas colunas que o CSV das linhas recusadas acrescenta: aceitas no reenvio e ignoradas sem aviso (F21-45).</summary>
     private static readonly string[] DasRecusadas = ["Linha", "Erros"];
@@ -18,15 +36,15 @@ public static class ColunasImportacao
     public static EsquemaImportacao Clientes { get; } = new(
         "modelo-clientes.csv",
         [
-            Nome, "Razão social", "Documento", "Inscrição estadual", "E-mail", "Telefone", "CEP", "Logradouro", "Número",
-            "Complemento", "Bairro", "Cidade", "UF", "Observações", "Responsável", "Etiquetas",
+            Nome, RazaoSocial, Documento, InscricaoEstadual, Email, Telefone, Cep, Logradouro, Numero, Complemento, Bairro, Cidade,
+            Uf, Observacoes, Responsavel, Etiquetas,
         ],
-        ["Exemplo", .. DasRecusadas],
+        [Exemplo, .. DasRecusadas],
         [[Nome]]);
 
     public static EsquemaImportacao Contatos { get; } = new(
         "modelo-contatos.csv",
-        ["Documento do cliente", "Cliente", "Nome do contato", "E-mail", "Telefone", "Cargo"],
+        ["Documento do cliente", "Cliente", "Nome do contato", Email, Telefone, "Cargo"],
         DasRecusadas,
-        [["Documento do cliente", "Cliente"], ["Nome do contato"], ["E-mail"]]);
+        [["Documento do cliente", "Cliente"], ["Nome do contato"], [Email]]);
 }

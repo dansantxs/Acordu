@@ -27,8 +27,8 @@ public static class DecodificadorCsv
     }
 
     /// <summary>
-    /// Controle fora de tabulação e quebra de linha, ou U+FFFE: a marca de ordem do UTF-16 invertida, que não é caractere e é
-    /// o único valor que chega até aqui e faz o <see cref="string.Normalize()"/> da <see cref="ChaveDeNome"/> lançar.
+    /// Controle fora de tabulação e quebra de linha, ou U+FFFE: a marca de ordem do UTF-16 invertida, que não é caractere
+    /// e que o <see cref="string.Normalize()"/> da <see cref="ChaveDeNome"/> não aceita.
     /// </summary>
     private static bool NaoEDeTexto(char c) => c == '\uFFFE' || (char.IsControl(c) && c is not ('\t' or '\r' or '\n'));
 

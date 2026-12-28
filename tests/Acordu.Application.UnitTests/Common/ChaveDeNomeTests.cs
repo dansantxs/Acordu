@@ -20,4 +20,8 @@ public sealed class ChaveDeNomeTests
     [Fact]
     public void De_NomesDiferentes_ChavesDiferentes() =>
         ChaveDeNome.De("Bar do Zé").Should().NotBe(ChaveDeNome.De("Bar do Zeca"));
+
+    [Fact] // um nome cadastrado pela API pode ter o caractere que o Normalize não aceita
+    public void De_CaractereQueNaoSeNormaliza_NaoLanca() =>
+        ChaveDeNome.De("Padária\uFFFE").Should().Be("PADARIA\uFFFD");
 }

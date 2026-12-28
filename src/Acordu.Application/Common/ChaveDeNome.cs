@@ -9,13 +9,19 @@ namespace Acordu.Application.Common;
 /// </summary>
 public static class ChaveDeNome
 {
+    /// <summary>
+    /// O único caractere que faz o <see cref="string.Normalize()"/> lançar. O arquivo com ele é recusado antes, mas um nome já
+    /// cadastrado pode tê-lo, e um cadastro só não pode derrubar a prévia da empresa inteira.
+    /// </summary>
+    private const char Invalido = '\uFFFE';
+
     public static string De(string? nome)
     {
         if (string.IsNullOrWhiteSpace(nome))
             return string.Empty;
         var chave = new StringBuilder(nome.Length);
         var espaco = false;
-        foreach (var c in nome.Normalize(NormalizationForm.FormD))
+        foreach (var c in nome.Replace(Invalido, '\uFFFD').Normalize(NormalizationForm.FormD))
         {
             if (char.IsWhiteSpace(c))
             {
