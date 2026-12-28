@@ -1,7 +1,7 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "REVISANDO",
+  "etapa": "TESTANDO",
   "branch": "feat/F21c-confirmacao-clientes",
   "pr": {
     "id": "F21c",
@@ -22,8 +22,8 @@
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "devolucoesNaEtapa": 1,
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -33,9 +33,8 @@
     "G2": "PR #393 mesclado; \"Aceitar as 11\" (chat, 28/12/2026)"
   },
   "ressalvas": [
-    "F21-42: quem só perde o papel, sem sair da equipe, confirma com o token antigo até a renovação (ADRs 0007 e 0020), como no cadastro um a um",
-    "F21-44 e F21-45: se a planilha completar o cabeçalho com colunas sem título, a linha com campos a mais pode ser aceita no reenvio; visto só no código"
+    "F21-42: quem só perde o papel, sem sair da equipe, confirma com o token antigo até a renovação (ADRs 0007 e 0020), como no cadastro um a um"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-28T20:16:13Z"
+  "atualizadoEm": "2026-12-28T20:30:07Z"
 }
