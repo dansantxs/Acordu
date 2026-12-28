@@ -1,7 +1,7 @@
 {
   "marco": "F20",
   "issue": 317,
-  "etapa": "AGUARDANDO_MERGE",
+  "etapa": "CONCLUIDO",
   "branch": "feat/F20h-operacao-segundo-fator",
   "pr": {
     "id": "F20h",
@@ -39,6 +39,10 @@
     {
       "id": "F20g",
       "numero": 383
+    },
+    {
+      "id": "F20h",
+      "numero": 387
     }
   ],
   "contadores": {
