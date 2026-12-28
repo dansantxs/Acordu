@@ -88,7 +88,8 @@ acordu/
 │  │  │                                # IEnviadorEmail, IGeradorProtocolo
 │  │  ├─ Clientes/
 │  │  │  └─ Importacao/                # importação por CSV (F21): colunas e modelos (ColunasImportacao), leitura e recusas do arquivo
-│  │  │                                # (LeituraDoArquivo) e a prévia de clientes
+│  │  │                                # (LeituraDoArquivo), a conferência das linhas (ConferenciaDeClientes, ValidacaoDaLinha), a porta das leituras
+│  │  │                                # (IImportacaoClientes) e a prévia de clientes
 │  │  ├─ Contratos/
 │  │  ├─ Solicitacoes/                 # comandos/queries + handlers (CQRS-lite)
 │  │  ├─ Entregas/                     # entrega formal (F17): marcar e desmarcar (ComandosEntrega), registrar a leitura (RegistroDeLeitura), a porta da trava (IEntregasFormais) e os DTOs
@@ -124,6 +125,7 @@ acordu/
 │  │  │  ├─ Repositories/
 │  │  │  ├─ Consultas/                 # SQL do read side (helper com TenantId/ClienteId obrigatórios)
 │  │  │  ├─ Entregas/                  # entrega formal (F17): a trava da linha da entrega (SELECT … FOR UPDATE, ponto revisado do design D2)
+│  │  │  ├─ Importacao/                # importação por CSV (F21): clientes e equipe da empresa para o índice em memória
 │  │  │  ├─ AreaOperacao/              # consultas da área de operação (ponto revisado de IgnoreQueryFilters, ADR 0014)
 │  │  │  ├─ Exemplos/                  # o que é exemplo e a remoção, no tenant do contexto (F14r)
 │  │  │  ├─ Demonstracao/              # a empresa de demonstração da área: criar, restaurar, indicar (F14s)

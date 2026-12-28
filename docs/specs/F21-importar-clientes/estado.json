@@ -1,21 +1,25 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F21a-leitura-previa",
+  "etapa": "REVISANDO",
+  "branch": "feat/F21b-conferencia-clientes",
   "pr": {
-    "id": "F21a",
-    "numero": 395
+    "id": "F21b",
+    "numero": null
   },
   "feitos": [
     {
       "id": "spec",
       "numero": 393
+    },
+    {
+      "id": "F21a",
+      "numero": 395
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -25,10 +29,10 @@
     "G2": "PR #393 mesclado; \"Aceitar as 11\" (chat, 28/12/2026)"
   },
   "ressalvas": [
-    "F21-47, F21-48 e F21-52 têm só a parte do F21a testada",
-    "A prévia é parcial até o F21b: já existe, validação das colunas e valor de Exemplo passam como NOVA",
-    "O 413 do teto do corpo só é exercitado num Kestrel montado pelo teste, porque o TestServer não aplica o limite"
+    "F21-24 e F21-28: a parte gravada (responsável, ativo) se confere no F21c",
+    "F21-27: nome cadastrado com caractere de controle faz o CSV exportado ser recusado inteiro; só por leitura do código, improvável pela tela",
+    "F21-27: nome que começa por apóstrofo seguido de =, +, - ou @ perde o apóstrofo na volta (limite aceito no D11)"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-28T18:41:10Z"
+  "atualizadoEm": "2026-12-28T19:15:11Z"
 }
