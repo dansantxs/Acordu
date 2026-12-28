@@ -1,10 +1,9 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 28/12/2026 (deploy do F20).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 28/12/2026 (deploy das correções #384 e #385).
 
 ## Em revisão
 
-- **Testes do front não dependem do dia nem da hora** (#386, PR #391, branch `fix/386-testes-meia-noite`): só testes; três deles falhariam a partir de 1º/01/2027.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
@@ -24,6 +23,7 @@ Nenhum.
 ## Onde o produto está
 
 - Backend do v1 completo; frontend F1–F7 e marcos F8–F13 na `main`; F14 a F20 inteiros na `main`.
+- **Deploy das correções do F20** em 28/12 (`15dda74`): #384 (formulários não enviam em dobro, PR #389) e #385 (o "Ciente" dos textos legais renova o token vencido, PR #390); a #386 (PR #391) só mudou testes. Sem migration nem variável nova. Conferência à mão que falta: dois Enter em "Esqueci a senha" mandam um e-mail só.
 - **Deploy do F14** em 24/11 (`ae5f5e7`). Em 25/11 o Daniel zerou o banco de produção (schema `public` recriado e migrations aplicadas por um novo deploy) para recomeçar os testes: a migration do F14a pôs as empresas antigas em CANCELADA, e o expurgo apagaria as contas, inclusive a de operação. **Cadastro por convite aberto** (`CADASTRO_MODO=convite`); `TEXTOS_LEGAIS_PUBLICADOS` ausente (desligada). Conferidos pelo Daniel em 25/11: entrada na área de operação, lista de empresas, `/cadastro` mostrando a lista de espera e a entrada chegando à área.
 - **Deploy do pacote de melhorias** em 25/11 (`d6cb193`): fix #222 (link do convite sem sessão), #191 (só leitura nos controles), #213 (expurgo dos convites), #224 (convite para e-mail descartável recusado), #225 (marca de demonstração na área), #226 (redefinição de senha não sai para conta fictícia) e #208 ("Falar no WhatsApp"). Sem migration nem variável nova. O passo `expurgo-convites` roda no primeiro diário depois do deploy.
 - **Produção no ar** desde o primeiro deploy (12/11). Conferidos pelo Daniel em 12 e 13/11: F8-22, F8-26, F8-32 (fumaça de ponta a ponta), F9-47 (Turnstile no cadastro), F13-31 (avisos do deploy), WIF restrito, tokens do R2 separados, Resend verificado, MFA nas cinco contas, alerta de orçamento (R$ 10/mês, 50/90/100%), token de origem (404 direto, 200 pela borda), CORS só para `acordu.app.br` e `TempoReal__Sse=false`.
