@@ -8,7 +8,7 @@ import { comSessao, json, servidor } from '@/testes/app'
 import { definirLembrete } from './lembrete'
 import { useLembreteCronometro } from './useLembreteCronometro'
 
-// Expediente o dia inteiro, todo dia: o teste não depende da hora em que roda.
+// Expediente o dia inteiro, todo dia; o relógio parte do meio do dia, porque avançar além da meia-noite sai dele (#386).
 const sempre = {
     fusoHorario: 'America/Sao_Paulo',
     expediente: ['DOMINGO', 'SEGUNDA', 'TERCA', 'QUARTA', 'QUINTA', 'SEXTA', 'SABADO'].map((diaSemana) => ({
@@ -29,7 +29,11 @@ describe('useLembreteCronometro', () => {
             '/api/v1/configuracoes/calendario': () => json(sempre),
             '/api/v1/cronometro': () => new Response(null, { status: 204 }),
         })
-        vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'setTimeout', 'Date'] })
+        vi.useFakeTimers({
+            shouldAdvanceTime: true,
+            toFake: ['setInterval', 'setTimeout', 'Date'],
+            now: new Date('2026-10-23T15:00:00Z'),
+        })
     })
     afterEach(() => {
         vi.useRealTimers()

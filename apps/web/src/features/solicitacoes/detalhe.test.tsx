@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, daquiA, json, perfil, type Rotas } from '@/testes/app'
 import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
+import { comRelogioEm } from '@/testes/relogio'
+
+// Meio do dia: as horas relativas daqui não podem cair no dia anterior.
+comRelogioEm('2026-10-23T15:00:00Z')
 
 const ID = '0199f0a0-0000-7000-8000-0000000000a1'
 const RAFAEL = '0199f0a0-0000-7000-8000-000000000002'
@@ -44,7 +48,7 @@ const solicitacao = (mudancas: Record<string, unknown> = {}) => ({
     ...mudancas,
 })
 
-const resumo = {
+const resumo = () => ({
     id: ID,
     numero: 1042,
     titulo: 'Forno não liga',
@@ -55,11 +59,11 @@ const resumo = {
     abertaEm: daquiA(-3_600_000),
     prazoResolucao: null,
     situacaoSla: 'SEM_SLA',
-}
+})
 
 const app = (permissoes: string[], rotas: Rotas = {}) =>
     comPerfil(permissoes, {
-        'GET /api/v1/solicitacoes': () => json({ itens: [resumo], pagina: 1, tamanhoPagina: 50, total: 1 }),
+        'GET /api/v1/solicitacoes': () => json({ itens: [resumo()], pagina: 1, tamanhoPagina: 50, total: 1 }),
         [`GET /api/v1/solicitacoes/${ID}`]: () => json(solicitacao()),
         'GET /api/v1/equipe': () =>
             json([

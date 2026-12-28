@@ -1,12 +1,17 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import { fimDoMes, mesAtual } from '@/shared/format/datas'
+import { fimDoMes } from '@/shared/format/datas'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comContato, comPerfil, comSessao, json, perfil, servidor, type Chamada, type Rotas } from '@/testes/app'
 import { conferirPainelDeCadaAba } from '@/testes/abas'
+import { comRelogioEm } from '@/testes/relogio'
 
-const mes = mesAtual('America/Sao_Paulo')
+// As datas daqui são de 2026 e aparecem sem o ano.
+comRelogioEm('2026-10-20T15:00:00Z')
+
+/** O mês corrente do relógio do arquivo. */
+const mes = '2026-10'
 const PADARIA = '0199f0a0-0000-7000-8000-0000000000c1'
 const SILVA = '0199f0a0-0000-7000-8000-0000000000c2'
 const RAFAEL = '0199f0a0-0000-7000-8000-000000000002'
