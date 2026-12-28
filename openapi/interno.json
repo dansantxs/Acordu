@@ -2516,6 +2516,102 @@
         }
       }
     },
+    "/api/v1/importacoes/clientes/modelo.csv": {
+      "get": {
+        "tags": [
+          "Importações"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/importacoes/contatos/modelo.csv": {
+      "get": {
+        "tags": [
+          "Importações"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/importacoes/clientes/previa": {
+      "post": {
+        "tags": [
+          "Importações"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "arquivo"
+                ],
+                "type": "object",
+                "properties": {
+                  "arquivo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaImportacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contratos": {
       "get": {
         "tags": [
@@ -9345,6 +9441,24 @@
           }
         }
       },
+      "ErroDaLinhaDto": {
+        "required": [
+          "coluna",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "coluna": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
       "ErroWebRequest": {
         "required": [
           "mensagem",
@@ -10056,6 +10170,40 @@
           "ultimaEm": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "LinhaDaPreviaDto": {
+        "required": [
+          "numero",
+          "nome",
+          "situacao",
+          "erros"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaLinha"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroDaLinhaDto"
+            }
           }
         }
       },
@@ -11084,6 +11232,54 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PreferenciaDto"
+            }
+          }
+        }
+      },
+      "PreviaImportacaoDto": {
+        "required": [
+          "linhasDoArquivo",
+          "novas",
+          "comErro",
+          "colunasIgnoradas",
+          "linhas"
+        ],
+        "type": "object",
+        "properties": {
+          "linhasDoArquivo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "novas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comErro": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "colunasIgnoradas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaPreviaDto"
             }
           }
         }
@@ -12440,6 +12636,12 @@
           "ATIVO"
         ]
       },
+      "SituacaoDaLinha": {
+        "enum": [
+          "NOVA",
+          "COM_ERRO"
+        ]
+      },
       "SituacaoEmpresa": {
         "enum": [
           "TESTE",
@@ -13790,6 +13992,9 @@
     },
     {
       "name": "testhost"
+    },
+    {
+      "name": "Importações"
     },
     {
       "name": "Tarefas"

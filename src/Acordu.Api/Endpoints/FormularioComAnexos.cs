@@ -37,8 +37,13 @@ internal sealed class FormularioComAnexos
 
     /// <param name="campoArquivos">Campo dos arquivos no formulário (<c>anexos</c>, ou <c>logo</c>).</param>
     /// <param name="tamanhoMaximoCorpo">Limite do corpo inteiro; acima dele o Kestrel responde 413.</param>
+    /// <param name="limiteDeMemoria">
+    /// Bytes de cada arquivo mantidos em memória; o que passa disso vai para um arquivo temporário. Sem valor, o padrão do
+    /// ASP.NET (64 KB). Quem não pode deixar o conteúdo no disco passa ao menos o <paramref name="tamanhoMaximoCorpo"/>.
+    /// </param>
     public static async Task<FormularioComAnexos?> LerAsync(
-        HttpRequest requisicao, string campoArquivos, long tamanhoMaximoCorpo, CancellationToken cancellationToken)
+        HttpRequest requisicao, string campoArquivos, long tamanhoMaximoCorpo, CancellationToken cancellationToken,
+        int? limiteDeMemoria = null)
     {
         ArgumentNullException.ThrowIfNull(requisicao);
         if (!requisicao.HasFormContentType)
@@ -46,7 +51,9 @@ internal sealed class FormularioComAnexos
         if (requisicao.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limite)
             limite.MaxRequestBodySize = tamanhoMaximoCorpo;
 
-        var formulario = await requisicao.ReadFormAsync(cancellationToken);
+        var formulario = limiteDeMemoria is { } limiteEmBytes
+            ? await requisicao.ReadFormAsync(new FormOptions { MemoryBufferThreshold = limiteEmBytes }, cancellationToken)
+            : await requisicao.ReadFormAsync(cancellationToken);
         var arquivos = formulario.Files.GetFiles(campoArquivos)
             .Select(f => new ArquivoRecebido(Path.GetFileName(f.FileName), f.Length, f.OpenReadStream))
             .ToList();

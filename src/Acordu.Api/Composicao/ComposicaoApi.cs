@@ -380,6 +380,7 @@ internal static class ComposicaoApi
             api.MapGroup(string.Empty).RequireAuthorization(Politicas.Equipe),
             api.MapGroup("/portal").RequireAuthorization(Politicas.Portal).AddEndpointFilter(SessaoPortal.ConferirAsync));
         grupos.Interno.MapClientes();
+        grupos.Interno.MapImportacoes();
         grupos.Interno.MapContratos();
         grupos.Interno.MapSolicitacoes();
         grupos.Interno.MapTarefas();
