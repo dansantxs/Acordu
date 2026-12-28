@@ -225,3 +225,4 @@ Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na imple
   - **Desafio que o Acordu não assinou vai à trilha** como `desafio-vencido`, sem conta e com o e-mail vazio (no login, não vai): sem a linha, essa recusa faria menos trabalho que as outras.
   - **`dados` vazio no desligamento** (D12): exceção à conferência do F14-70 (`antes` e `depois` em toda ação da área), escrita na segurança §8 e no teste da trilha.
   - **A exigência do segundo fator é dita na entrada da área, a todos e antes de digitar**, nunca na recusa.
+- 28/12 — conferido no deploy de 28/12 (`1ea26eb`, execução 52283675473): migrations `SessoesDaConta`, `TrocasDeEmail` e `SegundoFator` aplicadas, `API_SEGUNDO_FATOR_CHAVE` aceita no passo das variáveis e health verde nos passos do workflow. O F20g e o F20h foram ao ar juntos, e não um antes do outro como na §1.3, porque o merge do F20h veio antes do deploy; as conferências à mão estão no `docs/estado.md`.
