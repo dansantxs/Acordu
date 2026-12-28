@@ -223,10 +223,12 @@ Ordem pedida pelo `?ordem=` (F19c), aplicada pela consulta da lista no banco, an
 
 ## 6d. Importação de clientes (F21b; RF-CLI-09, RF-CLI-11; contrato §4.4; design do F21, D6)
 
-A prévia faz duas leituras, pelos filtros globais e só depois de o arquivo ser aceito, qualquer que seja o número de linhas (`IImportacaoClientes`, com a implementação `Persistence.Importacao.ImportacaoClientes`):
+A prévia e a confirmação (F21c) fazem as mesmas duas leituras, pelos filtros globais e só depois de o arquivo ser aceito, qualquer que seja o número de linhas (`IImportacaoClientes`, com a implementação `Persistence.Importacao.ImportacaoClientes`):
 
 - **clientes:** `id`, `nome`, `documento` e `ativo` de todos os clientes da empresa com `exemplo = false`, na ordem `ativo DESC, nome, id` (com o mesmo dado em mais de um, a prévia mostra o primeiro);
 - **equipe:** Id e nome das pessoas com vínculo sem cliente.
+
+Na confirmação, as duas vêm depois da trava por empresa (convenções §1), para ver o que a importação anterior gravou.
 
 A comparação é em memória, sem segunda regra em SQL:
 
