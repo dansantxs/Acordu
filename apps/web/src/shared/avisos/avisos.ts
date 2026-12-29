@@ -21,11 +21,16 @@ const DURACAO_DESFAZER = 8_000
 
 export function avisar(
     texto: string,
-    opcoes: { desfazer?: () => unknown; acao?: { rotulo: string; executar: () => unknown } } = {},
+    opcoes: {
+        desfazer?: () => unknown
+        acao?: { rotulo: string; executar: () => unknown }
+        /** Fica até a pessoa fechar: para a ação que não dá para encontrar em outro lugar. */
+        ateFechar?: boolean
+    } = {},
 ): string {
     return filaDeAvisos.add(
         { texto, tom: 'neutro', desfazer: opcoes.desfazer, acao: opcoes.acao },
-        { timeout: opcoes.desfazer || opcoes.acao ? DURACAO_DESFAZER : DURACAO },
+        opcoes.ateFechar ? {} : { timeout: opcoes.desfazer || opcoes.acao ? DURACAO_DESFAZER : DURACAO },
     )
 }
 

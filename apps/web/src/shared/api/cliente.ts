@@ -42,7 +42,7 @@ const credenciais: RequestCredentials = 'include'
 const copias = new Map<string, { copia: Request; identidade: string | null }>()
 
 /** Conta e empresa do token (`sub` e `tenant_id`), ou `null` se ele não é um JWT legível. */
-function identidade(token: string | null): string | null {
+export function identidade(token: string | null): string | null {
     const carga = token?.split('.')[1]
     if (!carga) return null
     try {
@@ -55,7 +55,7 @@ function identidade(token: string | null): string | null {
 }
 
 /** A requisição saiu para outra empresa (ou outra conta) que não a da sessão de agora: não se repete nesta. */
-function erroEmpresaTrocada() {
+export function erroEmpresaTrocada() {
     return new ErroApi(409, {
         type: 'https://acordu.app.br/erros/empresa-trocada',
         status: 409,

@@ -169,10 +169,13 @@ export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: Fi
             titulo="Clientes"
             acoes={
                 podeGerenciar && (
-                    <Botao grava onPress={() => setNovo(true)}>
-                        <Icone nome="mais" />
-                        Novo cliente
-                    </Botao>
+                    <div className="flex flex-wrap gap-2">
+                        <LinkImportar />
+                        <Botao grava onPress={() => setNovo(true)}>
+                            <Icone nome="mais" />
+                            Novo cliente
+                        </Botao>
+                    </div>
                 )
             }
         >
@@ -236,9 +239,12 @@ export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: Fi
                                 titulo="Nenhum cliente ainda"
                                 acao={
                                     podeGerenciar && (
-                                        <Botao grava onPress={() => setNovo(true)}>
-                                            Cadastrar o primeiro cliente
-                                        </Botao>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Botao grava onPress={() => setNovo(true)}>
+                                                Cadastrar o primeiro cliente
+                                            </Botao>
+                                            <LinkImportar rotulo="Importar de uma planilha" />
+                                        </div>
                                     )
                                 }
                             >
@@ -263,5 +269,20 @@ export function ListaClientes({ perfil, filtros }: { perfil: Perfil; filtros: Fi
                 aoSalvar={(cliente) => void navegar({ to: '/clientes/$id', params: { id: cliente.id } })}
             />
         </Pagina>
+    )
+}
+
+/**
+ * Leva à importação por CSV (F21-59). É link, e não `<Botao grava>`, também na empresa só leitura: o modelo e a prévia
+ * são leitura, e lá só o botão de confirmar fica indisponível.
+ */
+function LinkImportar({ rotulo = 'Importar' }: { rotulo?: string }) {
+    return (
+        <Link
+            to="/clientes/importar"
+            className="inline-flex items-center justify-center rounded-couro border border-linha bg-superficie px-4 py-2 text-sm font-semibold text-tinta hover:bg-trilho"
+        >
+            {rotulo}
+        </Link>
     )
 }

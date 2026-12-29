@@ -18,6 +18,7 @@
   "semGraficos": [
     "src/routes/_app/solicitacoes/route.tsx",
     "src/routes/_app/clientes/index.tsx",
+    "src/routes/_app/clientes/importar.tsx",
     "src/routes/_app/contratos/index.tsx",
     "src/routes/_app/clientes/$id.tsx",
     "src/routes/_app/projetos/route.tsx",
@@ -27,6 +28,7 @@
   "comTabela": [
     "src/routes/_app/solicitacoes/route.tsx",
     "src/routes/_app/clientes/index.tsx",
+    "src/routes/_app/clientes/importar.tsx",
     "src/routes/_app/contratos/index.tsx",
     "src/routes/_app/projetos/route.tsx",
     "src/routes/_app/recorrencias/route.tsx",
