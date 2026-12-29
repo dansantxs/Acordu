@@ -5,7 +5,7 @@
   "branch": "feat/F21d-previa-contatos",
   "pr": {
     "id": "F21d",
-    "numero": null
+    "numero": 398
   },
   "feitos": [
     {
@@ -41,5 +41,5 @@
     "A parte de contatos de F21-44, 45, 47 a 49 e 57 está testada; a coluna Teste deles é completada no F21e"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T11:54:04Z"
+  "atualizadoEm": "2026-12-29T11:54:08Z"
 }
