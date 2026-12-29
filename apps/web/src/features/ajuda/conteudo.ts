@@ -223,6 +223,7 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         resumo: 'O cadastro dos clientes e, na ficha de cada um, tudo o que acontece com ele.',
         passos: [
             'Cadastre o cliente começando pelo CPF ou CNPJ: com o CNPJ, o Acordu busca os dados abertos da Receita e preenche o que estiver vazio (nome, razão social, endereço e telefone). Depois, responsável na equipe e etiquetas.',
+            'Para trazer muitos de uma vez, use "Importar": escolha Clientes ou Contatos, baixe o modelo, preencha na planilha, salve em CSV e escolha o arquivo. A prévia mostra, linha por linha, o que é novo, o que já existe e o que tem erro. Nada é gravado antes de você confirmar.',
             'Na ficha: Resumo (régua dos contratos), Em aberto, Contratos, Contatos e portal, Arquivos e Movimentos.',
             'Em "Contatos e portal", adicione os contatos e convide para o portal. "Só as próprias" mostra ao contato só as solicitações dele; "Todas do cliente", todas.',
             'Ao lado do telefone do cliente e de cada contato, "WhatsApp" abre a conversa no WhatsApp numa aba nova. Telefone sem DDI é tratado como do Brasil (+55); para outro país, cadastre com + e o código. O Acordu não envia nem guarda a conversa.',
@@ -232,12 +233,18 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
             'Inativar um cliente tira o acesso de todos os contatos ao portal; reativar não devolve: é preciso convidar de novo.',
             '"Arquivos" junta os anexos de todas as conversas e comentários do cliente.',
             'Cliente com a marca "exemplo" é dos dados de exemplo: fictício, e sai com tudo o que é dele quando os exemplos são apagados no Hoje.',
+            'Importe os clientes antes dos contatos: cada contato entra num cliente já cadastrado e ativo, pelo documento ou, sem ele, pelo nome. Importar um contato não o convida para o portal.',
+            'A importação só cria: cliente com o mesmo documento, ou com o mesmo nome quando falta o documento em um dos dois, é pulado e não muda em nada. Contato com o e-mail de outro contato ativo do mesmo cliente também.',
+            'As linhas com erro ficam de fora, e as outras entram. "Baixar as linhas com erro" traz só elas, com o motivo em cada uma: corrija e envie esse mesmo arquivo.',
+            'Cada arquivo leva até 1.000 linhas e 2 MB; se tiver mais, divida. O arquivo exportado em "Exportar CSV" também serve, e o Acordu avisa quais colunas não entram.',
+            'A planilha pode apagar o zero do começo ou trocar o CPF ou CNPJ por algo como 1,23E+13. Antes de preencher, formate a coluna Documento como texto.',
             'Na lista, clique no cabeçalho Nome para ordenar: o primeiro clique ordena de A a Z, o segundo de Z a A e o terceiro volta à ordem de sempre. A ordem vale para a lista inteira, não só para a página, e fica no endereço.',
             'Para ver os clientes de um responsável ou de uma etiqueta, use o filtro (o funil) no cabeçalho Responsável ou Etiquetas. A busca e "Mostrar inativos" ficam acima da lista. "Limpar filtros" tira a busca e os filtros e mantém "Mostrar inativos" e a ordem.',
             ...DICAS_DA_TABELA,
         ],
         imagens: [
             { captura: 'cliente', legenda: 'A ficha de um cliente, com a régua do contrato e o que está em aberto.' },
+            { captura: 'importar-clientes', legenda: 'A prévia da importação, com a situação de cada linha.' },
         ],
     },
     {
@@ -664,7 +671,7 @@ export const SECOES_AJUDA: SecaoAjuda[] = [
         dicas: [
             'Nos últimos 7 dias do teste, uma faixa no topo de todas as telas mostra quantos dias faltam e com quem falar para ativar.',
             'Os Donos também recebem por e-mail: 7 dias e 1 dia antes do fim do teste, no dia em que a empresa fica só leitura (com a data em que os dados serão apagados) e 7 dias antes de apagar. Antes de confirmar o e-mail de quem criou a empresa, só essa pessoa recebe.',
-            'Quando o teste acaba sem ativação (ou a conta é cancelada), a empresa fica só leitura: dá para consultar tudo, inclusive os relatórios e os anexos, mas não criar nem mudar nada. Os botões de gravar, os menus ⋯, os campos que salvam ao mudar e o arrastar no quadro e no plano da semana ficam indisponíveis, e a faixa explica desde quando e até quando os dados ficam guardados.',
+            'Quando o teste acaba sem ativação (ou a conta é cancelada), a empresa fica só leitura: dá para consultar tudo, inclusive os relatórios e os anexos, mas não criar nem mudar nada. Na importação, o modelo e a prévia funcionam; confirmar, não. Os botões de gravar, os menus ⋯, os campos que salvam ao mudar e o arrastar no quadro e no plano da semana ficam indisponíveis, e a faixa explica desde quando e até quando os dados ficam guardados.',
             'No só leitura continuam valendo entrar, sair, trocar de empresa, a sua senha, o sino, as suas preferências de aviso, o link da agenda, seguir itens, o "Ciente" dos termos e da política e "Sugerir melhoria".',
             'Os dados ficam guardados por 30 dias depois do início do só leitura; depois disso, são apagados. Ativar a conta antes disso devolve tudo como estava.',
             'Nesse tempo, nada sai para os clientes: sem avisos por e-mail, sem recorrências geradas. O portal continua mostrando o que eles já viam, mas não aceita envios.',

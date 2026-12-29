@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { semViolacaoCsp, semViolacaoSeria, vigiarCsp } from './conferencias'
 import { criarDadosDaFumaca, type DadosDaFumaca } from './dadosDaFumaca'
@@ -891,4 +892,151 @@ test('AreaDeOperacao_AbasDasEmpresas_SemViolacaoDeCspNemDeAxeESemTabelaNemGrafic
     await expect(email).toBeFocused()
     await conferirTela(page)
     expect(pedidos).toEqual([])
+})
+
+test('Importacao_ClientesEContatosSoPeloTecladoNosDoisTemasEEm375px_SemViolacaoDeCspNemDeAxe', async ({ page }) => {
+    // F21f (F21-56, F21-65 a F21-69), com a API de verdade: o arquivo escolhido, a prévia, o resultado e as recusadas.
+    test.setTimeout(120_000)
+    const nome = (n: number) => `Importado ${String(n).padStart(2, '0')} ${sufixo}`
+    const comHtml = `<img src=x onerror=alert(1)> ${sufixo}`
+    const linhas = [
+        'Nome;Documento;E-mail;Coluna minha',
+        `${comHtml};;;`,
+        ...Array.from({ length: 55 }, (_, i) => `${nome(i + 1)};;;`),
+        `Com erro ${sufixo};123;sem-arroba;`,
+        `${nome(1)};;;`,
+    ]
+    const escolher = async (rotulo: string, conteudo: string) => {
+        const abrindo = page.waitForEvent('filechooser')
+        await tabAte(page, page.getByRole('button', { name: rotulo }), 40)
+        await page.keyboard.press('Enter')
+        const arquivo = { name: 'planilha.csv', mimeType: 'text/csv', buffer: Buffer.from(`\uFEFF${conteudo}`) }
+        await (await abrindo).setFiles(arquivo)
+    }
+    const estreita = async () => {
+        await page.setViewportSize({ width: 375, height: 800 })
+        // A tabela rola dentro da própria caixa, e a página não rola de lado (F21-69).
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+        const caixa = grade.locator('xpath=..')
+        expect(await caixa.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true)
+        await conferirTela(page)
+        await page.setViewportSize({ width: 1280, height: 720 })
+    }
+    const mudarTema = async (tema: 'claro' | 'escuro') => {
+        await page.getByRole('button', { name: new RegExp(conta.nome) }).click()
+        await page.getByRole('menuitem', { name: /^Tema escuro/ }).click()
+        await expect(page.locator('html')).toHaveAttribute('data-tema', tema)
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('menu')).toHaveCount(0)
+    }
+    const grade = page.getByRole('grid', { name: 'Linhas do arquivo' })
+    // O elemento com o foco, alcançado pelo teclado, tem contorno ou anel (F21-66).
+    const focoVisivel = async () =>
+        expect(
+            await page.evaluate(() => {
+                const e = getComputedStyle(document.activeElement!)
+                return (e.outlineStyle !== 'none' && parseFloat(e.outlineWidth) > 0) || e.boxShadow !== 'none'
+            }),
+        ).toBe(true)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await entrar(page, '/clientes')
+    await expect(page.getByRole('grid', { name: 'Clientes' })).toBeVisible()
+    await tabAte(page, page.getByRole('link', { name: 'Importar', exact: true }))
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/clientes\/importar$/)
+    await expect(page.getByRole('radiogroup', { name: 'O que importar' })).toBeVisible()
+    await conferirTela(page)
+    // Também a tela antes da prévia e o erro do arquivo nos dois temas (F21-68).
+    await mudarTema('escuro')
+    await conferirTela(page)
+
+    const modelo = page.waitForEvent('download')
+    await tabAte(page, page.getByRole('button', { name: 'Baixar o modelo de clientes' }))
+    await focoVisivel()
+    await page.keyboard.press('Enter')
+    expect((await modelo).suggestedFilename()).toBe('modelo-clientes.csv')
+
+    // Erro do arquivo inteiro: anunciado, e o mesmo botão escolhe outro.
+    await escolher('Escolher o arquivo', 'Coluna\nvalor\n')
+    await expect(page.getByRole('alert')).toContainText('Nome')
+    await conferirTela(page)
+    await mudarTema('claro')
+    await conferirTela(page)
+
+    await escolher('Escolher outro arquivo', linhas.join('\r\n'))
+    await expect(page.getByText('58 linhas no arquivo: 56 clientes novos, 0 já existem e 2 com erro.')).toBeVisible()
+    await expect(page.getByText(/Colunas que não entram na importação: Coluna minha/)).toBeVisible()
+    await expect(grade.getByText(comHtml)).toBeVisible()
+    await expect(grade.locator('img')).toHaveCount(0)
+    await conferirTela(page)
+    await estreita()
+    await mudarTema('escuro')
+    await conferirTela(page)
+    await estreita()
+
+    // Percorre a prévia: página 2, filtro das com erro e a grade pelas setas.
+    await tabAte(page, page.getByRole('button', { name: 'Próxima' }))
+    await focoVisivel()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Página 2 de 2 · 58 no total')).toBeVisible()
+    await expect(grade.getByText(`Com erro ${sufixo}`)).toBeVisible()
+    await conferirTela(page)
+    await page.getByRole('radio', { name: 'Todas (58)' }).focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('radio', { name: 'Com erro (2)' })).toBeChecked()
+    await expect(grade.getByRole('row')).toHaveCount(3)
+    await conferirTela(page)
+
+    // Dois Enter com o pedido no ar: uma importação só, e o foco vai ao título do resultado.
+    const confirmacoes = await comEsperaNoEnvio(page, '**/importacoes/clientes')
+    await page.getByRole('heading', { name: 'Arquivo' }).focus()
+    await tabAte(page, page.getByRole('button', { name: 'Importar 56 clientes' }), 40)
+    await focoVisivel()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Importação terminada' })).toBeFocused()
+    await focoVisivel()
+    expect(confirmacoes()).toBe(1)
+    await expect(page.getByText('56 clientes importados, 0 já existiam e 2 linhas recusadas.')).toBeVisible()
+    await conferirTela(page)
+    await estreita()
+    await mudarTema('claro')
+    await conferirTela(page)
+
+    const baixando = page.waitForEvent('download')
+    await page.getByRole('heading', { name: 'Importação terminada' }).focus()
+    await tabAte(page, page.getByRole('button', { name: 'Baixar as linhas com erro' }), 40)
+    await focoVisivel()
+    await page.keyboard.press('Enter')
+    const recusadas = await baixando
+    expect(recusadas.suggestedFilename()).toBe('clientes-recusados.csv')
+    const csv = readFileSync(await recusadas.path(), 'utf8')
+    expect(csv).toMatch(/^\uFEFFNome;/)
+    expect(csv).toContain(`Com erro ${sufixo};`)
+    expect(csv.trim().split('\r\n')).toHaveLength(3)
+
+    // Contatos, na mesma visita: um entra no cliente que acabou de ser importado, o outro não acha o cliente.
+    await tabAte(page, page.getByRole('button', { name: 'Importar outro arquivo' }), 40)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Arquivo' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('radio', { name: 'Contatos' })).toBeChecked()
+    await escolher(
+        'Escolher o arquivo',
+        ['Cliente;Nome do contato;E-mail', `${nome(1)};Rui;rui@exemplo.com`, 'Ninguém;Lia;lia@exemplo.com'].join('\n'),
+    )
+    await expect(page.getByText('2 linhas no arquivo: 1 contato novo, 0 já existem e 1 com erro.')).toBeVisible()
+    await conferirTela(page)
+    await tabAte(page, page.getByRole('button', { name: 'Importar 1 contato' }), 40)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { name: 'Importação terminada' })).toBeFocused()
+    await conferirTela(page)
+
+    // A lista já traz os novos, sem recarregar (F21-65).
+    await tabAte(page, page.getByRole('link', { name: 'Ver os clientes' }), 40)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('grid', { name: 'Clientes' }).getByRole('link', { name: nome(1) })).toBeVisible()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
 })

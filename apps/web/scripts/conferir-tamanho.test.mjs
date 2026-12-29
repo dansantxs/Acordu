@@ -245,8 +245,10 @@ describe('conferir-tamanho', () => {
                 'src/routes/_app/tarefas/',
             ]),
         )
-        expect(limites.semGraficos).toEqual(expect.arrayContaining(LISTAGENS))
-        expect([...limites.comTabela].sort()).toEqual([...LISTAGENS].sort())
+        // As listagens e a prévia da importação de clientes (F21f), que usa a mesma tabela.
+        const COM_TABELA = [...LISTAGENS, 'src/routes/_app/clientes/importar.tsx']
+        expect(limites.semGraficos).toEqual(expect.arrayContaining(COM_TABELA))
+        expect([...limites.comTabela].sort()).toEqual(COM_TABELA.sort())
         expect([...limites.comGraficos].sort()).toEqual(
             ['src/routes/_app/contratos/$id.tsx', 'src/routes/_app/panorama.tsx'].sort(),
         )

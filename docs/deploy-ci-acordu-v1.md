@@ -257,4 +257,5 @@ As sessões abertas caem (as contas não existem mais) e o diário seguinte roda
 - [ ] Domínio de envio verificado no Resend (SPF/DKIM) antes do primeiro e-mail a cliente.
 - [ ] Política de privacidade informa dados hospedados nos EUA (LGPD, transferência internacional): página `https://acordu.app.br/privacidade` (F14f, segurança §6), com o texto revisado pelo Daniel e os marcadores "a preencher" resolvidos antes de valer.
 - [ ] **Antes do deploy do F20h:** o F20g está no ar, e cada operador de `API_OPERACAO_OPERADORES` ligou o segundo fator na própria conta (Minha conta) e guardou os códigos de recuperação fora do celular. Sem isso, a área de operação responde `404` a ele; o conserto é ligar o fator (o login não muda) ou, sem o aplicativo e os códigos, o procedimento do setup-infra ("Operador sem o segundo fator").
+- [ ] **No deploy que publicar o F21:** uma importação real de 1.000 linhas, com o tempo da prévia e da confirmação anotado (F21-58: até 10 s cada; a medida local deu 0,4 s, e o Neon é mais lento).
 - [ ] MFA com códigos de recuperação em Google, Neon, Cloudflare, GitHub e Resend.

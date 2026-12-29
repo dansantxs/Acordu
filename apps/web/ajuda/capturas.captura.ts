@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { CAPTURAS, TAMANHO_CAPTURA, type CapturaAjuda } from '../src/features/ajuda/capturas'
-import { criarDemonstracao, type Demonstracao } from './demonstracao'
+import { CLIENTES_FICTICIOS, criarDemonstracao, type Demonstracao } from './demonstracao'
 
 /**
  * Bot das capturas do manual (M2): cria a empresa de demonstração, entra como a Dona e fotografa cada tela listada em
@@ -59,6 +59,26 @@ const RECEITAS: Record<CapturaAjuda, Receita> = {
     'tarefas-quadro': { rota: () => '/tarefas?modo=quadro', pronto: texto('Catálogo de produtos') },
     horas: { rota: () => '/horas', pronto: texto('Caixa de e-mail criada') },
     cliente: { rota: (d) => `/clientes/${d.clienteId}`, pronto: titulo('Padaria Grão Dourado') },
+    // A prévia da importação (F21f), sem confirmar: o arquivo sai dos dados fictícios (os contatos das empresas entram
+    // como clientes novos, as empresas já existem) e tem um documento errado, para mostrar as três situações.
+    'importar-clientes': {
+        rota: () => '/clientes/importar',
+        pronto: titulo('Importar clientes e contatos'),
+        preparar: async (p) => {
+            const [comErro, ...novos] = CLIENTES_FICTICIOS.map((c) => c.contato.nome)
+            const linhas = [
+                ...novos.map((nome) => `${nome};`),
+                ...CLIENTES_FICTICIOS.map((c) => `${c.nome};`),
+                `${comErro};123`,
+            ]
+            await p.locator('input[type="file"]').setInputFiles({
+                name: 'clientes.csv',
+                mimeType: 'text/csv',
+                buffer: Buffer.from(['Nome;Documento', ...linhas].join('\n')),
+            })
+            await expect(p.getByRole('grid', { name: 'Linhas do arquivo' })).toBeVisible()
+        },
+    },
     // A evolução do consumo baixa sob demanda (F19m): a foto espera o gráfico.
     contrato: {
         rota: (d) => `/contratos/${d.contratoId}`,

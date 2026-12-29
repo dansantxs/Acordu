@@ -15,6 +15,16 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-29',
+        publico: 'equipe',
+        titulo: 'Importe clientes e contatos de uma planilha',
+        itens: [
+            'Em Clientes, "Importar" traz a sua carteira de uma vez: baixe o modelo, preencha na planilha, salve em CSV e escolha o arquivo. Os contatos entram do mesmo jeito, num segundo arquivo.',
+            'Antes de gravar, uma prévia mostra o que é novo, o que já existe e o que tem erro. Só entram os novos, e só depois de você confirmar.',
+            'As linhas com erro podem ser baixadas, com o motivo em cada uma, para corrigir e enviar de novo.',
+        ],
+    },
+    {
         data: '2026-12-25',
         publico: 'equipe',
         titulo: 'Sua conta mais segura',

@@ -2,10 +2,10 @@
   "marco": "F21",
   "issue": 318,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F21e-confirmacao-contatos",
+  "branch": "feat/F21f-tela-importacao",
   "pr": {
-    "id": "F21e",
-    "numero": 400
+    "id": "F21f",
+    "numero": 402
   },
   "feitos": [
     {
@@ -27,11 +27,15 @@
     {
       "id": "F21d",
       "numero": 398
+    },
+    {
+      "id": "F21e",
+      "numero": 400
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -41,9 +45,10 @@
     "G2": "PR #393 mesclado; \"Aceitar as 11\" (chat, 28/12/2026)"
   },
   "ressalvas": [
-    "F21-58: a medida é dos casos de uso, local, sem HTTP nem JSON; pior caso 0,4 s contra 10 s",
-    "Quem cadastra o contato à mão e perde a corrida recebe 500, comportamento anterior; cabe issue"
+    "Ida e volta de empresa (A, B, A) com a confirmação no ar: a tela não mostra que ela ainda está em andamento; o aviso do fim sai e a API não duplica",
+    "O aviso com Baixar recusadas fecha ao trocar de empresa; reenviar o arquivo mostra de novo as linhas com erro",
+    "Sem conferência com leitor de tela de verdade, Firefox e Safari"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T12:54:22Z"
+  "atualizadoEm": "2026-12-29T14:17:09Z"
 }

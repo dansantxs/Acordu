@@ -101,6 +101,17 @@ describe('ajuda', () => {
         expect(secao.imagens?.length).toBeGreaterThan(0)
     })
 
+    it('Ajuda_Clientes_ExplicaAImportacaoEAsLinhasComErro', () => {
+        const secao = SECOES_AJUDA.find((x) => x.id === 'clientes')!
+        const texto = [...(secao.passos ?? []), ...(secao.dicas ?? [])].join(' ')
+        expect(texto).toContain('Nada é gravado antes de você confirmar')
+        expect(texto).toContain('Importe os clientes antes dos contatos')
+        expect(texto).toContain('"Baixar as linhas com erro"')
+        expect(texto).toContain('1.000 linhas e 2 MB')
+        expect(texto).toContain('formate a coluna Documento como texto')
+        expect(secao.imagens?.map((i) => i.captura)).toContain('importar-clientes')
+    })
+
     // F20-73
     it('Ajuda_MinhaConta_ExplicaSenhaEmailSessoesESegundoFatorComMarcadorDoFornecedor', async () => {
         comPerfil([])

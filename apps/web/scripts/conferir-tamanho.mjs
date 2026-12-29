@@ -8,7 +8,7 @@
 //   `tamanho.json`). A entrada vale pelas importações estáticas; as rotas, pelas estáticas e pelas sob demanda (o que
 //   a tela pode baixar), sem seguir as rotas que a entrada importa sob demanda;
 // - falha se a tabela ou os gráficos saírem em mais de um arquivo, ou se uma tela de `comTabela` ou `comGraficos`
-//   (as seis listagens; o Panorama e a página do contrato) não alcançar o seu (F19-97, no conjunto no F19n).
+//   (as listagens e a importação; o Panorama e a página do contrato) não alcançar o seu (F19-97, no conjunto no F19n).
 // Uso: `node scripts/conferir-tamanho.mjs [pasta] [tamanho.json]` (padrão `dist` e `tamanho.json` de apps/web).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

@@ -14,6 +14,7 @@ export const CAPTURAS = [
     'tarefas-quadro',
     'horas',
     'cliente',
+    'importar-clientes',
     'contrato',
     'projetos',
     'recorrencias',
