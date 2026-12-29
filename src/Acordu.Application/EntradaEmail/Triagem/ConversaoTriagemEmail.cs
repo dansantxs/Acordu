@@ -132,6 +132,9 @@ public sealed class ConversaoTriagemEmail
         catch (Exception excecao) when (cadastrar && _simultaneos.EmailGravadoNoMeio(excecao))
         {
             await _anexos.DescartarAsync(copias);
+            // Quem cadastrou o remetente pode ter sido outra conversão deste mesmo item: aí ele já saiu da triagem (F15-81).
+            if (!await _triagem.ExisteAsync(item.Id, cancellationToken))
+                throw new TriagemJaTratadaException("Este e-mail já foi tratado por outra pessoa da equipe.", excecao);
             throw EmailDuplicadoException.DoContato(contato.Email, excecao);
         }
         catch
