@@ -21,23 +21,25 @@ public sealed partial class ImportacaoClientesTests(ApiFixture api)
 {
     private const string Previa = "/api/v1/importacoes/clientes/previa";
 
+    private const string PreviaDeContatos = "/api/v1/importacoes/contatos/previa";
+
     private const string BaseTipos = "https://acordu.app.br/erros/";
 
     private static readonly string[] Modelos = ["/api/v1/importacoes/clientes/modelo.csv", "/api/v1/importacoes/contatos/modelo.csv"];
 
     private static readonly Encoding Windows1252 = CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
 
-    private static async Task<HttpResponseMessage> EnviarAsync(HttpClient http, string token, HttpContent? corpo)
+    private static async Task<HttpResponseMessage> EnviarAsync(HttpClient http, string token, HttpContent? corpo, string rota = Previa)
     {
-        using var pedido = new HttpRequestMessage(HttpMethod.Post, new Uri(Previa, UriKind.Relative)) { Content = corpo };
+        using var pedido = new HttpRequestMessage(HttpMethod.Post, new Uri(rota, UriKind.Relative)) { Content = corpo };
         pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await http.SendAsync(pedido);
     }
 
-    private async Task<(HttpStatusCode Status, JsonElement Corpo)> PreverAsync(string token, HttpContent? corpo)
+    private async Task<(HttpStatusCode Status, JsonElement Corpo)> PreverAsync(string token, HttpContent? corpo, string rota = Previa)
     {
         using var http = api.NovoHttp();
-        using var resposta = await EnviarAsync(http, token, corpo);
+        using var resposta = await EnviarAsync(http, token, corpo, rota);
         return (resposta.StatusCode, await Equipe.JsonAsync(resposta));
     }
 
@@ -392,11 +394,14 @@ public sealed partial class ImportacaoClientesTests(ApiFixture api)
             resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
 
-        using var grande = Formulario(new byte[(2 * 1024 * 1024) + 1]);
-        (await PreverAsync(token, grande)).Status.Should().Be(HttpStatusCode.Forbidden);
-        using var json = JsonContent.Create(new { arquivo = "x" });
-        (await PreverAsync(token, json)).Status.Should().Be(HttpStatusCode.Forbidden);
-        (await PreverAsync(token, null)).Status.Should().Be(HttpStatusCode.Forbidden);
+        foreach (var rota in new[] { Previa, PreviaDeContatos })
+        {
+            using var grande = Formulario(new byte[(2 * 1024 * 1024) + 1]);
+            (await PreverAsync(token, grande, rota)).Status.Should().Be(HttpStatusCode.Forbidden, rota);
+            using var json = JsonContent.Create(new { arquivo = "x" });
+            (await PreverAsync(token, json, rota)).Status.Should().Be(HttpStatusCode.Forbidden, rota);
+            (await PreverAsync(token, null, rota)).Status.Should().Be(HttpStatusCode.Forbidden, rota);
+        }
     }
 
     private async Task<string> SessaoDeLinkAsync(Equipe equipe, Guid cliente)

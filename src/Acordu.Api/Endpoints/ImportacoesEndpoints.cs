@@ -28,6 +28,12 @@ internal static class ImportacoesEndpoints
             .RecebeArquivo()
             .Produces<ResultadoImportacaoDto>()
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        importacoes.MapPost("/contatos/previa", async (
+            HttpRequest requisicao, PreviaImportacaoContatos previa, CancellationToken cancellationToken) =>
+            Results.Ok(await previa.PreverAsync(await EnvioDeImportacao.LerAsync(requisicao, cancellationToken), cancellationToken)))
+            .RecebeArquivo()
+            .Produces<PreviaImportacaoContatosDto>();
     }
 
     private static void MapModelo(RouteGroupBuilder importacoes, string recurso, EsquemaImportacao esquema) =>

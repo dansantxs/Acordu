@@ -56,6 +56,7 @@ internal static class CasosDeUso
         services.AddScoped<ComandosCliente>();
         services.AddScoped<Application.Clientes.Importacao.PreviaImportacaoClientes>();
         services.AddScoped<Application.Clientes.Importacao.ConfirmacaoImportacaoClientes>();
+        services.AddScoped<Application.Clientes.Importacao.PreviaImportacaoContatos>();
         services.AddScoped<ComandosContrato>();
         services.AddScoped<LeituraEvolucaoConsumo>();
         services.AddScoped<ComandosSolicitacao>();
