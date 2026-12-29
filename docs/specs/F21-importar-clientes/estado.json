@@ -1,7 +1,7 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F21f-tela-importacao",
   "pr": {
     "id": "F21f",
@@ -50,5 +50,5 @@
     "Sem conferência com leitor de tela de verdade, Firefox e Safari"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T14:13:17Z"
+  "atualizadoEm": "2026-12-29T14:17:05Z"
 }
