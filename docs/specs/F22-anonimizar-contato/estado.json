@@ -5,7 +5,7 @@
   "branch": "docs/F22-spec",
   "pr": {
     "id": "spec",
-    "numero": null
+    "numero": 410
   },
   "feitos": [],
   "contadores": {
@@ -20,5 +20,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T20:31:13Z"
+  "atualizadoEm": "2026-12-29T20:32:41Z"
 }
