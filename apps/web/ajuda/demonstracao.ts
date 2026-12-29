@@ -96,6 +96,9 @@ interface DadosFicticios {
 const ARQUIVO = fileURLToPath(new URL('../../../src/Acordu.Application/Exemplos/demonstracao.json', import.meta.url))
 const DADOS = JSON.parse(readFileSync(ARQUIVO, 'utf8')) as DadosFicticios
 
+/** Para a receita que monta um arquivo com os nomes fictícios (a importação, F21f). */
+export const CLIENTES_FICTICIOS = DADOS.clientes
+
 export interface Demonstracao {
     email: string
     senha: string
