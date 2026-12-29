@@ -1,10 +1,10 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 29/12/2026 (F21f: tela da importação; F21 concluído).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 29/12/2026 (#403: a tela recomeça na troca de empresa).
 
 ## Em revisão
 
-- **F21f — tela da importação de clientes e contatos** (#318, PR #402, branch `feat/F21f-tela-importacao`): fecha o F21.
+- **#403 — a tela recomeça na troca de empresa** (branch `fix/403-troca-de-empresa`): o que foi digitado ou aberto numa empresa sai quando a sessão passa para outra, nesta aba ou em outra; antes, um "Salvar" gravava na empresa nova. Entra no mesmo deploy do F21.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento

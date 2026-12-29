@@ -1,8 +1,10 @@
 import { createFileRoute, redirect, type ErrorComponentProps } from '@tanstack/react-router'
 import { Casca } from '@/features/casca/Casca'
 import { ErroApi } from '@/shared/api/problema'
+import { Carregando } from '@/shared/ui/Carregando'
 import { ErroTela, NaoEncontrada } from '@/shared/ui/ErroTela'
 import { TelaSemConexao } from '@/shared/ui/TelaSemConexao'
+import { identidadeDoPerfil, useEhDaSessao } from '@/shared/sessao/identidade'
 import { consultaPerfil, ehContato } from '@/shared/sessao/perfil'
 import { aguardarSessao } from '@/shared/sessao/sessao'
 import { SessaoIndisponivel } from '@/shared/sessao/SessaoIndisponivel'
@@ -34,7 +36,9 @@ export const Route = createFileRoute('/_app')({
 
 function AppDaEquipe() {
     const { perfil } = Route.useRouteContext()
-    return <Casca perfil={perfil} />
+    // A empresa mudou e o perfil dela ainda não chegou: a tela da anterior sai já.
+    if (!useEhDaSessao(perfil)) return <Carregando />
+    return <Casca key={identidadeDoPerfil(perfil)} perfil={perfil} />
 }
 
 /** Sessão que não pôde ser conferida vira a tela de tentar de novo; o resto segue a tela de erro padrão. */

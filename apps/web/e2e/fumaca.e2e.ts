@@ -320,20 +320,26 @@ test('MinhaConta_SessoesAbertasNaEquipeENoPortal_SemViolacaoDeCspNemDeAxe', asyn
         ultimoUsoEm: '2026-12-22T13:05:00Z',
         atual,
     })
-    const respostas: Record<string, unknown> = {
-        '/api/v1/auth/eu': {
-            usuarioId: 'u2',
+    // O perfil é da pessoa e da empresa do token de verdade: com outras, a tela esperaria o perfil certo (#403).
+    const contato = (autorizacao: string) => {
+        const { sub, tenant_id } = JSON.parse(
+            Buffer.from(autorizacao.split('.')[1]!, 'base64url').toString(),
+        ) as Record<string, string>
+        return {
+            usuarioId: sub,
             nome: 'Marta Souza',
             email: 'marta@exemplo.com',
             emailConfirmado: true,
-            tenant: { id: 't1', nome: 'Estúdio Traço', fusoHorario: 'America/Sao_Paulo', situacao: 'ATIVA' },
+            tenant: { id: tenant_id, nome: 'Estúdio Traço', fusoHorario: 'America/Sao_Paulo', situacao: 'ATIVA' },
             papel: 'Cliente',
             permissoes: ['portal.solicitacao.ver'],
             clienteId: 'c1',
             escopoPortal: 'PROPRIAS',
             tenants: [],
             textosPendentes: [],
-        },
+        }
+    }
+    const respostas: Record<string, unknown> = {
         '/api/v1/portal/eu': {
             contato: { id: 'k1', nome: 'Marta Souza', email: 'marta@exemplo.com' },
             cliente: { id: 'c1', nome: 'Padaria Bom Grão' },
@@ -347,6 +353,8 @@ test('MinhaConta_SessoesAbertasNaEquipeENoPortal_SemViolacaoDeCspNemDeAxe', asyn
     }
     await page.route('**/api/v1/**', (rota) => {
         const caminho = new URL(rota.request().url()).pathname
+        if (caminho === '/api/v1/auth/eu')
+            return rota.fulfill({ json: contato(rota.request().headers()['authorization']!) })
         if (caminho in respostas) return rota.fulfill({ json: respostas[caminho] })
         return caminho === '/api/v1/eventos' ? rota.fulfill({ status: 204 }) : rota.fallback()
     })

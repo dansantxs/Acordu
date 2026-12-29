@@ -91,6 +91,8 @@ const entrada = () => document.querySelector<HTMLInputElement>('input[type="file
 const escolher = (usuario: UserEvent) => usuario.upload(entrada(), csv())
 const botao = (name: string | RegExp) => screen.findByRole('button', { name })
 const avisos = () => filaDeAvisos.visibleToasts.map((t) => t.content.texto)
+const PASSOU_PARA_A_OUTRA =
+    'Você passou para a empresa Outra Empresa em outra aba. O que não foi salvo nesta se perdeu.'
 const ANDAMENTO = /ainda está em andamento/
 
 /** A aba pergunta antes de fechar? */
@@ -188,7 +190,10 @@ describe('importação: sessão que muda ou se renova', () => {
         await screen.findAllByText('Outra Empresa')
         nadaDaA()
         await pendente.soltar(resultado())
-        expect(avisos()).toEqual([expect.stringContaining('Importação na empresa Prado Consultoria terminada')])
+        expect([...avisos()].sort()).toEqual([
+            expect.stringContaining('Importação na empresa Prado Consultoria terminada'),
+            PASSOU_PARA_A_OUTRA,
+        ])
         nadaDaA()
     })
 
@@ -310,7 +315,7 @@ describe('importação: sessão que muda ou se renova', () => {
         expect(tela.enviados(CONFIRMAR)).toBe(1)
     })
 
-    it('Previa_ARenovacaoVoltaComAOutraEmpresa_OArquivoNaoSaiEDizQueNadaFoiImportado', async () => {
+    it('Previa_ARenovacaoVoltaComAOutraEmpresa_OArquivoNaoSaiEDizQueAEmpresaMudou', async () => {
         let renovacoes = 0
         const tela = await abrirNaPrimeira({
             '/api/v1/auth/refresh': () => json(renovacoes++ === 0 ? tokenDe('t1') : tokenDe('t2')),
@@ -318,9 +323,9 @@ describe('importação: sessão que muda ou se renova', () => {
         const agora = Date.now()
         vi.spyOn(Date, 'now').mockImplementation(() => agora + 3_590_000)
         await escolher(tela.usuario)
-        expect(await screen.findByRole('alert')).toHaveTextContent(
-            'A empresa ativa mudou antes do envio, e nada foi importado.',
-        )
+        // A tela recomeça na empresa nova, e o aviso diz o que houve (#403).
+        await waitFor(() => expect(avisos()).toEqual([PASSOU_PARA_A_OUTRA]))
+        nadaDaA()
         expect(tela.enviados(PREVIA)).toBe(0)
         expect(screen.queryByRole('button', { name: /^Importar/ })).not.toBeInTheDocument()
     })
@@ -396,7 +401,7 @@ describe('avisos: `ateFechar` só muda quem o pede', () => {
         avisar('b', { acao })
         avisar('c', { desfazer: () => {} })
         avisar('d', { acao, ateFechar: true })
-        expect(add.mock.calls.map((c) => c[1])).toEqual([{ timeout: 5000 }, { timeout: 8000 }, { timeout: 8000 }, {}])
+        expect(add.mock.calls.map((c) => c[1]?.timeout)).toEqual([5000, 8000, 8000, undefined])
     })
 })
 

@@ -4,10 +4,12 @@ import { CascaPortal } from '@/features/portal/CascaPortal'
 import { consultaEu } from '@/features/portal/consultas'
 import { ErroApi } from '@/shared/api/problema'
 import { relatarErro } from '@/shared/operacao/relatoDeErros'
+import { identidadeDoPerfil, useEhDaSessao } from '@/shared/sessao/identidade'
 import { consultaPerfil, ehContato } from '@/shared/sessao/perfil'
 import { aguardarSessao } from '@/shared/sessao/sessao'
 import { encerrarSessaoLink, sessaoLink } from '@/shared/sessao/sessaoLink'
 import { SessaoIndisponivel } from '@/shared/sessao/SessaoIndisponivel'
+import { Carregando } from '@/shared/ui/Carregando'
 import { NaoEncontrada } from '@/shared/ui/ErroTela'
 import { TelaSemConexao } from '@/shared/ui/TelaSemConexao'
 
@@ -51,9 +53,11 @@ function ErroDoPortal({ error }: ErrorComponentProps) {
 }
 
 function Portal() {
-    const { eu } = Route.useRouteContext()
+    const { eu, perfil } = Route.useRouteContext()
+    // Outra empresa ou outra pessoa: o que estava aberto não passa para ela (como no app da equipe).
+    if (!useEhDaSessao(perfil)) return <Carregando />
     return (
-        <CascaPortal eu={eu}>
+        <CascaPortal key={identidadeDoPerfil(perfil)} eu={eu}>
             <Outlet />
         </CascaPortal>
     )

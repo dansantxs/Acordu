@@ -1,6 +1,5 @@
 import { api } from '@/shared/api/cliente'
 import type { components } from '@/shared/api/interno'
-import { enviarSoPara, type DonoDaImportacao } from './sessaoDaImportacao'
 
 /** O que o arquivo traz: são dois arquivos, importados um de cada vez (contrato §4.4). */
 export type TipoImportacao = 'clientes' | 'contatos'
@@ -64,13 +63,8 @@ function corpo(copia: Blob) {
     return { body: formulario as never }
 }
 
-export async function preverImportacao(
-    dono: DonoDaImportacao,
-    tipo: TipoImportacao,
-    copia: Blob,
-    signal: AbortSignal,
-): Promise<Previa> {
-    const opcoes = { ...corpo(copia), fetch: enviarSoPara(dono), signal }
+export async function preverImportacao(tipo: TipoImportacao, copia: Blob, signal: AbortSignal): Promise<Previa> {
+    const opcoes = { ...corpo(copia), signal }
     const { data } =
         tipo === 'clientes'
             ? await api.POST('/api/v1/importacoes/clientes/previa', opcoes)
@@ -85,12 +79,8 @@ export async function preverImportacao(
     }
 }
 
-export async function confirmarImportacao(
-    dono: DonoDaImportacao,
-    tipo: TipoImportacao,
-    copia: Blob,
-): Promise<Resultado> {
-    const opcoes = { ...corpo(copia), fetch: enviarSoPara(dono) }
+export async function confirmarImportacao(tipo: TipoImportacao, copia: Blob): Promise<Resultado> {
+    const opcoes = corpo(copia)
     const { data } =
         tipo === 'clientes'
             ? await api.POST('/api/v1/importacoes/clientes', opcoes)
