@@ -221,19 +221,22 @@ Ordem pedida pelo `?ordem=` (F19c), aplicada pela consulta da lista no banco, an
 
 ---
 
-## 6d. Importação de clientes (F21b; RF-CLI-09, RF-CLI-11; contrato §4.4; design do F21, D6)
+## 6d. Importação de clientes e contatos (F21b, F21d; RF-CLI-09 a RF-CLI-11; contrato §4.4; design do F21, D6)
 
-A prévia e a confirmação (F21c) fazem as mesmas duas leituras, pelos filtros globais e só depois de o arquivo ser aceito, qualquer que seja o número de linhas (`IImportacaoClientes`, com a implementação `Persistence.Importacao.ImportacaoClientes`):
+A prévia e a confirmação (F21c) de clientes fazem as mesmas duas leituras, pelos filtros globais e só depois de o arquivo ser aceito, qualquer que seja o número de linhas (`IImportacaoClientes`, com a implementação `Persistence.Importacao.ImportacaoClientes`):
 
 - **clientes:** `id`, `nome`, `documento` e `ativo` de todos os clientes da empresa com `exemplo = false`, na ordem `ativo DESC, nome, id` (com o mesmo dado em mais de um, a prévia mostra o primeiro);
 - **equipe:** Id e nome das pessoas com vínculo sem cliente.
 
 Na confirmação, as duas vêm depois da trava por empresa (convenções §1), para ver o que a importação anterior gravou.
 
+A prévia de contatos (F21d) também faz duas: a mesma de **clientes** e, depois de ligar as linhas, a dos **contatos ativos** (`cliente_id` e `email`, `ativo`) só dos clientes que o arquivo cita, numa lista de Ids num parâmetro só. O índice único parcial `(cliente_id, email)` dos ativos começa pelo cliente e serve a ela.
+
 A comparação é em memória, sem segunda regra em SQL:
 
 - **Chave do nome** (`ChaveDeNome`, Application): decomposição Unicode sem as marcas de acento, maiúsculas, espaços aparados e juntos, caractere a caractere, para uma célula enorme custar só o tamanho dela. A mesma função vale para os dois lados: clientes, linhas, Responsável e títulos das colunas.
 - **Índice de clientes** (`IndiceDeClientes`): três dicionários, por documento, por nome e por nome só de quem não tem documento. Linha com documento válido procura por documento e, se não achar, por nome entre os sem documento; sem documento, por nome entre todos; com documento inválido, só por nome entre os sem documento. As linhas já aceitas do arquivo formam outro índice igual, que acha as repetidas.
+- **Ligação do contato ao cliente** (`ClientesParaLigar`, F21d): por documento e por nome, com todos os de cada chave, porque o dado de mais de um cliente é erro. O documento não cai no nome; o nome procura em todos, com e sem documento. "Já existe" e linha repetida comparam o par (Id do cliente, e-mail normalizado).
 - **Índice da equipe** (`IndiceDaEquipe`): os Ids por nome; nenhum e mais de um são erros diferentes.
 
 Sem índice novo no banco: a leitura é de poucas colunas dos clientes de uma empresa. A medida com 10.000 clientes (F21-58) entra no F21e.
@@ -429,4 +432,5 @@ Regras das rotas no contrato §10. `LeituraRecorrencias` (Application) confere a
 - Exportação das listagens, F19f: a auditoria sem a coluna do IP nem dos `dados` (`?coluna=ip` → `400` em `errors.coluna`); registro sem pessoa → "Sistema"; alvo que é solicitação → `Solicitação #N`, outro alvo → tipo e Id, sem alvo → vazio; data inválida em `de` ou `ate`, ou `ate` antes de `de` (`400` em `errors.ate`, na lista também) → o mesmo `400` da lista, sem arquivo; recorrência por etiqueta → etiqueta, clientes no alvo e "Alvo vazio" (só na não encerrada), responsável "O de cada cliente"; responsável fora da equipe → "Pessoa que saiu"; próxima data só na ativa; projeto em andamento com o prazo antes de hoje no fuso → "Atrasado" Sim, sem prazo ou concluído → Não.
 - Exportação das listagens (§6c; F19e): lista vazia nos filtros → só o cabeçalho; exatamente o máximo de linhas → o arquivo inteiro; uma a mais → `422`, sem arquivo; a lista muda entre a tela e a exportação → o arquivo traz o estado da leitura da exportação; nome, título ou etiqueta que começa por `=`, `+`, `-` ou `@`, ou com `;`, aspas ou quebra de linha → apóstrofo na frente e campo entre aspas, sem deslocar colunas; `?coluna=xyz` sozinha ou com válidas → `400` em `errors.coluna`, antes de ler.
 - Importação de clientes (§6d; F21b): mesmo nome e documentos diferentes → dois clientes; linha sem documento e cadastrado com documento, ou o contrário, e o mesmo nome → já existe; cliente inativo → já existe; cliente só de exemplo → novo; "Exemplo" com Sim que coincide com cliente real → com erro; a primeira linha com erro e a segunda igual sem erro → a segunda segue, e só as próximas são repetidas; duas pessoas da equipe com o mesmo nome → erro diferente de ninguém com o nome; mesmo documento, nome ou pessoa em outra empresa → a mesma resposta de quando não existe; uma ou mil linhas → as mesmas consultas.
+- Importação de contatos (§6d; F21d): documento de um cliente e nome de outro → vale o documento; documento sem cliente e nome cadastrado → erro, sem ligar pelo nome; dois clientes com o dado, um deles inativo → erro; cliente só de exemplo ou de outra empresa → não encontrado; e-mail de contato inativo ou de outro cliente → nova; o mesmo cliente por documento numa linha e por nome noutra, com o mesmo e-mail → repetida; contato que já existe num cliente inativo → já existe; uma ou mil linhas → as mesmas consultas.
 - Contato com escopo PROPRIAS → extrato do contrato **continua** visível? **Não** no v1: escopo PROPRIAS vê só suas solicitações e não vê extrato (o extrato expõe trabalho pedido por colegas). Registrado aqui para validar com usuários.

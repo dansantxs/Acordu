@@ -2818,6 +2818,66 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/importacoes/contatos/previa': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'multipart/form-data': {
+                        /** Format: binary */
+                        arquivo: string
+                    }
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['PreviaImportacaoContatosDto']
+                    }
+                }
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+                /** @description Payload Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/contratos': {
         parameters: {
             query?: never
@@ -7705,6 +7765,15 @@ export interface components {
             /** Format: date-time */
             ultimaEm: string
         }
+        LinhaDaPreviaDeContatosDto: {
+            /** Format: int32 */
+            numero: number | string
+            nome: null | string
+            cliente: null | string
+            situacao: components['schemas']['SituacaoDaLinha']
+            motivo: null | string
+            erros: components['schemas']['ErroDaLinhaDto'][]
+        }
         LinhaDaPreviaDto: {
             /** Format: int32 */
             numero: number | string
@@ -7965,6 +8034,20 @@ export interface components {
         }
         PreferenciasDto: {
             categorias: components['schemas']['PreferenciaDto'][]
+        }
+        PreviaImportacaoContatosDto: {
+            /** Format: int32 */
+            linhasDoArquivo: number | string
+            /** Format: int32 */
+            novas: number | string
+            /** Format: int32 */
+            jaExistem: number | string
+            /** Format: int32 */
+            comErro: number | string
+            colunasIgnoradas: string[]
+            linhas: components['schemas']['LinhaDaPreviaDeContatosDto'][]
+            /** Format: byte */
+            arquivoRecusadas: null | string
         }
         PreviaImportacaoDto: {
             /** Format: int32 */

@@ -1,3 +1,4 @@
+using Acordu.Application.Clientes.Importacao;
 using Acordu.Domain.Entities;
 using Acordu.Infrastructure.MultiTenancy;
 using Acordu.Infrastructure.Persistence;
@@ -126,5 +127,35 @@ public sealed class ImportacaoClientesTests(BancoFixture banco)
         clientes.Select(c => (c.Id, c.Nome, c.Documento, c.Ativo)).Should().Equal(
             (ativo.Id, "Padaria", "11222333000181", true), (inativo.Id, "Bar", null, false));
         captura.Consultas.Should().ContainSingle();
+    }
+
+    [Fact] // F21-35, F21-36, F21-49
+    public async Task ContatosAtivosAsync_InativoOutroClienteEOutraEmpresa_SoOsAtivosDosClientesDadosNumaConsulta()
+    {
+        var (tenant, outro) = (Guid.NewGuid(), Guid.NewGuid());
+        var (padaria, oficina, deOutra) = (Dados.Cliente(tenant), Dados.Cliente(tenant, "Oficina"), Dados.Cliente(outro));
+        padaria.AdicionarContato("Ana", "ANA@x.com", null, null);
+        padaria.InativarContato(padaria.AdicionarContato("Bia", "bia@x.com", null, null).Id);
+        oficina.AdicionarContato("Caio", "caio@x.com", null, null);
+        deOutra.AdicionarContato("Davi", "davi@x.com", null, null);
+        await using (var db = banco.DaEquipe(tenant))
+        {
+            db.AddRange(padaria, oficina);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = banco.DaEquipe(outro))
+        {
+            db.Add(deOutra);
+            await db.SaveChangesAsync();
+        }
+
+        var captura = new PlanoDeConsulta.Captura();
+        await using var leitura = PlanoDeConsulta.Contexto(banco.ConnectionString, Quem.Equipe(tenant), captura);
+        var contatos = await Importacao(leitura, tenant).ContatosAtivosAsync([padaria.Id, deOutra.Id]);
+
+        contatos.Should().Equal(new ContatoCadastrado(padaria.Id, "ana@x.com"));
+        captura.Consultas.Should().ContainSingle();
+        (await Importacao(leitura, tenant).ContatosAtivosAsync([])).Should().BeEmpty();
     }
 }

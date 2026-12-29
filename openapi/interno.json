@@ -2680,6 +2680,64 @@
         }
       }
     },
+    "/api/v1/importacoes/contatos/previa": {
+      "post": {
+        "tags": [
+          "Importações"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "arquivo"
+                ],
+                "type": "object",
+                "properties": {
+                  "arquivo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaImportacaoContatosDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contratos": {
       "get": {
         "tags": [
@@ -10261,6 +10319,54 @@
           }
         }
       },
+      "LinhaDaPreviaDeContatosDto": {
+        "required": [
+          "numero",
+          "nome",
+          "cliente",
+          "situacao",
+          "motivo",
+          "erros"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cliente": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaLinha"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroDaLinhaDto"
+            }
+          }
+        }
+      },
       "LinhaDaPreviaDto": {
         "required": [
           "numero",
@@ -11339,6 +11445,71 @@
             "items": {
               "$ref": "#/components/schemas/PreferenciaDto"
             }
+          }
+        }
+      },
+      "PreviaImportacaoContatosDto": {
+        "required": [
+          "linhasDoArquivo",
+          "novas",
+          "jaExistem",
+          "comErro",
+          "colunasIgnoradas",
+          "linhas",
+          "arquivoRecusadas"
+        ],
+        "type": "object",
+        "properties": {
+          "linhasDoArquivo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "novas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "jaExistem": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comErro": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "colunasIgnoradas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaPreviaDeContatosDto"
+            }
+          },
+          "arquivoRecusadas": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "byte"
           }
         }
       },

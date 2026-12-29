@@ -13,6 +13,16 @@ public sealed record PreviaImportacaoDto(
     IReadOnlyList<LinhaDaPreviaDto> Linhas,
     byte[]? ArquivoRecusadas);
 
+/// <summary>Como a <see cref="PreviaImportacaoDto"/>, para o arquivo de contatos (contrato §4.4).</summary>
+public sealed record PreviaImportacaoContatosDto(
+    int LinhasDoArquivo,
+    int Novas,
+    int JaExistem,
+    int ComErro,
+    IReadOnlyList<string> ColunasIgnoradas,
+    IReadOnlyList<LinhaDaPreviaDeContatosDto> Linhas,
+    byte[]? ArquivoRecusadas);
+
 /// <summary>O que a confirmação fez com cada linha do arquivo (contrato §4.4).</summary>
 /// <param name="Puladas">Linhas de quem já existe.</param>
 /// <param name="Recusadas">Linhas com erro.</param>
@@ -35,6 +45,21 @@ public sealed record LinhaDaPreviaDto(
     string? Motivo,
     IReadOnlyList<ErroDaLinhaDto> Erros,
     ClienteExistenteDto? ClienteExistente);
+
+/// <param name="Nome">O do contato, como veio na linha.</param>
+/// <param name="Cliente">
+/// O nome do cliente cadastrado a que a linha se liga, e não o que veio nela (F21-29); nulo se ela não identifica um só ou tem
+/// campos a mais.
+/// </param>
+/// <param name="Motivo">Por que a linha será pulada; só na <see cref="SituacaoDaLinha.JaExiste"/>.</param>
+/// <param name="Erros">Só na <see cref="SituacaoDaLinha.ComErro"/>, todos de uma vez.</param>
+public sealed record LinhaDaPreviaDeContatosDto(
+    int Numero,
+    string? Nome,
+    string? Cliente,
+    SituacaoDaLinha Situacao,
+    string? Motivo,
+    IReadOnlyList<ErroDaLinhaDto> Erros);
 
 /// <param name="Coluna">Título da coluna no modelo; nulo quando o erro é da linha inteira.</param>
 public sealed record ErroDaLinhaDto(string? Coluna, string Mensagem);

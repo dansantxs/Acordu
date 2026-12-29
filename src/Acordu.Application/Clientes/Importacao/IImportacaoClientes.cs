@@ -15,11 +15,19 @@ public interface IImportacaoClientes
     /// <summary>Os clientes da empresa, ativos primeiro, menos os de exemplo (F21-74).</summary>
     Task<IReadOnlyList<ClienteCadastrado>> ClientesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Os contatos ativos dos clientes dados; os inativos não contam para "já existe" (F21-36).</summary>
+    Task<IReadOnlyList<ContatoCadastrado>> ContatosAtivosAsync(
+        IReadOnlyCollection<Guid> clientes, CancellationToken cancellationToken = default);
+
     /// <summary>As pessoas da equipe; contato do portal não conta (F21-51).</summary>
     Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default);
 }
 
 /// <param name="Documento">Como o domínio o guarda: sem pontuação e em maiúsculas.</param>
 public sealed record ClienteCadastrado(Guid Id, string Nome, string? Documento, bool Ativo);
+
+/// <summary>O que identifica um contato na importação: o cliente e o e-mail (RF-CLI-02).</summary>
+/// <param name="Email">Como o domínio o guarda: em minúsculas.</param>
+public sealed record ContatoCadastrado(Guid ClienteId, string Email);
 
 public sealed record PessoaDaEquipe(Guid Id, string Nome);
