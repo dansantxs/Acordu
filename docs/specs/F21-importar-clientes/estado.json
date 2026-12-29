@@ -2,10 +2,10 @@
   "marco": "F21",
   "issue": 318,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F21b-conferencia-clientes",
+  "branch": "feat/F21c-confirmacao-clientes",
   "pr": {
-    "id": "F21b",
-    "numero": 396
+    "id": "F21c",
+    "numero": 397
   },
   "feitos": [
     {
@@ -15,6 +15,10 @@
     {
       "id": "F21a",
       "numero": 395
+    },
+    {
+      "id": "F21b",
+      "numero": 396
     }
   ],
   "contadores": {
@@ -29,10 +33,8 @@
     "G2": "PR #393 mesclado; \"Aceitar as 11\" (chat, 28/12/2026)"
   },
   "ressalvas": [
-    "F21-24 e F21-28: a parte gravada (responsável, ativo) se confere no F21c",
-    "F21-27: nome cadastrado com caractere de controle faz o CSV exportado ser recusado inteiro; só por leitura do código, improvável pela tela",
-    "F21-27: nome que começa por apóstrofo seguido de =, +, - ou @ perde o apóstrofo na volta (limite aceito no D11)"
+    "F21-42: quem só perde o papel, sem sair da equipe, confirma com o token antigo até a renovação (ADRs 0007 e 0020), como no cadastro um a um"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-28T19:34:06Z"
+  "atualizadoEm": "2026-12-29T00:29:32Z"
 }

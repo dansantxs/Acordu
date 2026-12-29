@@ -72,7 +72,7 @@ public sealed class LeituraDoArquivoTests
     [Fact] // F21-05; coluna sem título não tem o que mostrar nem conta como repetida
     public async Task Ler_ColunasDesconhecidas_IgnoradasComoVieram()
     {
-        var arquivo = await LerAsync("Nome;Apelido ;;Inativo;;Exemplo;Linha;Erros\r\nPadaria;Pada;x;Não;y;Não;2;nenhum\r\n");
+        var arquivo = await LerAsync("Nome;Apelido ;;Inativo;;Exemplo;Linha;Erros\r\nPadaria;Pada;;Não; ;Não;2;nenhum\r\n");
 
         arquivo.ColunasIgnoradas.Should().Equal("Apelido", "Inativo");
         arquivo.Linhas.Single().TemCamposAMais.Should().BeFalse();
@@ -111,6 +111,19 @@ public sealed class LeituraDoArquivoTests
     [InlineData("A;SP;")]
     public async Task Ler_MaisCamposDoQueOCabecalho_MarcaSoALinha(string linha) =>
         (await LerAsync($"Nome;UF\r\nB;SP\r\n{linha}\r\n")).Linhas.Select(l => l.TemCamposAMais).Should().Equal(false, true);
+
+    [Theory] // F21-10: a planilha completa o cabeçalho com colunas sem título; também no meio, e nos dois arquivos
+    [InlineData("A;SP;;", false)]
+    [InlineData("A;SP; ;\t", false)]
+    [InlineData("A;SP", false)]
+    [InlineData("A;SP;;x", true)]
+    [InlineData("A;SP;x", true)]
+    public async Task Ler_ColunaSemTitulo_SoOValorPreenchidoMarcaALinha(string linha, bool marcada)
+    {
+        (await LerAsync($"Nome;UF;;\r\n{linha}\r\n")).Linhas.Single().TemCamposAMais.Should().Be(marcada);
+        (await LerAsync($"Cliente;Nome do contato;;;E-mail\r\n{linha}\r\n", ColunasImportacao.Contatos))
+            .Linhas.Single().TemCamposAMais.Should().Be(marcada);
+    }
 
     [Theory] // F21-11
     [InlineData("")]

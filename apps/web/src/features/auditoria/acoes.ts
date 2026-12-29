@@ -23,6 +23,7 @@ const ROTULOS_ALVO: Record<string, string> = {
     documento: 'Documento',
     'lista-espera': 'Lista de espera',
     sessao: 'Sessão',
+    importacao: 'Importação',
 }
 export const rotuloAlvo = (tipo: string) => ROTULOS_ALVO[tipo] ?? tipo
 
@@ -66,6 +67,10 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['portal.link.emissao', 'Link por solicitação enviado'],
             ['portal.link.revogacao', 'Link por solicitação revogado'],
         ],
+    },
+    {
+        area: 'Clientes',
+        acoes: [['cliente.importacao', 'Clientes ou contatos importados']],
     },
     {
         area: 'Contratos',

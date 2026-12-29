@@ -2612,6 +2612,74 @@
         }
       }
     },
+    "/api/v1/importacoes/clientes": {
+      "post": {
+        "tags": [
+          "Importações"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "arquivo"
+                ],
+                "type": "object",
+                "properties": {
+                  "arquivo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoImportacaoDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contratos": {
       "get": {
         "tags": [
@@ -11281,7 +11349,8 @@
           "jaExistem",
           "comErro",
           "colunasIgnoradas",
-          "linhas"
+          "linhas",
+          "arquivoRecusadas"
         ],
         "type": "object",
         "properties": {
@@ -11328,6 +11397,13 @@
             "items": {
               "$ref": "#/components/schemas/LinhaDaPreviaDto"
             }
+          },
+          "arquivoRecusadas": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "byte"
           }
         }
       },
@@ -12133,6 +12209,55 @@
           }
         }
       },
+      "ResultadoImportacaoDto": {
+        "required": [
+          "gravadas",
+          "puladas",
+          "recusadas",
+          "linhas",
+          "arquivoRecusadas"
+        ],
+        "type": "object",
+        "properties": {
+          "gravadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "puladas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "recusadas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinhaDaPreviaDto"
+            }
+          },
+          "arquivoRecusadas": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "byte"
+          }
+        }
+      },
       "ResultadoPaginadoOfApontamentoDto": {
         "required": [
           "itens",
@@ -12686,6 +12811,7 @@
       "SituacaoDaLinha": {
         "enum": [
           "NOVA",
+          "GRAVADA",
           "JA_EXISTE",
           "COM_ERRO"
         ]

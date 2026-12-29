@@ -143,6 +143,13 @@ public static class AcoesAuditoria
     public const string PortalLinkEmissao = "portal.link.emissao";
     public const string PortalLinkRevogacao = "portal.link.revogacao";
 
+    /// <summary>
+    /// Importação de clientes ou de contatos por CSV que gravou ao menos uma linha (F21-53; design do F21, §1.4; contrato
+    /// §11a): um registro por importação, no alvo <c>importacao</c> sem id, com <c>dados</c>
+    /// <c>{ tipo, gravadas, puladas, recusadas }</c>. Nunca nome, documento, e-mail nem o nome do arquivo.
+    /// </summary>
+    public const string ClienteImportacao = "cliente.importacao";
+
     public const string ContratoCriacao = "contrato.criacao";
     public const string ContratoEdicao = "contrato.edicao";
     public const string ContratoSuspensao = "contrato.suspensao";

@@ -72,7 +72,7 @@ public static class LeituraDoArquivo
 
         if (leitor.LinhaDasAspasAbertas is { } linha)
             throw AspasAbertas(linha);
-        return linhas.Count > 0 ? new ArquivoImportado(cabecalho.Ignoradas, linhas) : throw Recusa(SemLinhas);
+        return linhas.Count > 0 ? new ArquivoImportado([.. cabecalho.Posicoes.Keys], cabecalho.Ignoradas, linhas) : throw Recusa(SemLinhas);
     }
 
     /// <summary>

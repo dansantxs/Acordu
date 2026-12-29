@@ -142,6 +142,8 @@ public static class FraseAuditoria
                 return $"enviou um link da solicitação válido por {NumeroComoTexto(Numero(C("validadeDias")))} dias";
             case AcoesAuditoria.PortalLinkRevogacao:
                 return "revogou um link da solicitação";
+            case AcoesAuditoria.ClienteImportacao:
+                return Importacao(Texto(C("tipo")), Numero(C("gravadas")), Numero(C("puladas")), Numero(C("recusadas")));
             case AcoesAuditoria.ContratoCriacao:
                 return $"criou um contrato {Rotulo(TiposContrato, C("tipo"))?.ToLowerInvariant()}".Trim();
             case AcoesAuditoria.ContratoEdicao:
@@ -194,6 +196,20 @@ public static class FraseAuditoria
                 return acao;
         }
     }
+
+    /// <summary>"importou 40 clientes (1 linha pulada e 2 recusadas)"; sem puladas nem recusadas, só a primeira parte.</summary>
+    private static string Importacao(string tipo, double gravadas, double puladas, double recusadas)
+    {
+        var item = tipo == "CONTATOS" ? "contato" : "cliente";
+        var resto = new List<string>();
+        if (puladas > 0)
+            resto.Add(Quantos(puladas, "linha pulada", "linhas puladas"));
+        if (recusadas > 0)
+            resto.Add(resto.Count > 0 ? Quantos(recusadas, "recusada", "recusadas") : Quantos(recusadas, "linha recusada", "linhas recusadas"));
+        return $"importou {Quantos(gravadas, item, item + "s")}{(resto.Count > 0 ? $" ({string.Join(" e ", resto)})" : string.Empty)}";
+    }
+
+    private static string Quantos(double quantos, string um, string varios) => $"{NumeroComoTexto(quantos)} {(quantos == 1 ? um : varios)}";
 
     /// <summary>O campo de um objeto JSON; nulo se não for objeto ou não tiver o campo (o <c>undefined</c> do JS).</summary>
     private static JsonElement? Campo(JsonElement? objeto, string nome) =>

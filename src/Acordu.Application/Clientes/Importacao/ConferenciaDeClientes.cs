@@ -1,4 +1,6 @@
 using Acordu.Application.Common;
+using Acordu.Domain.Entities;
+using Acordu.Domain.ValueObjects;
 
 namespace Acordu.Application.Clientes.Importacao;
 
@@ -41,8 +43,8 @@ internal sealed class ConferenciaDeClientes
         }
 
         var erros = new List<ErroDaLinhaDto>();
-        if (linha.TemCamposAMais)
-            erros.Add(new(null, "A linha tem mais campos do que o cabeçalho."));
+        if (linha.ErroDosCamposAMais is { } daLinha)
+            erros.Add(new(null, daLinha));
         erros.AddRange(ValidacaoDaLinha.Conferir(linha, documento, _equipe));
         if (ErroDoExemplo(exemplo) is { } doExemplo)
             erros.Add(new(ColunasImportacao.Exemplo, doExemplo));
@@ -57,6 +59,31 @@ internal sealed class ConferenciaDeClientes
         LinhaDaPreviaDto Linha(
             SituacaoDaLinha situacao, string? motivo, IReadOnlyList<ErroDaLinhaDto> erros, ClienteExistenteDto? existente) =>
             new(linha.Numero, nome.Length == 0 ? null : nome, situacao, motivo, erros, existente);
+    }
+
+    /// <summary>
+    /// O cliente de uma linha <see cref="SituacaoDaLinha.Nova"/>, ativo, pelas mesmas chamadas do cadastro
+    /// (<see cref="ComandosCliente"/>; F21-26, F21-38).
+    /// </summary>
+    public Cliente Criar(LinhaImportada linha, Guid tenantId)
+    {
+        string Valor(string coluna) => linha.Valor(coluna);
+
+        var cliente = Cliente.Criar(
+            Guid.CreateVersion7(), tenantId, Valor(ColunasImportacao.Nome), Valor(ColunasImportacao.Documento),
+            Valor(ColunasImportacao.Observacoes));
+        var endereco = ValidacaoDaLinha.TemEndereco(linha)
+            ? new Endereco(
+                Valor(ColunasImportacao.Cep), Valor(ColunasImportacao.Logradouro), Valor(ColunasImportacao.Numero),
+                Valor(ColunasImportacao.Complemento), Valor(ColunasImportacao.Bairro), Valor(ColunasImportacao.Cidade),
+                Valor(ColunasImportacao.Uf))
+            : null;
+        cliente.DefinirCadastro(
+            Valor(ColunasImportacao.RazaoSocial), Valor(ColunasImportacao.InscricaoEstadual), Valor(ColunasImportacao.Email),
+            Valor(ColunasImportacao.Telefone), endereco);
+        cliente.DefinirEtiquetas(ValidacaoDaLinha.Etiquetas(Valor(ColunasImportacao.Etiquetas)));
+        cliente.DefinirResponsavel(_equipe.Procurar(Valor(ColunasImportacao.Responsavel)).Id);
+        return cliente;
     }
 
     /// <summary>Outro valor também é erro, para um engano não virar cliente real.</summary>

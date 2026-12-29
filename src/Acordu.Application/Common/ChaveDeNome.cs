@@ -22,7 +22,8 @@ public static class ChaveDeNome
         var chave = new StringBuilder();
         var espaco = false;
         // Um caractere de cada vez: no texto inteiro, o Normalize reordena as marcas seguidas, e uma célula só de marcas
-        // custaria o quadrado do tamanho. Como as marcas saem da chave, a ordem delas não importa.
+        // custaria o quadrado do tamanho. Como as marcas sem largura saem da chave, a ordem delas não importa; as com
+        // largura, raras, ficam na ordem em que vieram.
         foreach (var original in nome.EnumerateRunes())
         {
             if (original.IsAscii)

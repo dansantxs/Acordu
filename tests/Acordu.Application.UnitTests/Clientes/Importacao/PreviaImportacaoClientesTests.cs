@@ -54,6 +54,20 @@ public sealed class PreviaImportacaoClientesTests
         (await LinhaAsync("Nome;Telefone", "Padaria;1;x")).Situacao.Should().Be(SituacaoDaLinha.ComErro);
     }
 
+    [Fact] // F21-10: cabeçalho completado pela planilha
+    public async Task Prever_ValorEmColunaSemTitulo_ComErroQueVenceOJaExiste()
+    {
+        _empresa.Cliente("Padaria");
+
+        var previa = await PreverAsync("Nome;;Telefone;;\r\nPadaria;;1;x;\r\nBar;y;1;;\r\nMercado;; 1;;\r\n");
+
+        previa.Linhas.Select(l => l.Situacao).Should().Equal(SituacaoDaLinha.ComErro, SituacaoDaLinha.ComErro, SituacaoDaLinha.Nova);
+        previa.Linhas[0].ClienteExistente.Should().BeNull();
+        previa.Linhas.Take(2).Should().AllSatisfy(l => l.Erros.Should().Equal(new ErroDaLinhaDto(
+            null, "A linha tem valor numa coluna sem título. Confira se algum valor mudou de coluna, ou dê um título à coluna.")));
+        previa.ColunasIgnoradas.Should().BeEmpty();
+    }
+
     [Fact] // F21-15
     public async Task Prever_TresSituacoes_TotaisEMotivos()
     {
@@ -274,6 +288,13 @@ public sealed class PreviaImportacaoClientesTests
         previa.Novas.Should().Be(1);
     }
 
+    [Fact] // F21-44: o conteúdo do arquivo está em LinhasRecusadasTests
+    public async Task Prever_ComESemLinhaComErro_ArquivoDasRecusadasSoComErro()
+    {
+        (await PreverAsync("Nome\r\nPadaria")).ArquivoRecusadas.Should().BeNull();
+        (await PreverAsync("Nome;UF\r\nPadaria;XX")).ArquivoRecusadas.Should().NotBeNull();
+    }
+
     [Fact] // F21-47: antes de olhar o arquivo, que aqui seria recusado
     public async Task Prever_SemClienteGerenciar_AcessoNegado() =>
         await FluentActions.Awaiting(() => PreverComAsync("", Permissoes.ClienteVer)).Should().ThrowAsync<AcessoNegadoException>();
@@ -284,33 +305,5 @@ public sealed class PreviaImportacaoClientesTests
         await FluentActions.Awaiting(() => PreverAsync("Documento\r\n1")).Should().ThrowAsync<ArgumentException>();
 
         _empresa.Leituras.Should().Be(0);
-    }
-
-    private sealed class EmpresaFalsa : IImportacaoClientes
-    {
-        private readonly List<ClienteCadastrado> _clientes = [];
-
-        public List<PessoaDaEquipe> Equipe { get; } = [];
-
-        public int Leituras { get; private set; }
-
-        public ClienteCadastrado Cliente(string nome, string? documento = null, bool ativo = true)
-        {
-            var cliente = new ClienteCadastrado(Guid.NewGuid(), nome, documento, ativo);
-            _clientes.Add(cliente);
-            return cliente;
-        }
-
-        public Task<IReadOnlyList<ClienteCadastrado>> ClientesAsync(CancellationToken cancellationToken = default)
-        {
-            Leituras++;
-            return Task.FromResult<IReadOnlyList<ClienteCadastrado>>(_clientes);
-        }
-
-        public Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default)
-        {
-            Leituras++;
-            return Task.FromResult<IReadOnlyList<PessoaDaEquipe>>(Equipe);
-        }
     }
 }

@@ -258,8 +258,9 @@ Decidido no marco 16 (14/10):
 | GET | `/importacoes/clientes/modelo.csv` | Modelo do arquivo de clientes (`modelo-clientes.csv`): só o cabeçalho, no formato das exportações (UTF-8 com BOM, `;`), com `Cache-Control: no-store`. | `cliente.gerenciar` |
 | GET | `/importacoes/contatos/modelo.csv` | Modelo do arquivo de contatos (`modelo-contatos.csv`), igual. | `cliente.gerenciar` |
 | POST | `/importacoes/clientes/previa` | Lê o arquivo e diz a situação de cada linha, sem gravar nada. | `cliente.gerenciar` |
+| POST | `/importacoes/clientes` | Confirma: recebe o mesmo arquivo, confere tudo de novo e grava as linhas novas, todas ou nenhuma. | `cliente.gerenciar` |
 
-> **Entregue por partes.** Hoje há os modelos e a prévia de clientes. A confirmação de clientes e o CSV das linhas recusadas entram no F21c; a prévia e a confirmação de contatos, no F21d e no F21e.
+> **Entregue por partes.** Hoje há os modelos e a importação de clientes (prévia e confirmação). A prévia e a confirmação de contatos entram no F21d e no F21e.
 
 **Envio:** `multipart/form-data` com um arquivo no campo `arquivo`. O nome do arquivo não importa.
 
@@ -278,27 +279,48 @@ Decidido no marco 16 (14/10):
     { "numero": 3, "nome": "Oficina", "situacao": "JA_EXISTE", "motivo": "Já existe um cliente com este documento.", "erros": [],
       "clienteExistente": { "id": "0199…", "nome": "Oficina Central", "ativo": false } },
     { "numero": 5, "nome": null, "situacao": "COM_ERRO", "motivo": null,
-      "erros": [{ "coluna": "Nome", "mensagem": "O texto é obrigatório." }], "clienteExistente": null } ] }
+      "erros": [{ "coluna": "Nome", "mensagem": "O texto é obrigatório." }], "clienteExistente": null } ],
+  "arquivoRecusadas": "77u/Tm9tZTtS…" }
 ```
 
 - `numero` é o da linha na planilha: o cabeçalho é a linha 1, a em branco conta, e um campo com quebra de linha ocupa uma linha só.
-- `erros[].coluna` é o título da coluna no modelo (ou "Exemplo"); `null` quando o erro é da linha inteira (campos a mais). `erros` só vem na `COM_ERRO`; `motivo` e `clienteExistente`, só na `JA_EXISTE`.
-- `colunasIgnoradas` traz os títulos desconhecidos como vieram. Coluna sem título é ignorada sem aparecer ali.
+- `erros[].coluna` é o título da coluna no modelo (ou "Exemplo"); `null` quando o erro é da linha inteira (campos a mais ou valor em coluna sem título). `erros` só vem na `COM_ERRO`; `motivo` e `clienteExistente`, só na `JA_EXISTE`.
+- `colunasIgnoradas` traz os títulos desconhecidos como vieram. Coluna sem título, que a planilha cria ao completar o cabeçalho, não aparece ali: a célula vazia (ou só com espaços) sob ela não conta, e a preenchida dá erro na linha.
+- `arquivoRecusadas` é o CSV das linhas `COM_ERRO` (abaixo), em base64; `null` sem nenhuma.
 
 **Situação de cada linha do arquivo de clientes:**
 - **`JA_EXISTE`** (será pulada): a empresa tem, ativo ou inativo, um cliente com o mesmo documento, sem pontuação; ou, se a linha ou o cadastrado não tem documento, um com o mesmo nome, sem diferenciar maiúsculas, acentos e espaços repetidos. Mesmo nome com documentos diferentes são dois clientes. Documento inválido só coincide pelo nome com cliente sem documento. Cliente de exemplo não conta. Se mais de um coincide, vem o ativo. Vence os erros das colunas e a repetição, porque nada da linha seria gravado, menos nos dois casos marcados com (*).
-- **`COM_ERRO`** (não será gravada), com todos os erros de uma vez: primeiro o de campos a mais, depois os das colunas, na ordem do modelo, e por fim o de "Exemplo" e o da linha repetida:
-  - campos a mais do que o cabeçalho (*): os valores podem ter mudado de coluna;
+- **`COM_ERRO`** (não será gravada), com todos os erros de uma vez: primeiro o da linha inteira, depois os das colunas, na ordem do modelo, e por fim o de "Exemplo" e o da linha repetida:
+  - campos a mais do que o cabeçalho, mesmo vazios, ou valor numa coluna sem título (*): os valores podem ter mudado de coluna. Uma coluna inteira preenchida sem título recusa todas as linhas dela; basta dar um título;
   - valor que o cadastro recusa, com a mesma mensagem do `POST /clientes` (§4.1). Com qualquer das sete colunas do endereço preenchida, CEP, Logradouro, Cidade e UF são exigidos. Etiquetas são separadas por vírgula;
   - documento inválido que parece estragado pela planilha (notação científica ou zeros à esquerda perdidos): a mensagem do cadastro mais a sugestão de formatar a coluna como texto. O valor não é adivinhado;
   - Responsável que não identifica uma pessoa da equipe pelo nome, sem diferenciar maiúsculas, acentos e espaços repetidos: ninguém com o nome (contato do portal e pessoa de outra empresa não contam) ou mais de uma pessoa;
   - "Exemplo" com Sim (*): cliente de exemplo não é importado, **mesmo que a linha coincida com um cliente real da empresa**. Não e vazio passam; outro valor também é erro;
   - mesmo cliente, pela regra do `JA_EXISTE`, de uma linha anterior sem erro: o erro cita o número dela e vai na coluna que coincidiu (Documento ou Nome).
-- **`NOVA`**: as outras. O cliente entraria com os campos da linha.
+- **`NOVA`**: as outras. O cliente entraria com os campos da linha. Na confirmação, a linha gravada sai como **`GRAVADA`**, e `NOVA` não aparece.
 
 Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa não muda a resposta.
 
-**Recusas do arquivo inteiro**, nesta ordem, depois do `403` (que vem antes de ler o corpo). Fora a do tamanho, `400 validacao` só com `errors.arquivo`:
+**Confirmação:** `POST /importacoes/clientes`, com o mesmo envio da prévia. Não depende de ter havido prévia: nada fica guardado entre as duas.
+
+```json
+// POST /importacoes/clientes → 200
+{ "gravadas": 1, "puladas": 1, "recusadas": 1, "linhas": [ /* como na prévia, com GRAVADA no lugar de NOVA */ ],
+  "arquivoRecusadas": "77u/Tm9tZTtS…" }
+```
+
+- **Ordem:** permissão (`403`, antes de ler o corpo) → arquivo (as mesmas recusas da prévia, abaixo) → empresa só leitura (`422 empresa-somente-leitura`, também quando nenhuma linha é nova) → conferência e gravação. As linhas são conferidas de novo com o que a empresa tem naquele momento, então o resultado pode diferir da prévia.
+- **Gravação:** cada linha nova vira um cliente ativo com todos os campos dela, inclusive o responsável e as etiquetas (aparadas e sem repetir), pelas regras do `POST /clientes`. Quem já existe não muda em nada. É uma transação só: se algo falhar, nada é gravado, e dá para enviar de novo.
+- **Duas confirmações da mesma empresa ao mesmo tempo** ficam em fila: a segunda vê o que a primeira gravou e pula essas linhas. O cadastro um a um não entra na fila; um cliente cadastrado à mão no mesmo instante pode ficar repetido.
+- **Trilha:** `cliente.importacao` (§11a), um registro por importação que gravou ao menos uma linha. Sem linha nova, `200` com `gravadas: 0` e sem registro.
+- **Arquivo:** não é guardado (segurança §6). Nenhum e-mail sai.
+
+**Linhas recusadas** (`arquivoRecusadas`, na prévia e na confirmação): CSV no formato do modelo (UTF-8 com BOM, `;`), só com as linhas `COM_ERRO`, para corrigir e reenviar como está.
+- Colunas: as do modelo, na ordem dele; "Exemplo", se o arquivo enviado a tinha; "Linha", com o número da linha no arquivo enviado; e "Erros", com `Coluna: mensagem` de cada erro. As colunas de `colunasIgnoradas` ficam de fora.
+- Os valores vão como foram enviados. O que começa por `=`, `+`, `-`, `@`, tabulação ou `\r` ganha o apóstrofo das exportações, que a leitura tira.
+- Os campos a mais e os valores das colunas sem título vão no fim da linha, depois de "Erros": reenviada sem correção, a linha volta a ser recusada, também se a planilha tiver completado o cabeçalho ao salvar (menos quando os campos a mais são todos vazios).
+
+**Recusas do arquivo inteiro**, nas duas rotas e nesta ordem, depois do `403` (que vem antes de ler o corpo). Fora a do tamanho, `400 validacao` só com `errors.arquivo`:
 1. envio sem arquivo (corpo que não é formulário, sem o campo `arquivo`) ou com mais de um;
 2. arquivo acima de 2 MB (2 × 1024 × 1024 bytes) → `413 arquivo-grande-demais`;
 3. arquivo vazio;
@@ -307,7 +329,7 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 6. coluna repetida; a desconhecida é citada pela posição, não pelo título;
 7. aspas que abrem e não fecham, com o número da linha em que abrem; mais de 1.000 linhas de dado; nenhuma linha de dado.
 
-A empresa só leitura baixa o modelo e pede a prévia, que são leitura. O portal não tem rota de importação.
+A empresa só leitura baixa o modelo e pede a prévia, que são leitura; só a confirmação é recusada. O portal não tem rota de importação.
 
 ---
 
@@ -845,6 +867,7 @@ Decidido no marco 15 (14/10):
 | Agenda | `agenda.link.emissao` · `agenda.link.revogacao` | usuário | `discreta` (emissão) |
 | Portal | `portal.acesso.concessao`, `portal.acesso.escopo`, `portal.acesso.revogacao` | contato | `clienteId`, `escopo` |
 | | `portal.link.emissao`, `portal.link.revogacao` | solicitação | `acessoPortalId`, `contatoId` (emissão: `validadeDias`) |
+| Clientes | `cliente.importacao` (F21c; só a importação que gravou ao menos uma linha, um registro por importação) | `importacao`, sem id | `tipo` (`CLIENTES` ou `CONTATOS`), `gravadas`, `puladas`, `recusadas` (sem nome, documento, e-mail nem o nome do arquivo) |
 | Contratos | `contrato.criacao` | contrato | `clienteId`, `tipo`, `termos` (vigência, franquia, SLA) |
 | | `contrato.edicao` | contrato | `antes`, `depois` (termos) |
 | | `contrato.suspensao`, `contrato.reativacao`, `contrato.encerramento` | contrato | encerramento: `fim` |

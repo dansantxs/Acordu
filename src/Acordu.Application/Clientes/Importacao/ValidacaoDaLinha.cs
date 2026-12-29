@@ -47,14 +47,17 @@ internal static class ValidacaoDaLinha
     /// <summary>As etiquetas da coluna, separadas por vírgula; aparar e juntar as repetidas é do domínio (F21-26).</summary>
     public static string[] Etiquetas(string valor) => valor.Split(',');
 
+    /// <summary>Sem nenhuma das sete colunas do endereço, o cliente fica sem endereço, como no formulário.</summary>
+    public static bool TemEndereco(LinhaImportada linha) =>
+        ColunasDoEndereco.Any(c => !string.IsNullOrWhiteSpace(linha.Valor(c)));
+
     /// <summary>Os erros na ordem das colunas do modelo.</summary>
     public static IReadOnlyList<ErroDaLinhaDto> Conferir(LinhaImportada linha, DocumentoDaLinha documento, IndiceDaEquipe equipe)
     {
-        var temEndereco = ColunasDoEndereco.Any(c => !string.IsNullOrWhiteSpace(linha.Valor(c)));
+        var temEndereco = TemEndereco(linha);
         var erros = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (coluna, regra) in Regras)
         {
-            // Sem nenhuma das colunas do endereço, o cliente fica sem endereço, como no formulário.
             if (!temEndereco && ColunasDoEndereco.Contains(coluna))
                 continue;
             try

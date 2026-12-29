@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rotuloAcao } from './acoes'
+import { AREAS_ACAO, rotuloAcao, rotuloAlvo } from './acoes'
 
 // A frase de cada ação vem da API desde o F19d (D5): os casos de frase estão em tests/fixtures/frases-auditoria.json.
 describe('rótulos das ações da trilha no filtro', () => {
@@ -29,6 +29,14 @@ describe('rótulos das ações da trilha no filtro', () => {
         expect(rotuloAcao('conta.segundo-fator.desativacao')).toBe('Segundo fator desligado em Minha conta')
         expect(rotuloAcao('conta.segundo-fator.codigos')).toBe('Códigos de recuperação novos em Minha conta')
         expect(rotuloAcao('conta.segundo-fator.recuperacao')).toBe('Código de recuperação usado')
+    })
+
+    it('importação de clientes e contatos: área, ação e alvo (F21-53)', () => {
+        expect(AREAS_ACAO.find((a) => a.area === 'Clientes')?.acoes).toEqual([
+            ['cliente.importacao', 'Clientes ou contatos importados'],
+        ])
+        expect(rotuloAcao('cliente.importacao')).toBe('Clientes ou contatos importados')
+        expect(rotuloAlvo('importacao')).toBe('Importação')
     })
 
     it('ação desconhecida cai no código', () => {
