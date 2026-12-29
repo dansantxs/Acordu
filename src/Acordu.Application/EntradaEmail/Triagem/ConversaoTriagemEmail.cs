@@ -1,6 +1,7 @@
 using Acordu.Application.Abstractions;
 using Acordu.Application.Anexos;
 using Acordu.Application.Auditoria;
+using Acordu.Application.Clientes;
 using Acordu.Application.Common;
 using Acordu.Application.Solicitacoes;
 using Acordu.Domain.Acesso;
@@ -30,7 +31,8 @@ namespace Acordu.Application.EntradaEmail.Triagem;
 /// → item (<c>404</c> se não existe na empresa, F15-78, F15-83) → corpo (<c>400</c>: sem cliente, ou nem contato nem
 /// cadastro, ou os dois) → cliente (<c>404</c> se não existe na empresa, F15-101) → contato (<c>400</c> no
 /// <c>contatoId</c> inativo ou de outro cliente, F15-102) → regras (<c>422 transicao-invalida</c> com o cliente inativo,
-/// F15-84, ou sem remetente para cadastrar; o <c>422</c> do e-mail já de contato ativo do cliente, F15-99) → só leitura na
+/// F15-84, ou sem remetente para cadastrar; o <c>422</c> do e-mail já de contato ativo do cliente, F15-99,
+/// também se outra pessoa o gravar no meio, #401) → só leitura na
 /// gravação (<c>422 empresa-somente-leitura</c>, F15-80) → versão no SQL (<c>409 triagem-ja-tratada</c>, F15-81). Sem
 /// <c>If-Match</c>: o item não muda, só existe ou já saiu (D10).
 /// </para>
@@ -46,6 +48,7 @@ public sealed class ConversaoTriagemEmail
     private readonly IAuditoria _auditoria;
     private readonly IUnitOfWork _unidade;
     private readonly RelogioDoTenant _relogio;
+    private readonly IContatosSimultaneos _simultaneos;
 
     public ConversaoTriagemEmail(
         ITenantContext contexto,
@@ -56,8 +59,11 @@ public sealed class ConversaoTriagemEmail
         RecebimentoAnexos anexos,
         IAuditoria auditoria,
         IUnitOfWork unidade,
-        RelogioDoTenant relogio)
+        RelogioDoTenant relogio,
+        IContatosSimultaneos simultaneos)
     {
+        ArgumentNullException.ThrowIfNull(simultaneos);
+        _simultaneos = simultaneos;
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(triagem);
         ArgumentNullException.ThrowIfNull(clientes);
@@ -122,6 +128,11 @@ public sealed class ConversaoTriagemEmail
         {
             await _anexos.DescartarAsync(copias);
             throw new TriagemJaTratadaException("Este e-mail já foi tratado por outra pessoa da equipe.", excecao);
+        }
+        catch (Exception excecao) when (cadastrar && _simultaneos.EmailGravadoNoMeio(excecao))
+        {
+            await _anexos.DescartarAsync(copias);
+            throw EmailDuplicadoException.DoContato(contato.Email, excecao);
         }
         catch
         {

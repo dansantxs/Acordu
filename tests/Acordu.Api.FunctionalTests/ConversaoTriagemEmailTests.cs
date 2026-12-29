@@ -325,6 +325,23 @@ public sealed class ConversaoTriagemEmailTests(ApiFixture api)
         await NadaMudouAsync(equipe.TenantId, item);
     }
 
+    [Fact] // #401: outra pessoa cadastra o remetente entre a leitura e a gravação da conversão
+    public async Task Converter_RemetenteCadastradoNoMeioPorOutraPessoa_422ENadaMuda()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var remetente = $"pedro-{Guid.NewGuid():N}@outro.com.br";
+        var item = await ItemAsync(equipe.TenantId, anexos: 1, remetente: remetente);
+
+        var (status, corpo) = await ContatoEmDisputa.ComOutraTransacaoAsync(api, equipe, cliente, remetente, gravou: true, () =>
+            equipe.EnviarAsync(HttpMethod.Post, $"{Rota}/{item.Id}/conversao", new { clienteId = cliente, cadastrarRemetente = true }));
+
+        status.Should().Be(HttpStatusCode.UnprocessableEntity, "corpo: {0}", corpo);
+        corpo!.Value.GetProperty("detail").GetString().Should().Be($"Já existe contato ativo deste cliente com o e-mail {remetente}.");
+        (await EmailsDosContatosAsync(equipe.TenantId, cliente)).Should().ContainSingle();
+        await NadaMudouAsync(equipe.TenantId, item);
+    }
+
     [Fact] // F15-78 (isolamento entre tenants): o item de B pelo id, a partir de A
     public async Task Converter_ItemDeOutraEmpresa_404ENadaMudaEmNenhuma()
     {

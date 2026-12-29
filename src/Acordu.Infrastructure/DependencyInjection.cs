@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<IControleVersao, ControleVersao>();
         services.AddScoped<ICalendarios, Calendarios>();
         services.AddScoped<IMembrosDaEquipe, MembrosDaEquipe>();
+        services.AddSingleton<Application.Clientes.IContatosSimultaneos, Persistence.Clientes.ContatosSimultaneos>();
         services.AddScoped<Application.Clientes.Importacao.IImportacaoClientes, Persistence.Importacao.ImportacaoClientes>();
         services.AddScoped<ITenantAtual, TenantAtual>();
         services.AddScoped<IAcessosDoPortal, AcessosDoPortal>();

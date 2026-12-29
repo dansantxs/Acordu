@@ -166,7 +166,7 @@ public sealed class Cliente : EntidadeBase
         if (!Ativo)
             throw new TransicaoInvalidaException("Reative o cliente antes de reativar um contato dele.");
         if (_contatos.Exists(c => c.Ativo && c.Email == contato.Email))
-            throw new EmailDuplicadoException($"Já existe contato ativo deste cliente com o e-mail {contato.Email}.");
+            throw EmailDuplicadoException.DoContato(contato.Email);
         contato.Reativar();
     }
 
@@ -196,7 +196,7 @@ public sealed class Cliente : EntidadeBase
             Texto.Opcional(cargo, LimitesTexto.Cargo, nameof(cargo)));
 
         if (_contatos.Exists(c => c.Ativo && c != ignorar && c.Email == dados.Item2))
-            throw new EmailDuplicadoException($"Já existe contato ativo deste cliente com o e-mail {dados.Item2}.");
+            throw EmailDuplicadoException.DoContato(dados.Item2);
 
         return dados;
     }

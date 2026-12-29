@@ -220,7 +220,7 @@ Cadastro ampliado (decidido em 16/10, RF-CLI-01, 06 e 07):
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
 | POST | `/clientes/{id}/contatos` | Adiciona contato. | `cliente.gerenciar` |
-| PATCH | `/clientes/{id}/contatos/{contatoId}` | Edita. | `cliente.gerenciar` |
+| PATCH | `/clientes/{id}/contatos/{contatoId}` | Edita. Como no cadastro e na reativação, e-mail já de outro contato ativo do cliente → `422`, também quando outra pessoa o grava no mesmo instante (#401). | `cliente.gerenciar` |
 | DELETE | `/clientes/{id}/contatos/{contatoId}` | Inativa. | `cliente.gerenciar` |
 | POST | `/clientes/{id}/contatos/{contatoId}/reativacao` | Reativa o contato → `200` com o contato. Cliente inativo → `422 transicao-invalida`; e-mail já usado por outro contato ativo → `422`. Sem acesso ao portal: convida-se de novo. | `cliente.gerenciar` |
 | POST | `/clientes/{id}/contatos/{contatoId}/acesso-portal` | Convida o contato para o portal. | `portal.gerenciar_acessos` |
