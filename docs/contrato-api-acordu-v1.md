@@ -260,8 +260,7 @@ Decidido no marco 16 (14/10):
 | POST | `/importacoes/clientes/previa` | Lê o arquivo e diz a situação de cada linha, sem gravar nada. | `cliente.gerenciar` |
 | POST | `/importacoes/clientes` | Confirma: recebe o mesmo arquivo, confere tudo de novo e grava as linhas novas, todas ou nenhuma. | `cliente.gerenciar` |
 | POST | `/importacoes/contatos/previa` | Lê o arquivo de contatos, liga cada linha ao cliente e diz a situação dela, sem gravar nada. | `cliente.gerenciar` |
-
-> **Entregue por partes.** Hoje há os modelos, a importação de clientes (prévia e confirmação) e a prévia de contatos. A confirmação de contatos entra no F21e.
+| POST | `/importacoes/contatos` | Confirma a de contatos: recebe o mesmo arquivo, confere tudo de novo e grava os contatos novos, todos ou nenhum. | `cliente.gerenciar` |
 
 **Envio:** `multipart/form-data` com um arquivo no campo `arquivo`. O nome do arquivo não importa.
 
@@ -341,7 +340,20 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 - **Trilha:** `cliente.importacao` (§11a), um registro por importação que gravou ao menos uma linha. Sem linha nova, `200` com `gravadas: 0` e sem registro.
 - **Arquivo:** não é guardado (segurança §6). Nenhum e-mail sai.
 
-**Linhas recusadas** (`arquivoRecusadas`, nas prévias e na confirmação): CSV no formato do modelo (UTF-8 com BOM, `;`), só com as linhas `COM_ERRO`, para corrigir e reenviar como está.
+**Confirmação de contatos (F21e):** `POST /importacoes/contatos`, com o mesmo envio e as mesmas regras de ordem, transação, fila e trilha da de clientes. A fila é uma só para as duas.
+
+```json
+// POST /importacoes/contatos → 200
+{ "gravadas": 1, "puladas": 1, "recusadas": 1, "linhas": [ /* como na prévia de contatos, com GRAVADA no lugar de NOVA */ ],
+  "arquivoRecusadas": "77u/RG9jdW1l…" }
+```
+
+- **Gravação:** cada linha nova vira um contato ativo no cliente a que se liga, pelas regras do `POST /clientes/{id}/contatos`. O contato que já existe não muda; o inativo com o mesmo e-mail continua inativo, e entra um novo, como no cadastro um a um. A `versao` do cliente não muda, então a ficha aberta antes da importação salva normalmente depois dela.
+- **O mesmo contato gravado pela ficha durante a importação** (cadastrado, reativado ou com o e-mail trocado): `409 conflito-versao`, "Os dados mudaram durante a importação. Nada foi gravado; tente de novo.". Nenhuma linha entra e nada vai à trilha; ao enviar de novo, esse contato sai `JA_EXISTE`. O cliente inativado no mesmo instante não barra a importação, como no cadastro um a um.
+- **Trilha:** a mesma ação, com `tipo: "CONTATOS"`.
+- **Portal:** nenhum convite ou e-mail sai, e nenhum contato ganha acesso; o convite continua à parte (§4.2).
+
+**Linhas recusadas** (`arquivoRecusadas`, nas prévias e nas confirmações): CSV no formato do modelo (UTF-8 com BOM, `;`), só com as linhas `COM_ERRO`, para corrigir e reenviar como está.
 - Colunas: as do modelo, na ordem dele; "Exemplo", se o arquivo enviado a tinha; "Linha", com o número da linha no arquivo enviado; e "Erros", com `Coluna: mensagem` de cada erro. As colunas de `colunasIgnoradas` ficam de fora.
 - Os valores vão como foram enviados. O que começa por `=`, `+`, `-`, `@`, tabulação ou `\r` ganha o apóstrofo das exportações, que a leitura tira.
 - Os campos a mais e os valores das colunas sem título vão no fim da linha, depois de "Erros": reenviada sem correção, a linha volta a ser recusada, também se a planilha tiver completado o cabeçalho ao salvar (menos quando os campos a mais são todos vazios).
@@ -355,7 +367,7 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 6. coluna repetida; a desconhecida é citada pela posição, não pelo título;
 7. aspas que abrem e não fecham, com o número da linha em que abrem; mais de 1.000 linhas de dado; nenhuma linha de dado.
 
-A empresa só leitura baixa o modelo e pede a prévia, que são leitura; só a confirmação é recusada. O portal não tem rota de importação.
+A empresa só leitura baixa o modelo e pede a prévia, que são leitura; só as confirmações são recusadas. O portal não tem rota de importação.
 
 ---
 
@@ -1182,7 +1194,7 @@ O `tick` responde também `alertasSla` (solicitações alertadas), `tarefasRecor
 }
 ```
 
-Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `arquivo-grande-demais` (413: CSV de importação acima de 2 MB, §4.4), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao` (409: `If-Match` divergente ou, sem ele, a gravação que perdeu a corrida, como o pedido de troca de e-mail, §2), `cronometro-ativo`, `solicitacao-encerrada` (409), `entrega-nao-permitida` (422: o anexo não é de uma resposta EXTERNA da equipe e não pode ser entrega formal, §7), `entrega-lida` (409: a entrega já tem leitura e não pode ser desmarcada, §7), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `exportacao-grande-demais` (422: a lista inteira passou do máximo de linhas da exportação CSV, com `limite`; §1), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
+Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`, `periodo-fechado`, `contrato-incoerente`, `projeto-de-outro-cliente`, `projeto-encerrado` (422, F11d), `anexo-invalido` (422: tipo não permitido, vazio, mais de 5), `anexo-grande-demais` (413), `arquivo-grande-demais` (413: CSV de importação acima de 2 MB, §4.4), `corpo-grande-demais` (413: relato de erro do app acima de 16 KB, §16), `conflito-versao` (409: `If-Match` divergente ou, sem ele, a gravação que perdeu a corrida, como o pedido de troca de e-mail, §2, ou a importação de contatos, §4.4), `cronometro-ativo`, `solicitacao-encerrada` (409), `entrega-nao-permitida` (422: o anexo não é de uma resposta EXTERNA da equipe e não pode ser entrega formal, §7), `entrega-lida` (409: a entrega já tem leitura e não pode ser desmarcada, §7), `triagem-ja-tratada` (409: outra pessoa tratou o mesmo item da triagem ao mesmo tempo, §18), `nao-encontrado`, `sem-permissao`, `email-nao-confirmado` (422: a empresa ainda não envia a terceiros, §2), `empresa-somente-leitura` (422: gravação da empresa VENCIDA ou CANCELADA, §2), `portal-indisponivel` (422: a mesma recusa nas rotas do portal, com mensagem neutra, §2), `demonstracao-sem-envio` (422: convite ou link por e-mail na empresa de demonstração, §2), `exportacao-grande-demais` (422: a lista inteira passou do máximo de linhas da exportação CSV, com `limite`; §1), `nao-autenticado` (401), `limite-requisicoes` (429), `erro-interno` (500).
 
 ---
 
@@ -1195,7 +1207,7 @@ Tipos (`type`) do v1: `validacao` (com `errors` por campo), `transicao-invalida`
 | `401` | Sem token, token inválido, link inválido/expirado; sessão da conta encerrada, revogada ou vencida, na requisição seguinte ao fim (§2, ADR 0020). |
 | `403` | Sem permissão; papel Cliente em rota interna; sessão de link fora do seu escopo. |
 | `404` | Inexistente, de outro tenant **ou de outro cliente**; qualquer rota da área de operação sem a sessão de operação, e a sessão de operação fora dela (§17); rota interna (jobs, entrada por e-mail, §18) sem o token. |
-| `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); entrega formal já lida, ao desmarcar (`entrega-lida`, §7; as rotas da entrega não usam `If-Match`); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`); pedido de troca de e-mail gravado ao mesmo tempo que outro da mesma conta (`conflito-versao`, §2, sem `If-Match`). |
+| `409` | Versão divergente (`If-Match`); cronômetro já ativo; solicitação encerrada (RF-SOL-13); entrega formal já lida, ao desmarcar (`entrega-lida`, §7; as rotas da entrega não usam `If-Match`); item da triagem tratado por outra pessoa ao mesmo tempo (`triagem-ja-tratada`, §18; as rotas da triagem não usam `If-Match`); pedido de troca de e-mail gravado ao mesmo tempo que outro da mesma conta (`conflito-versao`, §2, sem `If-Match`); contato gravado pela ficha durante a importação dele (`conflito-versao`, §4.4, sem `If-Match`). |
 | `413` | Anexo acima do limite; CSV de importação acima de 2 MB (`arquivo-grande-demais`, §4.4); relato de erro do app acima de 16 KB; e-mail recebido acima do tamanho máximo (§18). |
 | `422` | Regra de negócio violada; exportação CSV de uma lista acima do limite de linhas (`exportacao-grande-demais`, §1). |
 | `429` | Rate limit (login, portal, link, relato de erro do app, cadastro, lista de espera, ações da conta por conta e por IP, §2); limite de sugestões por hora. |

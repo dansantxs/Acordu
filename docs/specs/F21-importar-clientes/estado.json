@@ -1,11 +1,11 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F21d-previa-contatos",
+  "etapa": "REVISANDO",
+  "branch": "feat/F21e-confirmacao-contatos",
   "pr": {
-    "id": "F21d",
-    "numero": 398
+    "id": "F21e",
+    "numero": null
   },
   "feitos": [
     {
@@ -23,11 +23,15 @@
     {
       "id": "F21c",
       "numero": 397
+    },
+    {
+      "id": "F21d",
+      "numero": 398
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -37,9 +41,9 @@
     "G2": "PR #393 mesclado; \"Aceitar as 11\" (chat, 28/12/2026)"
   },
   "ressalvas": [
-    "Contato ativo de cliente inativo sai já existe, e não com o erro do F21-33 (termo do §2)",
-    "A parte de contatos de F21-44, 45, 47 a 49 e 57 está testada; a coluna Teste deles é completada no F21e"
+    "F21-58: a medida é dos casos de uso, local, sem HTTP nem JSON; pior caso 0,44 s contra 10 s",
+    "Quem cadastra o contato à mão e perde a corrida recebe 500, comportamento anterior; cabe issue"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T11:54:08Z"
+  "atualizadoEm": "2026-12-29T12:52:12Z"
 }
