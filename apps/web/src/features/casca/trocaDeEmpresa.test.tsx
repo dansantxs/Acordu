@@ -162,6 +162,31 @@ describe('troca de empresa com a tela aberta', () => {
         expect(screen.queryByDisplayValue(DIGITADO)).not.toBeInTheDocument()
     })
 
+    it('Sessao_AcabaEOutraContaEntraEmOutraAba_NaoDizQueAlgoSePerdeu', async () => {
+        app()
+        abrirComoNaProducao('/clientes')
+        await screen.findByRole('button', { name: 'Novo cliente' })
+        act(() => encerrarSessao())
+        await act(() => outraAbaManda({ tipo: 'token', token: tokenDe('t2', 3_600_000, 'u2'), troca: true }))
+        await act(async () => new Promise((r) => setTimeout(r, 100)))
+        expect(textosDosAvisos()).toEqual([])
+    })
+
+    it('Janela_OPerfilNovoFalha_SaiEAvisaSemONomeDaEmpresa', async () => {
+        const eu = euDoToken({ permissoes: PERMISSOES })
+        let vez = 0
+        app({ '/api/v1/auth/eu': () => (vez++ === 0 ? eu() : json({ status: 500 }, 500)) })
+        await digitarNaJanela(userEvent.setup(), '/clientes', 'Novo cliente', /^Nome/)
+        await act(() => outraAbaTrocaPara('t2'))
+        await waitFor(() =>
+            expect(textosDosAvisos()).toEqual([
+                'Você passou para outra empresa em outra aba. O que não foi salvo nesta se perdeu.',
+            ]),
+        )
+        expect(await screen.findByText('Esta página não carregou')).toBeInTheDocument()
+        expect(screen.queryByDisplayValue(DIGITADO)).not.toBeInTheDocument()
+    })
+
     it('Janela_OutraPessoaEntraEmOutraAba_SaiEDizQueAContaMudou', async () => {
         app()
         await digitarNaJanela(userEvent.setup(), '/clientes', 'Novo cliente', /^Nome/)

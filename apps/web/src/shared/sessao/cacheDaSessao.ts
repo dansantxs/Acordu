@@ -20,8 +20,8 @@ export function limparCacheAoTrocarSessao(
         const { motivo, deOutraAba } = estadoSessao()
         const atual = identidadeDoToken(tokenAtual())
         const anterior = ultima
-        // Depois do fim da sessão, a referência continua a de quem saiu: outra pessoa pode entrar em seguida.
-        ultima = atual ?? anterior
+        // Acabou a sessão, acabou a comparação: quem entra depois não perdeu nada nesta aba.
+        ultima = atual
         if (motivo !== 'troca' && motivo !== 'encerramento') return
         const mudou = anterior !== null && atual !== null && atual !== anterior
         if (mudou || motivo === 'encerramento') fecharAvisos()
@@ -36,11 +36,11 @@ export function limparCacheAoTrocarSessao(
 function avisarTroca(consultas: QueryClient, anterior: string, atual: string): void {
     const perfil = consultas.getQueryData<Perfil>(consultaPerfil.queryKey)
     // Outra troca (ou a saída) chegou enquanto o perfil carregava: o aviso é o dela.
-    if (!perfil || identidadeDoToken(tokenAtual()) !== atual) return
+    if (identidadeDoToken(tokenAtual()) !== atual) return
     const mesmaPessoa = anterior.split('|')[0] === atual.split('|')[0]
     avisar(
         mesmaPessoa
-            ? `Você passou para a empresa ${perfil.tenant.nome} em outra aba. O que não foi salvo nesta se perdeu.`
+            ? `Você passou para ${perfil ? `a empresa ${perfil.tenant.nome}` : 'outra empresa'} em outra aba. O que não foi salvo nesta se perdeu.`
             : 'Outra conta entrou em outra aba. O que não foi salvo nesta se perdeu.',
         // A pessoa está na outra aba agora: o aviso espera por ela.
         { ateFechar: true },
