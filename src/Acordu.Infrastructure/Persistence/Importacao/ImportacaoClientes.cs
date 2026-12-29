@@ -1,6 +1,9 @@
 using Acordu.Application.Clientes.Importacao;
+using Acordu.Domain.Entities;
+using Acordu.Infrastructure.Persistence.Configurations;
 using Acordu.Infrastructure.Persistence.Consultas;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Acordu.Infrastructure.Persistence.Importacao;
 
@@ -54,6 +57,15 @@ public sealed class ImportacaoClientes : IImportacaoClientes
             .ToListAsync(cancellationToken);
     }
 
+    // Rastreados: os contatos novos entram pelo domínio. Só inserir um contato não altera a linha do cliente, então a
+    // edição da ficha no mesmo instante não conflita nem se perde.
+    public async Task<IReadOnlyList<Cliente>> ClientesComContatosAsync(
+        IReadOnlyCollection<Guid> clientes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(clientes);
+        return await _db.Clientes.Where(c => clientes.Contains(c.Id)).ToListAsync(cancellationToken);
+    }
+
     // Equipe é o vínculo sem cliente, como no MembrosDaEquipe.
     public async Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default) =>
         await (from v in _db.Vinculos.AsNoTracking()
@@ -61,4 +73,13 @@ public sealed class ImportacaoClientes : IImportacaoClientes
                where v.ClienteId == null
                select new PessoaDaEquipe(u.Id, u.Nome))
             .ToListAsync(cancellationToken);
+
+    public bool ContatoSimultaneo(Exception excecao) =>
+        excecao is DbUpdateException
+        {
+            InnerException: PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: ClienteConfiguration.IndiceContatoAtivo,
+            },
+        };
 }

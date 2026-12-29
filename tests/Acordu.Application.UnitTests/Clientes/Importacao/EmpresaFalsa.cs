@@ -1,4 +1,5 @@
 using Acordu.Application.Clientes.Importacao;
+using Acordu.Domain.Entities;
 
 namespace Acordu.Application.UnitTests.Clientes.Importacao;
 
@@ -12,6 +13,18 @@ internal sealed class EmpresaFalsa : IImportacaoClientes
     public List<PessoaDaEquipe> Equipe { get; } = [];
 
     public List<string> Chamadas { get; } = [];
+
+    /// <summary>Os clientes que a confirmação de contatos carregou para gravar.</summary>
+    public List<Cliente> Carregados { get; } = [];
+
+    /// <summary>Contatos que alguém cadastra à mão logo antes de a confirmação carregar os clientes.</summary>
+    public List<ContatoCadastrado> CadastradosNoMeio { get; } = [];
+
+    /// <summary>O cliente que some entre a lista e o carregamento.</summary>
+    public Guid? SumidoNoMeio { get; set; }
+
+    /// <summary>A falha da gravação que esta empresa reconhece como o contato cadastrado ao mesmo tempo.</summary>
+    public Exception? FalhaDoContatoSimultaneo { get; set; }
 
     public int Leituras => Chamadas.Count(c => c != "trava");
 
@@ -42,6 +55,25 @@ internal sealed class EmpresaFalsa : IImportacaoClientes
         Chamadas.Add("contatos");
         return Task.FromResult<IReadOnlyList<ContatoCadastrado>>([.. _contatosAtivos.Where(c => clientes.Contains(c.ClienteId))]);
     }
+
+    public Task<IReadOnlyList<Cliente>> ClientesComContatosAsync(
+        IReadOnlyCollection<Guid> clientes, CancellationToken cancellationToken = default)
+    {
+        Chamadas.Add("clientes com contatos");
+        foreach (var c in _clientes.Where(c => clientes.Contains(c.Id) && c.Id != SumidoNoMeio))
+        {
+            var cliente = Domain.Entities.Cliente.Criar(c.Id, Guid.NewGuid(), c.Nome, c.Documento, null);
+            if (!c.Ativo)
+                cliente.Inativar();
+            foreach (var contato in _contatosAtivos.Concat(CadastradosNoMeio).Where(x => x.ClienteId == c.Id))
+                cliente.AdicionarContato("Cadastrado", contato.Email, "1", null);
+            Carregados.Add(cliente);
+        }
+
+        return Task.FromResult<IReadOnlyList<Cliente>>(Carregados);
+    }
+
+    public bool ContatoSimultaneo(Exception excecao) => ReferenceEquals(excecao, FalhaDoContatoSimultaneo);
 
     public Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default)
     {

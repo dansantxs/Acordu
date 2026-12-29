@@ -2878,6 +2878,84 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/importacoes/contatos': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post: {
+            parameters: {
+                query?: never
+                header?: never
+                path?: never
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'multipart/form-data': {
+                        /** Format: binary */
+                        arquivo: string
+                    }
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['ResultadoImportacaoContatosDto']
+                    }
+                }
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+                /** @description Payload Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/problem+json': components['schemas']['ProblemDetails']
+                    }
+                }
+            }
+        }
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/contratos': {
         parameters: {
             query?: never
@@ -8249,6 +8327,17 @@ export interface components {
         ResolucaoRequest: {
             solucao: null | components['schemas']['SolucaoDto']
             tarefas?: null | components['schemas']['TarefasAbertasRequest']
+        }
+        ResultadoImportacaoContatosDto: {
+            /** Format: int32 */
+            gravadas: number | string
+            /** Format: int32 */
+            puladas: number | string
+            /** Format: int32 */
+            recusadas: number | string
+            linhas: components['schemas']['LinhaDaPreviaDeContatosDto'][]
+            /** Format: byte */
+            arquivoRecusadas: null | string
         }
         ResultadoImportacaoDto: {
             /** Format: int32 */

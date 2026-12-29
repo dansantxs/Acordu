@@ -34,6 +34,15 @@ internal static class ImportacoesEndpoints
             Results.Ok(await previa.PreverAsync(await EnvioDeImportacao.LerAsync(requisicao, cancellationToken), cancellationToken)))
             .RecebeArquivo()
             .Produces<PreviaImportacaoContatosDto>();
+
+        importacoes.MapPost("/contatos", async (
+            HttpRequest requisicao, ConfirmacaoImportacaoContatos confirmacao, CancellationToken cancellationToken) =>
+            Results.Ok(await confirmacao.ConfirmarAsync(
+                await EnvioDeImportacao.LerAsync(requisicao, cancellationToken), cancellationToken)))
+            .RecebeArquivo()
+            .Produces<ResultadoImportacaoContatosDto>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
     private static void MapModelo(RouteGroupBuilder importacoes, string recurso, EsquemaImportacao esquema) =>

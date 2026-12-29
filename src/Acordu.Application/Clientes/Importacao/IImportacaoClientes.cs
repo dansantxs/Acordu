@@ -1,3 +1,5 @@
+using Acordu.Domain.Entities;
+
 namespace Acordu.Application.Clientes.Importacao;
 
 /// <summary>
@@ -19,8 +21,21 @@ public interface IImportacaoClientes
     Task<IReadOnlyList<ContatoCadastrado>> ContatosAtivosAsync(
         IReadOnlyCollection<Guid> clientes, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Os clientes dados, com todos os contatos, para a confirmação conferir e gravar sobre a mesma leitura: um contato
+    /// cadastrado à mão depois dela só pode esbarrar no banco (<see cref="ContatoSimultaneo"/>).
+    /// </summary>
+    Task<IReadOnlyList<Cliente>> ClientesComContatosAsync(
+        IReadOnlyCollection<Guid> clientes, CancellationToken cancellationToken = default);
+
     /// <summary>As pessoas da equipe; contato do portal não conta (F21-51).</summary>
     Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A gravação esbarrou no índice único dos contatos ativos (cliente e e-mail): alguém gravou o mesmo contato pela ficha
+    /// durante a importação, que não o segura na trava (design do F21, D8; F21-70).
+    /// </summary>
+    bool ContatoSimultaneo(Exception excecao);
 }
 
 /// <param name="Documento">Como o domínio o guarda: sem pontuação e em maiúsculas.</param>

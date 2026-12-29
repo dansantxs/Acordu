@@ -30,8 +30,8 @@ public sealed class PreviaImportacaoContatos
         var arquivo = await LeituraDoArquivo.LerAsync(ColunasImportacao.Contatos, arquivos, cancellationToken);
         var clientes = new ClientesParaLigar(await _importacao.ClientesAsync(cancellationToken));
         var ligacoes = arquivo.Linhas.Select(clientes.Ligar).ToList();
-        var citados = ligacoes.Select(l => l.Cliente?.Id).OfType<Guid>().Distinct().ToList();
-        var conferencia = new ConferenciaDeContatos(await _importacao.ContatosAtivosAsync(citados, cancellationToken));
+        var conferencia = new ConferenciaDeContatos(
+            await _importacao.ContatosAtivosAsync(ClientesParaLigar.Citados(ligacoes), cancellationToken));
         var linhas = arquivo.Linhas.Zip(ligacoes, conferencia.Conferir).ToList();
         return new PreviaImportacaoContatosDto(
             linhas.Count,
