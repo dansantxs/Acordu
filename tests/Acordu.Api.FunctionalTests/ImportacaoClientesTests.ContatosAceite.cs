@@ -98,4 +98,50 @@ public sealed partial class ImportacaoClientesTests
         corrigida.GetProperty("colunasIgnoradas").GetArrayLength().Should().Be(0);
         corrigida.GetProperty("arquivoRecusadas").ValueKind.Should().Be(JsonValueKind.Null);
     }
+
+    [Fact] // F21-73: a mensagem conforme o cliente do nome, também inativo, e o que sai nas recusadas
+    public async Task PreviaDeContatos_DocumentoSemClienteComNomeNaColuna_MensagemConformeOCadastroSemODocumentoDele()
+    {
+        const string semCliente = "Cliente não encontrado por este documento. ";
+        const string sugere = semCliente + "Para ligar pelo nome da coluna Cliente, deixe o documento vazio.";
+        const string avisa = semCliente + "O cliente com o nome da coluna Cliente tem outro documento: confira se é o mesmo e "
+            + "corrija o documento, ou deixe-o vazio para ligar pelo nome.";
+        const string nenhum = "Cliente não encontrado. Importe os clientes antes.";
+        var equipe = await Equipe.CriarAsync(api);
+        var outra = await Equipe.CriarAsync(api);
+        await CadastrarAsync(equipe, new { nome = "Sem" });
+        await CadastrarAsync(equipe, new { nome = "Com", documento = "52998224725" });
+        var semInativo = await CadastrarAsync(equipe, new { nome = "Sem inativo" });
+        var comInativo = await CadastrarAsync(equipe, new { nome = "Com inativo", documento = "11222333000262" });
+        foreach (var id in new[] { semInativo, comInativo })
+            await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"{Clientes}/{id}");
+        await CadastrarAsync(equipe, new { nome = "Dois" });
+        await CadastrarAsync(equipe, new { nome = "Dois", documento = "11144477735" });
+        await MarcarComoExemploAsync(equipe, await CadastrarAsync(equipe, new { nome = "Exemplar", documento = "11144477735" }));
+        await CadastrarAsync(outra, new { nome = "Só da outra", documento = "52998224725" });
+        (string Nome, string Mensagem)[] casos =
+        [
+            ("Sem", sugere), ("Com", avisa), ("Sem inativo", sugere), ("Com inativo", avisa), ("Dois", nenhum),
+            ("Ninguém", nenhum), ("Exemplar", nenhum), ("Só da outra", nenhum), ("", nenhum),
+        ];
+
+        var previa = await PreviaDeContatosAsync(
+            equipe, [.. casos.Select(c => $"11222333000181;{c.Nome};Ana;ana@x.com")]);
+
+        var linhas = previa.GetProperty("linhas").EnumerateArray().ToList();
+        linhas.Select(UnicoErro).Should().Equal(casos.Select(c => ((string?)"Documento do cliente", c.Mensagem)));
+        linhas.Select(ClienteLigado).Should().AllSatisfy(c => c.Should().BeNull());
+        var csv = Encoding.UTF8.GetString(Recusadas(previa));
+        foreach (var (nome, _) in casos)
+            csv.Should().Contain($"\r\n11222333000181;{nome};Ana;ana@x.com;;;");
+        csv.Should().Contain($";3;Documento do cliente: {avisa}\r\n");
+        foreach (var cadastrado in new[] { "52998224725", "529.982.247-25", "11222333000262", "11.222.333/0002-62", "11144477735" })
+        {
+            previa.GetRawText().Should().NotContain(cadastrado);
+            csv.Should().NotContain(cadastrado);
+        }
+
+        var corrigida = await PreviaDeContatosAsync(equipe, ";Com;Ana;ana@x.com", "529.982.247-25;Com;Bia;bia@x.com");
+        Linhas(corrigida).Select(l => l.Item3).Should().Equal("NOVA", "NOVA");
+    }
 }
