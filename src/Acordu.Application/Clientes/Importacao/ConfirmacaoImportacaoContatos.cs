@@ -43,7 +43,12 @@ public sealed class ConfirmacaoImportacaoContatos
             var conferida = conferencia.Conferir(linha, ligacao);
             if (conferida.Situacao != SituacaoDaLinha.Nova)
                 return conferida;
-            clientes[ligacao.Cliente!.Id].AdicionarContato(
+            var cliente = clientes[ligacao.Cliente!.Id];
+
+            // Ativo na lista e inativado antes de ser carregado: ao enviar de novo, a linha sai com o erro dela (#394).
+            if (!cliente.Ativo)
+                throw new ListaDesatualizadaException(DadosMudaram);
+            cliente.AdicionarContato(
                 linha.Valor(ColunasImportacao.NomeDoContato), linha.Valor(ColunasImportacao.Email),
                 linha.Valor(ColunasImportacao.Telefone), linha.Valor(ColunasImportacao.Cargo));
             return conferida with { Situacao = SituacaoDaLinha.Gravada };

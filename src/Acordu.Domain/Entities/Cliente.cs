@@ -138,6 +138,8 @@ public sealed class Cliente : EntidadeBase
 
     public Contato AdicionarContato(string nome, string email, string? telefone, string? cargo)
     {
+        if (!Ativo)
+            throw new TransicaoInvalidaException("Reative o cliente antes de cadastrar um contato nele.");
         var dados = ValidarContato(nome, email, telefone, cargo, ignorar: null);
         var contato = new Contato(Guid.CreateVersion7(), dados.Nome, dados.Email, dados.Telefone, dados.Cargo);
         _contatos.Add(contato);
