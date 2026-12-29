@@ -330,7 +330,7 @@ public sealed class ClientesTests(ApiFixture api)
         erro.GetProperty("detail").GetString().Should().Be("Reative o cliente antes de cadastrar um contato nele.");
         (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota)).GetProperty("contatos").GetArrayLength().Should().Be(0);
 
-        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Post, $"{rota}/reativacao");
+        await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"{rota}/reativacao");
         await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, $"{rota}/contatos", novo);
     }
 
