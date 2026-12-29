@@ -7,6 +7,8 @@ internal sealed class EmpresaFalsa : IImportacaoClientes
 {
     private readonly List<ClienteCadastrado> _clientes = [];
 
+    private readonly List<ContatoCadastrado> _contatosAtivos = [];
+
     public List<PessoaDaEquipe> Equipe { get; } = [];
 
     public List<string> Chamadas { get; } = [];
@@ -20,6 +22,8 @@ internal sealed class EmpresaFalsa : IImportacaoClientes
         return cliente;
     }
 
+    public void ContatoAtivo(ClienteCadastrado cliente, string email) => _contatosAtivos.Add(new(cliente.Id, email));
+
     public Task TravarAsync(CancellationToken cancellationToken = default)
     {
         Chamadas.Add("trava");
@@ -30,6 +34,13 @@ internal sealed class EmpresaFalsa : IImportacaoClientes
     {
         Chamadas.Add("clientes");
         return Task.FromResult<IReadOnlyList<ClienteCadastrado>>(_clientes);
+    }
+
+    public Task<IReadOnlyList<ContatoCadastrado>> ContatosAtivosAsync(
+        IReadOnlyCollection<Guid> clientes, CancellationToken cancellationToken = default)
+    {
+        Chamadas.Add("contatos");
+        return Task.FromResult<IReadOnlyList<ContatoCadastrado>>([.. _contatosAtivos.Where(c => clientes.Contains(c.ClienteId))]);
     }
 
     public Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default)

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Acordu.Infrastructure.Persistence.Importacao;
 
 /// <summary>
-/// Leituras da importação de clientes pelos filtros globais, só a empresa do contexto (F21-49, F21-51), e a trava por
+/// Leituras da importação de clientes e contatos pelos filtros globais, só a empresa do contexto (F21-49, F21-51), e a trava por
 /// empresa (design do F21, D8; convenções §1, "Trava por empresa").
 /// </summary>
 public sealed class ImportacaoClientes : IImportacaoClientes
@@ -43,6 +43,16 @@ public sealed class ImportacaoClientes : IImportacaoClientes
             .OrderByDescending(c => c.Ativo).ThenBy(c => c.Nome).ThenBy(c => c.Id)
             .Select(c => new ClienteCadastrado(c.Id, c.Nome, c.Documento, c.Ativo))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ContatoCadastrado>> ContatosAtivosAsync(
+        IReadOnlyCollection<Guid> clientes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(clientes);
+        return await _db.Clientes.AsNoTracking()
+            .Where(c => clientes.Contains(c.Id))
+            .SelectMany(c => c.Contatos.Where(x => x.Ativo), (c, x) => new ContatoCadastrado(c.Id, x.Email))
+            .ToListAsync(cancellationToken);
+    }
 
     // Equipe é o vínculo sem cliente, como no MembrosDaEquipe.
     public async Task<IReadOnlyList<PessoaDaEquipe>> EquipeAsync(CancellationToken cancellationToken = default) =>

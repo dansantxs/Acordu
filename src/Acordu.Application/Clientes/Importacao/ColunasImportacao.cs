@@ -23,6 +23,11 @@ public static class ColunasImportacao
     public const string Responsavel = "Responsável";
     public const string Etiquetas = "Etiquetas";
 
+    public const string DocumentoDoCliente = "Documento do cliente";
+    public const string Cliente = "Cliente";
+    public const string NomeDoContato = "Nome do contato";
+    public const string Cargo = "Cargo";
+
     /// <summary>Só na leitura do arquivo de clientes: vem da exportação e não está no modelo (F21-77).</summary>
     public const string Exemplo = "Exemplo";
 
@@ -51,7 +56,7 @@ public static class ColunasImportacao
 
     public static EsquemaImportacao Contatos { get; } = new(
         "modelo-contatos.csv",
-        ["Documento do cliente", "Cliente", "Nome do contato", Email, Telefone, "Cargo"],
+        [DocumentoDoCliente, Cliente, NomeDoContato, Email, Telefone, Cargo],
         DasRecusadas,
-        [["Documento do cliente", "Cliente"], ["Nome do contato"], [Email]]);
+        [[DocumentoDoCliente, Cliente], [NomeDoContato], [Email]]);
 }
