@@ -227,6 +227,8 @@ Cadastro ampliado (decidido em 16/10, RF-CLI-01, 06 e 07):
 | PATCH | `/clientes/{id}/contatos/{contatoId}/acesso-portal` | Altera `escopoPortal`. | `portal.gerenciar_acessos` |
 | DELETE | `/clientes/{id}/contatos/{contatoId}/acesso-portal` | Revoga acesso (mantém histórico). | `portal.gerenciar_acessos` |
 
+Cliente inativo não recebe contato novo nem reativa contato: `422 transicao-invalida` (#394). Editar e inativar os que ele já tem continuam valendo.
+
 ```json
 // POST .../acesso-portal → 202 (convite enviado por e-mail); corpo: o contato
 { "escopoPortal": "TODAS_DO_CLIENTE" }

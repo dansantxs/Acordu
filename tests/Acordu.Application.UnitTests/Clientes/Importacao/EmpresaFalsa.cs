@@ -63,10 +63,10 @@ internal sealed class EmpresaFalsa : IImportacaoClientes
         foreach (var c in _clientes.Where(c => clientes.Contains(c.Id) && c.Id != SumidoNoMeio))
         {
             var cliente = Domain.Entities.Cliente.Criar(c.Id, Guid.NewGuid(), c.Nome, c.Documento, null);
-            if (!c.Ativo)
-                cliente.Inativar();
             foreach (var contato in _contatosAtivos.Concat(CadastradosNoMeio).Where(x => x.ClienteId == c.Id))
                 cliente.AdicionarContato("Cadastrado", contato.Email, "1", null);
+            if (!c.Ativo)
+                cliente.Inativar();
             Carregados.Add(cliente);
         }
 

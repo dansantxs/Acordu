@@ -435,6 +435,35 @@ public sealed class ClienteTests
             contato.Ativo.Should().BeTrue();
         }
 
+        [Fact] // #394
+        public void ContatoNovo_ComClienteInativo_LancaESoEntraDepoisDeReativar()
+        {
+            var cliente = Criar();
+            var antigo = cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null);
+            cliente.Inativar();
+
+            var acao = () => cliente.AdicionarContato("João", "joao@bomgrao.com", null, null);
+
+            acao.Should().Throw<TransicaoInvalidaException>().WithMessage("Reative o cliente antes de cadastrar um contato nele.");
+            cliente.Contatos.Should().ContainSingle().Which.Should().BeSameAs(antigo);
+
+            cliente.Reativar();
+            acao.Should().NotThrow();
+        }
+
+        [Fact] // #394: corrigir ou retirar um contato que já existe não depende de reativar o cliente
+        public void EditarEInativarContato_ComClienteInativo_Vale()
+        {
+            var cliente = Criar();
+            var contato = cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null);
+            cliente.Inativar();
+
+            cliente.AtualizarContato(contato.Id, "Marta Lima", "marta.lima@bomgrao.com", null, null);
+            cliente.InativarContato(contato.Id);
+
+            (contato.Nome, contato.Email, contato.Ativo).Should().Be(("Marta Lima", "marta.lima@bomgrao.com", false));
+        }
+
         [Fact]
         public void Contato_ComClienteInativo_Lanca()
         {

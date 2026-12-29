@@ -315,6 +315,25 @@ public sealed class ClientesTests(ApiFixture api)
         contatoReativado.GetProperty("acessoPortal").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
     }
 
+    [Fact] // #394
+    public async Task AdicionarContato_ClienteInativo_422SemCriarEDepoisDeReativarEntra()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var id = (await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/clientes", Padaria())).GetProperty("id").GetGuid();
+        var rota = $"/api/v1/clientes/{id}";
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, rota);
+        var novo = new { nome = "Marta", email = "marta@bomgrao.com" };
+
+        var erro = await equipe.EsperarAsync(HttpStatusCode.UnprocessableEntity, HttpMethod.Post, $"{rota}/contatos", novo);
+
+        erro.GetProperty("type").GetString().Should().Be(Base + "transicao-invalida");
+        erro.GetProperty("detail").GetString().Should().Be("Reative o cliente antes de cadastrar um contato nele.");
+        (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota)).GetProperty("contatos").GetArrayLength().Should().Be(0);
+
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Post, $"{rota}/reativacao");
+        await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, $"{rota}/contatos", novo);
+    }
+
     [Fact]
     public async Task ReativarContato_ComEmailJaUsado_422()
     {
