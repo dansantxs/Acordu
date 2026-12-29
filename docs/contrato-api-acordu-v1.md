@@ -259,8 +259,9 @@ Decidido no marco 16 (14/10):
 | GET | `/importacoes/contatos/modelo.csv` | Modelo do arquivo de contatos (`modelo-contatos.csv`), igual. | `cliente.gerenciar` |
 | POST | `/importacoes/clientes/previa` | Lê o arquivo e diz a situação de cada linha, sem gravar nada. | `cliente.gerenciar` |
 | POST | `/importacoes/clientes` | Confirma: recebe o mesmo arquivo, confere tudo de novo e grava as linhas novas, todas ou nenhuma. | `cliente.gerenciar` |
+| POST | `/importacoes/contatos/previa` | Lê o arquivo de contatos, liga cada linha ao cliente e diz a situação dela, sem gravar nada. | `cliente.gerenciar` |
 
-> **Entregue por partes.** Hoje há os modelos e a importação de clientes (prévia e confirmação). A prévia e a confirmação de contatos entram no F21d e no F21e.
+> **Entregue por partes.** Hoje há os modelos, a importação de clientes (prévia e confirmação) e a prévia de contatos. A confirmação de contatos entra no F21e.
 
 **Envio:** `multipart/form-data` com um arquivo no campo `arquivo`. O nome do arquivo não importa.
 
@@ -301,7 +302,32 @@ Decidido no marco 16 (14/10):
 
 Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa não muda a resposta.
 
-**Confirmação:** `POST /importacoes/clientes`, com o mesmo envio da prévia. Não depende de ter havido prévia: nada fica guardado entre as duas.
+**Prévia de contatos:** `POST /importacoes/contatos/previa`, com o mesmo envio. A resposta tem os mesmos campos da de clientes, menos `clienteExistente`; no lugar dele, cada linha traz `cliente`:
+
+```json
+// POST /importacoes/contatos/previa → 200
+{ "linhasDoArquivo": 3, "novas": 1, "jaExistem": 1, "comErro": 1, "colunasIgnoradas": [],
+  "linhas": [
+    { "numero": 2, "nome": "Marina Souza", "cliente": "Padaria Bom Grão", "situacao": "NOVA", "motivo": null, "erros": [] },
+    { "numero": 3, "nome": "Carlos Prado", "cliente": "Padaria Bom Grão", "situacao": "JA_EXISTE",
+      "motivo": "O cliente já tem um contato ativo com este e-mail.", "erros": [] },
+    { "numero": 4, "nome": "Ana", "cliente": null, "situacao": "COM_ERRO", "motivo": null,
+      "erros": [{ "coluna": "Cliente", "mensagem": "Cliente não encontrado. Importe os clientes antes." }] } ],
+  "arquivoRecusadas": "77u/RG9jdW1l…" }
+```
+
+- `nome` é o do contato, como veio. `cliente` é o nome do cliente **cadastrado** a que a linha se liga, mesmo que a coluna Cliente traga outro; `null` quando ela não identifica um só ou tem campos a mais.
+- **Ligação ao cliente**, com um erro só por linha, na coluna que o identifica (Documento do cliente ou Cliente):
+  - com documento, só ele decide. Inválido ou estragado pela planilha: as mensagens do arquivo de clientes. Se nenhum cliente o tem, a linha não cai no nome: "Cliente não encontrado. Importe os clientes antes."; se a coluna Cliente traz o nome de exatamente um cliente, a mensagem sugere deixar o documento vazio para ligar por ele;
+  - sem documento, o nome, sem diferenciar maiúsculas, acentos e espaços repetidos, tenha o cadastrado documento ou não;
+  - sem os dois: falta dizer de que cliente é o contato (em Documento do cliente);
+  - mais de um cliente com o dado, mesmo que só um esteja ativo, é erro. Cliente inativo também: é preciso reativá-lo antes;
+  - cliente de exemplo e cliente de outra empresa contam como não encontrados.
+- **`JA_EXISTE`:** o cliente tem um contato **ativo** com o mesmo e-mail (§4.2). Vence os outros erros da linha, inclusive o do cliente inativo, e a repetição; só não vence os campos a mais. O mesmo e-mail num contato inativo ou em outro cliente não conta.
+- **`COM_ERRO`**, com todos os erros de uma vez: o da linha inteira, os das colunas na ordem do modelo, com a mesma mensagem do `POST /clientes/{id}/contatos`, e o da linha repetida (em E-mail): mesmo cliente e mesmo e-mail de uma linha anterior sem erro, cujo número o erro cita.
+- **`NOVA`:** as outras. A empresa só leitura também pede esta prévia.
+
+**Confirmação de clientes:** `POST /importacoes/clientes`, com o mesmo envio da prévia. Não depende de ter havido prévia: nada fica guardado entre as duas.
 
 ```json
 // POST /importacoes/clientes → 200
@@ -315,17 +341,17 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 - **Trilha:** `cliente.importacao` (§11a), um registro por importação que gravou ao menos uma linha. Sem linha nova, `200` com `gravadas: 0` e sem registro.
 - **Arquivo:** não é guardado (segurança §6). Nenhum e-mail sai.
 
-**Linhas recusadas** (`arquivoRecusadas`, na prévia e na confirmação): CSV no formato do modelo (UTF-8 com BOM, `;`), só com as linhas `COM_ERRO`, para corrigir e reenviar como está.
+**Linhas recusadas** (`arquivoRecusadas`, nas prévias e na confirmação): CSV no formato do modelo (UTF-8 com BOM, `;`), só com as linhas `COM_ERRO`, para corrigir e reenviar como está.
 - Colunas: as do modelo, na ordem dele; "Exemplo", se o arquivo enviado a tinha; "Linha", com o número da linha no arquivo enviado; e "Erros", com `Coluna: mensagem` de cada erro. As colunas de `colunasIgnoradas` ficam de fora.
 - Os valores vão como foram enviados. O que começa por `=`, `+`, `-`, `@`, tabulação ou `\r` ganha o apóstrofo das exportações, que a leitura tira.
 - Os campos a mais e os valores das colunas sem título vão no fim da linha, depois de "Erros": reenviada sem correção, a linha volta a ser recusada, também se a planilha tiver completado o cabeçalho ao salvar (menos quando os campos a mais são todos vazios).
 
-**Recusas do arquivo inteiro**, nas duas rotas e nesta ordem, depois do `403` (que vem antes de ler o corpo). Fora a do tamanho, `400 validacao` só com `errors.arquivo`:
+**Recusas do arquivo inteiro**, em todas as rotas que recebem arquivo e nesta ordem, depois do `403` (que vem antes de ler o corpo). Fora a do tamanho, `400 validacao` só com `errors.arquivo`:
 1. envio sem arquivo (corpo que não é formulário, sem o campo `arquivo`) ou com mais de um;
 2. arquivo acima de 2 MB (2 × 1024 × 1024 bytes) → `413 arquivo-grande-demais`;
 3. arquivo vazio;
 4. conteúdo que não é CSV (planilha, imagem, PDF, UTF-16, caractere de controle ou o inválido U+FFFE), mesmo com o nome terminado em `.csv`; a resposta não traz nada do conteúdo;
-5. coluna obrigatória que falta;
+5. coluna obrigatória que falta (o arquivo de contatos enviado como de clientes, ou o contrário, cai aqui);
 6. coluna repetida; a desconhecida é citada pela posição, não pelo título;
 7. aspas que abrem e não fecham, com o número da linha em que abrem; mais de 1.000 linhas de dado; nenhuma linha de dado.
 
