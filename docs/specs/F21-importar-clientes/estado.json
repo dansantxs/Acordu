@@ -5,7 +5,7 @@
   "branch": "feat/F21e-confirmacao-contatos",
   "pr": {
     "id": "F21e",
-    "numero": null
+    "numero": 400
   },
   "feitos": [
     {
@@ -45,5 +45,5 @@
     "Quem cadastra o contato à mão e perde a corrida recebe 500, comportamento anterior; cabe issue"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T12:54:18Z"
+  "atualizadoEm": "2026-12-29T12:54:22Z"
 }
