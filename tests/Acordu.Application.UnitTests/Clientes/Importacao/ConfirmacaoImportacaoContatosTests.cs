@@ -126,6 +126,18 @@ public sealed class ConfirmacaoImportacaoContatosTests
         _unidade.Gravacoes.Should().Be(0);
     }
 
+    [Fact] // #394: ao enviar de novo, a linha sai com o erro do cliente inativo (F21-33)
+    public async Task Confirmar_ClienteInativadoEntreAsLeituras_PedeParaTentarDeNovo()
+    {
+        _empresa.InativadoNoMeio = _empresa.Cliente("Padaria").Id;
+
+        (await FluentActions.Awaiting(() => ConfirmarAsync(";Padaria;Ana;ana@x.com;;"))
+            .Should().ThrowAsync<ListaDesatualizadaException>())
+            .WithMessage("Os dados mudaram durante a importação. Nada foi gravado; tente de novo.");
+
+        _unidade.Gravacoes.Should().Be(0);
+    }
+
     [Fact] // F21-52: também sem linha nova, em que a guarda da gravação não agiria
     public async Task Confirmar_EmpresaSoLeitura_RecusaAntesDaTravaEDepoisDoArquivo()
     {

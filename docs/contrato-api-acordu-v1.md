@@ -227,6 +227,8 @@ Cadastro ampliado (decidido em 16/10, RF-CLI-01, 06 e 07):
 | PATCH | `/clientes/{id}/contatos/{contatoId}/acesso-portal` | Altera `escopoPortal`. | `portal.gerenciar_acessos` |
 | DELETE | `/clientes/{id}/contatos/{contatoId}/acesso-portal` | Revoga acesso (mantém histórico). | `portal.gerenciar_acessos` |
 
+Cliente inativo não recebe contato novo nem reativa contato: `422 transicao-invalida` (#394). Editar e inativar os que ele já tem continuam valendo.
+
 ```json
 // POST .../acesso-portal → 202 (convite enviado por e-mail); corpo: o contato
 { "escopoPortal": "TODAS_DO_CLIENTE" }
@@ -349,7 +351,7 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 ```
 
 - **Gravação:** cada linha nova vira um contato ativo no cliente a que se liga, pelas regras do `POST /clientes/{id}/contatos`. O contato que já existe não muda; o inativo com o mesmo e-mail continua inativo, e entra um novo, como no cadastro um a um. A `versao` do cliente não muda, então a ficha aberta antes da importação salva normalmente depois dela.
-- **O mesmo contato gravado pela ficha durante a importação** (cadastrado, reativado ou com o e-mail trocado): `409 conflito-versao`, "Os dados mudaram durante a importação. Nada foi gravado; tente de novo.". Nenhuma linha entra e nada vai à trilha; ao enviar de novo, esse contato sai `JA_EXISTE`. O cliente inativado, renomeado ou com o documento trocado no mesmo instante não barra a importação: o contato entra nele, como no cadastro um a um.
+- **O mesmo contato gravado pela ficha durante a importação** (cadastrado, reativado ou com o e-mail trocado): `409 conflito-versao`, "Os dados mudaram durante a importação. Nada foi gravado; tente de novo.". Nenhuma linha entra e nada vai à trilha; ao enviar de novo, esse contato sai `JA_EXISTE`. O cliente renomeado ou com o documento trocado no mesmo instante não barra a importação: o contato entra nele. O cliente inativado durante a leitura dá o mesmo `409`, e ao enviar de novo a linha sai com o erro de cliente inativo; inativado só depois da leitura, o contato ainda entra, como no cadastro um a um (#394).
 - **Trilha:** a mesma ação, com `tipo: "CONTATOS"`.
 - **Portal:** nenhum convite ou e-mail sai, e nenhum contato ganha acesso; o convite continua à parte (§4.2).
 
