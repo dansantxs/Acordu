@@ -29,7 +29,7 @@ declare module '@tanstack/react-router' {
     }
 }
 
-limparCacheAoTrocarSessao(consultas, () => void roteador.invalidate())
+limparCacheAoTrocarSessao(consultas, () => roteador.invalidate())
 void iniciarSessao()
 
 export function Aplicacao() {

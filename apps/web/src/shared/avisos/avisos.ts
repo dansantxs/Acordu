@@ -15,6 +15,20 @@ export interface Aviso {
 
 export const filaDeAvisos = new FilaDeAvisos<Aviso>({ maxVisibleToasts: 3 })
 
+/** Os avisos à vista ou esperando a vez: a fila só mostra os primeiros. */
+const abertos = new Set<string>()
+
+function enfileirar(aviso: Aviso, timeout?: number): string {
+    const chave = filaDeAvisos.add(aviso, { timeout, onClose: () => abertos.delete(chave) })
+    abertos.add(chave)
+    return chave
+}
+
+/** Tira todos os avisos: a sessão mudou, eles falam da anterior, e o "Desfazer" iria com a nova (#403). */
+export function fecharAvisos(): void {
+    for (const chave of [...abertos]) filaDeAvisos.close(chave)
+}
+
 const DURACAO = 5_000
 /** Com desfazer, mais tempo para a pessoa reagir. */
 const DURACAO_DESFAZER = 8_000
@@ -28,18 +42,18 @@ export function avisar(
         ateFechar?: boolean
     } = {},
 ): string {
-    return filaDeAvisos.add(
+    return enfileirar(
         { texto, tom: 'neutro', desfazer: opcoes.desfazer, acao: opcoes.acao },
-        opcoes.ateFechar ? {} : { timeout: opcoes.desfazer || opcoes.acao ? DURACAO_DESFAZER : DURACAO },
+        opcoes.ateFechar ? undefined : opcoes.desfazer || opcoes.acao ? DURACAO_DESFAZER : DURACAO,
     )
 }
 
 /** Erro de uma ação que não tem formulário onde mostrar (arrastar, marcar, excluir). Fica até ser fechado. */
 export function avisarErro(erro: unknown): string {
-    return filaDeAvisos.add({ texto: mensagemDeErro(erro) ?? 'Não deu para concluir.', tom: 'erro' })
+    return enfileirar({ texto: mensagemDeErro(erro) ?? 'Não deu para concluir.', tom: 'erro' })
 }
 
 /** Como o {@link avisarErro}, com o texto que a tela escreveu para o erro (ex.: a entrega que já foi lida, F17). */
 export function avisarFalha(texto: string): string {
-    return filaDeAvisos.add({ texto, tom: 'erro' })
+    return enfileirar({ texto, tom: 'erro' })
 }

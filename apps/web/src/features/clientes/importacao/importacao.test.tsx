@@ -747,7 +747,9 @@ describe('importação: troca de empresa', () => {
         await botao('Importar 2 clientes')
         await act(() => trocarEmpresa('t2'))
         await waitFor(() => expect(vez).toBe(2))
-        telaLimpa()
+        // Enquanto o perfil não chega, nada da empresa anterior fica na tela.
+        expect(screen.queryByRole('heading', { name: 'Prévia' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /^Importar/ })).not.toBeInTheDocument()
         await perfilNovo.soltar(json({ ...perfil, permissoes: GERENCIAR, tenant: OUTRA }))
         await naOutra()
         telaLimpa()
@@ -844,8 +846,11 @@ describe('importação: troca de empresa', () => {
         vi.spyOn(Date, 'now').mockImplementation(() => agora + 3_590_000)
         await usuario.click(confirmar)
         await waitFor(() => expect(renovacoes).toBe(2))
-        await waitFor(() => expect(avisos()).toHaveLength(1))
-        expect(avisos()[0]).toMatch(/^Importação na empresa Prado Consultoria: .*nada foi importado/)
+        // Dois avisos: o da troca e o da importação que não saiu.
+        await waitFor(() => expect(avisos()).toHaveLength(2))
+        expect(avisos()).toContainEqual(
+            expect.stringMatching(/^Importação na empresa Prado Consultoria: .*nada foi importado/),
+        )
         expect(enviados(CONFIRMAR)).toBe(0)
     })
 

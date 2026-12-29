@@ -157,7 +157,7 @@ export function abrirComoNaProducao(caminho: string) {
         context: { consultas },
         history: createMemoryHistory({ initialEntries: [caminho] }),
     })
-    limparCacheAoTrocarSessao(consultas, () => void roteador.invalidate())
+    limparCacheAoTrocarSessao(consultas, () => roteador.invalidate())
     const inicio = iniciarSessao()
     render(
         <QueryClientProvider client={consultas}>

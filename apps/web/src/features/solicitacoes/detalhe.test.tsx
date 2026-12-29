@@ -1,10 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
-import { abrir, comPerfil, daquiA, json, perfil, type Rotas } from '@/testes/app'
+import { abrir, abrirComoNaProducao, comPerfil, daquiA, json, perfil, type Rotas } from '@/testes/app'
 import { conferirEnvioUnico, rotaPresa } from '@/testes/envioUnico'
 import { comRelogioEm } from '@/testes/relogio'
+import { euDoToken, fecharAvisos, OUTRA, outraAbaTrocaPara, tokenDe } from '@/testes/trocaDeEmpresa'
 
 // Meio do dia: as horas relativas daqui não podem cair no dia anterior.
 comRelogioEm('2026-10-23T15:00:00Z')
@@ -382,6 +383,34 @@ describe('detalhe da solicitação', () => {
             enviarEmail: true,
         })
         expect(chamadas.some((c) => c.metodo === 'DELETE')).toBe(true)
+    })
+
+    // #403
+    it('LinkDoPortal_OutraAbaTrocaDeEmpresa_OLinkEmitidoSai', async () => {
+        const permissoes = ['solicitacao.ver', 'cliente.ver', 'portal.gerenciar_acessos']
+        const link = 'http://localhost:5173/portal/l/abc123'
+        app(permissoes, {
+            '/api/v1/auth/refresh': () => json(tokenDe('t1')),
+            '/api/v1/auth/eu': euDoToken({ permissoes }),
+            [`GET /api/v1/clientes/${PADARIA}`]: () =>
+                json({ id: PADARIA, nome: 'Padaria', contatos: [{ id: 'k1', nome: 'Marta Souza', ativo: true }] }),
+            [`GET /api/v1/solicitacoes/${ID}/acessos-portal`]: () => json([]),
+            [`POST /api/v1/solicitacoes/${ID}/acessos-portal`]: () =>
+                json({ acessoId: 'l2', expiraEm: daquiA(86_400_000), link, emailEnviado: true }, 201),
+        })
+        abrirComoNaProducao(`/solicitacoes/${ID}`)
+        const usuario = userEvent.setup()
+        await usuario.click(within(await painel()).getByRole('button', { name: 'Link do portal' }))
+        const janela = await screen.findByRole('dialog', { name: 'Link do portal' })
+        await vi.waitFor(() =>
+            expect(within(janela).getByRole('combobox', { name: 'Para quem' })).toHaveValue('Marta Souza'),
+        )
+        await usuario.click(within(janela).getByRole('button', { name: 'Gerar link' }))
+        expect(await screen.findByDisplayValue(link)).toBeInTheDocument()
+        await act(() => outraAbaTrocaPara('t2'))
+        await vi.waitFor(() => expect(screen.queryAllByText(new RegExp(OUTRA)).length).toBeGreaterThan(0))
+        expect(screen.queryByDisplayValue(link)).not.toBeInTheDocument()
+        fecharAvisos()
     })
 
     it('troca o contrato e recalcula o prazo', async () => {

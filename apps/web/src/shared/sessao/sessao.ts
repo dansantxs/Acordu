@@ -33,6 +33,8 @@ export type Motivo = 'inicio' | 'renovacao' | 'troca' | 'encerramento'
 export interface EstadoSessao {
     situacao: Situacao
     motivo: Motivo
+    /** A mudança chegou de outra aba: quem está nesta não a fez. */
+    deOutraAba?: boolean
 }
 
 type Mensagem = { tipo: 'token'; token: TokenDeAcesso; troca: boolean } | { tipo: 'encerrada' }
@@ -94,10 +96,28 @@ function agendarRenovacao(): void {
     temporizador = setTimeout(() => void renovar().catch(() => undefined), espera)
 }
 
-function guardar(novo: TokenDeAcesso, motivo: Motivo): void {
+/** Conta e empresa do token (`sub` e `tenant_id`), ou `null` se ele não é um JWT legível. */
+export function identidadeDoToken(jwt: string | null): string | null {
+    const carga = jwt?.split('.')[1]
+    if (!carga) return null
+    try {
+        const base64 = carga.replace(/-/g, '+').replace(/_/g, '/')
+        const claims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='))) as Record<string, unknown>
+        return `${String(claims.sub)}|${String(claims.tenant_id)}`
+    } catch {
+        return null
+    }
+}
+
+function guardar(novo: TokenDeAcesso, motivo: Motivo, deOutraAba = false): void {
+    const antes = identidadeDoToken(tokenAtual())
+    const depois = identidadeDoToken(novo.accessToken)
     token = novo
     agendarRenovacao()
-    mudar({ situacao: 'ativa', motivo })
+    // O cookie é de todas as abas: uma renovação pode voltar com a empresa que outra aba escolheu, sem que a mensagem
+    // dela tenha chegado aqui. É uma troca, feita fora desta aba (#403).
+    const trocou = motivo === 'renovacao' && antes !== null && depois !== null && antes !== depois
+    mudar({ situacao: 'ativa', motivo: trocou ? 'troca' : motivo, ...((deOutraAba || trocou) && { deOutraAba: true }) })
 }
 
 function limpar(): void {
@@ -219,7 +239,7 @@ canal?.addEventListener('message', (evento: MessageEvent<Mensagem>) => {
         else if (estado.situacao !== 'anonima') ficarAnonima()
         return
     }
-    guardar(mensagem.token, mensagem.troca ? 'troca' : estado.situacao === 'ativa' ? 'renovacao' : 'inicio')
+    guardar(mensagem.token, mensagem.troca ? 'troca' : estado.situacao === 'ativa' ? 'renovacao' : 'inicio', true)
 })
 
 /** Só para testes: volta ao estado inicial. */

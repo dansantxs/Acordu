@@ -23,7 +23,7 @@ import {
     type TipoImportacao,
 } from './consultas'
 import { ESTILO_OPCAO, LinhasDoArquivo } from './LinhasDoArquivo'
-import { aoMudarDeSessao, donoDe, fecharAoMudarDeSessao, sessaoDeAgora } from './sessaoDaImportacao'
+import { donoDe, sessaoDeAgora } from './sessaoDaImportacao'
 import {
     daParaRepetir,
     falhouEmOutraEmpresa,
@@ -56,10 +56,6 @@ const baixarRecusadas = (tipo: TipoImportacao, base64: string) =>
  * prévia e o resultado, numa página só. Nada é gravado antes de a pessoa confirmar a prévia.
  */
 export function TelaImportacao({ perfil }: { perfil: Perfil }) {
-    // A prévia e o resultado são de uma empresa e vivem no estado da tela, que o cache limpo na troca não alcança. A
-    // `key` recomeça a tela já na troca da sessão, sem esperar o perfil da empresa nova chegar.
-    const [trocas, setTrocas] = useState(0)
-    useEffect(() => aoMudarDeSessao(() => setTrocas((n) => n + 1)), [])
     return (
         <Pagina
             ajuda="clientes"
@@ -71,7 +67,7 @@ export function TelaImportacao({ perfil }: { perfil: Perfil }) {
             }
         >
             {pode(perfil, 'cliente.gerenciar') ? (
-                <Importacao key={`${perfil.usuarioId}|${perfil.tenant.id}|${trocas}`} perfil={perfil} />
+                <Importacao perfil={perfil} />
             ) : (
                 <EstadoVazio titulo="Sem acesso à importação">
                     Seu papel não permite cadastrar clientes. Fale com quem administra a conta.
@@ -101,7 +97,7 @@ function Importacao({ perfil }: { perfil: Perfil }) {
             sinal: AbortSignal
         }): Promise<ArquivoConferido> => {
             const copia = await copiarArquivo(p.arquivo)
-            return { tipo: p.tipo, copia, previa: await preverImportacao(dono, p.tipo, copia, p.sinal) }
+            return { tipo: p.tipo, copia, previa: await preverImportacao(p.tipo, copia, p.sinal) }
         },
         // O app vai para o login e esta tela some: a explicação vai no aviso, que fica.
         onError: (erro) => {
@@ -117,7 +113,7 @@ function Importacao({ perfil }: { perfil: Perfil }) {
             const segurar = (e: BeforeUnloadEvent) => e.preventDefault()
             window.addEventListener('beforeunload', segurar)
             try {
-                return { tipo, resultado: await confirmarImportacao(dono, tipo, copia) }
+                return { tipo, resultado: await confirmarImportacao(tipo, copia) }
             } finally {
                 window.removeEventListener('beforeunload', segurar)
             }
@@ -127,12 +123,12 @@ function Importacao({ perfil }: { perfil: Perfil }) {
             const agora = sessaoDeAgora(dono)
             if (agora === 'outra pessoa') return
             if (agora === 'outra empresa') {
-                fecharAoMudarDeSessao(avisar(terminouEmOutraEmpresa(dono.empresa, tipo, resultado)))
+                avisar(terminouEmOutraEmpresa(dono.empresa, tipo, resultado))
                 return
             }
             if (montada.current) return
             const { arquivoRecusadas } = resultado
-            const aviso = avisar(
+            avisar(
                 `Importação terminada: ${resumoDoResultado(tipo, resultado)}`,
                 arquivoRecusadas
                     ? {
@@ -144,7 +140,6 @@ function Importacao({ perfil }: { perfil: Perfil }) {
                       }
                     : {},
             )
-            fecharAoMudarDeSessao(aviso)
         },
         onError: (erro) => {
             if (ehSessaoAcabada(erro)) {
@@ -152,7 +147,7 @@ function Importacao({ perfil }: { perfil: Perfil }) {
                 return
             }
             const agora = sessaoDeAgora(dono)
-            if (agora === 'outra empresa') fecharAoMudarDeSessao(avisarFalha(falhouEmOutraEmpresa(dono.empresa, erro)))
+            if (agora === 'outra empresa') avisarFalha(falhouEmOutraEmpresa(dono.empresa, erro))
             else if (agora === 'a mesma' && !montada.current) avisarFalha(mensagemDaConfirmacao(erro))
         },
         // Também no erro: sem a resposta, pode ter gravado. A ficha e os contatos ficam sob a mesma chave (F21-65). Em

@@ -112,6 +112,31 @@ describe('cliente HTTP: troca de empresa com requisições em voo', () => {
         expect(chamadas).toEqual(['/api/v1/clientes', '/api/v1/auth/refresh'])
     })
 
+    // #403
+    it.each([
+        ['B', []],
+        ['A', ['/api/v1/clientes']],
+    ])('Escrita_RenovacaoAntesDoEnvioVoltaCom%s_SoSaiParaAMesmaEmpresa', async (empresa, enviadas) => {
+        abrirSessao({ accessToken: jwt('A'), expiraEm: daquiA(30_000) })
+        const chamadas: string[] = []
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (requisicao: Request) => {
+                const caminho = new URL(requisicao.url).pathname
+                chamadas.push(caminho)
+                if (caminho !== '/api/v1/auth/refresh') return json({ id: 'c9' }, 201)
+                return json({ accessToken: jwt(empresa, 2), expiraEm: daquiA(3_600_000) })
+            }),
+        )
+        const resultado = await api
+            .POST('/api/v1/clientes', { body: { nome: 'Padaria' } as never })
+            .then(() => 'gravou')
+            .catch((erro: ErroApi) => erro.tipo)
+        expect(resultado).toBe(empresa === 'A' ? 'gravou' : 'empresa-trocada')
+        expect(chamadas).toEqual(['/api/v1/auth/refresh', ...enviadas])
+        expect(estadoSessao().motivo).toBe(empresa === 'A' ? 'renovacao' : 'troca')
+    })
+
     it('TrocaDeEmpresa_TokenVencendo_RenovaAntesESoDepoisTroca', async () => {
         abrirSessao({ accessToken: jwt('A'), expiraEm: daquiA(5_000) })
         const chamadas: { caminho: string; autorizacao: string | null }[] = []
