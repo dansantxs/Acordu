@@ -1,7 +1,7 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F21c-confirmacao-clientes",
   "pr": {
     "id": "F21c",
@@ -22,7 +22,7 @@
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 1
   },
   "verificacao": [
@@ -36,5 +36,5 @@
     "F21-42: quem só perde o papel, sem sair da equipe, confirma com o token antigo até a renovação (ADRs 0007 e 0020), como no cadastro um a um"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T00:28:18Z"
+  "atualizadoEm": "2026-12-29T00:29:28Z"
 }

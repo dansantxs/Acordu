@@ -318,7 +318,7 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 **Linhas recusadas** (`arquivoRecusadas`, na prévia e na confirmação): CSV no formato do modelo (UTF-8 com BOM, `;`), só com as linhas `COM_ERRO`, para corrigir e reenviar como está.
 - Colunas: as do modelo, na ordem dele; "Exemplo", se o arquivo enviado a tinha; "Linha", com o número da linha no arquivo enviado; e "Erros", com `Coluna: mensagem` de cada erro. As colunas de `colunasIgnoradas` ficam de fora.
 - Os valores vão como foram enviados. O que começa por `=`, `+`, `-`, `@`, tabulação ou `\r` ganha o apóstrofo das exportações, que a leitura tira.
-- Os campos a mais e os valores das colunas sem título vão no fim da linha, depois de "Erros": reenviada sem correção, a linha volta a ser recusada, também se a planilha tiver completado o cabeçalho ao salvar.
+- Os campos a mais e os valores das colunas sem título vão no fim da linha, depois de "Erros": reenviada sem correção, a linha volta a ser recusada, também se a planilha tiver completado o cabeçalho ao salvar (menos quando os campos a mais são todos vazios).
 
 **Recusas do arquivo inteiro**, nas duas rotas e nesta ordem, depois do `403` (que vem antes de ler o corpo). Fora a do tamanho, `400 validacao` só com `errors.arquivo`:
 1. envio sem arquivo (corpo que não é formulário, sem o campo `arquivo`) ou com mais de um;
