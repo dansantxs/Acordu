@@ -318,7 +318,7 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 
 - `nome` é o do contato, como veio. `cliente` é o nome do cliente **cadastrado** a que a linha se liga, mesmo que a coluna Cliente traga outro; `null` quando ela não identifica um só ou tem campos a mais.
 - **Ligação ao cliente**, com um erro só por linha, na coluna que o identifica (Documento do cliente ou Cliente):
-  - com documento, só ele decide. Inválido ou estragado pela planilha: as mensagens do arquivo de clientes. Se nenhum cliente o tem, a linha não cai no nome: "Cliente não encontrado. Importe os clientes antes."; se a coluna Cliente traz o nome de exatamente um cliente, a mensagem sugere deixar o documento vazio para ligar por ele;
+  - com documento, só ele decide. Inválido ou estragado pela planilha: as mensagens do arquivo de clientes. Se nenhum cliente o tem, a linha não cai no nome: "Cliente não encontrado. Importe os clientes antes."; se a coluna Cliente traz o nome de exatamente um cliente, a mensagem sugere deixar o documento vazio para ligar por ele e, se esse cliente tem outro documento, avisa antes para conferir se é o mesmo, sem mostrar o documento cadastrado;
   - sem documento, o nome, sem diferenciar maiúsculas, acentos e espaços repetidos, tenha o cadastrado documento ou não;
   - sem os dois: falta dizer de que cliente é o contato (em Documento do cliente);
   - mais de um cliente com o dado, mesmo que só um esteja ativo, é erro. Cliente inativo também: é preciso reativá-lo antes;

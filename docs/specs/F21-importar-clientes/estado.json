@@ -1,7 +1,7 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "REVISANDO",
+  "etapa": "TESTANDO",
   "branch": "feat/F21d-previa-contatos",
   "pr": {
     "id": "F21d",
@@ -26,8 +26,8 @@
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "devolucoesNaEtapa": 1,
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -41,5 +41,5 @@
     "A parte de contatos de F21-44, 45, 47 a 49 e 57 está testada; a coluna Teste deles é completada no F21e"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T11:39:22Z"
+  "atualizadoEm": "2026-12-29T11:50:21Z"
 }
