@@ -124,6 +124,20 @@ public sealed class PreviaImportacaoContatosTests
         (await LinhaAsync(";padaria;Ana;ana@x.com")).Situacao.Should().Be(SituacaoDaLinha.Nova, "a sugestão funciona");
     }
 
+    [Fact] // F21-73, spec §2: mesmo nome com documentos diferentes pode ser outra empresa
+    public async Task Prever_DocumentoSemClienteENomeDeQuemTemOutroDocumento_AvisaSemMostrarODocumento()
+    {
+        _empresa.Cliente("Padaria", OutroCnpj);
+
+        var linha = await LinhaAsync($"{Cnpj};padaria;Ana;ana@x.com");
+
+        ComErroSo(
+            linha,
+            "Documento do cliente",
+            "Cliente não encontrado por este documento. O cliente com o nome da coluna Cliente tem outro documento: confira se é o mesmo e corrija o documento, ou deixe-o vazio para ligar pelo nome.");
+        linha.Cliente.Should().BeNull();
+    }
+
     [Fact] // F21-73: com dois clientes do mesmo nome, deixar o documento vazio não resolveria
     public async Task Prever_DocumentoSemClienteENomeDeDois_NaoSugereONome()
     {

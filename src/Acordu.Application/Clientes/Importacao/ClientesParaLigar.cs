@@ -34,13 +34,10 @@ internal sealed class ClientesParaLigar
             return Recusa(ColunasImportacao.DocumentoDoCliente, invalido);
         if (documento.Valor is { } valor)
         {
-            // O nome não serve no lugar do documento, mas um cliente cadastrado sem documento só é achado por ele (F21-73).
             return Unico(
                 _porDocumento[valor],
                 ColunasImportacao.DocumentoDoCliente,
-                nome.Length > 0 && _porNome[nome].Take(2).Count() == 1
-                    ? "Cliente não encontrado por este documento. Para ligar pelo nome da coluna Cliente, deixe o documento vazio."
-                    : NaoEncontrado,
+                DocumentoSemCliente(nome),
                 "Há mais de um cliente com este documento. Deixe o documento vazio para ligar pelo nome, ou cadastre o contato na ficha do cliente.");
         }
 
@@ -54,6 +51,20 @@ internal sealed class ClientesParaLigar
                 ColunasImportacao.DocumentoDoCliente,
                 "Falta dizer de que cliente é o contato. Preencha o documento ou o nome do cliente.");
     }
+
+    /// <summary>
+    /// O nome não serve no lugar do documento, mas um cliente cadastrado sem documento só é achado por ele, então a mensagem o
+    /// sugere (F21-73). Se o cliente do nome tem outro documento, pode ser outra empresa (spec §2), e ela avisa antes.
+    /// </summary>
+    private string DocumentoSemCliente(string nome) => nome.Length == 0 ? NaoEncontrado : _porNome[nome].Take(2).ToList() switch
+    {
+        [{ Documento: null }] =>
+            "Cliente não encontrado por este documento. Para ligar pelo nome da coluna Cliente, deixe o documento vazio.",
+        [_] =>
+            "Cliente não encontrado por este documento. O cliente com o nome da coluna Cliente tem outro documento: confira se é o "
+            + "mesmo e corrija o documento, ou deixe-o vazio para ligar pelo nome.",
+        _ => NaoEncontrado,
+    };
 
     private static LigacaoAoCliente Unico(
         IEnumerable<ClienteCadastrado> achados, string coluna, string nenhum, string maisDeUm)
