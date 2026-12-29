@@ -5,7 +5,7 @@
   "branch": "feat/F21f-tela-importacao",
   "pr": {
     "id": "F21f",
-    "numero": null
+    "numero": 402
   },
   "feitos": [
     {
@@ -50,5 +50,5 @@
     "Sem conferência com leitor de tela de verdade, Firefox e Safari"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T14:17:05Z"
+  "atualizadoEm": "2026-12-29T14:17:09Z"
 }
