@@ -7,6 +7,12 @@ namespace Acordu.Infrastructure.Persistence.Configurations;
 
 internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 {
+    /// <summary>
+    /// O nome que o índice sempre teve, fixo: o contato cadastrado à mão durante a importação é reconhecido por ele
+    /// (<c>ImportacaoClientes.ContatoSimultaneo</c>, F21e).
+    /// </summary>
+    public const string IndiceContatoAtivo = "ix_contatos_cliente_id_email";
+
     public void Configure(EntityTypeBuilder<Cliente> builder)
     {
         ConfiguracaoRaiz.Aplicar(builder, "clientes");
@@ -51,7 +57,8 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
             contato.Property(c => c.Telefone).HasMaxLength(LimitesTexto.Telefone);
             contato.Property(c => c.Cargo).HasMaxLength(LimitesTexto.Cargo);
             // Reforço no banco da regra do domínio: e-mail único entre os contatos ativos do cliente.
-            contato.HasIndex("ClienteId", nameof(Contato.Email)).IsUnique().HasFilter("ativo");
+            contato.HasIndex("ClienteId", nameof(Contato.Email)).IsUnique().HasFilter("ativo")
+                .HasDatabaseName(IndiceContatoAtivo);
             contato.HasIndex(c => c.UsuarioId);
         });
         builder.Navigation(c => c.Contatos).HasField("_contatos").UsePropertyAccessMode(PropertyAccessMode.Field);

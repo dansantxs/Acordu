@@ -34,6 +34,14 @@ public sealed record ResultadoImportacaoDto(
     IReadOnlyList<LinhaDaPreviaDto> Linhas,
     byte[]? ArquivoRecusadas);
 
+/// <summary>Como o <see cref="ResultadoImportacaoDto"/>, para o arquivo de contatos (contrato §4.4).</summary>
+public sealed record ResultadoImportacaoContatosDto(
+    int Gravadas,
+    int Puladas,
+    int Recusadas,
+    IReadOnlyList<LinhaDaPreviaDeContatosDto> Linhas,
+    byte[]? ArquivoRecusadas);
+
 /// <param name="Numero">O da linha na planilha; o cabeçalho é a linha 1.</param>
 /// <param name="Motivo">Por que a linha será pulada; só na <see cref="SituacaoDaLinha.JaExiste"/>.</param>
 /// <param name="Erros">Só na <see cref="SituacaoDaLinha.ComErro"/>, todos de uma vez.</param>

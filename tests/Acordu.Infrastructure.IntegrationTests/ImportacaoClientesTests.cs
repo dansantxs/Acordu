@@ -5,6 +5,7 @@ using Acordu.Infrastructure.Persistence;
 using Acordu.Infrastructure.Persistence.Consultas;
 using Acordu.Infrastructure.Persistence.Importacao;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Acordu.Infrastructure.IntegrationTests;
 
@@ -157,5 +158,66 @@ public sealed class ImportacaoClientesTests(BancoFixture banco)
         contatos.Should().Equal(new ContatoCadastrado(padaria.Id, "ana@x.com"));
         captura.Consultas.Should().ContainSingle();
         (await Importacao(leitura, tenant).ContatosAtivosAsync([])).Should().BeEmpty();
+    }
+
+    [Fact] // F21-39, F21-49
+    public async Task ClientesComContatosAsync_InativosEOutraEmpresa_SoOsDadosDaEmpresaComTodosOsContatosNumaConsulta()
+    {
+        var (tenant, outro) = (Guid.NewGuid(), Guid.NewGuid());
+        var (padaria, oficina, deOutra) = (Dados.Cliente(tenant), Dados.Cliente(tenant, "Oficina"), Dados.Cliente(outro));
+        padaria.AdicionarContato("Ana", "ana@x.com", null, null);
+        padaria.InativarContato(padaria.AdicionarContato("Bia", "bia@x.com", null, null).Id);
+        await using (var db = banco.DaEquipe(tenant))
+        {
+            db.AddRange(padaria, oficina);
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = banco.DaEquipe(outro))
+        {
+            db.Add(deOutra);
+            await db.SaveChangesAsync();
+        }
+
+        var captura = new PlanoDeConsulta.Captura();
+        await using var leitura = PlanoDeConsulta.Contexto(banco.ConnectionString, Quem.Equipe(tenant), captura);
+        var clientes = await Importacao(leitura, tenant).ClientesComContatosAsync([padaria.Id, deOutra.Id]);
+
+        clientes.Should().ContainSingle().Which.Contatos.Select(c => (c.Email, c.Ativo)).Should()
+            .BeEquivalentTo([("ana@x.com", true), ("bia@x.com", false)]);
+        captura.Consultas.Should().ContainSingle();
+    }
+
+    [Fact] // F21-70 (design D8): com uma segunda conexão, que grava entre a leitura e a gravação
+    public async Task ContatoSimultaneo_SoOIndiceDosContatosAtivos()
+    {
+        var tenant = Guid.NewGuid();
+        var padaria = Dados.Cliente(tenant);
+        await using (var db = banco.DaEquipe(tenant))
+        {
+            db.Add(padaria);
+            await db.SaveChangesAsync();
+        }
+
+        await using var importacao = banco.DaEquipe(tenant);
+        var porta = Importacao(importacao, tenant);
+        var lido = (await porta.ClientesComContatosAsync([padaria.Id])).Single();
+        await using (var ficha = banco.DaEquipe(tenant))
+        {
+            (await ficha.Clientes.SingleAsync(c => c.Id == padaria.Id)).AdicionarContato("Ana", "ana@x.com", null, null);
+            await ficha.SaveChangesAsync();
+        }
+
+        lido.AdicionarContato("Ana", "ana@x.com", null, null);
+        var corrida = (await FluentActions.Awaiting(() => importacao.SaveChangesAsync()).Should().ThrowAsync<DbUpdateException>()).Which;
+        await using var repetido = banco.DaEquipe(tenant);
+        repetido.Add(Cliente.Criar(padaria.Id, tenant, "Mesmo Id", null, null));
+        var outroIndice = (await FluentActions.Awaiting(() => repetido.SaveChangesAsync()).Should().ThrowAsync<DbUpdateException>()).Which;
+
+        porta.ContatoSimultaneo(corrida).Should().BeTrue();
+        porta.ContatoSimultaneo(corrida.InnerException!).Should().BeFalse("só a gravação da unidade de trabalho");
+        outroIndice.InnerException.Should().BeOfType<PostgresException>().Which.SqlState.Should().Be(PostgresErrorCodes.UniqueViolation);
+        porta.ContatoSimultaneo(outroIndice).Should().BeFalse();
+        porta.ContatoSimultaneo(new DbUpdateConcurrencyException("x")).Should().BeFalse();
     }
 }

@@ -26,6 +26,10 @@ internal sealed class ClientesParaLigar
         _porNome = clientes.ToLookup(c => ChaveDeNome.De(c.Nome), StringComparer.Ordinal);
     }
 
+    /// <summary>Os clientes que as linhas identificam, cada um uma vez.</summary>
+    public static IReadOnlyList<Guid> Citados(IEnumerable<LigacaoAoCliente> ligacoes) =>
+        [.. ligacoes.Select(l => l.Cliente?.Id).OfType<Guid>().Distinct()];
+
     public LigacaoAoCliente Ligar(LinhaImportada linha)
     {
         var documento = DocumentoDaLinha.Ler(linha.Valor(ColunasImportacao.DocumentoDoCliente));
