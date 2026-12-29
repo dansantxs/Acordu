@@ -1,7 +1,7 @@
 {
   "marco": "F21",
   "issue": 318,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F21e-confirmacao-contatos",
   "pr": {
     "id": "F21e",
@@ -41,9 +41,9 @@
     "G2": "PR #393 mesclado; \"Aceitar as 11\" (chat, 28/12/2026)"
   },
   "ressalvas": [
-    "F21-58: a medida é dos casos de uso, local, sem HTTP nem JSON; pior caso 0,44 s contra 10 s",
+    "F21-58: a medida é dos casos de uso, local, sem HTTP nem JSON; pior caso 0,4 s contra 10 s",
     "Quem cadastra o contato à mão e perde a corrida recebe 500, comportamento anterior; cabe issue"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T12:52:12Z"
+  "atualizadoEm": "2026-12-29T12:54:18Z"
 }

@@ -349,7 +349,7 @@ Só a própria empresa é consultada: cliente, nome ou pessoa de outra empresa n
 ```
 
 - **Gravação:** cada linha nova vira um contato ativo no cliente a que se liga, pelas regras do `POST /clientes/{id}/contatos`. O contato que já existe não muda; o inativo com o mesmo e-mail continua inativo, e entra um novo, como no cadastro um a um. A `versao` do cliente não muda, então a ficha aberta antes da importação salva normalmente depois dela.
-- **O mesmo contato gravado pela ficha durante a importação** (cadastrado, reativado ou com o e-mail trocado): `409 conflito-versao`, "Os dados mudaram durante a importação. Nada foi gravado; tente de novo.". Nenhuma linha entra e nada vai à trilha; ao enviar de novo, esse contato sai `JA_EXISTE`. O cliente inativado no mesmo instante não barra a importação, como no cadastro um a um.
+- **O mesmo contato gravado pela ficha durante a importação** (cadastrado, reativado ou com o e-mail trocado): `409 conflito-versao`, "Os dados mudaram durante a importação. Nada foi gravado; tente de novo.". Nenhuma linha entra e nada vai à trilha; ao enviar de novo, esse contato sai `JA_EXISTE`. O cliente inativado, renomeado ou com o documento trocado no mesmo instante não barra a importação: o contato entra nele, como no cadastro um a um.
 - **Trilha:** a mesma ação, com `tipo: "CONTATOS"`.
 - **Portal:** nenhum convite ou e-mail sai, e nenhum contato ganha acesso; o convite continua à parte (§4.2).
 

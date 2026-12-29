@@ -1,15 +1,15 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 29/12/2026 (F21d: prévia da importação de contatos).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 29/12/2026 (F21e: confirmação da importação de contatos).
 
 ## Em revisão
 
-- **F21d — prévia da importação de contatos** (#318, PR #398, branch `feat/F21d-previa-contatos`): só API, nada é gravado.
+- **F21e — confirmação da importação de contatos** (#318, branch `feat/F21e-confirmacao-contatos`): fecha a API da importação; ainda sem tela.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.
 
 ## Marco em andamento
 
-- **F21 — importar clientes e contatos por CSV** (#318; [spec](specs/F21-importar-clientes/spec.md), [design](specs/F21-importar-clientes/design.md)): G1 no chat em 28/12 ("Importar clientes"). 78 cenários em 6 PRs (F21a a F21f), sem migration nem ADR novo. As 11 perguntas da spec §4 decididas no chat em 28/12 ("Aceitar as 11"). G2 com o PR #393. Feitos: F21a a F21c (PRs #395 a #397). Em revisão: F21d. Próximo: F21e (confirmação de contatos).
+- **F21 — importar clientes e contatos por CSV** (#318; [spec](specs/F21-importar-clientes/spec.md), [design](specs/F21-importar-clientes/design.md)): G1 no chat em 28/12 ("Importar clientes"). 78 cenários em 6 PRs (F21a a F21f), sem migration nem ADR novo. As 11 perguntas da spec §4 decididas no chat em 28/12 ("Aceitar as 11"). G2 com o PR #393. Feitos: F21a a F21d (PRs #395 a #398). Em revisão: F21e. Próximo: F21f (tela e fechamento). Conferência do deploy que publicar a tela: uma importação real de 1.000 linhas, com o tempo de cada etapa (F21-58; o Neon é mais lento que a medida local).
 
 ## Marco concluído
 
