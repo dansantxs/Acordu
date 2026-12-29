@@ -2,8 +2,13 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
+using Acordu.Api.Operacao;
 using Acordu.Application.Common.Csv;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 using static Acordu.Api.FunctionalTests.Apoio.Cenarios;
 
 namespace Acordu.Api.FunctionalTests;
@@ -185,6 +190,47 @@ public sealed partial class ImportacaoClientesTests
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await ClientesDaAsync(equipe)).Should().BeEmpty();
+    }
+
+    private static readonly string[] DuasEtiquetas = ["a", "b"];
+
+    /// <summary>Duas colunas sem título no fim de cada linha, como a planilha completa (nenhum valor tem quebra de linha).</summary>
+    private static byte[] Completado(byte[] arquivo) => Encoding.UTF8.GetBytes(string.Concat(
+        Encoding.UTF8.GetString(arquivo).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Select(l => l + ";;\r\n")));
+
+    [Fact] // F21-10, F21-27: o CSV exportado e o modelo, salvos pela planilha com colunas vazias, continuam aceitos
+    public async Task Confirmar_ExportadoEModeloCompletadosPelaPlanilha_Aceitos()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        await CadastrarAsync(equipe, new { nome = "Padaria; a \"boa\"", documento = "11222333000181", etiquetas = DuasEtiquetas });
+
+        var exportado = await ImportarAsync(equipe, Completado(await ExportarAsync(equipe)));
+        var modelo = Encoding.UTF8.GetString(await ModeloAsync(equipe)) + "Bar" + new string(';', 15) + "\r\n;\r\n";
+        var doModelo = await ImportarAsync(equipe, Completado(Encoding.UTF8.GetBytes(modelo)));
+
+        Contagem(exportado).Should().Equal(0, 1, 0);
+        Contagem(doModelo).Should().Equal(1, 0, 0);
+    }
+
+    [Fact] // F21-57: o valor sem título só volta no CSV das recusadas, nunca no resto da resposta nem no log
+    public async Task Confirmar_ValorSemTitulo_SoNoArquivoDasRecusadas()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var logs = new LogsCapturados(LogLevel.Debug);
+        await using var app = await api.NovaApiAsync(
+            new Dictionary<string, string?> { ["Logs:Formato"] = "json" }, servicos: s => s.AddSingleton<ILoggerProvider>(logs));
+        logs.Formatador = app.Services.GetServices<ConsoleFormatter>().OfType<FormatadorLogJson>().Single();
+        using var http = app.GetTestClient();
+        using var formulario = Formulario("Nome;;\r\nPadaria;valor-secreto;\r\nBar;;\r\n"u8.ToArray());
+
+        var (status, corpo) = await ConfirmarAsync(http, equipe.Dono, formulario);
+
+        status.Should().Be(HttpStatusCode.OK);
+        Contagem(corpo).Should().Equal(1, 0, 1);
+        corpo.GetProperty("linhas").GetRawText().Should().NotContain("secret");
+        Encoding.UTF8.GetString(Recusadas(corpo)).Should().Contain("valor-secreto");
+        logs.Linhas.Should().NotBeEmpty();
+        logs.Linhas.Select(l => l.GetRawText()).Should().NotContain(l => l.Contains("secret", StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory] // F21-52: o modelo e a prévia são leitura
