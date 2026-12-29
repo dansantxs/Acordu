@@ -3,6 +3,7 @@ using Acordu.Application.Common;
 using Acordu.Application.AcessosPortal;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Entities;
+using Acordu.Domain.Exceptions;
 using Acordu.Domain.ValueObjects;
 
 namespace Acordu.Application.Clientes;
@@ -16,6 +17,7 @@ public sealed class ComandosCliente
     private readonly IControleVersao _versoes;
     private readonly RevogacaoAcessoPortal _revogacao;
     private readonly IMembrosDaEquipe _equipe;
+    private readonly IContatosSimultaneos _simultaneos;
 
     public ComandosCliente(
         ITenantContext contexto,
@@ -23,8 +25,11 @@ public sealed class ComandosCliente
         IUnitOfWork unidade,
         IControleVersao versoes,
         RevogacaoAcessoPortal revogacao,
-        IMembrosDaEquipe equipe)
+        IMembrosDaEquipe equipe,
+        IContatosSimultaneos simultaneos)
     {
+        ArgumentNullException.ThrowIfNull(simultaneos);
+        _simultaneos = simultaneos;
         ArgumentNullException.ThrowIfNull(equipe);
         _equipe = equipe;
         ArgumentNullException.ThrowIfNull(contexto);
@@ -81,7 +86,7 @@ public sealed class ComandosCliente
         ArgumentNullException.ThrowIfNull(dados);
         var cliente = await CarregarAsync(id, null, cancellationToken);
         var contato = cliente.AdicionarContato(dados.Nome, dados.Email, dados.Telefone, dados.Cargo);
-        await _unidade.SalvarAsync(cancellationToken);
+        await SalvarContatoAsync(contato, cancellationToken);
         return contato.Id;
     }
 
@@ -91,7 +96,7 @@ public sealed class ComandosCliente
         ArgumentNullException.ThrowIfNull(dados);
         var cliente = await CarregarComContatoAsync(id, contatoId, versao, cancellationToken);
         cliente.AtualizarContato(contatoId, dados.Nome, dados.Email, dados.Telefone, dados.Cargo);
-        await _unidade.SalvarAsync(cancellationToken);
+        await SalvarContatoAsync(cliente.Contatos.Single(c => c.Id == contatoId), cancellationToken);
     }
 
     /// <summary>Inativa o contato e revoga o acesso dele ao portal (vínculo, sessões, convites e links).</summary>
@@ -107,7 +112,23 @@ public sealed class ComandosCliente
     {
         var cliente = await CarregarComContatoAsync(id, contatoId, versao, cancellationToken);
         cliente.ReativarContato(contatoId);
-        await _unidade.SalvarAsync(cancellationToken);
+        await SalvarContatoAsync(cliente.Contatos.Single(c => c.Id == contatoId), cancellationToken);
+    }
+
+    /// <summary>
+    /// O e-mail que outra pessoa (ou a importação) gravou depois da leitura é barrado pelo índice: a resposta é a mesma do
+    /// e-mail repetido que o domínio vê (#401).
+    /// </summary>
+    private async Task SalvarContatoAsync(Contato contato, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _unidade.SalvarAsync(cancellationToken);
+        }
+        catch (Exception excecao) when (_simultaneos.EmailGravadoNoMeio(excecao))
+        {
+            throw EmailDuplicadoException.DoContato(contato.Email, excecao);
+        }
     }
 
     private async Task<Cliente> CarregarAsync(Guid id, string? versao, CancellationToken cancellationToken)

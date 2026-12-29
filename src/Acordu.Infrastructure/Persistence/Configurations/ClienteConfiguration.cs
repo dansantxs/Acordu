@@ -8,8 +8,8 @@ namespace Acordu.Infrastructure.Persistence.Configurations;
 internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 {
     /// <summary>
-    /// O nome que o índice sempre teve, fixo: o contato cadastrado à mão durante a importação é reconhecido por ele
-    /// (<c>ImportacaoClientes.ContatoSimultaneo</c>, F21e).
+    /// O nome que o índice sempre teve, fixo: o contato gravado por outra pessoa no mesmo instante é reconhecido por
+    /// ele (<c>ContatosSimultaneos</c>; F21e, #401).
     /// </summary>
     public const string IndiceContatoAtivo = "ix_contatos_cliente_id_email";
 

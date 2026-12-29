@@ -1,6 +1,7 @@
 using Acordu.Application.Abstractions;
 using Acordu.Application.Anexos;
 using Acordu.Application.Auditoria;
+using Acordu.Application.Clientes;
 using Acordu.Application.Common;
 using Acordu.Application.Contratos;
 using Acordu.Application.EntradaEmail.Triagem;
@@ -48,7 +49,13 @@ public sealed class ConversaoTriagemEmailTests
             new RecebimentoAnexos(_armazenamento),
             _auditoria,
             unidade ?? _unidade,
-            relogio);
+            relogio,
+            new SemDisputa());
+    }
+
+    private sealed class SemDisputa : IContatosSimultaneos
+    {
+        public bool EmailGravadoNoMeio(Exception excecao) => false;
     }
 
     private ItemTriagemEmail Item(

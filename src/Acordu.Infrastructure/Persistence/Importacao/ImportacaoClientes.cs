@@ -1,9 +1,8 @@
 using Acordu.Application.Clientes.Importacao;
 using Acordu.Domain.Entities;
-using Acordu.Infrastructure.Persistence.Configurations;
+using Acordu.Infrastructure.Persistence.Clientes;
 using Acordu.Infrastructure.Persistence.Consultas;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Acordu.Infrastructure.Persistence.Importacao;
 
@@ -74,12 +73,5 @@ public sealed class ImportacaoClientes : IImportacaoClientes
                select new PessoaDaEquipe(u.Id, u.Nome))
             .ToListAsync(cancellationToken);
 
-    public bool ContatoSimultaneo(Exception excecao) =>
-        excecao is DbUpdateException
-        {
-            InnerException: PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: ClienteConfiguration.IndiceContatoAtivo,
-            },
-        };
+    public bool ContatoSimultaneo(Exception excecao) => ContatosSimultaneos.Reconhecer(excecao);
 }

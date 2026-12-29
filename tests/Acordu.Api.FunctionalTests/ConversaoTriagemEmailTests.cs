@@ -325,6 +325,43 @@ public sealed class ConversaoTriagemEmailTests(ApiFixture api)
         await NadaMudouAsync(equipe.TenantId, item);
     }
 
+    [Fact] // #401: outra pessoa cadastra o remetente entre a leitura e a gravação da conversão
+    public async Task Converter_RemetenteCadastradoNoMeioPorOutraPessoa_422ENadaMuda()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var remetente = $"pedro-{Guid.NewGuid():N}@outro.com.br";
+        var item = await ItemAsync(equipe.TenantId, anexos: 1, remetente: remetente);
+
+        var (status, corpo) = await ContatoEmDisputa.ComOutraTransacaoAsync(api, equipe, cliente, remetente, gravou: true, () =>
+            equipe.EnviarAsync(HttpMethod.Post, $"{Rota}/{item.Id}/conversao", new { clienteId = cliente, cadastrarRemetente = true }));
+
+        status.Should().Be(HttpStatusCode.UnprocessableEntity, "corpo: {0}", corpo);
+        corpo!.Value.GetProperty("detail").GetString().Should().Be($"Já existe contato ativo deste cliente com o e-mail {remetente}.");
+        (await EmailsDosContatosAsync(equipe.TenantId, cliente)).Should().ContainSingle();
+        await NadaMudouAsync(equipe.TenantId, item);
+    }
+
+    [Fact] // F15-81, #401: quem cadastrou o remetente no meio foi outra conversão do mesmo item
+    public async Task Converter_MesmoItemConvertidoNoMeioCadastrandoORemetente_409JaTratada()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var remetente = $"pedro-{Guid.NewGuid():N}@outro.com.br";
+        var item = await ItemAsync(equipe.TenantId, anexos: 1, remetente: remetente);
+        var solicitacoes = await SolicitacoesAsync(equipe.TenantId);
+
+        var (status, corpo) = await ContatoEmDisputa.ComOutraTransacaoAsync(
+            api, equipe, cliente, remetente, gravou: true,
+            () => equipe.EnviarAsync(HttpMethod.Post, $"{Rota}/{item.Id}/conversao", new { clienteId = cliente, cadastrarRemetente = true }),
+            async outra => outra.Remove(await outra.ItensTriagemEmail.SingleAsync(i => i.Id == item.Id)));
+
+        status.Should().Be(HttpStatusCode.Conflict, "corpo: {0}", corpo);
+        corpo!.Value.GetProperty("type").GetString().Should().EndWith("/triagem-ja-tratada");
+        (await EmailsDosContatosAsync(equipe.TenantId, cliente)).Should().ContainSingle();
+        (await SolicitacoesAsync(equipe.TenantId)).Should().Be(solicitacoes);
+    }
+
     [Fact] // F15-78 (isolamento entre tenants): o item de B pelo id, a partir de A
     public async Task Converter_ItemDeOutraEmpresa_404ENadaMudaEmNenhuma()
     {

@@ -348,4 +348,46 @@ public sealed class ClientesTests(ApiFixture api)
 
         await equipe.EsperarAsync(HttpStatusCode.UnprocessableEntity, HttpMethod.Post, $"/api/v1/clientes/{id}/contatos/{antigo}/reativacao");
     }
+
+    [Theory] // #401: outra pessoa grava o mesmo e-mail entre a leitura e a gravação da ficha
+    [InlineData("cadastra", true)]
+    [InlineData("cadastra", false)]
+    [InlineData("reativa", true)]
+    [InlineData("troca o e-mail", true)]
+    public async Task Contato_OutraPessoaGravaOMesmoEmailNoMeio_422ComOMotivoEUmSoAtivo(string naFicha, bool gravou)
+    {
+        const string email = "marta@bomgrao.com";
+        var equipe = await Equipe.CriarAsync(api);
+        var id = (await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/clientes", Padaria())).GetProperty("id").GetGuid();
+        var rota = $"/api/v1/clientes/{id}/contatos";
+        var contato = Guid.Empty;
+        if (naFicha != "cadastra")
+        {
+            contato = (await equipe.EsperarAsync(
+                HttpStatusCode.Created, HttpMethod.Post, rota, new { nome = "Marta", email = naFicha == "reativa" ? email : "outro@bomgrao.com" }))
+                .GetProperty("id").GetGuid();
+        }
+
+        if (naFicha == "reativa")
+            await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"{rota}/{contato}");
+
+        var (status, corpo) = await ContatoEmDisputa.ComOutraTransacaoAsync(api, equipe, id, email, gravou, () => naFicha switch
+        {
+            "cadastra" => equipe.EnviarAsync(HttpMethod.Post, rota, new { nome = "Marta", email = "Marta@BomGrao.com" }),
+            "reativa" => equipe.EnviarAsync(HttpMethod.Post, $"{rota}/{contato}/reativacao"),
+            _ => equipe.EnviarAsync(HttpMethod.Patch, $"{rota}/{contato}", new { nome = "Marta", email }),
+        });
+
+        status.Should().Be(gravou ? HttpStatusCode.UnprocessableEntity : HttpStatusCode.Created, "corpo: {0}", corpo);
+        if (gravou)
+        {
+            corpo!.Value.GetProperty("type").GetString().Should().Be(Base + "validacao");
+            corpo.Value.GetProperty("detail").GetString().Should().Be($"Já existe contato ativo deste cliente com o e-mail {email}.");
+        }
+
+        var detalhe = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/clientes/{id}");
+        detalhe.GetProperty("contatos").EnumerateArray()
+            .Where(c => c.GetProperty("ativo").GetBoolean() && c.GetProperty("email").GetString() == email)
+            .Should().ContainSingle().Which.GetProperty("nome").GetString().Should().Be(gravou ? "Da outra pessoa" : "Marta");
+    }
 }
