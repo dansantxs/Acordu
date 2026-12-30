@@ -149,6 +149,7 @@ public sealed class Cliente : EntidadeBase
     public void AtualizarContato(Guid contatoId, string nome, string email, string? telefone, string? cargo)
     {
         var contato = BuscarContato(contatoId);
+        RecusarAnonimizado(contato);
         var dados = ValidarContato(nome, email, telefone, cargo, ignorar: contato);
         contato.Atualizar(dados.Nome, dados.Email, dados.Telefone, dados.Cargo);
     }
@@ -163,6 +164,7 @@ public sealed class Cliente : EntidadeBase
     public void ReativarContato(Guid contatoId)
     {
         var contato = BuscarContato(contatoId);
+        RecusarAnonimizado(contato);
         if (contato.Ativo)
             return;
         if (!Ativo)
@@ -177,6 +179,7 @@ public sealed class Cliente : EntidadeBase
     {
         var contato = BuscarContato(contatoId);
         Ids.Obrigatorio(usuarioId, nameof(usuarioId));
+        RecusarAnonimizado(contato);
         if (!contato.Ativo)
             throw new TransicaoInvalidaException("Contato inativo não pode ser vinculado a um usuário.");
         if (contato.UsuarioId is { } atual && atual != usuarioId)
@@ -187,6 +190,33 @@ public sealed class Cliente : EntidadeBase
 
     /// <summary>Acesso ao portal revogado: o contato volta a não ter usuário (o histórico de interações fica).</summary>
     public void DesvincularUsuarioDoContato(Guid contatoId) => BuscarContato(contatoId).DesvincularUsuario();
+
+    /// <summary>
+    /// Apaga os dados de identificação do contato a pedido do titular (RF-CLI-12, F22; design do F22, D3): fica inativo, sem
+    /// conta, com o rótulo no nome e a data. Vale também em contato ou cliente inativo. Falso, sem mudar nada, se ele já
+    /// estava anonimizado. Revogar o acesso ao portal vem antes e é da Application.
+    /// </summary>
+    /// <param name="numero">
+    /// O número a repor ao refazer depois de uma restauração. Nulo: o maior do cliente mais um, e não a contagem, porque uma
+    /// restauração pode deixar um número faltando no meio.
+    /// </param>
+    public bool AnonimizarContato(Guid contatoId, DateTimeOffset em, int? numero = null)
+    {
+        var contato = BuscarContato(contatoId);
+        if (contato.AnonimizadoEm is not null)
+            return false;
+        if (numero is < 1 || (numero is not null && _contatos.Exists(c => c.NumeroAnonimizacao == numero)))
+            throw new ArgumentException("Número de anonimização inválido ou já usado neste cliente.", nameof(numero));
+
+        contato.Anonimizar(numero ?? (_contatos.Max(c => c.NumeroAnonimizacao) ?? 0) + 1, em);
+        return true;
+    }
+
+    private static void RecusarAnonimizado(Contato contato)
+    {
+        if (contato.AnonimizadoEm is not null)
+            throw new TransicaoInvalidaException("Este contato foi anonimizado, e isso não tem volta. Cadastre um contato novo.");
+    }
 
     private (string Nome, string Email, string? Telefone, string? Cargo) ValidarContato(
         string nome, string email, string? telefone, string? cargo, Contato? ignorar)

@@ -410,6 +410,111 @@ public sealed class ClienteTests
         }
     }
 
+    /// <summary>F22 (RF-CLI-12; design do F22, D3): os dados saem, o rótulo fica, e não tem volta.</summary>
+    public sealed class Anonimizacao
+    {
+        private static readonly DateTimeOffset Em = new(2026, 12, 30, 9, 0, 0, TimeSpan.FromHours(-3));
+
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public void AnonimizarContato_AtivoOuInativo_ApagaOsDadosEFicaComORotulo(bool contatoAtivo, bool clienteAtivo)
+        {
+            var cliente = Criar();
+            var contato = cliente.AdicionarContato("Marta", "marta@bomgrao.com", "18 99999-0000", "Gerente");
+            var colega = cliente.AdicionarContato("João", "joao@bomgrao.com", null, "Dono");
+            cliente.VincularUsuarioAoContato(contato.Id, Guid.NewGuid());
+            if (!contatoAtivo)
+                cliente.InativarContato(contato.Id);
+            if (!clienteAtivo)
+                cliente.Inativar();
+
+            cliente.AnonimizarContato(contato.Id, Em).Should().BeTrue();
+
+            (contato.Nome, contato.Email, contato.Telefone, contato.Cargo, contato.UsuarioId, contato.Ativo)
+                .Should().Be(("Contato removido 1", string.Empty, null, null, null, false));
+            contato.NumeroAnonimizacao.Should().Be(1);
+            contato.AnonimizadoEm.Should().Be(Em);
+            contato.AnonimizadoEm!.Value.Offset.Should().Be(TimeSpan.Zero);
+            cliente.Ativo.Should().Be(clienteAtivo);
+            (colega.Nome, colega.Email, colega.Cargo, colega.Ativo, colega.AnonimizadoEm)
+                .Should().Be(("João", "joao@bomgrao.com", "Dono", true, null));
+        }
+
+        [Fact]
+        public void AnonimizarContato_JaAnonimizado_NadaMuda()
+        {
+            var cliente = Criar();
+            var contato = cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null);
+            cliente.AnonimizarContato(contato.Id, Em);
+
+            cliente.AnonimizarContato(contato.Id, Em.AddDays(1), 9).Should().BeFalse();
+
+            (contato.Nome, contato.NumeroAnonimizacao, contato.AnonimizadoEm).Should().Be(("Contato removido 1", 1, Em));
+        }
+
+        [Fact] // o maior mais um, e não a contagem: uma restauração pode deixar um número faltando
+        public void AnonimizarContato_SemNumero_UsaOMaiorMaisUm()
+        {
+            var cliente = Criar();
+            Guid Novo(string nome) => cliente.AdicionarContato(nome, $"{nome}@bomgrao.com", null, null).Id;
+            Guid[] ids = [Novo("ana"), Novo("bia"), Novo("caio")];
+
+            cliente.AnonimizarContato(ids[0], Em, 5);
+            cliente.AnonimizarContato(ids[1], Em);
+            cliente.AnonimizarContato(ids[2], Em, 2);
+
+            cliente.Contatos.Select(c => c.Nome).Should().Equal("Contato removido 5", "Contato removido 6", "Contato removido 2");
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        public void AnonimizarContato_NumeroInvalidoOuJaUsado_LancaSemMudarOContato(int numero)
+        {
+            var cliente = Criar();
+            var primeiro = cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null);
+            var segundo = cliente.AdicionarContato("João", "joao@bomgrao.com", null, null);
+            cliente.AnonimizarContato(primeiro.Id, Em);
+
+            var acao = () => cliente.AnonimizarContato(segundo.Id, Em, numero);
+
+            acao.Should().Throw<ArgumentException>().WithParameterName(nameof(numero));
+            segundo.Nome.Should().Be("João");
+        }
+
+        [Fact]
+        public void EditarReativarELigarConta_DepoisDeAnonimizado_Lanca()
+        {
+            var cliente = Criar();
+            var contato = cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null);
+            cliente.AnonimizarContato(contato.Id, Em);
+            Action[] acoes =
+            [
+                () => cliente.AtualizarContato(contato.Id, "Marta", "marta@bomgrao.com", null, null),
+                () => cliente.ReativarContato(contato.Id),
+                () => cliente.VincularUsuarioAoContato(contato.Id, Guid.NewGuid()),
+            ];
+
+            acoes.Should().AllSatisfy(a => a.Should().Throw<TransicaoInvalidaException>().WithMessage("Este contato foi anonimizado*"));
+
+            (contato.Nome, contato.Email, contato.UsuarioId, contato.Ativo).Should().Be(("Contato removido 1", string.Empty, null, false));
+        }
+
+        [Fact] // o mesmo e-mail entra depois como contato novo
+        public void AdicionarContato_ComOEmailDoAnonimizado_Entra()
+        {
+            var cliente = Criar();
+            cliente.AnonimizarContato(cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null).Id, Em);
+
+            var novo = cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null);
+
+            novo.AnonimizadoEm.Should().BeNull();
+            cliente.Contatos.Should().HaveCount(2);
+        }
+    }
+
     public sealed class Reativacao
     {
         [Fact]
