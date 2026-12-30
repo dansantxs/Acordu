@@ -1,7 +1,9 @@
+using System.Linq.Expressions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
+using Acordu.Application.Cadastro;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Acordu.Infrastructure.MultiTenancy;
@@ -11,6 +13,10 @@ using Acordu.Infrastructure.Seguranca;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
+using Microsoft.Extensions.Options;
 using static Acordu.Api.FunctionalTests.Apoio.Anonimizacao;
 using static Acordu.Api.FunctionalTests.Apoio.Cenarios;
 
@@ -55,7 +61,7 @@ public sealed class ContaDoContatoAnonimizadoTests(ApiFixture api)
             await RevogarAsync(equipe, cliente, contato.Id);
         var antes = await FotoDaContaAsync(api, conta);
         antes.Split('\n').Select(l => l.Split(' ')[0]).Distinct()
-            .Should().BeEquivalentTo("conta", "sessao", "refresh", "token", "fator", "claim", "login", "identity");
+            .Should().BeEquivalentTo("conta", "sessao", "refresh", "token", "troca", "codigo", "fator", "claim", "login", "identity");
 
         await AnonimizarAsync(equipe, cliente, contato.Id);
 
@@ -522,6 +528,11 @@ public sealed class ContaDoContatoAnonimizadoTests(ApiFixture api)
     [InlineData("trocar a senha", 0)]
     [InlineData("renovar", 401)]
     [InlineData("indicar para a demonstração", 400)]
+    [InlineData("login com a senha errada", 401)]
+    [InlineData("login depois de uma senha errada", 401)]
+    [InlineData("código do segundo fator", 401)]
+    [InlineData("ligar o segundo fator", 404)]
+    [InlineData("trocar de empresa", 0)]
     public async Task UsarAConta_ComAAnonimizacaoAGravar_EsperaENaoDeixaNadaDela(string acao, int status)
     {
         var (equipe, cliente, contato, conta) = await CenarioAsync();
@@ -539,12 +550,24 @@ public sealed class ContaDoContatoAnonimizadoTests(ApiFixture api)
             redefinicao = api.Emails.TokenDe(contato.Email, "redefinicao-senha");
         }
 
+        var desafio = string.Empty;
+        var chave = string.Empty;
+        if (acao == "código do segundo fator")
+        {
+            chave = (await SegundoFatorNosTestes.LigarAsync(api, contato.Token, ContatosDoPortal.Senha)).Chave;
+            desafio = (await EntrarAsync(contato.Email)).Json.GetProperty("desafio").GetString()!;
+        }
+
+        if (acao == "login depois de uma senha errada")
+            (await EntrarAsync(contato.Email, "senha-errada-comprida")).Status.Should().Be(HttpStatusCode.Unauthorized);
+
         var emails = api.Emails.Para(contato.Email).Count;
         Task<RespostaDaApi>? outra = null;
         var (app, _) = await ApiQueParaAoGravarAsync(api, GravaContato, async _ =>
         {
             outra = AgirAsync();
-            await PresaAsync();
+            // Com falha a zerar, quem espera é o UPDATE da contagem, antes da trava.
+            await PresaAsync(acao == "login depois de uma senha errada" ? "usuarios" : "usuarios%FOR UPDATE");
         });
         await using var _ = app;
 
@@ -566,7 +589,19 @@ public sealed class ContaDoContatoAnonimizadoTests(ApiFixture api)
             switch (acao)
             {
                 case "login":
+                case "login depois de uma senha errada":
                     return await EntrarAsync(contato.Email);
+                case "login com a senha errada":
+                    return await EntrarAsync(contato.Email, "senha-errada-comprida");
+                case "código do segundo fator":
+                    return await SegundoFatorNosTestes.PostarAsync(
+                        api.NovoHttp(), "/api/v1/auth/login/codigo", new { desafio, codigo = SegundoFatorNosTestes.CodigoDe(api, chave, 0) });
+                case "ligar o segundo fator":
+                    return await SegundoFatorNosTestes.PostarAsync(
+                        api.NovoHttp(), "/api/v1/auth/conta/segundo-fator/ativacao", new { senha = ContatosDoPortal.Senha }, contato.Token);
+                case "trocar de empresa":
+                    return await SegundoFatorNosTestes.PostarAsync(
+                        api.NovoHttp(), "/api/v1/auth/tenant-ativo", new { tenantId = equipe.TenantId }, contato.Token, contato.Refresh);
                 case "esqueci a senha":
                     return await SegundoFatorNosTestes.PostarAsync(api.NovoHttp(), "/api/v1/auth/senha/esqueci", new { email = contato.Email });
                 case "redefinir a senha":
@@ -650,14 +685,126 @@ public sealed class ContaDoContatoAnonimizadoTests(ApiFixture api)
     private static bool Entrou<T>(DbContext db)
         where T : class => db.ChangeTracker.Entries<T>().Any(e => e.State == EntityState.Added);
 
-    /// <summary>Espera alguém ficar preso na trava da conta. Pela condição no Postgres, não por tempo; o limite só protege a suíte.</summary>
-    private async Task PresaAsync()
+    [Theory] // F22-29, com convite para a equipe de outra empresa
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Anonimizar_ConviteDeEquipeDeOutraEmpresaNoMesmoInstante_ContaComVinculoOuAceiteRecusado(bool aceiteNoMeio)
     {
+        var (equipe, cliente, contato, conta) = await CenarioAsync();
+        var outra = await Equipe.CriarAsync(api);
+        var papel = (await outra.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/papeis"))
+            .EnumerateArray().First(p => p.GetProperty("nome").GetString() == "Membro").GetProperty("id").GetGuid();
+        await outra.EsperarAsync(HttpStatusCode.Accepted, HttpMethod.Post, "/api/v1/convites", new { email = contato.Email, papelId = papel });
+        var token = api.Emails.TokenDoConviteEquipe(contato.Email);
+        Task<RespostaDaApi> AceitarAsync(HttpClient http) =>
+            SegundoFatorNosTestes.PostarAsync(http, "/api/v1/auth/convite", new
+            {
+                token, senha = ContatosDoPortal.Senha,
+                versaoTermos = TextosLegais.VersaoTermos, versaoPrivacidade = TextosLegais.VersaoPrivacidade,
+            });
+
+        RespostaDaApi aceite;
+        if (aceiteNoMeio)
+        {
+            Task<JsonElement>? anonimizacao = null;
+            var (app, _) = await ApiQueParaAoGravarAsync(api, db => Entrou<Vinculo>(db), async _ =>
+            {
+                anonimizacao = AnonimizarAsync(equipe, cliente, contato.Id);
+                await PresaAsync();
+            });
+            await using var _ = app;
+            aceite = await AceitarAsync(app.GetTestClient());
+            anonimizacao.Should().NotBeNull("o aceite tem de chegar à gravação: {0}", aceite.Texto);
+            await anonimizacao!;
+        }
+        else
+        {
+            Task<RespostaDaApi>? aceitando = null;
+            var (app, _) = await ApiQueParaAoGravarAsync(api, GravaContato, async _ =>
+            {
+                aceitando = AceitarAsync(api.NovoHttp());
+                await PresaAsync();
+            });
+            await using var _ = app;
+            using var resposta = await PedirAsync(app.GetTestClient(), equipe.Dono, cliente, contato.Id);
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+            aceite = await aceitando!;
+        }
+
+        ((int)aceite.Status).Should().Be(aceiteNoMeio ? 201 : 400, aceite.Texto);
+        if (!aceiteNoMeio)
+            aceite.Campo("senha").Should().NotBeNull("é a recusa da conta que sumiu, não outra: {0}", aceite.Texto);
+        (await UsuarioAsync(conta)).Length.Should().Match(n => (n > 0) == aceiteNoMeio);
+        await using var db = api.DaEquipe(outra.TenantId);
+        (await db.Vinculos.CountAsync(v => v.UsuarioId == conta)).Should().Be(aceiteNoMeio ? 1 : 0);
+    }
+
+    /// <summary>
+    /// Cada uma, antes da trava, veria o outro contato ainda vivo: sem travar e reler, as duas deixariam a conta para sempre.
+    /// </summary>
+    [Theory] // F22-83
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Anonimizar_OsDoisContatosDaContaAoMesmoTempo_AsDuasValemEAContaSai(bool mesmaEmpresa)
+    {
+        var (primeiro, segundo, conta) = await DoisContatosAsync(mesmaEmpresa);
+        Task<JsonElement>? outra = null;
+        var (app, _) = await ApiQueParaAoGravarAsync(api, GravaContato, async _ =>
+        {
+            outra = AnonimizarAsync(primeiro.Equipe, primeiro.Cliente, primeiro.Contato.Id);
+            await PresaAsync();
+        });
+        await using var _ = app;
+
+        using (var resposta = await PedirAsync(app.GetTestClient(), segundo.Equipe.Dono, segundo.Cliente, segundo.Contato.Id))
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        await outra!;
+
+        (await FotoDaContaAsync(api, conta)).Should().BeEmpty();
+    }
+
+    [Fact] // F22-28: no log que a produção escreve, nada diz que a conta saiu; o comando do EF existe, mas não passa
+    public async Task Anonimizar_ContaApagada_NenhumaLinhaDoConsoleFalaDaTabelaDeContas()
+    {
+        var (equipe, cliente, contato, conta) = await CenarioAsync();
+        var (app, logs) = await ApiQueParaAoGravarAsync(api, _ => false, _ => Task.CompletedTask);
+        await using var _ = app;
+        using (var resposta = await PedirAsync(app.GetTestClient(), equipe.Dono, cliente, contato.Id))
+            resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FotoDaContaAsync(api, conta)).Should().BeEmpty();
+
+        using var console = new LoggerFactory(
+            app.Services.GetServices<ILoggerProvider>().OfType<ConsoleLoggerProvider>(),
+            app.Services.GetRequiredService<IOptionsMonitor<LoggerFilterOptions>>());
+        Expression<Func<JsonElement, bool>> fala = linha => linha.GetProperty("message").GetString()!.Contains("usuarios", StringComparison.Ordinal);
+        var todas = logs.Linhas.ToList();
+        var doConsole = todas.Where(l => console.CreateLogger(l.GetProperty("categoria").GetString()!)
+            .IsEnabled(Nivel(l.GetProperty("severity").GetString()!))).ToList();
+
+        todas.Should().Contain(fala, "sem isso o teste não prova nada");
+        doConsole.Should().Contain(l => l.GetProperty("eventId").GetInt32() == 700)
+            .And.NotContain(fala);
+
+
+        static LogLevel Nivel(string severidade) => severidade switch
+        {
+            "DEBUG" => LogLevel.Debug,
+            "INFO" => LogLevel.Information,
+            "WARNING" => LogLevel.Warning,
+            "ERROR" => LogLevel.Error,
+            _ => LogLevel.Critical,
+        };
+    }
+
+    /// <summary>Espera alguém ficar preso na trava da conta. Pela condição no Postgres, não por tempo; o limite só protege a suíte.</summary>
+    private async Task PresaAsync(string consulta = "usuarios%FOR UPDATE")
+    {
+        var padrao = $"%{consulta}%";
         var limite = DateTimeOffset.UtcNow.AddSeconds(30);
         await using var db = api.DaEquipe(Guid.NewGuid());
         while (!await db.Database.SqlQuery<bool>($"""
             SELECT EXISTS (SELECT 1 FROM pg_stat_activity
-             WHERE cardinality(pg_blocking_pids(pid)) > 0 AND query LIKE '%usuarios%FOR UPDATE%') AS "Value"
+             WHERE cardinality(pg_blocking_pids(pid)) > 0 AND query LIKE {padrao}) AS "Value"
             """).SingleAsync())
         {
             if (DateTimeOffset.UtcNow > limite)

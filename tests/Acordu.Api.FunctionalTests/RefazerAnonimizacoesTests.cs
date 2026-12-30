@@ -241,6 +241,29 @@ public sealed class RefazerAnonimizacoesTests(ApiFixture api)
         (await FotoAsync(api, equipe.TenantId)).Should().Be(antes);
     }
 
+    [Fact] // F22-68, F22-70: o log pode trazer linhas repetidas e fora de ordem
+    public async Task Refazer_MuitasLinhasRepetidasEForaDeOrdem_CadaUmaRefeitaUmaVezComOSeuNumero()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        var contatos = new List<Guid>();
+        for (var i = 0; i < 25; i++)
+            contatos.Add(await ContatoAsync(equipe, cliente));
+        var linhas = contatos
+            .Select((id, i) => Linha(equipe.TenantId, cliente, id, Guid.NewGuid(), i + 1, Original.AddMinutes(i)))
+            .Reverse()
+            .ToList();
+
+        var feita = await RodarAsync([.. linhas, .. linhas]);
+
+        feita.Codigo.Should().Be(0, feita.Saida + feita.Erros);
+        feita.Saida.Should().Contain("Total: 50. Refeitas: 25. Já estavam: 25. Não existem: 0. Falharam: 0.")
+            .And.NotContain("outro número");
+        for (var i = 0; i < contatos.Count; i++)
+            (await Anonimizacao.ContatoAsync(api, equipe, cliente, contatos[i])).Nome.Should().Be($"Contato removido {i + 1}");
+        (await TrilhaAsync(equipe.TenantId)).Should().HaveCount(25);
+    }
+
     [Theory] // F22-73, com a conta, o convite, o link e o vínculo na mesma empresa
     [InlineData("VENCIDA")]
     [InlineData("CANCELADA")]

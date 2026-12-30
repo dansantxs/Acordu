@@ -90,6 +90,8 @@ internal static class Anonimizacao
         fator.Ligar(agora, passo: 0);
         db.Add(fator);
         db.Add(TokenConta.Emitir(conta, FinalidadeTokenConta.RedefinicaoSenha, agora, TimeSpan.FromHours(1)).Item1);
+        db.AddRange(CodigoRecuperacao.Gerar(conta, agora).Item1);
+        db.Add(TrocaEmail.Pedir(conta, $"novo-{Guid.NewGuid():N}@bomgrao.com.br", true, true, agora).Item1);
         await db.SaveChangesAsync();
         await db.Database.ExecuteSqlAsync($"INSERT INTO usuario_claims (user_id, claim_type, claim_value) VALUES ({conta}, 'x', 'y')");
         await db.Database.ExecuteSqlAsync($"INSERT INTO usuario_tokens (user_id, login_provider, name, value) VALUES ({conta}, 'x', 'y', 'z')");
