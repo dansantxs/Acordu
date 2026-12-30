@@ -1,0 +1,24 @@
+{
+  "marco": "F22",
+  "issue": 316,
+  "etapa": "AGUARDANDO_G2",
+  "branch": "docs/F22-spec",
+  "pr": {
+    "id": "spec",
+    "numero": 410
+  },
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 0,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)"
+  },
+  "ressalvas": [],
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-29T20:32:41Z"
+}
