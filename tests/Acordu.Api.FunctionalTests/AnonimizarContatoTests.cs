@@ -170,6 +170,50 @@ public sealed class AnonimizarContatoTests(ApiFixture api)
         (await TrilhasAsync(equipe)).Should().Be(1);
     }
 
+    [Theory] // F22-07 com F22-43: o já anonimizado não grava nada, então a empresa só leitura não o recusa
+    [InlineData("VENCIDA")]
+    [InlineData("CANCELADA")]
+    public async Task Anonimizar_JaAnonimizadoEmEmpresaSoLeitura_200SemGravar(string situacao)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var contato = await ContatoAsync(equipe, cliente, NovoEmail());
+        var primeira = await AnonimizarAsync(equipe, cliente, contato);
+        await SituacaoAsync(equipe.TenantId, situacao);
+        var antes = await FotoAsync(api, equipe.TenantId);
+
+        var segunda = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, Rota(cliente, contato));
+
+        segunda.GetRawText().Should().Be(primeira.GetRawText());
+        (await FotoAsync(api, equipe.TenantId)).Should().Be(antes);
+    }
+
+    [Fact] // F22-20 e F22-22, com o convite já aceito e a conta usada em outra empresa: acaba só o acesso a esta
+    public async Task Anonimizar_ContaComAcessoEmOutraEmpresa_ConviteAceitoNaoReabreELaNadaMuda()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var aqui = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: Nome);
+        var convite = api.Emails.TokenDoConvite(aqui.Email);
+        var outra = await Equipe.CriarAsync(api);
+        var la = await ContatosDoPortal.CriarAsync(api, outra, await Cenarios.ClienteAsync(outra), nome: Nome, email: aqui.Email);
+        var antes = await FotoAsync(api, outra.TenantId);
+
+        await AnonimizarAsync(equipe, cliente, aqui.Id);
+
+        using (var consulta = await PublicaAsync("/api/v1/auth/portal/convite/consulta", new { token = convite }))
+            consulta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using (var aceite = await PublicaAsync("/api/v1/auth/portal/convite", new { token = convite, nome = Nome, senha = ContatosDoPortal.Senha }))
+            aceite.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await equipe.EsperarAsync(HttpStatusCode.Unauthorized, HttpMethod.Get, $"{Portal}/eu", token: aqui.Token);
+        using (var renovacao = await PublicaAsync("/api/v1/auth/refresh", null, aqui.Refresh))
+            renovacao.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await FotoAsync(api, outra.TenantId)).Should().Be(antes);
+        await outra.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"{Portal}/eu", token: la.Token);
+        using var renovada = await PublicaAsync("/api/v1/auth/refresh", null, la.Refresh);
+        renovada.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Theory] // F22-08
     [InlineData("editar", 422, "transicao-invalida")]
     [InlineData("reativar", 422, "transicao-invalida")]
@@ -214,6 +258,9 @@ public sealed class AnonimizarContatoTests(ApiFixture api)
         var equipe = await Equipe.CriarAsync(api);
         var cliente = await Cenarios.ClienteAsync(equipe);
         var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: Nome);
+        await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Patch, $"/api/v1/clientes/{cliente}/contatos/{contato.Id}",
+            new { nome = Nome, email = contato.Email, telefone = Telefone, cargo = Cargo });
         await LinkAsync(equipe, await SolicitacaoAsync(equipe, cliente), contato.Id);
         var conta = await ContaAsync(equipe, contato.Token);
         var antes = await FotoAsync(api, equipe.TenantId, conta);

@@ -200,6 +200,35 @@ public sealed class AnonimizarContatoSimultaneoTests(ApiFixture api)
         await equipe.EsperarAsync(HttpStatusCode.Unauthorized, HttpMethod.Get, "/api/v1/portal/eu", token: sessao);
     }
 
+    [Fact] // F22-48: revogar, inativar e renovar a sessão disputando de verdade no banco; nem 500 nem acesso de volta
+    public async Task Anonimizar_JuntoDeRevogarInativarERenovar_Nunca500EOAcessoNaoVolta()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        for (var rodada = 0; rodada < 6; rodada++)
+        {
+            var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: Nome);
+            var doContato = $"/api/v1/clientes/{cliente}/contatos/{contato.Id}";
+            using var http = api.NovoHttp();
+            using var renovacao = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/auth/refresh", UriKind.Relative));
+            renovacao.Headers.Add("Cookie", $"acordu_refresh={contato.Refresh}");
+
+            var respostas = await Task.WhenAll(
+                equipe.EnviarAsync(HttpMethod.Post, Rota(cliente, contato.Id)),
+                equipe.EnviarAsync(HttpMethod.Delete, $"{doContato}/acesso-portal"),
+                equipe.EnviarAsync(HttpMethod.Delete, doContato),
+                http.SendAsync(renovacao));
+
+            respostas.Select(r => r.StatusCode).Should().OnlyContain(s => (int)s < 500);
+            foreach (var resposta in respostas)
+                resposta.Dispose();
+            var anonimizado = await AnonimizarAsync(equipe, cliente, contato.Id);
+            anonimizado.GetProperty("email").GetString().Should().BeEmpty();
+            (await Anonimizacao.ContatoAsync(api, equipe, cliente, contato.Id)).UsuarioId.Should().BeNull();
+            await equipe.EsperarAsync(HttpStatusCode.Unauthorized, HttpMethod.Get, "/api/v1/portal/eu", token: contato.Token);
+        }
+    }
+
     [Theory] // F22-49
     [InlineData("portal")]
     [InlineData("link")]

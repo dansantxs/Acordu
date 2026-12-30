@@ -129,6 +129,33 @@ public sealed class ClientesTests(ApiFixture api)
         (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota)).GetRawText().Should().Be(antes.GetRawText());
     }
 
+    [Fact] // contrato §1: quem relê o cliente depois de cada gravação, como a ficha, não recebe 409
+    public async Task GravarContatos_UmDepoisDoOutroComAVersaoRelida_SemConflito()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var criado = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/clientes", Padaria());
+        var rota = $"/api/v1/clientes/{criado.GetProperty("id").GetGuid()}";
+        var contatos = new List<Guid>();
+        foreach (var email in new[] { "marina@bomgrao.com.br", "joao@bomgrao.com.br" })
+            contatos.Add((await equipe.EsperarAsync(
+                HttpStatusCode.Created, HttpMethod.Post, $"{rota}/contatos", new { nome = "Pessoa", email })).GetProperty("id").GetGuid());
+        async Task<string?> VersaoAsync() =>
+            (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota)).GetProperty("versao").GetString();
+
+        var lida = await VersaoAsync();
+        await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Patch, $"{rota}/contatos/{contatos[0]}", new { nome = "Marina", email = "marina@bomgrao.com.br" }, ifMatch: lida);
+        var relida = await VersaoAsync();
+        relida.Should().NotBe(lida, "a gravação do contato muda a versão do cliente");
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"{rota}/contatos/{contatos[1]}", ifMatch: relida);
+        await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Post, $"{rota}/contatos/{contatos[1]}/reativacao", ifMatch: await VersaoAsync());
+        // Sem nada mudado, com a versão atual, também passa.
+        await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Patch, $"{rota}/contatos/{contatos[0]}", new { nome = "Marina", email = "marina@bomgrao.com.br" },
+            ifMatch: await VersaoAsync());
+    }
+
     [Fact]
     public async Task Contatos_AdicionarEditarInativar_EEmailRepetido422()
     {

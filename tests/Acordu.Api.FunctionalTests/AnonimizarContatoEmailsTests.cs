@@ -88,7 +88,63 @@ public sealed class AnonimizarContatoEmailsTests(ApiFixture api)
         (await db.AcessosPortal.AsNoTracking().Where(a => a.ContatoId == contato).ToListAsync())
             .Should().NotBeEmpty().And.OnlyContain(a => a.RevogadoEm != null, "nenhum link novo");
         (await db.Set<MensagemOutbox>().AsNoTracking().Where(m => m.TenantId == equipe.TenantId).ToListAsync())
-            .Should().OnlyContain(m => m.ProcessadaEm != null, "nenhum aviso ficou falhando na fila");
+            .Should().OnlyContain(m => m.ProcessadaEm != null, "nenhum aviso ficou falhando na fila")
+            .And.NotContain(m => m.Conteudo.Contains(Nome, StringComparison.Ordinal) || m.Conteudo.Contains(email, StringComparison.Ordinal));
+    }
+
+    [Fact] // F22-30, F22-31 (pergunta 8): sem o contato, o colega com acesso a todas responde e a resolvida fecha no prazo
+    public async Task Solicitacao_ContatoAnonimizado_ColegaRespondeEAResolvidaFechaSozinha()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        var email = NovoEmail();
+        var contato = await ContatoAsync(equipe, cliente, email);
+        var colega = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: "Rita Alves");
+        var solicitacao = await PedidoAsync(equipe, cliente, contato);
+        var rota = $"/api/v1/solicitacoes/{solicitacao}";
+        await AnonimizarAsync(equipe, cliente, contato);
+        var antes = api.Emails.Para(email).Count;
+
+        await equipe.EsperarAsync(
+            HttpStatusCode.Created, HttpMethod.Post, $"{Portal}/solicitacoes/{solicitacao}/interacoes", new { texto = "Eu acompanho" },
+            colega.Token);
+        await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"{rota}/resolucao", new { solucao = new { texto = "Logo trocada" } });
+        var inicio = api.Relogio.Agora;
+        api.Relogio.Agora = inicio.AddDays(6);
+        try
+        {
+            await JobAsync("fechamento-automatico");
+        }
+        finally
+        {
+            api.Relogio.Agora = inicio;
+        }
+
+        (await ObterAsync(equipe, rota)).GetProperty("status").GetString().Should().Be("FECHADA");
+        api.Emails.Para(email).Should().HaveCount(antes);
+    }
+
+    [Theory] // F22-08: escolher o anonimizado numa solicitação também pela triagem
+    [InlineData("conversao")]
+    [InlineData("juncao")]
+    public async Task Triagem_EscolherOContatoAnonimizado_400SemGravar(string acao)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        await EntradaPorEmail.LigarAsync(equipe);
+        var cliente = await ClienteAsync(equipe);
+        var contato = await ContatoAsync(equipe, cliente, NovoEmail());
+        var solicitacao = await PedidoAsync(equipe, cliente, contato);
+        await AnonimizarAsync(equipe, cliente, contato);
+        await EscreverAsync(equipe, NovoEmail());
+        var item = Id((await NaTriagemAsync(equipe)).Single());
+        var antes = await FotoAsync(api, equipe.TenantId);
+
+        var recusa = await equipe.EsperarAsync(HttpStatusCode.BadRequest, HttpMethod.Post, $"{Triagem}/{item}/{acao}",
+            acao == "conversao" ? new { clienteId = cliente, contatoId = contato } : new { solicitacaoId = solicitacao, contatoId = contato });
+
+        recusa.GetProperty("errors").TryGetProperty("contatoId", out _).Should().BeTrue();
+        (await FotoAsync(api, equipe.TenantId)).Should().Be(antes);
+        (await NaTriagemAsync(equipe)).Should().ContainSingle();
     }
 
     [Fact] // F22-32: o provedor de e-mail estava fora do ar na abertura
