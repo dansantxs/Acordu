@@ -1,6 +1,7 @@
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Acordu.Domain.ValueObjects;
+using Acordu.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.IntegrationTests;
@@ -16,6 +17,32 @@ public sealed class PersistenciaTests(BancoFixture banco)
         await using var db = banco.DaEquipe(_tenant);
         db.AddRange(entidades);
         await db.SaveChangesAsync();
+    }
+
+    [Theory] // o If-Match vale também quando a ação só muda uma filha da raiz, sem coluna nenhuma dela mudada (F22-44)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ControleVersao_SoAFilhaMudou_VersaoVelhaDisputaEAAtualGravaMudandoARaiz(bool velha)
+    {
+        var cliente = Dados.Cliente(_tenant);
+        var contato = cliente.AdicionarContato("Marta", "marta@bomgrao.com", null, null);
+        await Gravar(cliente);
+        await using var db = banco.DaEquipe(_tenant);
+        var lido = await db.Clientes.SingleAsync(c => c.Id == cliente.Id);
+        var versoes = new ControleVersao(db);
+        var atual = versoes.Versao(lido);
+
+        versoes.Esperar(lido, velha ? "1" : atual);
+        lido.InativarContato(contato.Id);
+
+        if (velha)
+        {
+            await db.Invoking(d => d.SaveChangesAsync()).Should().ThrowAsync<DbUpdateConcurrencyException>();
+            return;
+        }
+
+        await db.SaveChangesAsync();
+        versoes.Versao(lido).Should().NotBe(atual);
     }
 
     [Fact]

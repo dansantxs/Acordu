@@ -28,8 +28,10 @@ internal static class ContatosDoPortal
             new Uri("/api/v1/auth/portal/convite", UriKind.Relative), new { token = api.Emails.TokenDoConvite(email), nome = nomeDaConta, senha });
         var texto = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, "corpo: {0}", texto);
-        return new ContatoComAcesso(contato, email, JsonDocument.Parse(texto).RootElement.GetProperty("accessToken").GetString()!);
+        var refresh = resposta.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("acordu_refresh=", StringComparison.Ordinal))
+            .Split(';')[0]["acordu_refresh=".Length..];
+        return new ContatoComAcesso(contato, email, JsonDocument.Parse(texto).RootElement.GetProperty("accessToken").GetString()!, refresh);
     }
 }
 
-internal sealed record ContatoComAcesso(Guid Id, string Email, string Token);
+internal sealed record ContatoComAcesso(Guid Id, string Email, string Token, string Refresh);

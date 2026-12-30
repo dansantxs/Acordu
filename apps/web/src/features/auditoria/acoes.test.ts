@@ -34,6 +34,7 @@ describe('rótulos das ações da trilha no filtro', () => {
     it('importação de clientes e contatos: área, ação e alvo (F21-53)', () => {
         expect(AREAS_ACAO.find((a) => a.area === 'Clientes')?.acoes).toEqual([
             ['cliente.importacao', 'Clientes ou contatos importados'],
+            ['contato.anonimizacao', 'Contato anonimizado'],
         ])
         expect(rotuloAcao('cliente.importacao')).toBe('Clientes ou contatos importados')
         expect(rotuloAlvo('importacao')).toBe('Importação')

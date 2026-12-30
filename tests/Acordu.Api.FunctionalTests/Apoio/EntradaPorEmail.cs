@@ -50,11 +50,11 @@ internal static class EntradaPorEmail
     public static async Task LigarAsync(Equipe equipe, bool ligado = true) =>
         await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Put, "/api/v1/configuracoes/recebimento-email", new { ligado });
 
-    /// <summary>Entrega como o Worker: token, envelope, autenticidade e filtro <c>ok</c>; espera o <c>202</c>.</summary>
+    /// <summary>Entrega como o Worker: token, envelope, autenticidade e filtro <c>ok</c>; espera o <c>202</c>. <c>por</c>: outra Api.</summary>
     public static async Task EntregarAsync(
-        ApiFixture api, string destino, byte[] mime, string envelope, string? autenticidade = Autenticado)
+        ApiFixture api, string destino, byte[] mime, string envelope, string? autenticidade = Autenticado, HttpClient? por = null)
     {
-        using var http = api.NovoHttp();
+        using var http = por ?? api.NovoHttp();
         using var conteudo = new ByteArrayContent(mime);
         conteudo.Headers.ContentType = new MediaTypeHeaderValue("message/rfc822");
         using var pedido = new HttpRequestMessage(HttpMethod.Post, new Uri(Rota, UriKind.Relative)) { Content = conteudo };

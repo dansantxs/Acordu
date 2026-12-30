@@ -104,6 +104,58 @@ public sealed class ClientesTests(ApiFixture api)
         conflito.GetProperty("type").GetString().Should().Be(Base + "conflito-versao");
     }
 
+    [Theory] // contrato §1: a versão velha também é recusada quando a ação só muda o contato, e não o cliente
+    [InlineData("PATCH", "")]
+    [InlineData("DELETE", "")]
+    [InlineData("POST", "/reativacao")]
+    public async Task GravarContato_VersaoVelhaDoCliente_409SemMudarOContato(string metodo, string acao)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var criado = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/clientes", Padaria());
+        var rota = $"/api/v1/clientes/{criado.GetProperty("id").GetGuid()}";
+        var contato = (await equipe.EsperarAsync(
+            HttpStatusCode.Created, HttpMethod.Post, $"{rota}/contatos", new { nome = "Marina", email = "marina@bomgrao.com.br" })).GetProperty("id").GetGuid();
+        if (acao.Length > 0)
+            await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"{rota}/contatos/{contato}");
+        await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Patch, rota, new { nome = "Padaria Bom Grão Ltda" });
+        var antes = await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota);
+
+        var conflito = await equipe.EsperarAsync(
+            HttpStatusCode.Conflict, new HttpMethod(metodo), $"{rota}/contatos/{contato}{acao}",
+            metodo == "PATCH" ? new { nome = "Outra", email = "outra@bomgrao.com.br" } : null,
+            ifMatch: criado.GetProperty("versao").GetString());
+
+        conflito.GetProperty("type").GetString().Should().Be(Base + "conflito-versao");
+        (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota)).GetRawText().Should().Be(antes.GetRawText());
+    }
+
+    [Fact] // contrato §1: quem relê o cliente depois de cada gravação, como a ficha, não recebe 409
+    public async Task GravarContatos_UmDepoisDoOutroComAVersaoRelida_SemConflito()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var criado = await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/clientes", Padaria());
+        var rota = $"/api/v1/clientes/{criado.GetProperty("id").GetGuid()}";
+        var contatos = new List<Guid>();
+        foreach (var email in new[] { "marina@bomgrao.com.br", "joao@bomgrao.com.br" })
+            contatos.Add((await equipe.EsperarAsync(
+                HttpStatusCode.Created, HttpMethod.Post, $"{rota}/contatos", new { nome = "Pessoa", email })).GetProperty("id").GetGuid());
+        async Task<string?> VersaoAsync() =>
+            (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, rota)).GetProperty("versao").GetString();
+
+        var lida = await VersaoAsync();
+        await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Patch, $"{rota}/contatos/{contatos[0]}", new { nome = "Marina", email = "marina@bomgrao.com.br" }, ifMatch: lida);
+        var relida = await VersaoAsync();
+        relida.Should().NotBe(lida, "a gravação do contato muda a versão do cliente");
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"{rota}/contatos/{contatos[1]}", ifMatch: relida);
+        await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Post, $"{rota}/contatos/{contatos[1]}/reativacao", ifMatch: await VersaoAsync());
+        // Sem nada mudado, com a versão atual, também passa.
+        await equipe.EsperarAsync(
+            HttpStatusCode.OK, HttpMethod.Patch, $"{rota}/contatos/{contatos[0]}", new { nome = "Marina", email = "marina@bomgrao.com.br" },
+            ifMatch: await VersaoAsync());
+    }
+
     [Fact]
     public async Task Contatos_AdicionarEditarInativar_EEmailRepetido422()
     {

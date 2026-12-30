@@ -2,6 +2,7 @@ using Acordu.Application.Common;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Acordu.Infrastructure.Persistence;
+using Acordu.Infrastructure.Persistence.Clientes;
 using Acordu.Infrastructure.Persistence.Consultas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -131,9 +132,12 @@ public sealed class AnonimizacaoDeContatoTests(BancoFixture banco)
         (await outro.Clientes.SingleAsync(c => c.Id == cliente)).AnonimizarContato(contatos[1], Agora);
         await um.SaveChangesAsync();
 
-        var recusa = (await outro.Invoking(d => d.SaveChangesAsync()).Should().ThrowAsync<DbUpdateException>()).Which.InnerException;
+        var recusa = (await outro.Invoking(d => d.SaveChangesAsync()).Should().ThrowAsync<DbUpdateException>()).Which;
 
-        recusa.Should().BeOfType<PostgresException>().Which.ConstraintName.Should().Be("ix_contatos_cliente_id_numero_anonimizacao");
+        recusa.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName.Should().Be("ix_contatos_cliente_id_numero_anonimizacao");
+        var simultaneos = new ContatosSimultaneos();
+        simultaneos.NumeroGravadoNoMeio(recusa).Should().BeTrue();
+        simultaneos.EmailGravadoNoMeio(recusa).Should().BeFalse("cada índice tem a sua resposta");
     }
 
     [Fact] // F22-12, F22-14, F22-81: as fronteiras do período, com os instantes gravados no banco

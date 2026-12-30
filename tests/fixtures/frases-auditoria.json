@@ -74,6 +74,7 @@
     { "acao": "cliente.importacao", "alvoId": null, "dados": { "tipo": "CLIENTES", "gravadas": 1, "puladas": 0, "recusadas": 0 }, "frase": "importou 1 cliente" },
     { "acao": "cliente.importacao", "alvoId": null, "dados": { "tipo": "CLIENTES", "gravadas": 2, "puladas": 3, "recusadas": 0 }, "frase": "importou 2 clientes (3 linhas puladas)" },
     { "acao": "cliente.importacao", "alvoId": null, "dados": { "tipo": "CONTATOS", "gravadas": 5, "puladas": 0, "recusadas": 1 }, "frase": "importou 5 contatos (1 linha recusada)" },
+    { "acao": "contato.anonimizacao", "alvoId": "0199f0a0-0000-7000-8000-0000000000e1", "dados": { "clienteId": "0199f0a0-0000-7000-8000-0000000000b1" }, "frase": "anonimizou um contato" },
     { "acao": "exemplos.carga", "alvoId": null, "dados": { "clientes": 3 }, "frase": "carregou os dados de exemplo (3 clientes)" },
     { "acao": "exemplos.remocao", "alvoId": null, "dados": { "clientes": 3 }, "frase": "apagou os dados de exemplo (3 clientes)" },
     { "acao": "configuracao.recebimento-email", "alvoId": null, "dados": { "antes": { "recebimentoEmail": false }, "depois": { "recebimentoEmail": true } }, "frase": "ligou o recebimento por e-mail" },

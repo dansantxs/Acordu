@@ -13,6 +13,9 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
     /// </summary>
     public const string IndiceContatoAtivo = "ix_contatos_cliente_id_email";
 
+    /// <summary>O do número do rótulo, fixado pelo mesmo motivo (F22-47).</summary>
+    public const string IndiceNumeroAnonimizacao = "ix_contatos_cliente_id_numero_anonimizacao";
+
     public void Configure(EntityTypeBuilder<Cliente> builder)
     {
         ConfiguracaoRaiz.Aplicar(builder, "clientes");
@@ -62,7 +65,7 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
             contato.HasIndex(c => c.UsuarioId);
             // Um número de rótulo por cliente, também na corrida (F22; design do F22, D3).
             contato.HasIndex("ClienteId", nameof(Contato.NumeroAnonimizacao)).IsUnique()
-                .HasFilter("numero_anonimizacao IS NOT NULL");
+                .HasFilter("numero_anonimizacao IS NOT NULL").HasDatabaseName(IndiceNumeroAnonimizacao);
             // Versão própria, no xmin como nas raízes (F22; design do F22, D5): quem leu o contato antes de outra gravação dele
             // não o regrava, então os dados apagados na anonimização não voltam. A do cliente não muda com um contato.
             contato.Property<uint>(ConfiguracaoRaiz.Versao)

@@ -144,6 +144,8 @@ public static class FraseAuditoria
                 return "revogou um link da solicitação";
             case AcoesAuditoria.ClienteImportacao:
                 return Importacao(Texto(C("tipo")), Numero(C("gravadas")), Numero(C("puladas")), Numero(C("recusadas")));
+            case AcoesAuditoria.ContatoAnonimizacao:
+                return "anonimizou um contato";
             case AcoesAuditoria.ContratoCriacao:
                 return $"criou um contrato {Rotulo(TiposContrato, C("tipo"))?.ToLowerInvariant()}".Trim();
             case AcoesAuditoria.ContratoEdicao:

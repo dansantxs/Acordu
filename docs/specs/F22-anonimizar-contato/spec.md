@@ -48,15 +48,15 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F22-01 | contato ativo | a pessoa confirma a anonimização | nome, e-mail, telefone e cargo são apagados do banco; o contato fica inativo, com o rótulo e a data | — |
-| F22-02 | contato já inativo | anonimiza | vale como em F22-01, sem reativar antes | — |
-| F22-03 | contato de cliente inativo | anonimiza | vale como em F22-01, e o cliente continua inativo | — |
-| F22-04 | contato de cliente de exemplo (RF-EMP-05) | anonimiza | funciona como nos outros; apagar os exemplos depois leva o contato junto | — |
-| F22-05 | cliente com um contato já anonimizado | anonimiza outro | cada um tem o seu número, que não muda nem é reaproveitado; dá para distinguir os dois na mesma conversa (pergunta 3) | — |
-| F22-06 | cliente com vários contatos | anonimiza um | os outros contatos, os acessos deles e os dados do cliente não mudam | — |
-| F22-07 | contato já anonimizado | anonimiza de novo | nada muda: mesmo rótulo e data, e nenhum registro novo na trilha | — |
-| F22-08 | contato já anonimizado | alguém tenta editar, reativar, convidar ao portal, emitir link ou escolhê-lo numa solicitação | recusado, e nada é gravado | — |
-| F22-09 | falha no meio da anonimização | — | nada é gravado: os dados, o acesso e a conta ficam como estavam | — |
+| F22-01 | contato ativo | a pessoa confirma a anonimização | nome, e-mail, telefone e cargo são apagados do banco; o contato fica inativo, com o rótulo e a data | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ContatoComDados_ApagadosDoBancoEInativoComRotuloEData |
+| F22-02 | contato já inativo | anonimiza | vale como em F22-01, sem reativar antes | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ContatoComDados_ApagadosDoBancoEInativoComRotuloEData |
+| F22-03 | contato de cliente inativo | anonimiza | vale como em F22-01, e o cliente continua inativo | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ContatoComDados_ApagadosDoBancoEInativoComRotuloEData |
+| F22-04 | contato de cliente de exemplo (RF-EMP-05) | anonimiza | funciona como nos outros; apagar os exemplos depois leva o contato junto | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ContatoDeClienteDeExemplo_FuncionaEApagarOsExemplosOLeva |
+| F22-05 | cliente com um contato já anonimizado | anonimiza outro | cada um tem o seu número, que não muda nem é reaproveitado; dá para distinguir os dois na mesma conversa (pergunta 3) | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_UmDepoisDoOutro_CadaUmOSeuNumeroEOColegaNaoMuda |
+| F22-06 | cliente com vários contatos | anonimiza um | os outros contatos, os acessos deles e os dados do cliente não mudam | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_UmDepoisDoOutro_CadaUmOSeuNumeroEOColegaNaoMuda |
+| F22-07 | contato já anonimizado | anonimiza de novo | nada muda: mesmo rótulo e data, e nenhum registro novo na trilha | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_JaAnonimizado_200ComOMesmoESemGravar; Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_JaAnonimizadoEmEmpresaSoLeitura_200SemGravar |
+| F22-08 | contato já anonimizado | alguém tenta editar, reativar, convidar ao portal, emitir link ou escolhê-lo numa solicitação | recusado, e nada é gravado | Acordu.Api.FunctionalTests/AnonimizarContatoTests › UsarOContato_JaAnonimizado_RecusadoSemGravar; Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Triagem_EscolherOContatoAnonimizado_400SemGravar |
+| F22-09 | falha no meio da anonimização | — | nada é gravado: os dados, o acesso e a conta ficam como estavam | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_FalhaNoMeioDaGravacao_NadaGravadoNemNoLog |
 
 ### Histórico com o nome neutro (PR F22a)
 
@@ -79,9 +79,9 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F22-20 | contato com a sessão do portal aberta | é anonimizado | a requisição seguinte dele é recusada, e a sessão não se renova | — |
-| F22-21 | contato com links de solicitação válidos, um deles aberto | é anonimizado | nenhum link abre mais, e a sessão de link aberta é recusada na requisição seguinte | — |
-| F22-22 | contato com convite do portal pendente | alguém abre o convite | recebe a mesma recusa do convite vencido | — |
+| F22-20 | contato com a sessão do portal aberta | é anonimizado | a requisição seguinte dele é recusada, e a sessão não se renova | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ComSessaoNoPortal_RecusadaNaRequisicaoSeguinteESemRenovar; Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ContaComAcessoEmOutraEmpresa_ConviteAceitoNaoReabreELaNadaMuda |
+| F22-21 | contato com links de solicitação válidos, um deles aberto | é anonimizado | nenhum link abre mais, e a sessão de link aberta é recusada na requisição seguinte | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ComLinks_NenhumAbreEASessaoDeLinkCai |
+| F22-22 | contato com convite do portal pendente | alguém abre o convite | recebe a mesma recusa do convite vencido | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ComConvitePendente_MesmaRecusaDoVencido; Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_ContaComAcessoEmOutraEmpresa_ConviteAceitoNaoReabreELaNadaMuda |
 | F22-23 | conta sem outro uso | o contato é anonimizado | a conta é apagada com senha, sessões e segundo fator; entrar com aquele e-mail dá a mesma recusa de e-mail sem conta (pergunta 4) | — |
 | F22-24 | conta sem outro uso, com o acesso já revogado antes | o contato é anonimizado | a conta também é apagada (pergunta 4) | — |
 | F22-25 | conta com vínculo de equipe ou de contato em outra empresa | o contato é anonimizado | a conta, o nome, o e-mail e as sessões na outra empresa não mudam; só o acesso a esta acaba | — |
@@ -94,36 +94,36 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F22-30 | solicitação aberta em que ele é o contato | é anonimizado | a solicitação continua no mesmo status e segue pela equipe (pergunta 8) | — |
-| F22-31 | a mesma solicitação | a equipe responde, aguarda o cliente ou resolve | nenhum e-mail sai para ele, e a ação da equipe funciona | — |
-| F22-32 | aviso a ele ainda na fila de envio | é anonimizado antes do envio | o aviso não sai, e nenhum link novo é emitido | — |
-| F22-33 | contato anonimizado | manda um e-mail novo ao endereço de entrada | vai à triagem como remetente desconhecido, sem ligação com o histórico | — |
-| F22-34 | contato anonimizado | responde a um aviso antigo de uma solicitação | não entra na conversa: vai à triagem como resposta de quem não é contato | — |
-| F22-35 | itens da triagem mandados pelo e-mail dele antes | é anonimizado | continuam na triagem até serem tratados ou por 30 dias do recebimento (pergunta 7) | — |
+| F22-30 | solicitação aberta em que ele é o contato | é anonimizado | a solicitação continua no mesmo status e segue pela equipe (pergunta 8) | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Solicitacao_ContatoAnonimizado_SeguePelaEquipeSemAvisarNinguem; Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Solicitacao_ContatoAnonimizado_ColegaRespondeEAResolvidaFechaSozinha |
+| F22-31 | a mesma solicitação | a equipe responde, aguarda o cliente ou resolve | nenhum e-mail sai para ele, e a ação da equipe funciona | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Solicitacao_ContatoAnonimizado_SeguePelaEquipeSemAvisarNinguem |
+| F22-32 | aviso a ele ainda na fila de envio | é anonimizado antes do envio | o aviso não sai, e nenhum link novo é emitido | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Aviso_NaFilaQuandoOContatoEAnonimizado_NaoSaiENenhumLinkNovo |
+| F22-33 | contato anonimizado | manda um e-mail novo ao endereço de entrada | vai à triagem como remetente desconhecido, sem ligação com o histórico | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Email_DoContatoAnonimizado_VaiATriagemENaoEntraNaConversa |
+| F22-34 | contato anonimizado | responde a um aviso antigo de uma solicitação | não entra na conversa: vai à triagem como resposta de quem não é contato | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Email_DoContatoAnonimizado_VaiATriagemENaoEntraNaConversa |
+| F22-35 | itens da triagem mandados pelo e-mail dele antes | é anonimizado | continuam na triagem até serem tratados ou por 30 dias do recebimento (pergunta 7) | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Triagem_ItensDeAntesDaAnonimizacao_FicamAteTratarOuTrintaDias |
 
 ### Mesmo e-mail depois (PR F22b)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F22-36 | contato anonimizado | alguém cadastra um contato com o mesmo e-mail no mesmo cliente, à mão, pela triagem ou pela importação | é aceito como contato novo; o anonimizado e o histórico dele não mudam | — |
-| F22-37 | o contato novo ganha acesso ao portal, com conta nova ou com a conta que ficou (F22-25) | a equipe ou o portal abre as conversas antigas | elas continuam com o rótulo | — |
-| F22-38 | o contato novo, com escopo "só as próprias" | abre o portal | não vê as solicitações do anonimizado | — |
-| F22-39 | a mesma pessoa é contato de outro cliente da empresa | anonimiza num deles | o outro cadastro e o acesso dele não mudam (pergunta 5) | — |
+| F22-36 | contato anonimizado | alguém cadastra um contato com o mesmo e-mail no mesmo cliente, à mão, pela triagem ou pela importação | é aceito como contato novo; o anonimizado e o histórico dele não mudam | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › CadastrarOMesmoEmail_DepoisDeAnonimizar_ContatoNovoEOAntigoNaoMuda |
+| F22-37 | o contato novo ganha acesso ao portal, com conta nova ou com a conta que ficou (F22-25) | a equipe ou o portal abre as conversas antigas | elas continuam com o rótulo | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › ContatoNovo_ComAcessoAoPortal_ConversaAntigaComORotuloEForaDoAlcanceDele |
+| F22-38 | o contato novo, com escopo "só as próprias" | abre o portal | não vê as solicitações do anonimizado | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › ContatoNovo_ComAcessoAoPortal_ConversaAntigaComORotuloEForaDoAlcanceDele |
+| F22-39 | a mesma pessoa é contato de outro cliente da empresa | anonimiza num deles | o outro cadastro e o acesso dele não mudam (pergunta 5) | Acordu.Api.FunctionalTests/AnonimizarContatoEmailsTests › Anonimizar_MesmaPessoaEmOutroCliente_OOutroCadastroEOAcessoDeleNaoMudam |
 
 ### Permissão, isolamento e concorrência (PRs F22b e F22d)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F22-40 | Leitor (sem `cliente.gerenciar`) | anonimiza | `403`, e nada muda (pergunta 1) | — |
-| F22-41 | contato do portal (conta ou link) | chama a rota | `403`, como em toda rota interna | — |
-| F22-42 | cliente ou contato de outra empresa, ou contato de outro cliente | anonimiza | `404`, igual ao inexistente, e nada muda | — |
-| F22-43 | empresa só leitura | anonimiza | `422 empresa-somente-leitura`, e nada muda, nem o acesso nem a conta (pergunta 9) | — |
-| F22-44 | ficha aberta antes de outra pessoa mudar o cliente | anonimiza com a versão velha (`If-Match`) | `409`, e nada muda | — |
-| F22-45 | versão malformada no `If-Match` | anonimiza | `400` com `errors`, e nada muda | — |
-| F22-46 | duas pessoas anonimizam o mesmo contato ao mesmo tempo | as duas terminam | o contato fica anonimizado uma vez, com um rótulo e um registro na trilha | — |
-| F22-47 | dois contatos do mesmo cliente anonimizados ao mesmo tempo | os dois terminam | os rótulos são diferentes; se um for recusado com `409`, dá para tentar de novo | — |
-| F22-48 | edição, reativação ou aceite de convite do contato começado antes e gravado depois da anonimização | termina | é recusado: os dados apagados e o acesso nunca voltam | — |
-| F22-49 | mensagem dele, pelo portal ou por e-mail, ou conversão da triagem no nome dele, em andamento no mesmo instante | termina | ou não entra, ou entra com o rótulo; nunca com o nome, nem reabre o acesso | — |
+| F22-40 | Leitor (sem `cliente.gerenciar`) | anonimiza | `403`, e nada muda (pergunta 1) | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_LeitorOuContatoDoPortal_403SemMudarNada |
+| F22-41 | contato do portal (conta ou link) | chama a rota | `403`, como em toda rota interna | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_LeitorOuContatoDoPortal_403SemMudarNada |
+| F22-42 | cliente ou contato de outra empresa, ou contato de outro cliente | anonimiza | `404`, igual ao inexistente, e nada muda | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_DeOutraEmpresaOuDeOutroCliente_404IgualAoInexistente |
+| F22-43 | empresa só leitura | anonimiza | `422 empresa-somente-leitura`, e nada muda, nem o acesso nem a conta (pergunta 9) | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_EmpresaSoLeitura_422SemMudarNemOAcesso |
+| F22-44 | ficha aberta antes de outra pessoa mudar o cliente | anonimiza com a versão velha (`If-Match`) | `409`, e nada muda | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_VersaoVelhaOuMalformada_RecusadoSemMudarNadaEAAtualPassa; Acordu.Infrastructure.IntegrationTests/PersistenciaTests › ControleVersao_SoAFilhaMudou_VersaoVelhaDisputaEAAtualGravaMudandoARaiz |
+| F22-45 | versão malformada no `If-Match` | anonimiza | `400` com `errors`, e nada muda | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_VersaoVelhaOuMalformada_RecusadoSemMudarNadaEAAtualPassa |
+| F22-46 | duas pessoas anonimizam o mesmo contato ao mesmo tempo | as duas terminam | o contato fica anonimizado uma vez, com um rótulo e um registro na trilha | Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › Anonimizar_OMesmoContatoNoMeio_409EUmRotuloUmaTrilhaEUmaLinhaDeLog; Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › Anonimizar_OMesmoContatoComContaVariasVezesJuntas_UmaSoVale |
+| F22-47 | dois contatos do mesmo cliente anonimizados ao mesmo tempo | os dois terminam | os rótulos são diferentes; se um for recusado com `409`, dá para tentar de novo | Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › Anonimizar_OutroContatoDoClienteNoMeio_409EDeNovoGanhaOProximoNumero; Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › Anonimizar_VariosContatosDoClienteJuntos_Nunca500ENumerosDiferentes |
+| F22-48 | edição, reativação ou aceite de convite do contato começado antes e gravado depois da anonimização | termina | é recusado: os dados apagados e o acesso nunca voltam | Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › GravarContato_AnonimizadoNoMeio_409ENemOsDadosNemOAcessoVoltam; Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › Anonimizar_ConviteAceitoNoMeio_409EDeNovoCortaOAcessoNovo; Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › Anonimizar_JuntoDeRevogarInativarERenovar_Nunca500EOAcessoNaoVolta |
+| F22-49 | mensagem dele, pelo portal ou por e-mail, ou conversão da triagem no nome dele, em andamento no mesmo instante | termina | ou não entra, ou entra com o rótulo; nunca com o nome, nem reabre o acesso | Acordu.Api.FunctionalTests/AnonimizarContatoSimultaneoTests › EnviarMensagem_AnonimizadoNoMeio_EntraComORotuloESemReabrirOAcesso |
 | F22-75 | pessoa sem `cliente.gerenciar` | pede a prévia da confirmação (contagens e outros cadastros, F22-56 a F22-58) | `403`, sem nenhum desses dados | — |
 | F22-76 | contato do portal (conta ou link) | pede a prévia | `403` | — |
 | F22-77 | cliente ou contato de outra empresa, contato de outro cliente, ou inexistente | pede a prévia | `404`, igual nos três casos | — |
@@ -133,9 +133,9 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F22-50 | contato anonimizado | o Dono abre a auditoria | há um registro com quem, quando e o cliente, e só identificadores do contato: nem nome, nem e-mail, nem telefone, nem cargo, nem o que aconteceu com a conta | — |
+| F22-50 | contato anonimizado | o Dono abre a auditoria | há um registro com quem, quando e o cliente, e só identificadores do contato: nem nome, nem e-mail, nem telefone, nem cargo, nem o que aconteceu com a conta | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Auditoria_ContatoAnonimizado_UmRegistroSoComIdentificadores |
 | F22-51 | registros antigos da trilha com ações que ele fez como contato (ex.: login no portal) | o Dono abre ou exporta a auditoria | o nome dele não aparece; IP e data ficam até os 12 meses (pergunta 7) | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Auditoria_ListaECsv_SemNomeNemIdDaContaNoPeriodoDoContato; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › TodasAsLeituras_ContatoAnonimizado_NenhumaTemONomeNemOIdDaConta |
-| F22-52 | anonimização feita, recusada ou com falha | olha o log da API | não há nome, e-mail, telefone nem cargo (RNF-OPS-01) | — |
+| F22-52 | anonimização feita, recusada ou com falha | olha o log da API | não há nome, e-mail, telefone nem cargo (RNF-OPS-01) | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Log_FeitaRepetidaERecusada_UmaLinhaComOsSeisCamposESemDadoPessoal; Acordu.Api.FunctionalTests/AnonimizarContatoTests › Anonimizar_FalhaNoMeioDaGravacao_NadaGravadoNemNoLog |
 | F22-81 | registro antigo cujo alvo é a própria conta (ex.: código de recuperação usado no portal) | o Dono abre ou exporta a auditoria | nem quem agiu nem o item trazem o Id da conta, e nada ali o liga ao rótulo; a ação e a data continuam | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Auditoria_ListaECsv_SemNomeNemIdDaContaNoPeriodoDoContato; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › TodasAsLeituras_ContatoAnonimizado_NenhumaTemONomeNemOIdDaConta |
 | F22-82 | conta que ficou, com registros do período do contato e de outro papel nesta empresa | alguém filtra a auditoria (por quem agiu ou pelo item) ou o feed de atividade (por pessoa) pelo Id da conta | nenhum registro do período do contato aparece; os do outro papel aparecem, com o nome | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Filtros_PeloIdDaConta_SoOPeriodoDaEquipeComONome; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Filtros_ContaQueFoiDaEquipeAntesDoContato_OPeriodoDaEquipeContinuaComONome; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Filtros_DoisContatosComOMesmoRotuloEOutraEmpresa_CadaUmSoOSeuPeriodo |
 
@@ -162,7 +162,7 @@ Termos usados nos cenários:
 | F22-64 | política de privacidade | sai a versão nova | diz o que a anonimização apaga, o que acontece com a conta do portal e o que permanece e por quanto tempo, sem confundir com inativar (pergunta 11) | — |
 | F22-65 | ajuda de Clientes e novidades | a equipe abre | explicam a diferença entre inativar e anonimizar, o que permanece e que não tem volta, sem o nome do fornecedor (ADR 0017) | — |
 | F22-66 | banco restaurado de um backup anterior a uma anonimização | quem opera segue o guia de restauração | o guia manda refazer as anonimizações posteriores à cópia antes de reabrir o acesso, e diz onde achar os identificadores delas (pergunta 10) | — |
-| F22-67 | anonimização concluída | — | fica, fora do banco, um registro só com identificadores (empresa, cliente, contato e quem fez), o número do rótulo e o instante, sem dado pessoal; ele sobrevive à restauração do banco e dura mais que o backup mais antigo | — |
+| F22-67 | anonimização concluída | — | fica, fora do banco, um registro só com identificadores (empresa, cliente, contato e quem fez), o número do rótulo e o instante, sem dado pessoal; ele sobrevive à restauração do banco e dura mais que o backup mais antigo | Acordu.Api.FunctionalTests/AnonimizarContatoTests › Log_FeitaRepetidaERecusada_UmaLinhaComOsSeisCamposESemDadoPessoal (a retenção do log maior que a do backup é aceite manual do F22c) |
 | F22-68 | cópia restaurada em que o contato ainda não estava anonimizado | quem opera refaz com esse registro | os dados são apagados de novo, com o mesmo rótulo e a mesma data; a trilha tem um registro, com o autor e o instante originais | — |
 | F22-69 | a mesma cópia, com o acesso, os links e a conta do contato de volta | quem opera refaz | acesso, convites, links e sessões deixam de valer, e a conta sem outro uso é apagada, como na primeira vez (F22-20 a F22-26) | — |
 | F22-70 | anonimizações já refeitas, ou que já estavam na cópia | quem opera refaz de novo | nada muda, nem na trilha | — |

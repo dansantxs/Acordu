@@ -37,8 +37,10 @@ public sealed class ControleVersao : IControleVersao
             throw new ArgumentException("If-Match deve trazer a versão recebida no recurso.", nameof(versaoEsperada));
 
         var entrada = _db.Entry(raiz);
-        entrada.Property(ConfiguracaoRaiz.Versao).OriginalValue = versao;
+        // Nesta ordem: a versão velha, posta antes, já deixaria a raiz Modified só por ela, que o banco gera e o EF não grava,
+        // e sem outra coluna mudada nenhum UPDATE sairia para conferi-la (F22-44).
         if (entrada.State == EntityState.Unchanged)
             entrada.State = EntityState.Modified;
+        entrada.Property(ConfiguracaoRaiz.Versao).OriginalValue = versao;
     }
 }

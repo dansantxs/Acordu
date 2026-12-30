@@ -1222,6 +1222,45 @@
         }
       }
     },
+    "/api/v1/clientes/{id}/contatos/{contatoId}/anonimizacao": {
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contatoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContatoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/clientes/{id}/contatos": {
       "post": {
         "tags": [

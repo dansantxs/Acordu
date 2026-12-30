@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Form } from 'react-aria-components'
-import { errosDeCampo, mensagemDeErro } from '@/shared/api/mensagens'
+import { errosDeCampo } from '@/shared/api/mensagens'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao } from '@/shared/ui/Botao'
 import { formatarTelefone } from '@/shared/format/mascaras'
@@ -9,6 +9,7 @@ import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
 import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
+import { mensagemNaFicha, useReleituraNoConflito } from './conflito'
 import { adicionarContato, editarContato, opcional, type Cliente, type Contato, type DadosContato } from './consultas'
 
 /** Adicionar (sem `contato`) ou editar um contato do cliente. */
@@ -24,6 +25,7 @@ export function JanelaContato({
     aoMudar: (aberta: boolean) => void
 }) {
     const consultas = useQueryClient()
+    const relerNoConflito = useReleituraNoConflito(cliente.id)
     const envio = useMutation({
         mutationFn: (dados: DadosContato) =>
             contato ? editarContato(cliente, contato, dados) : adicionarContato(cliente, dados),
@@ -31,9 +33,10 @@ export function JanelaContato({
             await consultas.invalidateQueries({ queryKey: ['clientes'] })
             aoMudar(false)
         },
+        onError: relerNoConflito,
     })
     const { enviar } = useEnvioUnico(envio)
-    const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
+    const mensagem = envio.isError ? mensagemNaFicha(envio.error, true) : null
     const mudar = (estado: boolean) => {
         if (!estado) envio.reset()
         aoMudar(estado)

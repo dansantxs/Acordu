@@ -104,6 +104,17 @@ internal static class ClientesEndpoints
             .RequirePermissao(Permissoes.ClienteGerenciar)
             .Produces<ContatoDto>();
 
+        // A pedido do titular (RF-CLI-12, F22b): sem volta. Repetir devolve o contato como está.
+        clientes.MapPost("/{id:guid}/contatos/{contatoId:guid}/anonimizacao", async (
+            Guid id, Guid contatoId, HttpRequest requisicao, AnonimizacaoDeContato anonimizacao, IConsultasCliente consultas,
+            CancellationToken cancellationToken) =>
+        {
+            await anonimizacao.AnonimizarAsync(id, contatoId, Versoes.IfMatch(requisicao), cancellationToken);
+            return Results.Ok(await ContatoAsync(consultas, id, contatoId, cancellationToken));
+        })
+            .RequirePermissao(Permissoes.ClienteGerenciar)
+            .Produces<ContatoDto>();
+
         clientes.MapPost("/{id:guid}/contatos", async (
             Guid id, ContatoRequest corpo, ComandosCliente comandos, IConsultasCliente consultas, CancellationToken cancellationToken) =>
         {

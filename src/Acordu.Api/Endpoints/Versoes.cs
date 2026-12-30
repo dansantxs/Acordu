@@ -1,9 +1,10 @@
 using System.Globalization;
+using Acordu.Application.Common;
 using Microsoft.Net.Http.Headers;
 
 namespace Acordu.Api.Endpoints;
 
-/// <summary>Leitura do <c>If-Match</c> (convenções §4): a versão recebida no recurso, com ou sem aspas.</summary>
+/// <summary>Leitura do <c>If-Match</c> (convenções §4): a versão recebida no recurso, com ou sem aspas; outra coisa → <c>400</c> em <c>errors</c>.</summary>
 internal static class Versoes
 {
     public static string? IfMatch(HttpRequest requisicao)
@@ -16,6 +17,6 @@ internal static class Versoes
         valor = valor.Trim('"');
         return uint.TryParse(valor, NumberStyles.None, CultureInfo.InvariantCulture, out _)
             ? valor
-            : throw new BadHttpRequestException("If-Match deve trazer a versão recebida no recurso.");
+            : throw ErroDeCampo.Criar("If-Match", "If-Match deve trazer a versão recebida no recurso.");
     }
 }
