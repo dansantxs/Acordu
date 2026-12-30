@@ -68,6 +68,8 @@ public sealed class ComandosAcessoPortal
         ArgumentNullException.ThrowIfNull(dados);
         var escopo = dados.EscopoPortal ?? throw ErroDeCampo.Criar("escopoPortal", "Informe o escopo do portal.");
         var (cliente, contato) = await CarregarAsync(clienteId, contatoId, cancellationToken);
+        if (contato.AnonimizadoEm is not null)
+            throw new TransicaoInvalidaException("Este contato foi anonimizado e não recebe convite para o portal. Cadastre um contato novo.");
         await _envio.GarantirLiberadoAsync(cancellationToken);
         if (!cliente.Ativo)
             throw new AcessoPortalException("Cliente inativo não recebe convite para o portal.");

@@ -150,6 +150,12 @@ public static class AcoesAuditoria
     /// </summary>
     public const string ClienteImportacao = "cliente.importacao";
 
+    /// <summary>
+    /// Contato anonimizado a pedido do titular (F22-50; RF-CLI-12): o contato no alvo e <c>dados</c> <c>{ clienteId }</c>. Nunca
+    /// nome, e-mail, telefone ou cargo, nem o que aconteceu com a conta dele. O acesso cortado junto não gera outro registro.
+    /// </summary>
+    public const string ContatoAnonimizacao = "contato.anonimizacao";
+
     public const string ContratoCriacao = "contrato.criacao";
     public const string ContratoEdicao = "contrato.edicao";
     public const string ContratoSuspensao = "contrato.suspensao";

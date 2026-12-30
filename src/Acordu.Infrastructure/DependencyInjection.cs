@@ -73,6 +73,9 @@ public static class DependencyInjection
         services.AddScoped<ICalendarios, Calendarios>();
         services.AddScoped<IMembrosDaEquipe, MembrosDaEquipe>();
         services.AddSingleton<Application.Clientes.IContatosSimultaneos, Persistence.Clientes.ContatosSimultaneos>();
+        // Anonimização de contato (F22b): a trava da conta na unidade de trabalho e o registro fora do banco.
+        services.AddScoped<ITravaDaConta, Seguranca.TravaDaContaNaUnidade>();
+        services.AddSingleton<Application.Clientes.IRegistroDeAnonimizacao, Persistence.Clientes.RegistroDeAnonimizacao>();
         services.AddScoped<Application.Clientes.Importacao.IImportacaoClientes, Persistence.Importacao.ImportacaoClientes>();
         services.AddScoped<ITenantAtual, TenantAtual>();
         services.AddScoped<IAcessosDoPortal, AcessosDoPortal>();

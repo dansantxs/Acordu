@@ -70,7 +70,10 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
     },
     {
         area: 'Clientes',
-        acoes: [['cliente.importacao', 'Clientes ou contatos importados']],
+        acoes: [
+            ['cliente.importacao', 'Clientes ou contatos importados'],
+            ['contato.anonimizacao', 'Contato anonimizado'],
+        ],
     },
     {
         area: 'Contratos',

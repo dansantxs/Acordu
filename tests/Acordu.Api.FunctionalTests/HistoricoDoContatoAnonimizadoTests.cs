@@ -15,8 +15,7 @@ namespace Acordu.Api.FunctionalTests;
 
 /// <summary>
 /// Spec do F22, F22a (design D1, D3 e D6; convenções §1, "Nome de autor"): depois da anonimização, tudo o que o contato fez
-/// sai com o rótulo, para a equipe e para o colega no portal, e nada liga o rótulo à conta que ele usava. A rota da ação é do
-/// F22b: aqui o contato é anonimizado pelo domínio.
+/// sai com o rótulo, para a equipe e para o colega no portal, e nada liga o rótulo à conta que ele usava.
 /// </summary>
 [Collection(ColecaoApi.Nome)]
 public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
@@ -270,7 +269,7 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
 
         await AnonimizarAsync(c.Equipe, c.Cliente, c.Contato.Id);
 
-        var depois = await TrilhaAsync(c.Equipe);
+        var depois = (await TrilhaAsync(c.Equipe)).Where(r => r.GetProperty("acao").GetString() != "contato.anonimizacao").ToList();
         depois.Select(r => Sem(r, "usuario", "alvoTipo", "alvoId")).Should().Equal(antes.Select(r => Sem(r, "usuario", "alvoTipo", "alvoId")),
             "a ação, a data e o IP continuam");
         antes.Should().Contain(r => r.GetRawText().Contains(c.Conta.ToString(), StringComparison.Ordinal));
@@ -507,16 +506,8 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
 
     private void Avancar() => api.Relogio.Agora = api.Relogio.Agora.AddMinutes(1);
 
-    /// <summary>Como a ação do F22b deixa o banco: sem o vínculo da conta e com o contato anonimizado.</summary>
-    private async Task AnonimizarAsync(Equipe equipe, Guid clienteId, Guid contatoId)
-    {
-        await using var db = api.DaEquipe(equipe.TenantId);
-        var cliente = await db.Clientes.SingleAsync(c => c.Id == clienteId);
-        if (cliente.Contatos.Single(c => c.Id == contatoId).UsuarioId is { } conta)
-            db.RemoveRange(await db.Vinculos.Where(v => v.UsuarioId == conta).ToListAsync());
-        cliente.AnonimizarContato(contatoId, api.Relogio.Agora).Should().BeTrue();
-        await db.SaveChangesAsync();
-    }
+    private static Task<JsonElement> AnonimizarAsync(Equipe equipe, Guid cliente, Guid contato) =>
+        Anonimizacao.AnonimizarAsync(equipe, cliente, contato);
 
     private static async Task<Guid> ContaAsync(Equipe equipe, string token) =>
         (await ObterAsync(equipe, "/api/v1/auth/eu", token)).GetProperty("usuarioId").GetGuid();

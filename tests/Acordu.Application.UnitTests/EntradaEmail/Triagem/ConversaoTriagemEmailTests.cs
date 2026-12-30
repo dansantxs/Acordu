@@ -56,6 +56,8 @@ public sealed class ConversaoTriagemEmailTests
     private sealed class SemDisputa : IContatosSimultaneos
     {
         public bool EmailGravadoNoMeio(Exception excecao) => false;
+
+        public bool NumeroGravadoNoMeio(Exception excecao) => false;
     }
 
     private ItemTriagemEmail Item(
