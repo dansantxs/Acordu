@@ -52,10 +52,12 @@ Aqui a (a) é sempre a recomendada.
 4. **D4 — Conta sem outro uso** (F22-23 a F22-29; pergunta 4).
    - (a) **Recomendado.** Candidatas: a conta ligada ao contato e as que aceitaram convite dele. Cada uma é travada com `TravaDaConta`, em ordem de Id e antes de gravar, e só depois da trava se decide. **Fica** se houver qualquer um destes, em qualquer empresa:
      - vínculo que não seja o deste contato;
-     - convite de equipe aceito, ou convite do portal aceito por outro contato;
+     - convite de equipe aceito, ou convite do portal aceito por outro contato **ainda não anonimizado**;
      - outro contato ligado a ela;
      - empresa criada por ela, sessão ou refresh em outra empresa, aceite de textos legais;
      - e-mail na lista de operadores (ADR 0014).
+
+     **Contato já anonimizado não segura a conta** (decidido pelo Daniel no chat em 30/12: "Apagar a conta"; F22-83), nem o que sobrou só por causa dele na empresa dele: sessão, refresh e trilha. Sem isso, dois contatos da mesma pessoa, os dois anonimizados, guardariam o nome e o e-mail para sempre.
 
      Senão, é apagada com sessões, refresh, tokens, trocas de e-mail, códigos e segundo fator, no mesmo `SaveChanges`. O aceite de convite já trava e relê a conta: ou ele termina antes e a conta fica, ou não a encontra e é recusado (F22-29). As condições vão numa consulta só, sem parar na primeira, e resposta, trilha e log não dizem o resultado (F22-28).
    - (b) Marcar a conta e apagar num job: a pessoa ainda entraria até lá, e haveria um estado a mais.
@@ -193,10 +195,10 @@ Cada PR contra a `main`, sem empilhar, com testes e CI verde, nesta ordem, um de
 |---|---|---|---|
 | F22a | Histórico com o rótulo: domínio, migration, versão de `contatos` (com teste do `409` nas rotas de hoje), `Nomes` com papel e instante, auditoria, filtros da auditoria e do feed, sino | — | F22-10, F22-11, F22-12, F22-13, F22-14, F22-15, F22-16, F22-17, F22-18, F22-19, F22-51, F22-79, F22-80, F22-81, F22-82 |
 | F22b | A ação na API: comando, rota, corte do acesso, trilha, linha de log e concorrência | F22a | F22-01, F22-02, F22-03, F22-04, F22-05, F22-06, F22-07, F22-08, F22-09, F22-20, F22-21, F22-22, F22-30, F22-31, F22-32, F22-33, F22-34, F22-35, F22-36, F22-37, F22-38, F22-39, F22-40, F22-41, F22-42, F22-43, F22-44, F22-45, F22-46, F22-47, F22-48, F22-49, F22-50, F22-52, F22-67 |
-| F22c | Conta sem outro uso; comando de refazer, emenda do ADR 0015, guia de restauração e aceite manual da retenção do log (F22-67); libera o deploy (R5) | F22b | F22-23, F22-24, F22-25, F22-26, F22-27, F22-28, F22-29, F22-66, F22-68, F22-69, F22-70, F22-71, F22-72, F22-73, F22-74 |
+| F22c | Conta sem outro uso; comando de refazer, emenda do ADR 0015, guia de restauração e aceite manual da retenção do log (F22-67); libera o deploy (R5) | F22b | F22-23, F22-24, F22-25, F22-26, F22-27, F22-28, F22-29, F22-66, F22-68, F22-69, F22-70, F22-71, F22-72, F22-73, F22-74, F22-83 |
 | F22d | Prévia, tela, política versão 3, ajuda e Novidades; spec `Concluída`, `aoConcluirMarco`, `Closes #316` | F22c | F22-53, F22-54, F22-55, F22-56, F22-57, F22-58, F22-59, F22-60, F22-61, F22-62, F22-63, F22-64, F22-65, F22-75, F22-76, F22-77, F22-78 |
 
-Conferência: 82 cenários, cada um em exatamente um PR (15, 35, 15 e 17).
+Conferência: 83 cenários, cada um em exatamente um PR (15, 35, 16 e 17).
 
 - **F22a sem a rota:** os testes anonimizam pelo domínio e conferem as leituras. O F22b repete os principais pela rota.
 - **F22b é o maior em cenários, não em código:** boa parte confirma o que o contato inativo já garante (F22-21, F22-22, F22-31 a F22-36, F22-38, F22-39).
