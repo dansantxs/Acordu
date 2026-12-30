@@ -268,4 +268,56 @@ public sealed class GuardaSomenteLeituraTests(BancoFixture banco)
         (await leitura.Clientes.AnyAsync(c => c.Id == novo.Id)).Should().BeFalse();
         (await leitura.Tenants.AsNoTracking().SingleAsync()).Situacao.Should().Be(SituacaoEmpresa.Cancelada);
     }
+
+    // ---------- Reposição de anonimizações num escopo marcado (ADR 0015, item 2, emenda do F22) ----------
+
+    [Theory] // F22-73
+    [MemberData(nameof(SoLeitura))]
+    public async Task SaveChanges_ContatoAnonimizadoNoEscopoDaReposicao_GravaNaEmpresaSoLeitura(SituacaoEmpresa situacao)
+    {
+        var (tenant, cliente) = await EmpresaAsync(situacao);
+        var contato = cliente.Contatos.Single().Id;
+
+        await using (var db = banco.DaEquipe(tenant))
+        {
+            db.PermitirReposicaoDeAnonimizacoes();
+            (await db.Clientes.SingleAsync()).AnonimizarContato(contato, Dados.Agora.ToUniversalTime(), 1);
+            await ((Func<Task>)(() => db.SaveChangesAsync())).Should().NotThrowAsync();
+        }
+
+        await using var leitura = banco.DaEquipe(tenant);
+        (await leitura.Clientes.AsNoTracking().SingleAsync()).Contatos.Single().AnonimizadoEm.Should().NotBeNull();
+        (await leitura.Tenants.AsNoTracking().SingleAsync()).Situacao.Should().Be(situacao);
+    }
+
+    [Theory] // F22-43, F22-73: a marca não abre mais nada
+    [InlineData("incluir cliente")]
+    [InlineData("incluir contato")]
+    [InlineData("a própria empresa")]
+    [InlineData("outra coisa junto")]
+    [InlineData("sem a marca")]
+    public async Task SaveChanges_ForaDaReposicaoDeAnonimizacoes_RecusaTudo(string caso)
+    {
+        var (tenant, cliente) = await EmpresaAsync(SituacaoEmpresa.Vencida);
+
+        await using (var db = banco.DaEquipe(tenant))
+        {
+            if (caso != "sem a marca")
+                db.PermitirReposicaoDeAnonimizacoes();
+            var gravado = await db.Clientes.SingleAsync();
+            gravado.AnonimizarContato(gravado.Contatos.Single().Id, Dados.Agora.ToUniversalTime(), 1);
+            if (caso == "incluir cliente")
+                db.Add(Dados.Cliente(tenant, "Mercado Central"));
+            else if (caso == "incluir contato")
+                gravado.AdicionarContato("Carlos Prado", $"carlos-{Guid.NewGuid():N}@bomgrao.com.br", null, null);
+            else if (caso == "a própria empresa")
+                (await db.Tenants.SingleAsync()).Ativar(Dados.Agora.AddDays(40));
+            else if (caso == "outra coisa junto")
+                db.Add(Categoria.Criar(Guid.NewGuid(), tenant, "Manutenção"));
+            await ((Func<Task>)(() => db.SaveChangesAsync())).Should().ThrowAsync<EmpresaSomenteLeituraException>();
+        }
+
+        await using var leitura = banco.DaEquipe(tenant);
+        (await leitura.Clientes.AsNoTracking().SingleAsync()).Contatos.Single().Nome.Should().Be(cliente.Contatos.Single().Nome);
+    }
 }
