@@ -42,6 +42,8 @@ Mesmo resultado por um PgBouncer 1.26 em modo de transação. **Não testado:** 
 - A imagem foi construída com um Dockerfile temporário igual ao do repositório mais o certificado do proxy deste ambiente. O `docker/api.Dockerfile` puro não constrói aqui por causa do proxy.
 - **Não provado:** o Neon, o R2 e o `gcloud logging read` contra o log real. O formato `value(jsonPayload.message)` foi conferido com a biblioteca do próprio `gcloud` numa entrada montada à mão, uma mensagem por linha.
 
+**SQL que gera as linhas a partir do banco antigo** (passo 4 do guia; Postgres 17 no Docker com o schema das migrations). Depois do `REVOKE`, o `acordu_app` é recusado e o `acordu_migrator`, dono das tabelas, lê. Com a sessão no fuso de São Paulo, a data sai em UTC com sete casas, e o comando leu as linhas e refez num banco de antes; repetidas, "já estava". A data como o Postgres a mostra (`2026-12-30 12:34:56.123456+00`) é recusada. A trilha guarda o autor original também na linha refeita, e a consulta serve num banco que já passou por uma restauração. A última casa é sempre zero: o Postgres guarda microssegundos. Não rodou no SQL Editor do Neon, só no `psql`.
+
 ## Retenção do log (F22-67, aceite manual feito)
 
 O Daniel conferiu no console em 30/12/2026: o bucket `_Default` do Cloud Logging (Logging → Log Storage) guarda **30 dias**, mais que os 14 do backup. Está no setup-infra ("Restore em produção") e a regra no deploy §8.

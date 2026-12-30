@@ -1,7 +1,7 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "TESTANDO",
+  "etapa": "REVISANDO",
   "branch": "feat/F22c-conta-e-refazer",
   "pr": {
     "id": "F22c",
@@ -32,7 +32,10 @@
     "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)",
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "Sem teste de corrida: logout e exclusão da empresa inteira no instante da anonimização",
+    "Guia de restauração: Neon, R2 e a leitura do log real não provados daqui"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T17:29:27Z"
+  "atualizadoEm": "2026-12-30T17:56:16Z"
 }

@@ -275,9 +275,24 @@ Os comandos com senha leem as variáveis do ambiente, para ela não ficar no his
      --project=acordu-prod --order=asc --format='value(jsonPayload.message)' > anonimizacoes.txt
    ```
    Cada linha é `Contato anonimizado: empresa=… cliente=… contato=… autor=… numero=… em=…`, sem dado pessoal.
-   - Cópia mais antiga que a retenção do log (abaixo): as anonimizações do intervalo se perderam. Pare e trate como incidente de dado pessoal.
-   - Se o banco antigo ainda abre, conferir a contagem com ele, no SQL Editor: `SELECT count(*) FROM contatos WHERE anonimizado_em >= 'AAAA-MM-DDT00:00:00Z';`. A linha de log sai logo depois do commit: se o processo caiu entre os dois, ela falta. Para a que faltar, monte a linha à mão com `auditoria` (`acao = 'contato.anonimizacao'`: `tenant_id`, `alvo_id`, `usuario_id`, `ocorrido_em` e `dados`) e `contatos.numero_anonimizacao`.
-   - Arquivo vazio, com a contagem também zero: nada a refazer; vá ao passo 6.
+   - **Se o banco antigo ainda abre, completar com ele.** A linha de log sai logo depois do commit: se o processo caiu entre os dois, ela falta. No SQL Editor, banco antigo, role `acordu_migrator` (o `acordu_app` perdeu o acesso no passo 1), trocando só a data, que é a mesma do log:
+     ```sql
+     SELECT format('Contato anonimizado: empresa=%s cliente=%s contato=%s autor=%s numero=%s em=%s',
+                   c.tenant_id, c.id, k.id, coalesce(a.usuario_id::text, 'SEM-TRILHA'), k.numero_anonimizacao,
+                   to_char(k.anonimizado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') || '0+00:00') AS linha
+     FROM contatos k
+     JOIN clientes c ON c.id = k.cliente_id
+     LEFT JOIN LATERAL (
+       SELECT usuario_id FROM auditoria
+       WHERE tenant_id = c.tenant_id AND acao = 'contato.anonimizacao' AND alvo_id = k.id
+       ORDER BY ocorrido_em DESC LIMIT 1) a ON true
+     WHERE k.anonimizado_em >= 'AAAA-MM-DDT00:00:00Z'
+     ORDER BY k.anonimizado_em;
+     ```
+     Sai a linha pronta, uma por anonimização. Acrescente todas ao fim do `anonimizacoes.txt`, uma por linha, sem o cabeçalho `linha` e sem aspas: a repetida não faz mal, o comando responde `já estava`. Não monte a data à mão nem a copie de outra consulta: o comando só aceita este formato (`2026-12-30T12:34:56.1234560+00:00`).
+     - `autor=SEM-TRILHA`: o registro da trilha não foi achado. O comando recusa a linha (`falhou`) até o autor ser trocado pelo Id de um usuário, e é esse Id que vai para a trilha.
+   - Cópia mais antiga que a retenção do log (abaixo) e banco antigo que não abre: as anonimizações do intervalo se perderam. Pare e trate como incidente de dado pessoal.
+   - Arquivo vazio, também depois da consulta ao banco antigo: nada a refazer; vá ao passo 6.
 5. **Refazer**, com a imagem construída do mesmo commit:
    ```
    docker build --platform linux/amd64 -f docker/api.Dockerfile -t acordu-api .
