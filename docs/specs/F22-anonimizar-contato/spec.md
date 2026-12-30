@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Aprovada |
+| **Status** | Em implementação |
 | **Data** | 29/12/2026 |
 | **Requisitos** | RF-CLI-12, RNF-PRIV-04 (novos, 29/12); RNF-AUD-01 (ajustado, 29/12); RF-CLI-02, RF-CLI-03, RF-CLI-05, RF-CLI-10, RF-AUT-11, RF-AUT-14, RF-EMP-02, RF-EMP-05, RF-POR-08, RF-POR-10, RF-NOT-01, RF-SOL-11, RNF-SEG-01, RNF-SEG-02, RNF-SEG-05, RNF-PRIV-01, RNF-PRIV-03, RNF-OPS-01 (já existentes, tocados) |
 | **ADRs** | 0002, 0008, 0015, 0016, 0017, 0020, 0021 |
