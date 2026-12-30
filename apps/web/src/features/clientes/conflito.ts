@@ -7,7 +7,7 @@ import { consultaCliente } from './consultas'
 const MUDOU =
     'Este cadastro mudou desde que você abriu a tela, que já mostra os dados de agora. Confira e tente de novo.'
 const MUDOU_NO_FORMULARIO =
-    'Este cadastro mudou desde que você abriu a janela. O que você preencheu continua aqui; se salvar de novo, vale no lugar do que foi gravado.'
+    'Este cadastro mudou desde que você abriu a janela. O formulário continua como você deixou: se salvar de novo, todos os campos dele substituem o que foi gravado.'
 
 const ehConflito = (erro: unknown) => erro instanceof ErroApi && erro.status === 409 && erro.tipo === 'conflito-versao'
 

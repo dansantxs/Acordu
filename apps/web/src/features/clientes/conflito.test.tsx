@@ -70,7 +70,8 @@ async function fichaVelha(
 }
 
 const MUDOU = /mudou desde que você abriu a tela, que já mostra os dados de agora/
-const MUDOU_NA_JANELA = /mudou desde que você abriu a janela\. O que você preencheu continua aqui/
+const MUDOU_NA_JANELA =
+    /mudou desde que você abriu a janela\. O formulário continua como você deixou: se salvar de novo, todos os campos/
 
 describe('ficha do cliente aberta de antes de outra gravação (F22b)', () => {
     beforeEach(() => reiniciarParaTestes())
