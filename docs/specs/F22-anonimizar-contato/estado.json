@@ -1,7 +1,7 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "TESTANDO",
+  "etapa": "REVISANDO",
   "branch": "feat/F22a-historico-com-rotulo",
   "pr": {
     "id": "F22a",
@@ -24,7 +24,10 @@
     "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)",
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "Só na demonstração: conta que foi contato anonimizado e depois é indicada como equipe sairia com o rótulo nas ações de equipe (vínculo sem convite aceito)",
+    "DesempenhoNomeDeAutorTests só roda à mão; medição do desenvolvedor"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T11:19:59Z"
+  "atualizadoEm": "2026-12-30T11:45:00Z"
 }
