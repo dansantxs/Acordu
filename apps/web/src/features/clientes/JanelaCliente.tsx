@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Form } from 'react-aria-components'
-import { errosDeCampo, mensagemDeErro } from '@/shared/api/mensagens'
+import { errosDeCampo } from '@/shared/api/mensagens'
 import { buscarCnpj, formaDeTitulo, type EmpresaDoCnpj } from '@/shared/api/cnpj'
 import { buscarCep } from '@/shared/api/viaCep'
 import { consultaEquipe } from '@/shared/equipe/consultaEquipe'
@@ -22,6 +22,7 @@ import { CampoTexto } from '@/shared/ui/CampoTexto'
 import { Janela } from '@/shared/ui/Janela'
 import { LegendaObrigatorios } from '@/shared/ui/Rotulo'
 import { useEnvioUnico } from '@/shared/ui/useEnvioUnico'
+import { mensagemNaFicha, useReleituraNoConflito } from './conflito'
 import {
     consultaEtiquetas,
     criarCliente,
@@ -170,6 +171,7 @@ function JanelaClienteAberta({
         atuais.current = { nome, razaoSocial, email, telefone, endereco }
     })
 
+    const relerNoConflito = useReleituraNoConflito(cliente?.id)
     const envio = useMutation({
         mutationFn: (dados: DadosCliente) => (cliente ? editarCliente(cliente, dados) : criarCliente(dados)),
         onSuccess: async (salvo) => {
@@ -177,9 +179,10 @@ function JanelaClienteAberta({
             aoMudar(false)
             aoSalvar?.(salvo)
         },
+        onError: relerNoConflito,
     })
     const { enviar } = useEnvioUnico(envio)
-    const mensagem = envio.isError ? mensagemDeErro(envio.error) : null
+    const mensagem = envio.isError ? mensagemNaFicha(envio.error, true) : null
 
     const mudarEndereco = (campo: keyof CamposEndereco) => (valor: string) =>
         setEndereco((atual) => ({ ...atual, [campo]: valor }))

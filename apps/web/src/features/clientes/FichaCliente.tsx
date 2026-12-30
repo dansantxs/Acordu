@@ -3,8 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
 import { pode } from '@/features/casca/navegacao'
-import { mensagemDeErro } from '@/shared/api/mensagens'
-import { avisar, avisarErro } from '@/shared/avisos/avisos'
+import { avisar } from '@/shared/avisos/avisos'
 import { formatarCep, formatarDocumento, formatarTelefone } from '@/shared/format/mascaras'
 import type { Perfil } from '@/shared/sessao/perfil'
 import { Alerta } from '@/shared/ui/Alerta'
@@ -24,6 +23,7 @@ import {
     type Endereco,
 } from './consultas'
 import { ABAS_CLIENTE, ROTULO_ABA, type AbaCliente } from './abas'
+import { avisarErroNaFicha, mensagemNaFicha, useReleituraNoConflito } from './conflito'
 import { ArquivosCliente, MovimentosCliente } from './ArquivosMovimentos'
 import { AcoesPortal, SituacaoPortal } from './PortalContato'
 import { ContratosCliente, EmAbertoCliente, ResumoCliente } from './SecoesFicha'
@@ -110,6 +110,12 @@ function Ficha({
     const [contatoEmEdicao, setContatoEmEdicao] = useState<Contato | 'novo' | null>(null)
     const [contatoInativando, setContatoInativando] = useState<Contato | null>(null)
 
+    const relerNoConflito = useReleituraNoConflito(cliente.id)
+    const avisarERelerNoConflito = async (erro: unknown) => {
+        await relerNoConflito(erro)
+        avisarErroNaFicha(erro)
+    }
+
     const inativacao = useMutation({
         mutationFn: () => inativarCliente(cliente),
         onSuccess: async () => {
@@ -118,6 +124,7 @@ function Ficha({
             avisar(`${cliente.nome} foi inativado.`)
             void navegar({ to: '/clientes' })
         },
+        onError: relerNoConflito,
     })
     const inativacaoContato = useMutation({
         mutationFn: (contato: Contato) => inativarContato(cliente, contato),
@@ -126,6 +133,7 @@ function Ficha({
             setContatoInativando(null)
             avisar(`${contato.nome} foi inativado.`)
         },
+        onError: relerNoConflito,
     })
 
     // Reativar não pede confirmação: dá para inativar de novo (convenções §4).
@@ -135,7 +143,7 @@ function Ficha({
             await consultas.invalidateQueries({ queryKey: ['clientes'] })
             avisar(`${cliente.nome} foi reativado. Para os contatos voltarem ao portal, convide-os de novo.`)
         },
-        onError: avisarErro,
+        onError: avisarERelerNoConflito,
     })
     const reativacaoContato = useMutation({
         mutationFn: (contato: Contato) => reativarContato(cliente, contato),
@@ -143,7 +151,7 @@ function Ficha({
             await consultas.invalidateQueries({ queryKey: ['clientes'] })
             avisar(`${contato.nome} foi reativado.`)
         },
-        onError: avisarErro,
+        onError: avisarERelerNoConflito,
     })
     const [verInativos, setVerInativos] = useState(false)
 
@@ -428,7 +436,7 @@ function Ficha({
                 }}
                 aoConfirmar={() => inativacao.mutate()}
                 ocupada={inativacao.isPending}
-                erro={inativacao.isError ? mensagemDeErro(inativacao.error) : null}
+                erro={inativacao.isError ? mensagemNaFicha(inativacao.error) : null}
             >
                 <p>O histórico continua guardado, mas o cliente deixa de receber solicitações novas.</p>
                 <p>Todos os contatos perdem o acesso ao portal, e os links enviados param de funcionar.</p>
@@ -445,7 +453,7 @@ function Ficha({
                 }}
                 aoConfirmar={() => contatoInativando && inativacaoContato.mutate(contatoInativando)}
                 ocupada={inativacaoContato.isPending}
-                erro={inativacaoContato.isError ? mensagemDeErro(inativacaoContato.error) : null}
+                erro={inativacaoContato.isError ? mensagemNaFicha(inativacaoContato.error) : null}
             >
                 <p>O contato deixa de receber avisos e perde o acesso ao portal, se tiver.</p>
             </Confirmacao>
