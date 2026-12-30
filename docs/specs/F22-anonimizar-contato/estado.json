@@ -1,11 +1,11 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F22a-historico-com-rotulo",
   "pr": {
     "id": "F22a",
-    "numero": null
+    "numero": 412
   },
   "feitos": [
     {
@@ -29,5 +29,5 @@
     "DesempenhoNomeDeAutorTests só roda à mão; medição do desenvolvedor"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T11:45:00Z"
+  "atualizadoEm": "2026-12-30T11:48:21Z"
 }

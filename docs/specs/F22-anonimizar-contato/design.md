@@ -209,3 +209,4 @@ Conferência: 82 cenários, cada um em exatamente um PR (15, 35, 15 e 17).
 Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na implementação.
 
 - 29/12 — rascunho; ajustado às devoluções 1 e 2 (F22-67 a F22-81, comando de manutenção no lugar da rota) e às ressalvas da aprovação (F22-72 reescrito, F22-82).
+- 30/12 — **F22a** (PR #412): domínio, migration, `Nomes` com papel e instante, filtros e sino. Não óbvio: feed e trilha usam sempre o papel desconhecido, porque a aprovação do contato é gravada como da equipe e a conversão de e-mail pela equipe, como do cliente; a mensagem do cliente olha só os convites do portal; sem índice por `usuario_id` (pior p95 de 42 ms com 50 mil registros); o título do sino é gravado sem o nome, e três testes do F17 passaram a ler o sino pela API ou o título novo.
