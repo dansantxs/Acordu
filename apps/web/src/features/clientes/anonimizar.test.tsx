@@ -137,6 +137,8 @@ describe('ação Anonimizar na lista de contatos (F22-53, F22-59, F22-61)', () =
         expect(botao).toBeDisabled()
         expect(botao.getAttribute('aria-describedby')).toBe(editar.getAttribute('aria-describedby'))
         expect(botao).toHaveAccessibleDescription(/\S/)
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Ver contatos inativos (1)' }))
+        expect(screen.getByRole('button', { name: 'Anonimizar Pedro Lima' })).toBeDisabled()
     })
 })
 
@@ -200,6 +202,22 @@ describe('confirmação: textos e nome digitado (F22-54, F22-55)', () => {
         await usuario.type(campo(janela), texto)
         expect(confirmar(janela)).toBeEnabled()
     })
+})
+
+/** "^^" some na comparação (são sinais de acento): sem digitar nada, ainda assim não confirma. */
+it('Janela_NomeQueSomeNaComparacao_SoLiberaComAlgoDigitado (F22-55)', async () => {
+    const { gravacoes } = app({ contatos: [contato('k1', '^^')] })
+    await abrir('/clientes/c1?secao=contatos')
+    const usuario = userEvent.setup()
+    const janela = await abrirJanela(usuario, '^^')
+    await conferida(janela)
+    expect(confirmar(janela)).toBeDisabled()
+    await usuario.type(campo(janela), '   {Enter}')
+    expect(confirmar(janela)).toBeDisabled()
+    expect(gravacoes()).toHaveLength(0)
+    await usuario.clear(campo(janela))
+    await usuario.type(campo(janela), '^^')
+    expect(confirmar(janela)).toBeEnabled()
 })
 
 describe('confirmação: a prévia (F22-56 a F22-58)', () => {
@@ -312,7 +330,8 @@ describe('confirmação: a prévia (F22-56 a F22-58)', () => {
         await conferida(janela)
         await usuario.click(within(janela).getByRole('button', { name: 'Voltar' }))
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-        expect(screen.getByRole('button', { name: 'Anonimizar José Antônio' })).toHaveFocus()
+        // O React Aria devolve o foco no quadro seguinte.
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Anonimizar José Antônio' })).toHaveFocus())
 
         const outra = await abrirJanela(usuario)
         await conferida(outra)
@@ -345,6 +364,7 @@ describe('confirmação: envio (F22-59, F22-60, F22-62)', () => {
         expect(screen.queryByRole('dialog', { name: /Anonimizar/ })).not.toBeInTheDocument()
         expect(textosDosAvisos()).toEqual(['Contato anonimizado.'])
         expect(document.body).not.toHaveTextContent('José Antônio')
+        expect(document.body).not.toHaveTextContent(/k1@bomgrao\.com|99999-0000|Gerente/)
         expect(gravacoes().map((c) => c.ifMatch)).toEqual(['"1"'])
     })
 
@@ -497,6 +517,89 @@ describe('confirmação: envio (F22-59, F22-60, F22-62)', () => {
         expect(await screen.findByText(/Este contato já está anonimizado/)).toBeInTheDocument()
         expect(textosDosAvisos()).toEqual([])
     })
+})
+
+/** A janela aberta enquanto outra pessoa mexe na ficha: o sinal do tempo real relê o cliente (ADR 0009). */
+describe('confirmação aberta e a ficha relida pelo tempo real (F22-55, F22-59)', () => {
+    async function comSinal() {
+        let sinais: ReadableStreamDefaultController<Uint8Array> | undefined
+        const estado = app(
+            {},
+            {
+                'GET /api/v1/eventos': () =>
+                    new Response(
+                        new ReadableStream<Uint8Array>({
+                            start(controle) {
+                                sinais = controle
+                            },
+                        }),
+                        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+                    ),
+            },
+        )
+        await abrir('/clientes/c1?secao=contatos')
+        const usuario = userEvent.setup()
+        const janela = await pronta(usuario)
+        await vi.waitFor(() => expect(sinais).toBeDefined())
+        const mudar = (contatos: Ficha['contatos']) => {
+            estado.servidor.atual = { ...estado.servidor.atual, versao: '2', contatos }
+            sinais!.enqueue(new TextEncoder().encode('event: mudanca\ndata: {"tipo":"cliente","id":"c1"}\n\n'))
+        }
+        return { ...estado, usuario, janela, mudar }
+    }
+
+    it('Janela_OContatoMudaDeNome_BloqueiaONomeJaDigitadoENadaVai', async () => {
+        const { gravacoes, usuario, janela, mudar } = await comSinal()
+        mudar([contato('k1', 'Rita Alves'), padaria.contatos[1]!])
+        expect(
+            await screen.findByRole('dialog', { name: 'Anonimizar Rita Alves?' }, { timeout: 3000 }),
+        ).toBeInTheDocument()
+        expect(confirmar(janela)).toBeDisabled()
+        await usuario.type(campo(janela), '{Enter}')
+        expect(gravacoes()).toHaveLength(0)
+    })
+
+    it('Janela_OutraPessoaAnonimiza_DizQueJaFoiSemPedido', async () => {
+        const { gravacoes, mudar } = await comSinal()
+        mudar([comRotulo('k1'), padaria.contatos[1]!])
+        expect(await screen.findByText(/já está anonimizado/, undefined, { timeout: 3000 })).toBeInTheDocument()
+        expect(screen.queryByLabelText('Nome do contato')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Anonimizar contato' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('dialog', { name: /José Antônio/ })).not.toBeInTheDocument()
+        expect(gravacoes()).toHaveLength(0)
+    })
+})
+
+it('Confirmar_DoisContatosComOMesmoNome_VaiParaOEscolhido (F22-55)', async () => {
+    const outra = '/api/v1/clientes/c1/contatos/k2/anonimizacao'
+    const { de } = app(
+        { contatos: [contato('k1', 'José Antônio'), contato('k2', 'José Antônio', false)] },
+        { [`GET ${outra}`]: () => json(NADA), [`POST ${outra}`]: () => json(comRotulo('k2')) },
+    )
+    await abrir('/clientes/c1?secao=contatos')
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByRole('button', { name: 'Ver contatos inativos (1)' }))
+    // O primeiro da tela é o ativo; o segundo, o inativo.
+    await usuario.click(screen.getAllByRole('button', { name: 'Anonimizar José Antônio' })[1]!)
+    const janela = await screen.findByRole('dialog', { name: 'Anonimizar José Antônio?' })
+    await conferida(janela)
+    await usuario.type(campo(janela), 'José Antônio{Enter}')
+    await waitFor(() => expect(de('POST', outra)).toHaveLength(1))
+    expect(de('POST')).toHaveLength(0)
+    expect(de('GET')).toHaveLength(0)
+})
+
+// F22-59: o nome também está fora da ficha (sino, conversas, busca): o que o navegador guardou é lido de novo.
+it('Confirmar_Sucesso_ReleTambemOQueEstaForaDaFicha', async () => {
+    const { de } = app()
+    await abrir('/clientes/c1?secao=contatos')
+    const usuario = userEvent.setup()
+    const janela = await pronta(usuario)
+    const sino = () => de('GET', '/api/v1/notificacoes').length
+    await waitFor(() => expect(sino()).toBeGreaterThan(0))
+    const antes = sino()
+    await usuario.click(confirmar(janela))
+    await waitFor(() => expect(sino()).toBeGreaterThan(antes))
 })
 
 it('Janela_OutraAbaTrocaDeEmpresa_FechaENadaVai (#403)', async () => {

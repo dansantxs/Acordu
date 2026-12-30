@@ -234,6 +234,20 @@ public sealed class PreviaDaAnonimizacaoTests(ApiFixture api)
         await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/portal/eu", token: contato.Token);
     }
 
+    [Theory] // F22-53: a ação existe também no contato inativo e no cliente inativo, e a janela depende da prévia
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Previa_ContatoOuClienteInativo_Responde(bool clienteInativo)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        var contato = await ContatoAsync(equipe, cliente, NovoEmail());
+        await PedidoAsync(equipe, cliente, contato);
+        await InativarAsync(equipe, cliente, clienteInativo ? null : contato);
+
+        (await PreviaAsync(equipe, cliente, contato)).GetProperty("solicitacoesEmAberto").GetInt32().Should().Be(1);
+    }
+
     [Fact] // Design D7: não há o que confirmar
     public async Task Previa_ContatoJaAnonimizado_422()
     {
