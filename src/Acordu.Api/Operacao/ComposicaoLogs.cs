@@ -27,6 +27,9 @@ internal static class ComposicaoLogs
 
         var versao = configuracao["App:Versao"] is { Length: > 0 } v ? v.Trim() : "dev";
         services.AddLogging(logs => logs.AddConsole(opcoes => opcoes.FormatterName = FormatadorLogJson.Nome));
+        // O EF registra cada comando em Information, e o DELETE na conta diria no log o que a anonimização não conta a ninguém: se
+        // a pessoa tem uso em outra empresa (F22-28; design do F22, D4). Comando que falha é Error, e continua saindo.
+        services.AddLogging(logs => logs.AddFilter<ConsoleLoggerProvider>("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ConsoleFormatter, FormatadorLogJson>(_ => new FormatadorLogJson(versao)));
     }
 }

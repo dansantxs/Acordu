@@ -54,6 +54,7 @@ internal static class CasosDeUso
         services.AddScoped<ComandosNotificacoes>();
         services.AddScoped<ComandosSugestao>();
         services.AddScoped<ComandosCliente>();
+        services.AddScoped<NucleoDaAnonimizacao>();
         services.AddScoped<AnonimizacaoDeContato>();
         services.AddScoped<Application.Clientes.Importacao.PreviaImportacaoClientes>();
         services.AddScoped<Application.Clientes.Importacao.ConfirmacaoImportacaoClientes>();

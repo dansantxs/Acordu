@@ -162,6 +162,13 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
         var conta = await servicos.GetRequiredService<UserManager<Usuario>>().FindByEmailAsync(email);
         if (conta is null || conta.PasswordHash is null)
             return ResultadoIndicacao.SemConta;
+        // O vínculo novo segura a conta: sob a trava dela e com ela relida, a anonimização de contato que a apagaria no mesmo
+        // instante ou já terminou, e a conta não existe mais, ou vê o vínculo e a deixa (design do F22, D4).
+        await using var transacao = await db.Database.BeginTransactionAsync(cancellationToken);
+        await TravaDaConta.TravarAsync(db, conta.Id, cancellationToken);
+        await db.Entry(conta).ReloadAsync(cancellationToken);
+        if (db.Entry(conta).State == EntityState.Detached)
+            return ResultadoIndicacao.SemConta;
         // Filtro de tenant: os vínculos da demonstração.
         if (await db.Vinculos.AnyAsync(v => v.UsuarioId == conta.Id, cancellationToken))
             return ResultadoIndicacao.JaIndicada;
@@ -175,6 +182,7 @@ public sealed class EmpresaDeDemonstracao : IEmpresaDeDemonstracao
             new { email, antes = (object?)null, depois = new { papel = dono.Nome } },
             _relogio.GetUtcNow()));
         await db.SaveChangesAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
         return ResultadoIndicacao.Indicada;
     }
 
