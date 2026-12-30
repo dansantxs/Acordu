@@ -43,8 +43,18 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
         nameof(Tenant.GravavelDesde),
     };
 
+    /// <summary>
+    /// O que a reposição de anonimizações num escopo marcado (<see cref="PermitirReposicaoDeAnonimizacoes"/>) altera ou remove
+    /// numa empresa só leitura: a lista da emenda do ADR 0015. O contato vale pela raiz, o cliente.
+    /// </summary>
+    private static readonly HashSet<Type> DaReposicaoDeAnonimizacoes =
+        [typeof(Cliente), typeof(ConvitePortal), typeof(AcessoPortal), typeof(Vinculo)];
+
     /// <summary>Escopo marcado para a mudança de situação (ADR 0015, item 2).</summary>
     private bool _mudancaDeSituacao;
+
+    /// <summary>Escopo marcado para repor anonimizações depois de restaurar um backup (ADR 0015, item 2, emenda do F22).</summary>
+    private bool _reposicaoDeAnonimizacoes;
 
     private readonly ITenantContext _contexto;
 
@@ -70,6 +80,14 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
     /// com qualquer outro campo mudado. Só quem muda a situação, num escopo próprio com o tenant fixado, chama.
     /// </summary>
     public void PermitirMudancaDeSituacao() => _mudancaDeSituacao = true;
+
+    /// <summary>
+    /// Marca o escopo para repor anonimizações de contato depois de restaurar um backup (ADR 0015, item 2, emenda do F22): a
+    /// guarda de só leitura deixa alterar e remover <see cref="Cliente"/> (com o contato), <see cref="ConvitePortal"/>,
+    /// <see cref="AcessoPortal"/> e <see cref="Vinculo"/>, e nada mais; incluir continua recusado. Só o comando de manutenção
+    /// chama, por <see cref="Clientes.RefazerAnonimizacoes"/> (teste de arquitetura): a ação da equipe nunca marca (F22-43).
+    /// </summary>
+    public void PermitirReposicaoDeAnonimizacoes() => _reposicaoDeAnonimizacoes = true;
 
     public DbSet<Papel> Papeis => Set<Papel>();
 
@@ -375,6 +393,10 @@ public sealed class AcorduDbContext : IdentityUserContext<Usuario, Guid>
             }
 
             if (_mudancaDeSituacao && entrada is { Entity: Tenant, State: EntityState.Modified } && SoASituacao(entrada))
+                continue;
+
+            if (_reposicaoDeAnonimizacoes && entrada.State != EntityState.Added
+                && DaReposicaoDeAnonimizacoes.Contains(Raiz(entrada.Metadata).ClrType))
                 continue;
 
             if (ClassificacaoSomenteLeitura.DaPessoaOuRastro.Contains(Raiz(entrada.Metadata).ClrType))

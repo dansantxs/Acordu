@@ -1,5 +1,6 @@
 using Acordu.Api.Operacao;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 
@@ -31,6 +32,20 @@ public sealed class ComposicaoLogsTests(ApiFixture api)
         app.Services.GetRequiredService<IOptionsMonitor<ConsoleLoggerOptions>>().CurrentValue.FormatterName
             .Should().NotBe(FormatadorLogJson.Nome);
         app.Services.GetServices<ConsoleFormatter>().OfType<FormatadorLogJson>().Should().BeEmpty();
+    }
+
+    [Fact] // F22-28 (o DELETE da conta diria no log se ela foi apagada), F22-67 (a linha da anonimização sai)
+    public async Task AddLogsAcordu_ComJson_ConsoleSemOsComandosDoEfEComALinhaDaAnonimizacao()
+    {
+        await using var app = await api.NovaApiAsync(new Dictionary<string, string?> { ["Logs:Formato"] = "json" });
+        using var console = new LoggerFactory(
+            app.Services.GetServices<ILoggerProvider>().OfType<ConsoleLoggerProvider>(),
+            app.Services.GetRequiredService<IOptionsMonitor<LoggerFilterOptions>>());
+
+        var comandos = console.CreateLogger("Microsoft.EntityFrameworkCore.Database.Command");
+        comandos.IsEnabled(LogLevel.Information).Should().BeFalse();
+        comandos.IsEnabled(LogLevel.Error).Should().BeTrue("o comando que falha continua saindo");
+        console.CreateLogger("Acordu.Infrastructure.Persistence.Clientes.RegistroDeAnonimizacao").IsEnabled(LogLevel.Information).Should().BeTrue();
     }
 
     [Fact]

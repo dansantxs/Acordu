@@ -18,6 +18,8 @@ namespace Acordu.Infrastructure.Seguranca;
 /// </summary>
 public sealed partial class ServicoAutenticacao
 {
+    private const string MotivoSemConta = "email-desconhecido";
+    private const string MotivoSenha = "senha";
     private const string MotivoCodigo = "codigo";
     private const string MotivoDesafioVencido = "desafio-vencido";
     private const string MotivoBloqueado = "bloqueado";

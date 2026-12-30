@@ -142,12 +142,33 @@ public sealed class ApiFixture : IAsyncLifetime
         await _postgres.DisposeAsync();
     }
 
-    internal AcorduDbContext DaEquipe(Guid tenantId)
+    /// <summary>
+    /// Uma cópia do banco como está agora, por <c>pg_dump</c> e <c>pg_restore</c>, como a de um backup (F22c). Devolve a
+    /// connection string dela.
+    /// </summary>
+    internal async Task<string> CopiarBancoAsync()
+    {
+        var conexao = new Npgsql.NpgsqlConnectionStringBuilder(_postgres.GetConnectionString());
+        var copia = $"copia_{Guid.NewGuid():N}";
+        var comando = $"pg_dump -Fc --no-owner -U {conexao.Username} -f /tmp/{copia}.dump {conexao.Database}"
+            + $" && createdb -T template0 -U {conexao.Username} {copia}"
+            + $" && pg_restore --no-owner --exit-on-error -U {conexao.Username} -d {copia} /tmp/{copia}.dump && rm /tmp/{copia}.dump";
+        var resultado = await _postgres.ExecAsync(["sh", "-c", comando]);
+        resultado.ExitCode.Should().Be(0, resultado.Stderr);
+        conexao.Database = copia;
+        return conexao.ConnectionString;
+    }
+
+    /// <summary>A connection string do banco dos testes, para o que roda fora da Api (o comando de manutenção, F22c).</summary>
+    internal string Conexao => _postgres.GetConnectionString();
+
+    /// <param name="conexao">De outro banco (<see cref="CopiarBancoAsync"/>); nula, o dos testes.</param>
+    internal AcorduDbContext DaEquipe(Guid tenantId, string? conexao = null)
     {
         var contexto = new ContextoTenant();
         contexto.DefinirEquipe(tenantId);
         var opcoes = new DbContextOptionsBuilder<AcorduDbContext>();
-        AcorduDbContextOptions.Configurar(opcoes, _postgres.GetConnectionString());
+        AcorduDbContextOptions.Configurar(opcoes, conexao ?? _postgres.GetConnectionString());
         return new AcorduDbContext(opcoes.Options, contexto);
     }
 

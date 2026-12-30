@@ -24,13 +24,16 @@ namespace Acordu.Infrastructure.Seguranca;
 /// de convite com conta existente (o código e a contagem de falhas depois da conta) e toda falha contada para o bloqueio
 /// (<see cref="FalhasDaConta"/>). Desde o F20h, a etapa do código da área de operação (<see cref="ServicoOperacao"/>) e o
 /// desligamento do segundo fator de uma conta pela área (<see cref="SegundoFatorDasContas"/>). Desde o F22b, a
-/// anonimização de contato com acesso ao portal (<see cref="TravaDaContaNaUnidade"/>). Caminho novo que atualize a conta
-/// e outra linha que já existe dela na mesma transação chama este método logo depois da liberação das empresas (ou no
-/// início, sem ela). O login sem segundo fator, o cadastro e o aceite de convite com conta nova só inserem sessão e
-/// refresh antes de gravar o usuário, e não fecham ciclo: as linhas inseridas são novas e invisíveis para quem segura a
-/// conta, que nunca as pede (<c>sessoes_conta</c> e <c>refresh_tokens</c> não têm chave estrangeira para
-/// <c>usuarios</c>); se o login ainda atualizar <c>usuarios</c>, espera ali sem segurar nada que a outra transação peça.
-/// O logout grava só o refresh e a sessão, na mesma ordem de tabelas da troca de senha.
+/// anonimização de contato com acesso ao portal (<see cref="TravaDaContaNaUnidade"/>), que desde o F22c trava todas as
+/// contas que o contato usou, em ordem de Id, e apaga a que não tem outro uso (<see cref="ContasDoContato"/>). Caminho novo
+/// que atualize a conta e outra linha que já existe dela na mesma transação chama este método logo depois da liberação das
+/// empresas (ou no início, sem ela). O cadastro e o aceite de convite com conta nova não travam: a conta é da própria
+/// transação, e ninguém mais a vê. O logout grava só o refresh e a sessão, na mesma ordem de tabelas da troca de senha.
+/// </para>
+/// <para>
+/// A conta pode sumir (F22c), e as tabelas dela não têm chave estrangeira para <c>usuarios</c>: caminho que <b>inclui</b> linha
+/// da conta, ou que a liga a algo (sessão do login, token, vínculo, indicação para a demonstração), também trava e a relê, e
+/// recusa se ela não existe mais. Por isso o login sem segundo fator e a emissão de token travam.
 /// </para>
 /// <para>
 /// A trava não basta para quem decidiu algo pela conta antes dela: a troca de senha (rodada 4 da revisão) e o pedido de

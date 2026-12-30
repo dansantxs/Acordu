@@ -148,6 +148,16 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// A conta sem outro uso de um contato anonimizado (F22c). Separado de <see cref="AddInfrastructure"/> porque depende de
+    /// <c>OperadoresDaOperacao</c>, que a Api e o comando de manutenção leem da configuração.
+    /// </summary>
+    public static IServiceCollection AddContasDoContato(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return services.AddScoped<IContasDoContato, ContasDoContato>();
+    }
+
+    /// <summary>
     /// Identity (sem roles: o <c>Papel</c> do domínio cumpre esse papel) e o serviço de sessões. Separado de
     /// <see cref="AddInfrastructure"/> porque só a Api autentica; jobs e testes de integração não precisam.
     /// </summary>
@@ -177,6 +187,7 @@ public static class DependencyInjection
         // Sessão de operação (ADR 0014): depende de OperadoresDaOperacao, que a Api lê da configuração.
         services.AddScoped<Application.AreaOperacao.IServicoOperacao, ServicoOperacao>();
         services.AddScoped<Application.AreaOperacao.ISegundoFatorDasContas, SegundoFatorDasContas>();
+        services.AddContasDoContato();
         return services;
     }
 }

@@ -275,15 +275,15 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
     {
         var usuario = string.IsNullOrWhiteSpace(email) ? null : await _usuarios.FindByEmailAsync(email.Trim());
         if (usuario is null)
-            return await RecusarAsync(null, "email-desconhecido");
+            return await RecusarAsync(null, MotivoSemConta);
         if (string.IsNullOrEmpty(senha))
-            return await RecusarAsync(usuario, "senha");
+            return await RecusarAsync(usuario, MotivoSenha);
         if (await _usuarios.IsLockedOutAsync(usuario))
             return await RecusarAsync(usuario, MotivoBloqueado);
         if (!await _usuarios.CheckPasswordAsync(usuario, senha))
         {
             await FalhasDaConta.ContarAsync(_db, _usuarios, usuario);
-            return await RecusarAsync(usuario, "senha");
+            return await RecusarAsync(usuario, MotivoSenha);
         }
 
         // Com o segundo fator ligado, a senha certa não zera a contagem: só o código certo (ADR 0021, item 4). Senão, quem tem
@@ -291,20 +291,41 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         var comSegundoFator = await ConferenciaDoSegundoFator.LerAsync(_db, usuario.Id, cancellationToken) is { Ligado: true };
         if (!comSegundoFator)
             await _usuarios.ResetAccessFailedCountAsync(usuario);
-        var vinculo = await VinculoDoLoginAsync(usuario, cancellationToken);
-        if (vinculo is null)
-            return await RecusarAsync(usuario, MotivoSemVinculo);
-
         var agora = _relogio.GetUtcNow();
         if (comSegundoFator)
         {
             // A etapa do código (F20-46): nada é gravado aqui.
-            return ResultadoDoLogin.PedeCodigo(ConferenciaDoSegundoFator.NovoDesafio(usuario, agora));
+            return await VinculoDoLoginAsync(usuario, cancellationToken) is null
+                ? await RecusarAsync(usuario, MotivoSemVinculo)
+                : ResultadoDoLogin.PedeCodigo(ConferenciaDoSegundoFator.NovoDesafio(usuario, agora));
         }
+
+        // Sob a trava da conta e com ela relida (TravaDaConta), como na etapa do código: a anonimização de contato que apagou a
+        // conta depois da conferência da senha não deixa para trás uma sessão de conta que não existe (design do F22, D4), e a
+        // senha redefinida nesse intervalo não abre sessão com a antiga.
+        var carimbo = usuario.SecurityStamp;
+        await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await TravaDaConta.TravarAsync(_db, usuario.Id, cancellationToken);
+        await _db.Entry(usuario).ReloadAsync(cancellationToken);
+        if (_db.Entry(usuario).State == EntityState.Detached)
+            return await RecusarSobATravaAsync(null, MotivoSemConta);
+        if (ConferenciaDoSegundoFator.CarimboMudou(carimbo, usuario))
+            return await RecusarSobATravaAsync(usuario, MotivoSenha);
+        var vinculo = await VinculoDoLoginAsync(usuario, cancellationToken);
+        if (vinculo is null)
+            return await RecusarSobATravaAsync(usuario, MotivoSemVinculo);
 
         var sessao = await AbrirNoLoginAsync(usuario, vinculo, agora, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
         return ResultadoDoLogin.Aberta(sessao);
+
+        async Task<ResultadoDoLogin?> RecusarSobATravaAsync(Usuario? conta, string motivo)
+        {
+            await RecusarAsync(conta, motivo);
+            await transacao.CommitAsync(CancellationToken.None);
+            return null;
+        }
 
         async Task<ResultadoDoLogin?> RecusarAsync(Usuario? conta, string motivo)
         {
@@ -676,6 +697,8 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
             return;
 
         var token = await EmitirTokenAsync(usuario.Id, FinalidadeTokenConta.RedefinicaoSenha, ValidadeRedefinicao, cancellationToken);
+        if (token is null)
+            return;
         await EnviarAsync(MensagensDeConta.Redefinicao(
             usuario.Email!, usuario.Nome, _enderecos.RedefinicaoSenha(token), ValidadeRedefinicao), cancellationToken);
     }
@@ -918,16 +941,24 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
         return usuario;
     }
 
-    /// <summary>Gera um token da conta (revogando os anteriores da mesma finalidade) e grava o hash.</summary>
-    private async Task<string> EmitirTokenAsync(
+    /// <summary>
+    /// Gera um token da conta (revogando os anteriores da mesma finalidade) e grava o hash. Nulo se a conta foi apagada no meio
+    /// (<see cref="ContasDoContato"/>): sob a trava, o token não fica para trás sem ela.
+    /// </summary>
+    private async Task<string?> EmitirTokenAsync(
         Guid usuarioId, FinalidadeTokenConta finalidade, TimeSpan validade, CancellationToken cancellationToken)
     {
         var agora = _relogio.GetUtcNow();
+        await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await TravaDaConta.TravarAsync(_db, usuarioId, cancellationToken);
+        if (!await _db.Users.AnyAsync(u => u.Id == usuarioId, cancellationToken))
+            return null;
         await TokensDaConta.RevogarPendentesAsync(_db, usuarioId, finalidade, agora, cancellationToken);
 
         var (registro, token) = TokenConta.Emitir(usuarioId, finalidade, agora, validade);
         _db.Add(registro);
         await _db.SaveChangesAsync(cancellationToken);
+        await transacao.CommitAsync(cancellationToken);
         return token;
     }
 
@@ -946,6 +977,8 @@ public sealed partial class ServicoAutenticacao : IServicoAutenticacao
     private async Task EnviarConfirmacaoAsync(Usuario usuario, CancellationToken cancellationToken)
     {
         var token = await EmitirTokenAsync(usuario.Id, FinalidadeTokenConta.ConfirmacaoEmail, ValidadeConfirmacao, cancellationToken);
+        if (token is null)
+            return;
         await EnviarAsync(MensagensDeConta.Confirmacao(
             usuario.Email!, usuario.Nome, _enderecos.ConfirmacaoEmail(token), ValidadeConfirmacao), cancellationToken);
     }

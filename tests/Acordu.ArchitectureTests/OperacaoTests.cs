@@ -91,7 +91,6 @@ public sealed class OperacaoTests
         var fora = Types.InAssemblies([Camadas.Api, Camadas.Application, Camadas.Infrastructure])
             .That().DoNotResideInNamespace("Acordu.Infrastructure.Seguranca")
             .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Migrations")
-            .And().DoNotHaveNameMatching("^ApagadorDeEmpresa")
             // Só a declaração do conjunto no contexto do EF.
             .And().DoNotHaveNameMatching("^AcorduDbContext$")
             .ShouldNot().HaveDependencyOn(tipo)
@@ -111,6 +110,8 @@ public sealed class OperacaoTests
         var fora = Types.InAssemblies([Camadas.Api, Camadas.Application, Camadas.Infrastructure])
             .That().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Aceites")
             .And().DoNotResideInNamespace("Acordu.Infrastructure.Persistence.Migrations")
+            // Só se a conta tem algum aceite: ela fica quando o contato é anonimizado (design do F22, D4).
+            .And().DoNotHaveNameMatching("^ContasDoContato")
             .ShouldNot().HaveDependencyOn(aceite)
             .GetResult();
 

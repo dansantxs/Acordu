@@ -297,21 +297,26 @@ public sealed class AnonimizarContatoEmailsTests(ApiFixture api)
     }
 
     [Theory] // F22-37, F22-38
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ContatoNovo_ComAcessoAoPortal_ConversaAntigaComORotuloEForaDoAlcanceDele(bool contaQueFicou)
+    [InlineData("conta que ficou")]
+    [InlineData("conta nova, a antiga apagada")]
+    [InlineData("conta nova, sem conta antes")]
+    public async Task ContatoNovo_ComAcessoAoPortal_ConversaAntigaComORotuloEForaDoAlcanceDele(string conta)
     {
         var equipe = await Equipe.CriarAsync(api);
         var cliente = await ClienteAsync(equipe);
         ContatoComAcesso? comConta = null;
         Guid contato, solicitacao;
         string email;
-        if (contaQueFicou)
+        if (conta != "conta nova, sem conta antes")
         {
             comConta = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: Nome);
-            // Uso em outra empresa: a conta fica também depois do F22c.
-            var outra = await Equipe.CriarAsync(api);
-            await ContatosDoPortal.CriarAsync(api, outra, await ClienteAsync(outra), email: comConta.Email);
+            if (conta == "conta que ficou")
+            {
+                // Uso em outra empresa: a conta não é apagada (F22-25).
+                var outra = await Equipe.CriarAsync(api);
+                await ContatosDoPortal.CriarAsync(api, outra, await ClienteAsync(outra), email: comConta.Email);
+            }
+
             (contato, email) = (comConta.Id, comConta.Email);
             solicitacao = Id(await equipe.EsperarAsync(
                 HttpStatusCode.Created, HttpMethod.Post, $"{Portal}/solicitacoes", new { titulo = "Forno parou" }, comConta.Token));

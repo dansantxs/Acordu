@@ -4,6 +4,7 @@
 - **Data:** 13/11/2026
 - **Contexto do projeto:** Acordu (marco F14, RF-EMP-01, RF-EMP-02)
 - **Complementa, sem mudar o texto:** ADR 0001 (guarda de gravação por tenant) e ADR 0008 (trilha na mesma transação).
+- **Emendado em 29/12/2026** (design do F22, D2; aprovado pelo Daniel com a pergunta 10 da spec do F22; no código desde o F22c): item 2, a reposição de anonimizações depois de restaurar um backup também passa, em outro escopo marcado.
 
 ## Contexto
 
@@ -14,7 +15,7 @@ A regra vale para toda gravação, de hoje e dos marcos seguintes. Uma tabela no
 ## Decisão
 
 1. **A guarda fica na gravação.** O `AcorduDbContext` já recusa gravar em outro tenant antes de qualquer SQL (`IsolamentoVioladoException`). Ele passa a recusar também incluir, alterar ou remover entidade de um tenant só leitura, com `EmpresaSomenteLeituraException`. A situação é lida do banco uma vez por escopo, e não do token, para a mudança valer na requisição seguinte. A guarda roda no `SaveChanges`, depois da permissão, do 404 e das regras do caso de uso: a ordem "permissão antes da situação" sai sem código em cada caso de uso, e nada é gravado.
-2. **Classificação obrigatória.** Toda entidade com `TenantId` é classificada como **da empresa** (bloqueada) ou **da pessoa ou rastro** (passa): sino e preferências de aviso, link da agenda, seguidores, refresh tokens, trilha de auditoria. Um teste de integração falha se uma entidade nova não estiver classificada, como a `ClassificacaoDoExpurgo` do F9. O `Tenant` é da empresa: só a mudança de situação, feita pelo sistema ou pela área da Nebrys, passa, num escopo marcado para isso.
+2. **Classificação obrigatória.** Toda entidade com `TenantId` é classificada como **da empresa** (bloqueada) ou **da pessoa ou rastro** (passa): sino e preferências de aviso, link da agenda, seguidores, refresh tokens, trilha de auditoria. Um teste de integração falha se uma entidade nova não estiver classificada, como a `ClassificacaoDoExpurgo` do F9. O `Tenant` é da empresa: só a mudança de situação, feita pelo sistema ou pela área da Nebrys, passa, num escopo marcado para isso. *(Emenda de 29/12/2026, F22:)* Passa também, em outro escopo marcado, a reposição de anonimizações depois de restaurar um backup (F22): só `Cliente` (com o contato), `ConvitePortal`, `AcessoPortal` e `Vinculo`, só pelo comando de manutenção.
 3. **Gravação fora do change tracker** (`ExecuteUpdate`, `ExecuteDelete`) só nos pontos já revisados (convenções §1). Cada ponto novo declara a classificação do que toca.
 4. **Jobs:** o `ExecutorPorTenant` percorre só as empresas graváveis. Recorrências, alertas de SLA, cronômetros esquecidos e fechamento automático não rodam nas só leitura. Os passos que existem por causa da situação (vencimento, avisos de situação, expurgo) têm laço próprio.
 5. **E-mail:** a outbox descarta, com contagem no log, as mensagens de empresa só leitura (não adia: não há envio retroativo, como na decisão 6 do F9). `EnvioATerceiros.PodeAvisarAsync` também devolve falso para ela. Os e-mails da conta (senha, confirmação) e os avisos de situação aos Donos não passam por ali e continuam saindo.

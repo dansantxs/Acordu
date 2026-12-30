@@ -252,7 +252,7 @@ public sealed class AnonimizarContatoTests(ApiFixture api)
         (await FotoAsync(api, equipe.TenantId)).Should().Be(antes);
     }
 
-    [Fact] // F22-09, F22-52: o banco recusa a trilha, no fim da gravação. A conta apagada entra no F22c
+    [Fact] // F22-09, F22-52: o banco recusa a trilha, no fim da gravação, com a conta sem outro uso a apagar (F22c)
     public async Task Anonimizar_FalhaNoMeioDaGravacao_NadaGravadoNemNoLog()
     {
         var equipe = await Equipe.CriarAsync(api);
@@ -263,6 +263,7 @@ public sealed class AnonimizarContatoTests(ApiFixture api)
             new { nome = Nome, email = contato.Email, telefone = Telefone, cargo = Cargo });
         await LinkAsync(equipe, await SolicitacaoAsync(equipe, cliente), contato.Id);
         var conta = await ContaAsync(equipe, contato.Token);
+        await EncherContaAsync(api, conta);
         var antes = await FotoAsync(api, equipe.TenantId, conta);
         var (app, logs) = await ApiQueParaAoGravarAsync(api, GravaContato, db =>
         {
@@ -286,6 +287,7 @@ public sealed class AnonimizarContatoTests(ApiFixture api)
         using var outra = await PedirAsync(http, equipe.Dono, cliente, contato.Id);
         outra.StatusCode.Should().Be(HttpStatusCode.OK);
         Linhas(logs).Should().ContainSingle();
+        (await FotoDaContaAsync(api, conta)).Should().BeEmpty();
     }
 
     [Fact] // F22-20
@@ -418,7 +420,7 @@ public sealed class AnonimizarContatoTests(ApiFixture api)
             SemRastro(await equipe.EsperarAsync(HttpStatusCode.NotFound, HttpMethod.Post, Rota(c, contato)));
     }
 
-    [Theory] // F22-43; a conta apagada entra no F22c
+    [Theory] // F22-43, com a conta sem outro uso (F22c)
     [InlineData("VENCIDA")]
     [InlineData("CANCELADA")]
     public async Task Anonimizar_EmpresaSoLeitura_422SemMudarNemOAcesso(string situacao)
@@ -427,6 +429,7 @@ public sealed class AnonimizarContatoTests(ApiFixture api)
         var cliente = await Cenarios.ClienteAsync(equipe);
         var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: Nome);
         var conta = await ContaAsync(equipe, contato.Token);
+        await EncherContaAsync(api, conta);
         await SituacaoAsync(equipe.TenantId, situacao);
         var antes = await FotoAsync(api, equipe.TenantId, conta);
 
