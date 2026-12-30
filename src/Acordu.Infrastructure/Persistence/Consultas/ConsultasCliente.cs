@@ -1,6 +1,7 @@
 using System.Globalization;
 using Acordu.Application.Clientes;
 using Acordu.Application.Common;
+using Acordu.Domain.Enums;
 using Acordu.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,10 @@ namespace Acordu.Infrastructure.Persistence.Consultas;
 /// <summary>Listagem e detalhe de clientes, pelos filtros globais (contato só vê o próprio cliente).</summary>
 public sealed class ConsultasCliente : IConsultasCliente
 {
+    /// <summary>Ainda pedem trabalho: os mesmos da aba "Em aberto" da ficha e da fila (sem a resolvida).</summary>
+    private static readonly StatusSolicitacao[] EmAberto =
+        [StatusSolicitacao.Aberta, StatusSolicitacao.EmAndamento, StatusSolicitacao.AguardandoCliente, StatusSolicitacao.AguardandoTerceiro];
+
     private readonly AcorduDbContext _db;
 
     public ConsultasCliente(AcorduDbContext db)
@@ -112,6 +117,27 @@ public sealed class ConsultasCliente : IConsultasCliente
             Nomes.Pessoa(cliente.ResponsavelId, nomes),
             [.. cliente.Etiquetas],
             cliente.Exemplo);
+    }
+
+    public async Task<PreviaAnonimizacaoDto> PreverAnonimizacaoAsync(
+        Guid clienteId, Guid contatoId, string email, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        var solicitacoes = await _db.Solicitacoes.CountAsync(
+            s => s.ClienteId == clienteId && s.ContatoId == contatoId && EmAberto.Contains(s.Status), cancellationToken);
+        if (email.Length == 0)
+            return new PreviaAnonimizacaoDto(solicitacoes, 0, []);
+
+        // Igualdade simples: contato e remetente passam pelo mesmo Email.Normalizar, como na entrada por e-mail.
+        var triagem = await _db.ItensTriagemEmail.CountAsync(i => i.RemetenteEmail == email, cancellationToken);
+        var outros = await _db.Clientes.AsNoTracking()
+            .SelectMany(
+                c => c.Contatos.Where(x => x.Email == email && x.Id != contatoId && x.AnonimizadoEm == null),
+                (c, x) => new { ClienteId = c.Id, c.Nome, ContatoId = x.Id, x.Ativo })
+            .OrderBy(o => o.Nome).ThenBy(o => o.ClienteId).ThenByDescending(o => o.Ativo).ThenBy(o => o.ContatoId)
+            .ToListAsync(cancellationToken);
+        return new PreviaAnonimizacaoDto(
+            solicitacoes, triagem, [.. outros.Select(o => new OutroCadastroDto(new Referencia(o.ClienteId, o.Nome), o.Ativo))]);
     }
 
     /// <summary>Por contato: vínculo de cliente (ATIVO) ou, sem ele, o convite pendente (CONVIDADO).</summary>

@@ -22,4 +22,11 @@ public interface IConsultasCliente
 
     /// <summary>Nulo se não existe ou não é visível.</summary>
     Task<ClienteDto?> DetalharAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As contagens e os outros cadastros da empresa com o mesmo e-mail, para a confirmação (F22d). Com <paramref name="email"/>
+    /// vazio, só as solicitações: o vazio não identifica ninguém.
+    /// </summary>
+    Task<PreviaAnonimizacaoDto> PreverAnonimizacaoAsync(
+        Guid clienteId, Guid contatoId, string email, CancellationToken cancellationToken = default);
 }

@@ -1,6 +1,6 @@
 ---
-versao: '2'
-vigencia: '2026-12-23'
+versao: '3'
+vigencia: '2026-12-30'
 ---
 
 # Política de privacidade
@@ -86,7 +86,19 @@ O sistema e o banco de dados ficam nos Estados Unidos (Google Cloud e Neon, seç
 - **Lista de espera:** a entrada fica até {{a fornecedor}} convidar a pessoa ou descartar a entrada; descartada, é apagada.
 - **Sugestões de melhoria:** quando a empresa é apagada, a sugestão perde a ligação com a empresa e com a pessoa. O texto que já foi para o Discord fica lá, com o nome da empresa.
 - **E-mails recebidos pelo endereço de entrada:** a mensagem original não é guardada. O que vira solicitação ou mensagem segue as regras dos demais dados do prestador. O e-mail que vai para a triagem fica até a equipe do prestador tratá-lo (convertê-lo em solicitação, juntá-lo a uma solicitação ou descartá-lo) ou por até 30 dias, quando é apagado com os anexos. De cada e-mail recebido fica também, por 7 dias, um registro de entrada, sem o assunto, o texto nem os endereços em claro, só para não tratar duas vezes a mesma mensagem e para os limites contra excesso de e-mails.
-- **Contato excluído pelo prestador:** o nome e o e-mail dele são retirados das conversas, e o histórico do trabalho fica.
+- **Contato inativado pelo prestador:** perde o acesso ao portal e deixa de receber avisos, mas os dados dele continuam guardados. O que apaga os dados é a anonimização, explicada a seguir.
+
+### Quando o prestador anonimiza um contato
+
+Se você é contato de um cliente e pede ao prestador a exclusão dos seus dados (seção 2), ele pode **anonimizar** o seu cadastro no Acordu. A anonimização não tem volta e alcança só o cadastro escolhido: outro cadastro seu, em outro cliente do mesmo prestador ou em outro prestador, não muda.
+
+- **O que é apagado na hora:** o nome, o e-mail, o telefone e o cargo do cadastro. No lugar do nome, o histórico (solicitações, conversas, arquivos, atividade e avisos) passa a mostrar "Contato removido" e um número, para a equipe do prestador e no portal.
+- **Acesso e conta do portal:** o acesso ao portal desse prestador, os convites e os links deixam de funcionar. A conta que você usava para entrar também é apagada, com a senha, as sessões e o segundo fator, se não tiver outro uso no Acordu. Se tiver, ela continua, sem o acesso a esse prestador.
+- **O que permanece como histórico do trabalho:** o que foi escrito em títulos, descrições, mensagens e observações, e os anexos com os nomes dos arquivos, mesmo que citem você; e os dados do cadastro do próprio cliente. Eles seguem os prazos da empresa do prestador, acima.
+- **O que sai depois de um prazo:** os e-mails seus que estiverem na triagem ficam até a equipe do prestador tratá-los ou por até 30 dias; o registro de entrada de cada e-mail recebido, por 7 dias; a trilha de auditoria, com o IP e o e-mail digitado em tentativas de entrar, por até 12 meses, sem mostrar o seu nome; e as cópias de segurança, por até 14 dias.
+- **O registro da anonimização:** a trilha de auditoria guarda, por 12 meses, quem a fez e quando. Fora do banco de dados fica também, por 30 dias, um registro só com identificadores internos, sem o seu nome nem o seu e-mail, para refazer a anonimização se uma cópia de segurança anterior a ela precisar ser restaurada.
+
+A anonimização não alcança os e-mails que já foram enviados nem os arquivos que alguém já baixou.
 
 ## 8. Seus direitos
 

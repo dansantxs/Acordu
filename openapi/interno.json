@@ -1259,6 +1259,43 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contatoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaAnonimizacaoDto"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/clientes/{id}/contatos": {
@@ -6981,7 +7018,7 @@
           },
           "versaoPrivacidade": {
             "enum": [
-              "2"
+              "3"
             ],
             "type": [
               "null",
@@ -11350,6 +11387,21 @@
           "WHATSAPP"
         ]
       },
+      "OutroCadastroDto": {
+        "required": [
+          "cliente",
+          "ativo"
+        ],
+        "type": "object",
+        "properties": {
+          "cliente": {
+            "$ref": "#/components/schemas/Referencia"
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
+      },
       "PaginaAtividadesDto": {
         "required": [
           "itens",
@@ -11569,6 +11621,38 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PreferenciaDto"
+            }
+          }
+        }
+      },
+      "PreviaAnonimizacaoDto": {
+        "required": [
+          "solicitacoesEmAberto",
+          "itensNaTriagem",
+          "outrosCadastros"
+        ],
+        "type": "object",
+        "properties": {
+          "solicitacoesEmAberto": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itensNaTriagem": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "outrosCadastros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutroCadastroDto"
             }
           }
         }
@@ -12381,7 +12465,7 @@
           },
           "versaoPrivacidade": {
             "enum": [
-              "2"
+              "3"
             ],
             "type": [
               "null",

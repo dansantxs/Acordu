@@ -115,6 +115,13 @@ internal static class ClientesEndpoints
             .RequirePermissao(Permissoes.ClienteGerenciar)
             .Produces<ContatoDto>();
 
+        // O que a confirmação mostra antes (F22d); só lê.
+        clientes.MapGet("/{id:guid}/contatos/{contatoId:guid}/anonimizacao", async (
+            Guid id, Guid contatoId, PreviaDaAnonimizacao previa, CancellationToken cancellationToken) =>
+            Results.Ok(await previa.ObterAsync(id, contatoId, cancellationToken)))
+            .RequirePermissao(Permissoes.ClienteGerenciar)
+            .Produces<PreviaAnonimizacaoDto>();
+
         clientes.MapPost("/{id:guid}/contatos", async (
             Guid id, ContatoRequest corpo, ComandosCliente comandos, IConsultasCliente consultas, CancellationToken cancellationToken) =>
         {

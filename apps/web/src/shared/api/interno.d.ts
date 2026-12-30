@@ -1659,7 +1659,29 @@ export interface paths {
             path?: never
             cookie?: never
         }
-        get?: never
+        get: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                    contatoId: string
+                }
+                cookie?: never
+            }
+            requestBody?: never
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['PreviaAnonimizacaoDto']
+                    }
+                }
+            }
+        }
         put?: never
         post: {
             parameters: {
@@ -7075,7 +7097,7 @@ export interface components {
             /** @enum {null|string} */
             versaoTermos?: '1' | null
             /** @enum {null|string} */
-            versaoPrivacidade?: '2' | null
+            versaoPrivacidade?: '3' | null
             codigo?: null | string
         }
         AceiteConviteRequest: {
@@ -8103,6 +8125,10 @@ export interface components {
         }
         /** @enum {unknown} */
         OrigemSolicitacao: 'INTERNA' | 'PORTAL' | 'EMAIL' | 'WHATSAPP'
+        OutroCadastroDto: {
+            cliente: components['schemas']['Referencia']
+            ativo: boolean
+        }
         PaginaAtividadesDto: {
             itens: components['schemas']['AtividadeDto'][]
             /** Format: int64 */
@@ -8152,6 +8178,13 @@ export interface components {
         }
         PreferenciasDto: {
             categorias: components['schemas']['PreferenciaDto'][]
+        }
+        PreviaAnonimizacaoDto: {
+            /** Format: int32 */
+            solicitacoesEmAberto: number | string
+            /** Format: int32 */
+            itensNaTriagem: number | string
+            outrosCadastros: components['schemas']['OutroCadastroDto'][]
         }
         PreviaImportacaoContatosDto: {
             /** Format: int32 */
@@ -8340,7 +8373,7 @@ export interface components {
             /** @enum {null|string} */
             versaoTermos?: '1' | null
             /** @enum {null|string} */
-            versaoPrivacidade?: '2' | null
+            versaoPrivacidade?: '3' | null
             convite?: null | string
         }
         RegraRecorrenciaDto: {
