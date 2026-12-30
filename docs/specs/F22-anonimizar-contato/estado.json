@@ -1,16 +1,20 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F22a-historico-com-rotulo",
+  "etapa": "IMPLEMENTANDO",
+  "branch": "feat/F22b-acao-anonimizar",
   "pr": {
-    "id": "F22a",
-    "numero": 412
+    "id": "F22b",
+    "numero": null
   },
   "feitos": [
     {
       "id": "spec",
       "numero": 410
+    },
+    {
+      "id": "F22a",
+      "numero": 412
     }
   ],
   "contadores": {
@@ -24,10 +28,7 @@
     "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)",
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
-  "ressalvas": [
-    "Só na demonstração: conta que foi contato anonimizado e depois é indicada como equipe sairia com o rótulo nas ações de equipe (vínculo sem convite aceito)",
-    "DesempenhoNomeDeAutorTests só roda à mão; medição do desenvolvedor"
-  ],
+  "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T11:48:21Z"
+  "atualizadoEm": "2026-12-30T12:15:11Z"
 }
