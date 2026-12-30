@@ -11,7 +11,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Marco em andamento
 
-- **F22 — anonimizar contato a pedido do titular (LGPD)** (#316; [spec](specs/F22-anonimizar-contato/spec.md), [design](specs/F22-anonimizar-contato/design.md)): G1 no chat em 29/12 ("Anonimizar contato"). 82 cenários em 4 PRs (F22a a F22d), com uma migration aditiva e uma emenda ao ADR 0015. **Aguarda o G2:** as 11 perguntas da spec §4, a D1 e a D2 do design. Depois do merge do F22b, não fazer deploy da `main` até o do F22c (design, R5).
+- **F22 — anonimizar contato a pedido do titular (LGPD)** (#316; [spec](specs/F22-anonimizar-contato/spec.md), [design](specs/F22-anonimizar-contato/design.md)): G1 no chat em 29/12 ("Anonimizar contato"). 82 cenários em 4 PRs (F22a a F22d), com uma migration aditiva e uma emenda ao ADR 0015. As 11 perguntas da spec §4, a D1 e a D2 do design decididas no chat em 29/12 ("Aceitar as 13"). **Aguarda o G2:** o merge do PR #410. Depois do merge do F22b, não fazer deploy da `main` até o do F22c (design, R5).
 
 ## Marco concluído
 

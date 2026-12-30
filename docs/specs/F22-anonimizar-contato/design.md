@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md). Processo: skill `fabrica:processo` §3.3 (plugin `fabr
 
 | | |
 |---|---|
-| **Status** | Proposto (aguarda o G2) |
+| **Status** | Aprovado |
 | **Data** | 29/12/2026 |
 | **Issue** | #316 |
 
@@ -17,6 +17,8 @@ Em uma frase: a anonimização troca o cadastro do contato pelo rótulo, corta o
 Conferência contra os ADRs aceitos: só a D2 toca o texto de um, o 0015, e a emenda depende da pergunta 10. 0002: o portal continua com DTOs próprios, e o único `IgnoreQueryFilters` novo é o da D4, na Infrastructure. 0008: a trilha não é alterada. 0015: a guarda recusa o pedido da equipe na empresa só leitura. 0020: o corte é o da sessão conferida a cada requisição. Só as opções não recomendadas das perguntas 7 (c) e 9 (a) pediriam emenda.
 
 ### 1.1 Pedem a escolha do Daniel
+
+**Decididas no chat em 29/12/2026 ("Aceitar as 13"): D1 (a), D2 (a) e a emenda ao ADR 0015.**
 
 Além das 11 perguntas da spec §4, que não se repetem aqui.
 
@@ -157,7 +159,7 @@ Aqui a (a) é sempre a recomendada.
 
 ## 2. Impacto nos documentos
 
-- **ERS:** RF-CLI-12 e RNF-PRIV-04 já estão neste PR; depois do G2, sai o "até o G2" dos dois.
+- **ERS:** RF-CLI-12 e RNF-PRIV-04 já estão neste PR.
 - **ADR:** nenhum novo. O 0015 recebe a emenda da D2 no item 2, com nota no cabeçalho (F22c), se a pergunta 10 for aprovada como recomendada. A regra que outros marcos seguirão é de código e vira **convenção §1, "Nome de autor"** (F22a): nome de quem agiu sai só de `Nomes`, com papel e instante, também para o Id e para filtros; convite aceito não se expurga nem se altera; caminho novo que ligue conta a contato grava o convite aceito.
 - **Convenções §1**, "Guarda de só leitura": o segundo escopo marcado (F22c). "Trava da conta" (F22c): a anonimização e a indicação da demonstração entram na lista, e a lista de tabelas da conta é única.
 - **Modelo de domínio:** §3.3 e §4.1, `AnonimizarContato`, `AnonimizadoEm`, o número e as recusas (F22a); §4.10.1, a conta apagada (F22c).
