@@ -1,7 +1,7 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "IMPLEMENTANDO",
+  "etapa": "TESTANDO",
   "branch": "feat/F22c-conta-e-refazer",
   "pr": {
     "id": "F22c",
@@ -34,5 +34,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T15:46:38Z"
+  "atualizadoEm": "2026-12-30T17:29:27Z"
 }
