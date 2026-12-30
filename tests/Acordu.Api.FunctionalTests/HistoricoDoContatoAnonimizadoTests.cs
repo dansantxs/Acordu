@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Domain.Entities;
+using Acordu.Infrastructure.Persistence.Auditoria;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,6 +110,9 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
         dele[0].GetProperty("anexos")[0].GetProperty("nomeArquivo").GetString().Should().Be("briefing da Marina Souza.pdf");
         depois.Select(i => Sem(i, "autor", "anexos")).Should().Equal(antes.Select(i => Sem(i, "autor", "anexos")));
         depois.Where(i => !dele.Contains(i)).Select(Autor).Should().Equal("Pessoa da equipe", "Rita Alves");
+        static IEnumerable<string> Anexos(List<JsonElement> conversa) =>
+            conversa.SelectMany(i => i.GetProperty("anexos").EnumerateArray()).Select(a => Sem(a, "entrega"));
+        Anexos(depois).Should().HaveCount(2).And.Equal(Anexos(antes), "F22-11 e F22-19: os anexos são os de antes");
     }
 
     [Fact] // F22-13
@@ -209,14 +213,17 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
     }
 
     [Theory] // F22-79, F22-80
-    [InlineData("proposta.pdf", true)]
-    [InlineData("orçamento, por Marina Souza, por hora.pdf", true)]
-    [InlineData("orçamento, por hora.pdf", false)]
-    public async Task Sino_TituloDaVersaoAnteriorNaTabela_ArquivoInteiroEQuemLeuUmaVez(string arquivo, bool anonimizado)
+    [InlineData("proposta.pdf", true, true)]
+    [InlineData("orçamento, por Marina Souza, por hora.pdf", true, true)]
+    [InlineData("orçamento, por hora.pdf", false, true)]
+    [InlineData("orçamento, por hora.pdf", true, false)]
+    [InlineData("orçamento, por hora.pdf", false, false)]
+    public async Task Sino_ArquivoComPorNoNome_ArquivoInteiroEQuemLeuUmaVez(string arquivo, bool anonimizado, bool avisoAntigo)
     {
         var c = await CenarioAsync(arquivo);
-        await using (var db = api.DaEquipe(c.Equipe.TenantId))
+        if (avisoAntigo)
         {
+            await using var db = api.DaEquipe(c.Equipe.TenantId);
             var antigo = $"Entrega lida em #{c.Numero}: {arquivo}, por {NoCadastro}";
             (await db.Database.ExecuteSqlAsync(
                 $"UPDATE notificacoes SET titulo = {antigo} WHERE tenant_id = {c.Equipe.TenantId} AND chave LIKE 'entrega-lida:%'")).Should().Be(1);
@@ -251,7 +258,15 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
     public async Task Auditoria_ListaECsv_SemNomeNemIdDaContaNoPeriodoDoContato()
     {
         var c = await CenarioAsync();
+        await using (var db = api.DaEquipe(c.Equipe.TenantId))
+        {
+            // Um login pelo portal com IP, que o servidor de teste não preenche.
+            db.Add(RegistroAuditoria.Criar(c.Equipe.TenantId, c.Conta, "login.sucesso", null, null, null, "203.0.113.51", api.Relogio.Agora));
+            await db.SaveChangesAsync();
+        }
+
         var antes = await TrilhaAsync(c.Equipe);
+        antes.Should().Contain(r => r.GetProperty("ip").GetString() == "203.0.113.51");
 
         await AnonimizarAsync(c.Equipe, c.Cliente, c.Contato.Id);
 
@@ -301,6 +316,92 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
         feed.Should().OnlyContain(a => Autor(a) == NaConta && a.GetProperty("alvo").GetProperty("id").GetGuid() == daEquipe);
         (await ObterAsync(c.Equipe, $"/api/v1/atividades?pessoaId={c.Contato.Id}")).GetProperty("itens").GetArrayLength()
             .Should().Be(0, "o filtro é só de autor da equipe");
+    }
+
+    [Fact] // F22-82, na ordem contrária: a conta era da equipe antes de ser do contato (e o período dele ainda está aberto)
+    public async Task Filtros_ContaQueFoiDaEquipeAntesDoContato_OPeriodoDaEquipeContinuaComONome()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        var email = $"pessoa-{Guid.NewGuid():N}@bomgrao.com.br";
+        var daEquipe = await EntrarNaEquipeAsync(equipe, email, "Caio da Equipe");
+        var conta = await ContaAsync(equipe, daEquipe);
+        var nome = (await ObterAsync(equipe, "/api/v1/auth/eu", daEquipe)).GetProperty("nome").GetString();
+        var aberta = Id(await equipe.EsperarAsync(HttpStatusCode.Created, HttpMethod.Post, "/api/v1/solicitacoes",
+            new { clienteId = cliente, titulo = "Aberta pela equipe", prioridade = "MEDIA" }, daEquipe));
+        await TrocarSenhaAsync(equipe, daEquipe, SenhaNova, "outra-senha-bem-comprida");
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/usuarios/{conta}");
+        Avancar();
+        var contato = await ContatosDoPortal.CriarAsync(
+            api, equipe, cliente, nome: NoCadastro, email: email, senha: "outra-senha-bem-comprida");
+        var peloPortal = Id(await equipe.EsperarAsync(
+            HttpStatusCode.Created, HttpMethod.Post, $"{Portal}/solicitacoes", new { titulo = "Pelo portal" }, contato.Token));
+        await TrocarSenhaAsync(equipe, contato.Token, "outra-senha-bem-comprida", ContatosDoPortal.Senha);
+        Avancar();
+
+        await AnonimizarAsync(equipe, cliente, contato.Id);
+
+        foreach (var filtro in new[] { "usuarioId", "alvoId" })
+        {
+            var daConta = await TrilhaAsync(equipe, $"&{filtro}={conta}");
+            daConta.Count(r => r.GetProperty("acao").GetString() == "conta.senha.troca").Should().Be(1, filtro);
+            daConta.Where(r => r.GetProperty("usuario").GetProperty("id").GetGuid() == conta).Should().NotBeEmpty()
+                .And.OnlyContain(r => r.GetProperty("usuario").GetProperty("nome").GetString() == nome, filtro);
+            daConta.Should().NotContain(r => r.GetRawText().Contains(contato.Id.ToString(), StringComparison.Ordinal), filtro);
+            (await TotalAsync(equipe, $"/api/v1/auditoria?tamanhoPagina=1&{filtro}={conta}"))
+                .Should().Be(daConta.Count, "o total não denuncia os registros escondidos ({0})", filtro);
+        }
+
+        var feed = (await ObterAsync(equipe, $"/api/v1/atividades?pessoaId={conta}")).GetProperty("itens").EnumerateArray().ToList();
+        feed.Should().ContainSingle().Which.GetProperty("alvo").GetProperty("id").GetGuid().Should().Be(aberta);
+        Autor(feed[0]).Should().Be(nome);
+        (await ObterAsync(equipe, $"/api/v1/atividades?solicitacaoId={peloPortal}")).GetProperty("itens").EnumerateArray()
+            .Select(Autor).Should().NotBeEmpty().And.OnlyContain(n => n == Rotulo);
+    }
+
+    [Fact] // F22-05, F22-82: dois clientes com o mesmo número, a mesma conta, e outra empresa
+    public async Task Filtros_DoisContatosComOMesmoRotuloEOutraEmpresa_CadaUmSoOSeuPeriodo()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var (um, outro) = (await ClienteAsync(equipe), await ClienteAsync(equipe));
+        var primeiro = await ContatosDoPortal.CriarAsync(api, equipe, um, nome: NoCadastro, nomeDaConta: NaConta);
+        var conta = await ContaAsync(equipe, primeiro.Token);
+        await TrocarSenhaAsync(equipe, primeiro.Token, ContatosDoPortal.Senha, SenhaNova);
+        await equipe.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/clientes/{um}/contatos/{primeiro.Id}");
+        Avancar();
+        var segundo = await ContatosDoPortal.CriarAsync(api, equipe, outro, nome: NoCadastro, email: primeiro.Email, senha: SenhaNova);
+        await TrocarSenhaAsync(equipe, segundo.Token, SenhaNova, ContatosDoPortal.Senha);
+        var la = await Equipe.CriarAsync(api);
+        var clienteDeLa = await ClienteAsync(la);
+        var deLa = await ContatosDoPortal.CriarAsync(api, la, clienteDeLa, email: primeiro.Email);
+        await TrocarSenhaAsync(la, deLa.Token, ContatosDoPortal.Senha, SenhaNova);
+        Avancar();
+
+        await AnonimizarAsync(equipe, um, primeiro.Id);
+        await AnonimizarAsync(equipe, outro, segundo.Id);
+
+        foreach (var filtro in new[] { "usuarioId", "alvoId" })
+        {
+            (await TrilhaAsync(equipe, $"&{filtro}={conta}")).Should().BeEmpty("os dois períodos são de contatos ({0})", filtro);
+            (await TotalAsync(equipe, $"/api/v1/auditoria?{filtro}={conta}")).Should().Be(0, filtro);
+            foreach (var contato in new[] { primeiro, segundo })
+            {
+                var dele = await TrilhaAsync(equipe, $"&{filtro}={contato.Id}");
+                dele.Count(r => r.GetProperty("acao").GetString() == "conta.senha.troca").Should().Be(1, filtro);
+                // Pelo item também vêm o convite e o que a equipe fez nele.
+                dele.Where(r => r.GetProperty("usuario").GetProperty("nome").GetString() != "Pessoa da equipe").Should().NotBeEmpty()
+                    .And.OnlyContain(r => r.GetProperty("usuario").GetProperty("id").GetGuid() == contato.Id
+                        && r.GetProperty("usuario").GetProperty("nome").GetString() == Rotulo, "os dois clientes têm o número 1 ({0})", filtro);
+                var oOutro = contato.Id == primeiro.Id ? segundo.Id : primeiro.Id;
+                dele.Should().NotContain(r => r.GetRawText().Contains(oOutro.ToString(), StringComparison.Ordinal)
+                    || r.GetRawText().Contains(conta.ToString(), StringComparison.Ordinal), filtro);
+                (await TrilhaAsync(la, $"&{filtro}={contato.Id}")).Should().BeEmpty("o contato é de outra empresa ({0})", filtro);
+            }
+
+            (await TrilhaAsync(la, $"&{filtro}={conta}")).Should().NotBeEmpty()
+                .And.Contain(r => r.GetProperty("acao").GetString() == "conta.senha.troca")
+                .And.OnlyContain(r => r.GetProperty("usuario").GetProperty("id").GetGuid() == conta, "o período é de cada empresa ({0})", filtro);
+        }
     }
 
     [Fact] // F22-12: a conta é global, o período é de cada empresa
@@ -431,6 +532,9 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
     private static async Task<List<JsonElement>> TrilhaAsync(Equipe equipe, string filtro = "") =>
         [.. (await ObterAsync(equipe, $"/api/v1/auditoria?tamanhoPagina=100{filtro}")).GetProperty("itens").EnumerateArray()];
 
+    private static async Task<int> TotalAsync(Equipe equipe, string rota) =>
+        (await ObterAsync(equipe, rota)).GetProperty("total").GetInt32();
+
     private static async Task<string> CsvAsync(Equipe equipe, string rota)
     {
         using var resposta = await equipe.GetAsync(rota);
@@ -469,14 +573,14 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
     }
 
     /// <summary>A conta que já existe aceita o convite para a equipe, com a senha que tem.</summary>
-    private async Task<string> EntrarNaEquipeAsync(Equipe equipe, string email)
+    private async Task<string> EntrarNaEquipeAsync(Equipe equipe, string email, string? nome = null)
     {
         var papel = Id((await ObterAsync(equipe, "/api/v1/papeis")).EnumerateArray().Single(p => p.GetProperty("nome").GetString() == Papel.NomeMembro));
         await equipe.EsperarAsync(HttpStatusCode.Accepted, HttpMethod.Post, "/api/v1/convites", new { email, papelId = papel });
         using var http = api.NovoHttp();
         using var aceite = await http.PostAsJsonAsync(new Uri("/api/v1/auth/convite", UriKind.Relative), new
         {
-            token = api.Emails.TokenDoConviteEquipe(email), senha = SenhaNova,
+            token = api.Emails.TokenDoConviteEquipe(email), nome, senha = SenhaNova,
             versaoTermos = TextosAceitos.Termos, versaoPrivacidade = TextosAceitos.Privacidade,
         });
         var texto = await aceite.Content.ReadAsStringAsync();

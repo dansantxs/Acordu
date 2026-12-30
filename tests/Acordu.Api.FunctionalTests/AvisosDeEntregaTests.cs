@@ -171,8 +171,10 @@ public sealed class AvisosDeEntregaTests(ApiFixture api)
         var titulos = new List<string>();
         foreach (var pessoa in new[] { c.Dono, c.Membro })
         {
-            titulos.Add((await TitulosAsync(c.Equipe, pessoa)).Should().ContainSingle().Subject);
-            Emails(pessoa.Email).Should().ContainSingle();
+            var titulo = (await TitulosAsync(c.Equipe, pessoa)).Should().ContainSingle().Subject;
+            titulos.Add(titulo);
+            // O sino monta o nome na leitura (F22, D6); o assunto do e-mail é o da leitura que avisou. Têm de ser a mesma.
+            Emails(pessoa.Email).Should().ContainSingle().Which.Assunto.Should().Be(titulo);
         }
 
         titulos.Distinct().Should().ContainSingle("o aviso é um só, da leitura que entrou primeiro")

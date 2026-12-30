@@ -72,6 +72,27 @@ public sealed class ContatoSimultaneoTests(ApiFixture api)
         (await VinculosAsync(equipe, cliente)).Should().Be(vinculosAntes, "o acesso não muda pela metade");
     }
 
+    [Fact] // design D5: a versão é de cada contato; a disputa por um colega não recusa nada, e o e-mail repetido segue 422
+    public async Task GravarContato_OutraGravacaoDeUmColegaNoMeio_PassaEEmailRepetidoContinua422()
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await Cenarios.ClienteAsync(equipe);
+        var contatos = $"/api/v1/clientes/{cliente}/contatos";
+        var marina = (await ContatosDoPortal.CriarAsync(api, equipe, cliente)).Id;
+        var colega = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: "Rita Alves");
+        var email = $"nova-{Guid.NewGuid():N}@bomgrao.com.br";
+        await using var outra = api.DaEquipe(equipe.TenantId);
+        await outra.Database.BeginTransactionAsync();
+        await outra.Database.ExecuteSqlAsync($"UPDATE contatos SET cargo = 'Da outra pessoa' WHERE id = {colega.Id}");
+
+        using var edicao = await equipe.EnviarAsync(HttpMethod.Patch, $"{contatos}/{marina}", new { nome = "Marina Prado", email });
+        using var repetido = await equipe.EnviarAsync(HttpMethod.Patch, $"{contatos}/{marina}", new { nome = "Marina Prado", email = colega.Email });
+        await outra.Database.CommitTransactionAsync();
+
+        ((int)edicao.StatusCode).Should().BeInRange(200, 299, "corpo: {0}", await edicao.Content.ReadAsStringAsync());
+        repetido.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "corpo: {0}", await repetido.Content.ReadAsStringAsync());
+    }
+
     private async Task<HttpResponseMessage> AceitarAsync(string email)
     {
         using var http = api.NovoHttp();
