@@ -1,7 +1,7 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "IMPLEMENTANDO",
+  "etapa": "TESTANDO",
   "branch": "feat/F22a-historico-com-rotulo",
   "pr": {
     "id": "F22a",
@@ -26,5 +26,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T10:24:43Z"
+  "atualizadoEm": "2026-12-30T11:19:59Z"
 }
