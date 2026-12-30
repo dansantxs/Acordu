@@ -1,7 +1,7 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "TESTANDO",
+  "etapa": "REVISANDO",
   "branch": "feat/F22b-acao-anonimizar",
   "pr": {
     "id": "F22b",
@@ -28,7 +28,10 @@
     "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)",
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "JanelaContato não relê o cliente ao receber 409: tentar de novo na mesma janela pode repetir o erro até recarregar",
+    "Releitura da versão nas telas de contrato, solicitação, recorrência e projeto não conferida pelo testador"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T13:13:49Z"
+  "atualizadoEm": "2026-12-30T13:32:52Z"
 }
