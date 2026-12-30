@@ -1,11 +1,11 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F22b-acao-anonimizar",
+  "etapa": "IMPLEMENTANDO",
+  "branch": "feat/F22c-conta-e-refazer",
   "pr": {
-    "id": "F22b",
-    "numero": 413
+    "id": "F22c",
+    "numero": null
   },
   "feitos": [
     {
@@ -15,11 +15,15 @@
     {
       "id": "F22a",
       "numero": 412
+    },
+    {
+      "id": "F22b",
+      "numero": 413
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -30,5 +34,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T13:56:27Z"
+  "atualizadoEm": "2026-12-30T15:46:38Z"
 }
