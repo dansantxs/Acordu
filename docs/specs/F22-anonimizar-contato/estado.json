@@ -1,11 +1,11 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F22c-conta-e-refazer",
+  "etapa": "IMPLEMENTANDO",
+  "branch": "feat/F22d-previa-tela-politica",
   "pr": {
-    "id": "F22c",
-    "numero": 414
+    "id": "F22d",
+    "numero": null
   },
   "feitos": [
     {
@@ -19,11 +19,15 @@
     {
       "id": "F22b",
       "numero": 413
+    },
+    {
+      "id": "F22c",
+      "numero": 414
     }
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 1
+    "rodadasNoPr": 0
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -32,11 +36,7 @@
     "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)",
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
-  "ressalvas": [
-    "Exceção da demonstração no F22-83: o merge aprova",
-    "Sem teste de corrida: logout e exclusão da empresa inteira no instante da anonimização",
-    "Guia de restauração: Neon, R2 e a leitura do log real não provados daqui"
-  ],
+  "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T18:14:25Z"
+  "atualizadoEm": "2026-12-30T18:42:44Z"
 }
