@@ -525,6 +525,7 @@ Regras:
 - `Validar`: pendente (nem aceito nem revogado), já enviado, `agora < ExpiraEm` e hash conferido em tempo constante. `Aceitar` exige token válido (senão `AcessoPortalException`) e guarda o usuário.
 - `AlterarEscopo` e `GerarToken` só com o convite pendente. `Revogar` só afeta pendente: aceito é histórico.
 - Um pendente por contato: reconvidar revoga o anterior (Application). O escopo do convite vira o do `Vinculo` no aceite.
+- O aceito guarda para sempre quem o aceitou, mesmo sem acesso: é por ele que a anonimização do contato (§4.1, F22) acha as contas que ele usou. A que não tem outro uso é apagada (F22c) e o convite fica, com o Id de uma conta que não existe mais: `UsuarioId` não tem chave estrangeira, e é o que mantém o rótulo no que ela fez. Convite aceito por outro contato, ainda que também anonimizado, conta como outro uso, e a conta fica.
 - Evento `ConvitePortalCriado` → `EnvioConvitePortal` (pós-commit) gera o token e manda o e-mail.
 
 ### 4.10.2 ConviteEquipe

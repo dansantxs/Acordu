@@ -224,7 +224,9 @@ O `deploy.yml` recusa publicar se faltar algum obrigatório; sem `R2_ENDPOINT`, 
 
 ---
 
-## Restore (antes do primeiro cliente; F8-31)
+## Restore
+
+### Conferir o backup num Postgres local (antes do primeiro cliente; F8-31)
 
 1. Baixar o dump do dia com o token `acordu-backup` (as mesmas variáveis do `backup.yml`):
    ```
@@ -240,6 +242,58 @@ O `deploy.yml` recusa publicar se faltar algum obrigatório; sem `R2_ENDPOINT`, 
      pg_restore -h localhost -p 5434 -U acordu -d acordu_restore --no-owner --no-privileges /d/AAAA-MM-DD.dump
    ```
 3. Subir a API com `ConnectionStrings__Acordu` apontando para `acordu_restore` e conferir login e dados de uma empresa.
+
+### Restore em produção (F22c; F22-66)
+
+A cópia traz de volta os dados e o acesso de quem foi **anonimizado depois dela**. Por isso a API só aponta para o banco restaurado depois do passo 6: nunca antes, nem "só para conferir". Tudo é manual.
+
+Os comandos com senha leem as variáveis do ambiente, para ela não ficar no histórico (`read -rs PGPASSWORD && export PGPASSWORD`).
+
+1. **Cortar o acesso ao banco antigo.** Se ele não abre mais, não há o que cortar. No SQL Editor do Neon, banco antigo, como `acordu_migrator`:
+   ```sql
+   REVOKE ALL ON ALL TABLES IN SCHEMA public FROM acordu_app;
+   ```
+   Vale no comando seguinte de cada conexão, inclusive das já abertas (trocar a senha não: só barra conexão nova). Escapa só o que já estava em andamento: um comando que já tinha começado, e o `COMMIT` de uma transação que já tinha gravado. O `/api/health` continua verde, porque não consulta o banco.
+   - Conferir: entrar no Acordu e salvar alguma coisa **têm de falhar**. Se passar, não siga.
+   - Provado num Postgres 17 local, direto e por um PgBouncer em modo de transação. O pooler do próprio Neon não foi testado: a conferência acima é que garante.
+   - Se o incidente atravessar as 04:00, ponha `BACKUP_ATIVO=false`: o backup guardaria o banco antigo como a cópia do dia.
+2. **Restaurar num banco novo**, que a API ainda não conhece, no mesmo projeto do Neon ou em outro. Criar o banco com dono `acordu_migrator` e rodar nele o SQL da Parte B, passo 3, com o nome do banco novo (sem o `CREATE ROLE`, se o projeto é o mesmo). Baixar o dump (passo 1 da seção acima) e restaurar pelo endpoint **direto**; os `GRANT` da Parte B antes do `pg_restore` é que dão acesso às tabelas:
+   ```
+   docker run --rm -e PGPASSWORD -e PGSSLMODE=require -v "$PWD:/d" postgres:17 \
+     pg_restore -h <host-direto> -U acordu_migrator -d <banco-novo> --no-owner --no-privileges --exit-on-error /d/AAAA-MM-DD.dump
+   ```
+3. **Migrations**, no checkout do commit que será publicado (o comando do passo 5 recusa um banco sem elas), com `ACORDU_CONNECTION` igual à connection string direta do banco novo, com `acordu_migrator`:
+   ```
+   scripts/bundle-migrations.sh ./efbundle && ./efbundle
+   ```
+4. **Buscar no log as anonimizações desde a cópia.** Esperar uns minutos depois do corte, para o log chegar. O horário é em UTC; use o começo do dia da cópia, porque sobrar linha não faz mal (a que já está na cópia não muda nada) e faltar deixa os dados de volta:
+   ```
+   gcloud logging read \
+     'resource.type="cloud_run_revision" AND jsonPayload.eventId=700
+      AND jsonPayload.categoria="Acordu.Infrastructure.Persistence.Clientes.RegistroDeAnonimizacao"
+      AND timestamp>="AAAA-MM-DDT00:00:00Z"' \
+     --project=acordu-prod --order=asc --format='value(jsonPayload.message)' > anonimizacoes.txt
+   ```
+   Cada linha é `Contato anonimizado: empresa=… cliente=… contato=… autor=… numero=… em=…`, sem dado pessoal.
+   - Cópia mais antiga que a retenção do log (abaixo): as anonimizações do intervalo se perderam. Pare e trate como incidente de dado pessoal.
+   - Se o banco antigo ainda abre, conferir a contagem com ele, no SQL Editor: `SELECT count(*) FROM contatos WHERE anonimizado_em >= 'AAAA-MM-DDT00:00:00Z';`. A linha de log sai logo depois do commit: se o processo caiu entre os dois, ela falta. Para a que faltar, monte a linha à mão com `auditoria` (`acao = 'contato.anonimizacao'`: `tenant_id`, `alvo_id`, `usuario_id`, `ocorrido_em` e `dados`) e `contatos.numero_anonimizacao`.
+   - Arquivo vazio, com a contagem também zero: nada a refazer; vá ao passo 6.
+5. **Refazer**, com a imagem construída do mesmo commit:
+   ```
+   docker build --platform linux/amd64 -f docker/api.Dockerfile -t acordu-api .
+   read -rs ConnectionStrings__Acordu && export ConnectionStrings__Acordu   # a do banco NOVO, com acordu_app
+   read -r Operacao__Operadores && export Operacao__Operadores              # os e-mails reais, separados por vírgula
+   docker run --rm -i -e ConnectionStrings__Acordu -e Operacao__Operadores \
+     acordu-api refazer-anonimizacoes < anonimizacoes.txt
+   ```
+   - O `-i` é o que entrega o arquivo ao comando.
+   - O aviso `Cannot load library libgssapi_krb5.so.2` é do driver do Postgres numa imagem sem Kerberos, e não atrapalha.
+   - A lista é a do secret `API_OPERACAO_OPERADORES`, que o GitHub não deixa ler de volta: sem um e-mail nela, a conta desse operador pode ser apagada se ele também for contato de um cliente. Só se não houver nenhum operador, `--sem-operadores` no fim do comando.
+   - Sai uma linha por anonimização, só com identificadores, e o total. `refeita` e `já estava` estão certas; `não existe` é de quem foi cadastrado depois da cópia, e não há o que apagar; `refeita com outro número` só acontece se alguém anonimizou no banco novo antes. Vale também para as empresas só leitura.
+   - Código de saída: `0`, tudo certo; `1`, alguma `falhou`; `2`, uso ou configuração errados, sem mudar nada. Com `1`, resolva e rode de novo com o mesmo arquivo: as já feitas não mudam. **Não reabra com `falhou` pendente.**
+6. **Reabrir:** pôr as connection strings do banco novo nos secrets `API_CONNECTION_STRING` (a pooled, com `acordu_app`) e `NEON_MIGRATOR` (a direta, com `acordu_migrator`; deploy e backup a usam), fazer o deploy, conferir login e dados de uma empresa, e voltar `BACKUP_ATIVO=true` se mudou. Apagar o `anonimizacoes.txt` e o dump da máquina. O banco antigo fica cortado até ser apagado.
+
+**Retenção do log (F22-67).** O log é a única fonte do passo 4 e precisa durar mais que os 14 dias do backup. Conferido pelo Daniel no console em 30/12/2026: o bucket `_Default` guarda **30 dias**. Onde conferir: console do Google Cloud, projeto `acordu-prod`, Logging → Log Storage (Armazenamento de registros) → bucket `_Default`. Quem mudar esse valor ou criar filtro de exclusão no Log Router não pode descartar os registros `INFO` do Cloud Run: a linha da anonimização é um deles.
 
 ---
 
@@ -337,6 +391,7 @@ E.  Discord (três webhooks; a vigia sobe com o deploy)
 - [ ] Webhooks do Discord: #deploy recebendo deploy e backup; #alertas recebendo a vigia (teste: parar o serviço por 10 min) e os erros; #sugestoes recebendo uma sugestão de teste.
 - [ ] Turnstile no cadastro: conta de teste criada; sem o token, cadastro recusado.
 - [ ] Backup diário rodando e restore testado.
+- [x] Retenção do bucket `_Default` do Cloud Logging conferida: 30 dias em 30/12/2026, maior que os 14 do backup ("Restore em produção").
 
 ---
 

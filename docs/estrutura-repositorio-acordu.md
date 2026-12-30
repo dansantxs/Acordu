@@ -155,6 +155,7 @@ acordu/
 │  │  ├─ Endpoints/                    # minimal API por feature
 │  │  ├─ Jobs/                         # /internal/jobs/* (Cloud Scheduler)
 │  │  ├─ EntradaEmail/                 # /internal/email/entrada (Worker da entrada por e-mail, F15d)
+│  │  ├─ Manutencao/                   # comandos que rodam no lugar da API, pela mesma imagem (refazer-anonimizacoes, F22c)
 │  │  │  └─ Portal/                    # /api/v1/portal/*
 │  │  ├─ Middleware/                   # contexto de tenant/cliente, Problem Details
 │  │  ├─ Seguranca/                    # autenticação, políticas, JWT, desafio do segundo fator, cookie do refresh, rotas /auth (com /auth/conta, F20a)
