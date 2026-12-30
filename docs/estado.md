@@ -1,9 +1,10 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 30/12/2026 (F22a).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 30/12/2026 (F22b).
 
 ## Em revisão
 
+- **F22b — anonimizar contato, na API** (#316, PR #413, branch `feat/F22b-acao-anonimizar`): sem migration. **Depois do merge, nenhum deploy da `main` até o F22c.** Corrige também o `If-Match` velho que passava ao mudar só um contato.
 - **F22a — histórico do contato anonimizado com o rótulo** (PR #412 na `main`, falta o deploy): migration aditiva. Publicar, com a #401 e a #394, antes do merge do F22b.
 - **#401 — e-mail de contato gravado por duas pessoas ao mesmo tempo** (PR #407 na `main`, falta o deploy): a ficha e a triagem de e-mail respondem o `422` do e-mail repetido, e não mais `500`.
 - **Zerar o banco por workflow** (ADR 0017; #250 na `main`): `resetar-banco.yml` (Actions → Resetar banco, com `APAGAR acordu-prod`) faz o backup em `db/reset/`, recria o schema com as permissões do `acordu_app`, aplica as migrations, esvazia o `acordu-anexos` (opcional) e chama `POST /internal/jobs/convite-operadores`, que manda o convite de empresa aos operadores sem conta. **Primeiro uso:** depois do deploy da `main` com a rota; o passo a passo do depois está no setup-infra ("Zerar o banco"). O `deploy.yml` passa a conferir as variáveis antes das migrations (no deploy de 30/11, a falta de `EMAIL_ENTRADA_DOMINIO` parou o deploy depois de aplicar as migrations). Fechado pelo Daniel em 30/11: variáveis do fornecedor criadas, `CONTATO_NEBRYS` e `API_NEBRYS_OPERADORES` apagadas, conta de faturamento renomeada para `acordu-billing`.

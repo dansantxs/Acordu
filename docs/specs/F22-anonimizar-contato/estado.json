@@ -1,11 +1,11 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F22b-acao-anonimizar",
   "pr": {
     "id": "F22b",
-    "numero": null
+    "numero": 413
   },
   "feitos": [
     {
@@ -30,5 +30,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T13:54:22Z"
+  "atualizadoEm": "2026-12-30T13:56:27Z"
 }
