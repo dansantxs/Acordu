@@ -1,11 +1,11 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F22c-conta-e-refazer",
   "pr": {
     "id": "F22c",
-    "numero": null
+    "numero": 414
   },
   "feitos": [
     {
@@ -23,7 +23,7 @@
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -33,9 +33,10 @@
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
   "ressalvas": [
+    "Exceção da demonstração no F22-83: o merge aprova",
     "Sem teste de corrida: logout e exclusão da empresa inteira no instante da anonimização",
     "Guia de restauração: Neon, R2 e a leitura do log real não provados daqui"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T17:56:16Z"
+  "atualizadoEm": "2026-12-30T18:14:25Z"
 }
