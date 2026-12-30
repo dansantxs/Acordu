@@ -1,7 +1,7 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "IMPLEMENTANDO",
+  "etapa": "TESTANDO",
   "branch": "feat/F22d-previa-tela-politica",
   "pr": {
     "id": "F22d",
@@ -38,5 +38,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T18:42:44Z"
+  "atualizadoEm": "2026-12-30T19:34:20Z"
 }
