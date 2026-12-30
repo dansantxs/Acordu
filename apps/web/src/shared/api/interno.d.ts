@@ -7415,6 +7415,8 @@ export interface components {
             ativo: boolean
             temConta: boolean
             acessoPortal: null | components['schemas']['AcessoPortalContatoDto']
+            /** Format: date-time */
+            anonimizadoEm: null | string
         }
         ContatoRequest: {
             nome: string

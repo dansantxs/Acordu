@@ -129,4 +129,21 @@ public static class ScriptsDeDados
         FROM sessoes_conta s
         WHERE s.id = r.id AND r.sessao_id IS NULL;
         """;
+
+    /// <summary>
+    /// F22a (F22-79, F22-80; design do F22, D6): o aviso "Entrega lida" perde o nome do contato, que ficava copiado no título.
+    /// O título novo é montado das tabelas, como o <c>AvisosDeEntrega.TituloGravado</c>, e nunca recortado do antigo: o nome do
+    /// arquivo pode conter ", por ". Entrega que não existe mais: só "Entrega lida". Rodar de novo dá o mesmo resultado.
+    /// </summary>
+    public const string TirarContatoDoAvisoDeEntrega = """
+        UPDATE notificacoes n
+        SET titulo = coalesce(
+            (SELECT left('Entrega lida em #' || s.numero || ': ' || coalesce(a.nome_arquivo, 'arquivo'), 300)
+             FROM entregas_formais e
+             JOIN solicitacoes s ON s.id = e.solicitacao_id AND s.tenant_id = e.tenant_id
+             LEFT JOIN anexos a ON a.id = e.anexo_id
+             WHERE e.tenant_id = n.tenant_id AND e.id = substr(n.chave, 14)::uuid),
+            'Entrega lida')
+        WHERE n.chave LIKE 'entrega-lida:%';
+        """;
 }

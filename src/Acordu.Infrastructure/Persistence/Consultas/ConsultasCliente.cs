@@ -102,7 +102,8 @@ public sealed class ConsultasCliente : IConsultasCliente
             [.. cliente.Contatos
                 .OrderBy(c => c.Nome)
                 .Select(c => new ContatoDto(
-                    c.Id, c.Nome, c.Email, c.Telefone, c.Cargo, c.Ativo, c.UsuarioId is not null, acessos.GetValueOrDefault(c.Id)))],
+                    c.Id, c.Nome, c.Email, c.Telefone, c.Cargo, c.Ativo, c.UsuarioId is not null, acessos.GetValueOrDefault(c.Id),
+                    c.AnonimizadoEm))],
             cliente.RazaoSocial,
             cliente.InscricaoEstadual,
             cliente.Email,

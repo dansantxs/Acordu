@@ -60,6 +60,15 @@ internal sealed class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
             contato.HasIndex("ClienteId", nameof(Contato.Email)).IsUnique().HasFilter("ativo")
                 .HasDatabaseName(IndiceContatoAtivo);
             contato.HasIndex(c => c.UsuarioId);
+            // Um número de rótulo por cliente, também na corrida (F22; design do F22, D3).
+            contato.HasIndex("ClienteId", nameof(Contato.NumeroAnonimizacao)).IsUnique()
+                .HasFilter("numero_anonimizacao IS NOT NULL");
+            // Versão própria, no xmin como nas raízes (F22; design do F22, D5): quem leu o contato antes de outra gravação dele
+            // não o regrava, então os dados apagados na anonimização não voltam. A do cliente não muda com um contato.
+            contato.Property<uint>(ConfiguracaoRaiz.Versao)
+                .IsRowVersion()
+                .HasColumnName("xmin")
+                .HasColumnType("xid");
         });
         builder.Navigation(c => c.Contatos).HasField("_contatos").UsePropertyAccessMode(PropertyAccessMode.Field);
     }

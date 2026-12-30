@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Aprovada |
+| **Status** | Em implementação |
 | **Data** | 29/12/2026 |
 | **Requisitos** | RF-CLI-12, RNF-PRIV-04 (novos, 29/12); RNF-AUD-01 (ajustado, 29/12); RF-CLI-02, RF-CLI-03, RF-CLI-05, RF-CLI-10, RF-AUT-11, RF-AUT-14, RF-EMP-02, RF-EMP-05, RF-POR-08, RF-POR-10, RF-NOT-01, RF-SOL-11, RNF-SEG-01, RNF-SEG-02, RNF-SEG-05, RNF-PRIV-01, RNF-PRIV-03, RNF-OPS-01 (já existentes, tocados) |
 | **ADRs** | 0002, 0008, 0015, 0016, 0017, 0020, 0021 |
@@ -62,18 +62,18 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F22-10 | solicitação em que ele é o contato | a equipe abre o detalhe | o contato aparece com o rótulo; número, datas, status, SLA, horas e contrato não mudam | — |
-| F22-11 | mensagens dele por e-mail e por link | a equipe abre a conversa | aparecem com o rótulo, com o texto, os anexos, o canal e a data de antes | — |
-| F22-12 | mensagens dele pela conta do portal, com o nome da conta diferente do nome do cadastro | a equipe abre a conversa | aparecem com o rótulo; nenhum dos dois nomes aparece | — |
-| F22-13 | contato com o acesso ao portal revogado antes da anonimização | a equipe abre a conversa antiga | as mensagens que ele mandou pela conta também aparecem com o rótulo | — |
-| F22-14 | conta que foi de dois contatos do mesmo cliente, um depois do outro | anonimiza o primeiro | só as mensagens do período do primeiro mostram o rótulo; as do segundo continuam com o nome | — |
-| F22-15 | arquivos e movimentos da ficha, e o feed de atividade | a equipe abre | o que ele fez como contato aparece com o rótulo | — |
-| F22-16 | entrega formal lida por ele e por um colega | a equipe abre a conversa e as leituras | a leitura dele aparece com o rótulo; datas, via e situação "lida" não mudam, nem as leituras do colega (F17-50) | — |
-| F22-17 | aviso "Entrega lida… por {nome}" já no sino | quem o recebeu abre o sino | o nome no aviso é o rótulo; lido ou não lido, data e link não mudam (pergunta 7) | — |
-| F22-18 | colega do mesmo cliente com acesso ao portal | abre uma conversa com mensagens dele | vê o rótulo no lugar do nome, e nada diz quando, por quem nem por que foi anonimizado; nenhum item interno aparece | — |
-| F22-19 | texto de mensagem ou nome de anexo que cita o nome dele | anonimiza | o texto e o arquivo não mudam (pergunta 6) | — |
-| F22-79 | aviso "Entrega lida…" criado antes deste marco, ou pela versão anterior durante o deploy, com o nome já gravado no título | o contato é anonimizado e quem o recebeu abre o sino | o aviso mostra só o rótulo, uma vez, sem o nome antigo | — |
-| F22-80 | aviso, antigo ou novo, de um arquivo cujo nome contém ", por " | quem o recebeu abre o sino, com o contato anonimizado ou não | o nome do arquivo aparece inteiro, e quem leu (nome ou rótulo) aparece uma vez só | — |
+| F22-10 | solicitação em que ele é o contato | a equipe abre o detalhe | o contato aparece com o rótulo; número, datas, status, SLA, horas e contrato não mudam | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Detalhe_ContatoAnonimizado_SoOContatoMudaParaORotulo |
+| F22-11 | mensagens dele por e-mail e por link | a equipe abre a conversa | aparecem com o rótulo, com o texto, os anexos, o canal e a data de antes | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Conversa_PorContaLinkEEmail_RotuloNoAutorEORestoIgual |
+| F22-12 | mensagens dele pela conta do portal, com o nome da conta diferente do nome do cadastro | a equipe abre a conversa | aparecem com o rótulo; nenhum dos dois nomes aparece | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Conversa_PorContaLinkEEmail_RotuloNoAutorEORestoIgual; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Conversa_MesmaContaEmOutraEmpresa_LaContinuaComONome; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › TodasAsLeituras_ContatoAnonimizado_NenhumaTemONomeNemOIdDaConta; Acordu.Infrastructure.IntegrationTests/AnonimizacaoDeContatoTests › DeAutoresAsync_FronteirasDoPeriodo_ContatoOuContaConformeOUltimoAceite |
+| F22-13 | contato com o acesso ao portal revogado antes da anonimização | a equipe abre a conversa antiga | as mensagens que ele mandou pela conta também aparecem com o rótulo | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Conversa_AcessoRevogadoAntes_RotuloTambemNasMensagensDaConta |
+| F22-14 | conta que foi de dois contatos do mesmo cliente, um depois do outro | anonimiza o primeiro | só as mensagens do período do primeiro mostram o rótulo; as do segundo continuam com o nome | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Conversa_ContaDeDoisContatosUmDepoisDoOutro_SoOPeriodoDoPrimeiroTemORotulo; Acordu.Infrastructure.IntegrationTests/AnonimizacaoDeContatoTests › DeAutoresAsync_FronteirasDoPeriodo_ContatoOuContaConformeOUltimoAceite |
+| F22-15 | arquivos e movimentos da ficha, e o feed de atividade | a equipe abre | o que ele fez como contato aparece com o rótulo | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › ArquivosEFeed_ContatoAnonimizado_RotuloNoQueEleFez |
+| F22-16 | entrega formal lida por ele e por um colega | a equipe abre a conversa e as leituras | a leitura dele aparece com o rótulo; datas, via e situação "lida" não mudam, nem as leituras do colega (F17-50) | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Entrega_LidaPorEleEPorUmColega_SoONomeDeleMuda |
+| F22-17 | aviso "Entrega lida… por {nome}" já no sino | quem o recebeu abre o sino | o nome no aviso é o rótulo; lido ou não lido, data e link não mudam (pergunta 7) | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Sino_EntregaLidaPorEle_RotuloNoTituloEORestoIgual |
+| F22-18 | colega do mesmo cliente com acesso ao portal | abre uma conversa com mensagens dele | vê o rótulo no lugar do nome, e nada diz quando, por quem nem por que foi anonimizado; nenhum item interno aparece | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Portal_ColegaAbreAConversa_RotuloSemQuandoNemPorQuemENadaInterno |
+| F22-19 | texto de mensagem ou nome de anexo que cita o nome dele | anonimiza | o texto e o arquivo não mudam (pergunta 6) | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Conversa_PorContaLinkEEmail_RotuloNoAutorEORestoIgual |
+| F22-79 | aviso "Entrega lida…" criado antes deste marco, ou pela versão anterior durante o deploy, com o nome já gravado no título | o contato é anonimizado e quem o recebeu abre o sino | o aviso mostra só o rótulo, uma vez, sem o nome antigo | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Sino_ArquivoComPorNoNome_ArquivoInteiroEQuemLeuUmaVez; Acordu.Infrastructure.IntegrationTests/AnonimizacaoDeContatoTests › Migration_BancoComAvisosAntigos_TituloSemONomeEBancoServeAVersaoAnterior; Acordu.Infrastructure.IntegrationTests/AnonimizacaoDeContatoTests › ListarAsync_AvisoDeEntregaQueSumiu_SoEntregaLida |
+| F22-80 | aviso, antigo ou novo, de um arquivo cujo nome contém ", por " | quem o recebeu abre o sino, com o contato anonimizado ou não | o nome do arquivo aparece inteiro, e quem leu (nome ou rótulo) aparece uma vez só | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Sino_ArquivoComPorNoNome_ArquivoInteiroEQuemLeuUmaVez; Acordu.Infrastructure.IntegrationTests/AnonimizacaoDeContatoTests › Migration_BancoComAvisosAntigos_TituloSemONomeEBancoServeAVersaoAnterior |
 
 ### Portal, links e conta (PRs F22b e F22c)
 
@@ -134,10 +134,10 @@ Termos usados nos cenários:
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
 | F22-50 | contato anonimizado | o Dono abre a auditoria | há um registro com quem, quando e o cliente, e só identificadores do contato: nem nome, nem e-mail, nem telefone, nem cargo, nem o que aconteceu com a conta | — |
-| F22-51 | registros antigos da trilha com ações que ele fez como contato (ex.: login no portal) | o Dono abre ou exporta a auditoria | o nome dele não aparece; IP e data ficam até os 12 meses (pergunta 7) | — |
+| F22-51 | registros antigos da trilha com ações que ele fez como contato (ex.: login no portal) | o Dono abre ou exporta a auditoria | o nome dele não aparece; IP e data ficam até os 12 meses (pergunta 7) | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Auditoria_ListaECsv_SemNomeNemIdDaContaNoPeriodoDoContato; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › TodasAsLeituras_ContatoAnonimizado_NenhumaTemONomeNemOIdDaConta |
 | F22-52 | anonimização feita, recusada ou com falha | olha o log da API | não há nome, e-mail, telefone nem cargo (RNF-OPS-01) | — |
-| F22-81 | registro antigo cujo alvo é a própria conta (ex.: código de recuperação usado no portal) | o Dono abre ou exporta a auditoria | nem quem agiu nem o item trazem o Id da conta, e nada ali o liga ao rótulo; a ação e a data continuam | — |
-| F22-82 | conta que ficou, com registros do período do contato e de outro papel nesta empresa | alguém filtra a auditoria (por quem agiu ou pelo item) ou o feed de atividade (por pessoa) pelo Id da conta | nenhum registro do período do contato aparece; os do outro papel aparecem, com o nome | — |
+| F22-81 | registro antigo cujo alvo é a própria conta (ex.: código de recuperação usado no portal) | o Dono abre ou exporta a auditoria | nem quem agiu nem o item trazem o Id da conta, e nada ali o liga ao rótulo; a ação e a data continuam | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Auditoria_ListaECsv_SemNomeNemIdDaContaNoPeriodoDoContato; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › TodasAsLeituras_ContatoAnonimizado_NenhumaTemONomeNemOIdDaConta |
+| F22-82 | conta que ficou, com registros do período do contato e de outro papel nesta empresa | alguém filtra a auditoria (por quem agiu ou pelo item) ou o feed de atividade (por pessoa) pelo Id da conta | nenhum registro do período do contato aparece; os do outro papel aparecem, com o nome | Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Filtros_PeloIdDaConta_SoOPeriodoDaEquipeComONome; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Filtros_ContaQueFoiDaEquipeAntesDoContato_OPeriodoDaEquipeContinuaComONome; Acordu.Api.FunctionalTests/HistoricoDoContatoAnonimizadoTests › Filtros_DoisContatosComOMesmoRotuloEOutraEmpresa_CadaUmSoOSeuPeriodo |
 
 ### Tela (PR F22d)
 

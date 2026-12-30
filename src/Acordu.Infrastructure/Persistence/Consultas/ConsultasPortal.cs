@@ -133,7 +133,7 @@ public sealed class ConsultasPortal : IConsultasPortal
             .Where(i => i.SolicitacaoId == solicitacaoId && i.Visibilidade == Visibilidade.Externa)
             .OrderBy(i => i.RegistradaEm).ThenBy(i => i.Id)
             .ToListAsync(cancellationToken);
-        var nomes = await Nomes.DeAutoresAsync(_db, contato.ClienteId, interacoes.Select(i => i.AutorId), cancellationToken);
+        var nomes = await Nomes.DeAutoresAsync(_db, interacoes.Select(Autor), cancellationToken);
         // Só o Id do anexo de cada entrega (F17-44): nada da marca nem das leituras sai no portal (F17-45).
         var entregas = (await _db.EntregasFormais.AsNoTracking()
             .Where(e => e.SolicitacaoId == solicitacaoId)
@@ -142,12 +142,15 @@ public sealed class ConsultasPortal : IConsultasPortal
         return [.. interacoes.Select(i => new InteracaoPortalDto(
             i.Id,
             i.Texto,
-            nomes.GetValueOrDefault(i.AutorId, string.Empty),
+            nomes.De(Autor(i)).Nome,
             !i.AutorEhCliente,
             i.Canal,
             i.RegistradaEm,
             [.. i.Anexos.OrderBy(a => a.NomeArquivo, StringComparer.Ordinal).Select(a => new AnexoPortalDto(a.Id, a.NomeArquivo, a.TipoConteudo, a.TamanhoBytes, entregas.Contains(a.Id)))]))];
     }
+
+    private static Autoria Autor(Interacao interacao) => new(
+        interacao.AutorId, interacao.RegistradaEm, interacao.AutorEhCliente ? PapelDoAutor.Cliente : PapelDoAutor.Equipe);
 
     public async Task<AnexoArmazenado?> AnexoAsync(ContatoDoPortal contato, Guid anexoId, CancellationToken cancellationToken = default)
     {

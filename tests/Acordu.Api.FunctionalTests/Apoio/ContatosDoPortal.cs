@@ -9,10 +9,14 @@ internal static class ContatosDoPortal
 {
     public const string Senha = "senha-do-contato-123";
 
+    /// <param name="nomeDaConta">O nome escolhido no aceite; nulo, o do cadastro.</param>
+    /// <param name="email">De uma conta que já existe para ela aceitar outro convite.</param>
+    /// <param name="senha">A da conta que já existe, se não for a daqui.</param>
     public static async Task<ContatoComAcesso> CriarAsync(
-        ApiFixture api, Equipe equipe, Guid cliente, string escopo = "TODAS_DO_CLIENTE", string nome = "Marina Souza")
+        ApiFixture api, Equipe equipe, Guid cliente, string escopo = "TODAS_DO_CLIENTE", string nome = "Marina Souza",
+        string? nomeDaConta = null, string? email = null, string senha = Senha)
     {
-        var email = $"contato-{Guid.NewGuid():N}@bomgrao.com.br";
+        email ??= $"contato-{Guid.NewGuid():N}@bomgrao.com.br";
         var contato = Cenarios.Id(await equipe.EsperarAsync(
             HttpStatusCode.Created, HttpMethod.Post, $"/api/v1/clientes/{cliente}/contatos", new { nome, email }));
         await equipe.EsperarAsync(
@@ -21,7 +25,7 @@ internal static class ContatosDoPortal
 
         using var http = api.NovoHttp();
         using var resposta = await http.PostAsJsonAsync(
-            new Uri("/api/v1/auth/portal/convite", UriKind.Relative), new { token = api.Emails.TokenDoConvite(email), senha = Senha });
+            new Uri("/api/v1/auth/portal/convite", UriKind.Relative), new { token = api.Emails.TokenDoConvite(email), nome = nomeDaConta, senha });
         var texto = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, "corpo: {0}", texto);
         return new ContatoComAcesso(contato, email, JsonDocument.Parse(texto).RootElement.GetProperty("accessToken").GetString()!);

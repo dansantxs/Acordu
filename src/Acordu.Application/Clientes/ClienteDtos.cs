@@ -46,10 +46,11 @@ public sealed record EnderecoDto(string Cep, string Logradouro, string? Numero, 
 
 /// <summary>
 /// Contato do cliente; <see cref="TemConta"/> indica login no portal. <see cref="AcessoPortal"/> é nulo sem acesso nem
-/// convite pendente.
+/// convite pendente. <see cref="AnonimizadoEm"/> (F22): preenchido, o contato só tem o rótulo no nome, com o e-mail vazio.
 /// </summary>
 public sealed record ContatoDto(
-    Guid Id, string Nome, string Email, string? Telefone, string? Cargo, bool Ativo, bool TemConta, AcessoPortalContatoDto? AcessoPortal);
+    Guid Id, string Nome, string Email, string? Telefone, string? Cargo, bool Ativo, bool TemConta, AcessoPortalContatoDto? AcessoPortal,
+    DateTimeOffset? AnonimizadoEm);
 
 /// <summary>
 /// Acesso do contato ao portal: <see cref="SituacaoAcessoPortal.Convidado"/> (convite pendente, com a expiração do link

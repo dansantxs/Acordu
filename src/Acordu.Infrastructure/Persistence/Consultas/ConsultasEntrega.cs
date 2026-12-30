@@ -34,15 +34,15 @@ public sealed class ConsultasEntrega : IConsultasEntrega
             .Where(l => l.EntregaId == entrega.Id)
             .OrderBy(l => l.PrimeiraEm).ThenBy(l => l.Id)
             .ToListAsync(cancellationToken);
-        var nomes = await Nomes.DeAutoresAsync(
-            _db, entrega.ClienteId, leituras.Select(l => l.ContatoId).Append(entrega.MarcadaPorId), cancellationToken);
+        var pessoas = await Nomes.DeUsuariosAsync(_db, [entrega.MarcadaPorId], cancellationToken);
+        var contatos = await Nomes.DeContatosAsync(_db, leituras.Select(l => l.ContatoId), cancellationToken);
 
         var lista = leituras
-            .Select(l => new LeituraEntregaDto(Nomes.Pessoa(l.ContatoId, nomes)!, l.Via, l.PrimeiraEm, l.UltimaEm))
+            .Select(l => new LeituraEntregaDto(Nomes.Pessoa(l.ContatoId, contatos)!, l.Via, l.PrimeiraEm, l.UltimaEm))
             .ToList();
         var primeira = lista.Count == 0 ? null : new PrimeiraLeituraDto(lista[0].PrimeiraEm, lista[0].Contato, lista[0].Via);
         return new EntregaDto(
             entrega.AnexoId, nomeArquivo, entrega.SolicitacaoId, entrega.EnviadaEm, entrega.MarcadaEm,
-            Nomes.Pessoa(entrega.MarcadaPorId, nomes)!, primeira, lista);
+            Nomes.Pessoa(entrega.MarcadaPorId, pessoas)!, primeira, lista);
     }
 }

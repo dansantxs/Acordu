@@ -1,13 +1,18 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F22-spec",
+  "etapa": "AGUARDANDO_MERGE",
+  "branch": "feat/F22a-historico-com-rotulo",
   "pr": {
-    "id": "spec",
-    "numero": 410
+    "id": "F22a",
+    "numero": 412
   },
-  "feitos": [],
+  "feitos": [
+    {
+      "id": "spec",
+      "numero": 410
+    }
+  ],
   "contadores": {
     "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
@@ -16,9 +21,13 @@
     "node scripts/conferir-specs.mjs"
   ],
   "portoes": {
-    "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)"
+    "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)",
+    "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "Só na demonstração: conta que foi contato anonimizado e depois é indicada como equipe sairia com o rótulo nas ações de equipe (vínculo sem convite aceito)",
+    "DesempenhoNomeDeAutorTests só roda à mão; medição do desenvolvedor"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-29T20:32:41Z"
+  "atualizadoEm": "2026-12-30T11:48:21Z"
 }

@@ -8569,7 +8569,8 @@
           "cargo",
           "ativo",
           "temConta",
-          "acessoPortal"
+          "acessoPortal",
+          "anonimizadoEm"
         ],
         "type": "object",
         "properties": {
@@ -8610,6 +8611,13 @@
                 "$ref": "#/components/schemas/AcessoPortalContatoDto"
               }
             ]
+          },
+          "anonimizadoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

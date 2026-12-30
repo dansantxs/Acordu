@@ -2863,6 +2863,10 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
+                            b1.Property<DateTimeOffset?>("AnonimizadoEm")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("anonimizado_em");
+
                             b1.Property<bool>("Ativo")
                                 .HasColumnType("boolean")
                                 .HasColumnName("ativo");
@@ -2888,6 +2892,10 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("nome");
 
+                            b1.Property<int?>("NumeroAnonimizacao")
+                                .HasColumnType("integer")
+                                .HasColumnName("numero_anonimizacao");
+
                             b1.Property<string>("Telefone")
                                 .HasMaxLength(30)
                                 .HasColumnType("character varying(30)")
@@ -2896,6 +2904,12 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                             b1.Property<Guid?>("UsuarioId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("usuario_id");
+
+                            b1.Property<uint>("Versao")
+                                .IsConcurrencyToken()
+                                .ValueGeneratedOnAddOrUpdate()
+                                .HasColumnType("xid")
+                                .HasColumnName("xmin");
 
                             b1.HasKey("Id")
                                 .HasName("pk_contatos");
@@ -2907,6 +2921,11 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                                 .IsUnique()
                                 .HasDatabaseName("ix_contatos_cliente_id_email")
                                 .HasFilter("ativo");
+
+                            b1.HasIndex("ClienteId", "NumeroAnonimizacao")
+                                .IsUnique()
+                                .HasDatabaseName("ix_contatos_cliente_id_numero_anonimizacao")
+                                .HasFilter("numero_anonimizacao IS NOT NULL");
 
                             b1.ToTable("contatos", (string)null);
 

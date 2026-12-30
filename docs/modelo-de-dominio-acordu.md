@@ -54,6 +54,7 @@ class Cliente <<aggregate root>> {
   +AtualizarContato(contatoId, ...)
   +InativarContato(contatoId) / ReativarContato(contatoId)
   +VincularUsuarioAoContato(contatoId, usuarioId)
+  +AnonimizarContato(contatoId, em, numero?): bool
   +MarcarComoExemplo()
   +Inativar() / Reativar()
 }
@@ -61,6 +62,7 @@ class Contato <<entity>> {
   +Id, Nome, Email, Telefone?, Cargo?
   +UsuarioId: Guid?
   +Ativo: bool
+  +AnonimizadoEm?, NumeroAnonimizacao?
 }
 
 class Contrato <<aggregate root>> {
@@ -327,7 +329,7 @@ Uma solicitação pode ter dezenas de comentários e anexos; mudar o status não
 Crescem sem limite. **Consumo do contrato não é estado**: é read model (soma de apontamentos faturáveis + ajustes no período) — ver `read-side-acordu-v1.md` (a escrever). Não existe `Contrato.Consumo()`.
 
 ### 3.3 `Contato` dentro de `Cliente`
-Coleção pequena e com invariante local (e-mail único entre os contatos ativos do cliente). Referenciado de fora por `ContatoId`.
+Coleção pequena e com invariante local (e-mail único entre os contatos ativos do cliente). Referenciado de fora por `ContatoId`. O contato nunca é apagado: a pedido do titular ele é **anonimizado** (RF-CLI-12, F22), a linha e o Id ficam e o histórico do trabalho continua apontando para eles.
 
 ### 3.4 `Cronometro` como agregado por usuário
 A invariante "no máximo um cronômetro ativo por usuário" (RF-APT-02) vira índice único `(TenantId, UsuarioId)`; o agregado tem Id próprio, como os demais. Existir = estar ativo: a Application remove o registro ao parar ou descartar. `Parar(agora)` devolve a `Duracao` arredondada ao minuto mais próximo (mínimo 1 min), sem cortar em 24h; a Application cria o `Apontamento`, que rejeita acima de 24h (o usuário aponta à mão ou descarta). F12a: `Iniciar` recebe o instante de início, que pode ser anterior (a Application, que tem o relógio, limita a 12 h e recusa o futuro); a duração escolhida ao parar substitui a do `Parar`, e o apontamento sai no dia do início no fuso do tenant. F12e: o serviço de domínio `CronometroEsquecido` (puro, como a `CalculadoraSla`) diz se o cronômetro ficou ligado (30 min depois do fim do expediente do dia do início, ou 10 h) e a duração sugerida até esse fim, só quando ele já passou.
@@ -343,6 +345,7 @@ Sequencial por tenant, gerado na Infrastructure (`IGeradorProtocolo`: tabela `co
 - **Invariantes:** nome obrigatório; documento opcional, CPF ou CNPJ com dígitos verificadores válidos, guardado sem pontuação e em maiúsculas (o CNPJ alfanumérico, IN RFB 2.229/2024, tem letras nas 12 primeiras posições; o valor de cada caractere no cálculo dos verificadores é o código ASCII menos 48); e-mail de contato válido, normalizado em minúsculas e único entre contatos ativos do cliente (`EmailDuplicadoException`; o e-mail de um contato inativo pode ser reutilizado); contato inativo não pode ser vinculado a usuário, nem um contato já vinculado a outro usuário (`TransicaoInvalidaException`).
 - Campos do ERS: `Observacoes` no cliente (RF-CLI-01) e `Cargo` no contato (RF-CLI-02). O Id do contato é gerado pelo cliente.
 - `VincularUsuarioAoContato` é chamado quando o contato aceita o convite do portal (RF-CLI-03); `DesvincularUsuarioDoContato`, quando o acesso é revogado (o contato pode ser convidado de novo, inclusive com outra conta).
+- **`AnonimizarContato(contatoId, em, numero?)`** (RF-CLI-12, F22a; design do F22, D3): o nome vira o rótulo "Contato removido N", o e-mail fica vazio, telefone, cargo e `UsuarioId` ficam nulos, o contato fica inativo e ganha `AnonimizadoEm` e `NumeroAnonimizacao`. Vale para contato ativo ou inativo, também de cliente inativo. N é o maior número do cliente mais um; o número dado de fora (o refazer depois de uma restauração, F22c) não pode ser menor que 1 nem de outro contato (`ArgumentException`), e o índice único `(cliente_id, numero_anonimizacao)` barra duas anonimizações simultâneas com o mesmo. Já anonimizado → `false`, e nada muda. Não tem volta: editar, reativar e ligar conta a ele → `TransicaoInvalidaException`; a mesma pessoa entra de novo como contato novo.
 - Inativar cliente não apaga histórico; a Application bloqueia novas solicitações para cliente inativo. O cliente inativo também não recebe contato novo nem reativa contato (#394); editar e inativar os que já tem continuam valendo.
 - **`Exemplo`** (RF-EMP-05, F14r; design do F14, D13): cliente dos dados de exemplo, marcado só pela carga (`MarcarComoExemplo`; nada desmarca). Tudo o que tem o `ClienteId` dele é exemplo, inclusive o que a equipe criou dentro dele, e sai com ele quando os exemplos são apagados (`ComandosExemplos`, read side §8b). A carga monta as raízes pelas fábricas do domínio (`CargaDosDadosFicticios`, Application) a partir do `demonstracao.json` e descarta os eventos delas antes de gravar: nada vai à outbox, e o que os manipuladores da transação fariam (primeira resposta, solicitação que sai de ABERTA pela tarefa, §3.1) é aplicado na própria carga.
 
