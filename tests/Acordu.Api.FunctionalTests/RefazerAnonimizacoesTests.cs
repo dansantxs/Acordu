@@ -129,6 +129,37 @@ public sealed class RefazerAnonimizacoesTests(ApiFixture api)
         (await FotoAsync(api, outra.TenantId)).Should().Be(antes);
     }
 
+    [Theory] // F22-83, F22-69: a conta de contatos de duas empresas, os dois no log, em qualquer ordem
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Refazer_DoisContatosDaMesmaContaEmEmpresasDiferentes_ContaApagadaNaUltimaLinha(bool aoContrario)
+    {
+        var equipe = await Equipe.CriarAsync(api);
+        var cliente = await ClienteAsync(equipe);
+        var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: Nome);
+        var conta = await ContaAsync(equipe, contato.Token);
+        var outra = await Equipe.CriarAsync(api);
+        var deLa = await ClienteAsync(outra);
+        var la = await ContatosDoPortal.CriarAsync(api, outra, deLa, nome: Nome, email: contato.Email);
+        string[] linhas =
+        [
+            Linha(equipe.TenantId, cliente, contato.Id, Guid.NewGuid()),
+            Linha(outra.TenantId, deLa, la.Id, Guid.NewGuid(), em: Original.AddDays(1)),
+        ];
+        if (aoContrario)
+            Array.Reverse(linhas);
+
+        (await RodarAsync(linhas[..1])).Codigo.Should().Be(0);
+        (await FotoDaContaAsync(api, conta)).Should().Contain("conta {", "o outro contato ainda está vivo");
+        var feita = await RodarAsync(linhas);
+
+        feita.Codigo.Should().Be(0, feita.Saida + feita.Erros);
+        feita.Saida.Should().Contain("Total: 2. Refeitas: 1. Já estavam: 1.");
+        (await FotoDaContaAsync(api, conta)).Should().BeEmpty();
+        foreach (var (dona, id, qual) in new[] { (equipe, cliente, contato.Id), (outra, deLa, la.Id) })
+            (await Anonimizacao.ContatoAsync(api, dona, id, qual)).Nome.Should().Be("Contato removido 1");
+    }
+
     [Theory] // F22-69 com a lista de operadores: a conta do operador que também é contato fica; sem ela, sairia
     [InlineData(true)]
     [InlineData(false)]

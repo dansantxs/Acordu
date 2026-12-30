@@ -52,6 +52,12 @@ internal sealed class ContasDoContato : IContasDoContato
             return;
 
         var (tenantId, clienteId) = (cliente.TenantId, cliente.Id);
+        // Contato já anonimizado não é outro uso (F22-83), nem o que sobrou por causa dele na empresa dele: sessão, refresh e
+        // trilha. Outro papel lá aparece nas outras colunas, menos o de indicada para a demonstração: tirada a indicação, só a
+        // trilha de lá conta que houve, e por isso a demonstração fica de fora da exceção.
+        var deAnonimizados = _db.ConvitesPortal
+            .Where(c => _db.Clientes.Any(k => k.Contatos.Any(x => x.Id == c.ContatoId && x.AnonimizadoEm != null)));
+        var soDeAnonimizado = deAnonimizados.Where(c => !_db.Tenants.Any(t => t.Id == c.TenantId && t.Demonstracao));
         // Colunas, e não um OU: o banco avalia todas, e o tempo não diz qual delas segurou a conta (F22-28). O vínculo do
         // próprio contato ainda está no banco (a revogação só o marcou). Convite aceito conta mesmo com o papel já encerrado: o
         // que a conta fez nele continua com o nome dela (F22-26).
@@ -64,14 +70,18 @@ internal sealed class ContasDoContato : IContasDoContato
                 Vinculo = _db.Vinculos.Any(
                     v => v.UsuarioId == u.Id && (u.Id != ligada || v.TenantId != tenantId || v.ClienteId != clienteId)),
                 Equipe = _db.ConvitesEquipe.Any(c => c.UsuarioId == u.Id),
-                Portal = _db.ConvitesPortal.Any(c => c.UsuarioId == u.Id && c.ContatoId != contatoId),
+                Portal = _db.ConvitesPortal.Any(c => c.UsuarioId == u.Id && c.ContatoId != contatoId
+                    && !deAnonimizados.Any(a => a.Id == c.Id)),
                 Contato = _db.Clientes.Any(c => c.Contatos.Any(x => x.UsuarioId == u.Id && x.Id != contatoId)),
                 Criadora = _db.Tenants.Any(t => t.CriadoPorUsuarioId == u.Id),
-                Sessao = _db.Set<SessaoConta>().Any(s => s.UsuarioId == u.Id && s.TenantAtualId != tenantId),
-                Refresh = _db.Set<RefreshToken>().Any(r => r.UsuarioId == u.Id && r.TenantId != tenantId),
+                Sessao = _db.Set<SessaoConta>().Any(s => s.UsuarioId == u.Id && s.TenantAtualId != tenantId
+                    && !soDeAnonimizado.Any(a => a.UsuarioId == u.Id && a.TenantId == s.TenantAtualId)),
+                Refresh = _db.Set<RefreshToken>().Any(r => r.UsuarioId == u.Id && r.TenantId != tenantId
+                    && !soDeAnonimizado.Any(a => a.UsuarioId == u.Id && a.TenantId == r.TenantId)),
                 Aceite = _db.Set<AceiteTexto>().Any(a => a.UsuarioId == u.Id),
                 // Quem foi indicado para a demonstração e já saiu dela não deixa convite nem vínculo, só a trilha de lá.
-                Trilha = _db.Set<RegistroAuditoria>().Any(r => r.UsuarioId == u.Id && r.TenantId != null && r.TenantId != tenantId),
+                Trilha = _db.Set<RegistroAuditoria>().Any(r => r.UsuarioId == u.Id && r.TenantId != null && r.TenantId != tenantId
+                    && !soDeAnonimizado.Any(a => a.UsuarioId == u.Id && a.TenantId == r.TenantId)),
             })
             .ToListAsync(cancellationToken);
 

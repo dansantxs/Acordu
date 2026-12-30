@@ -254,6 +254,147 @@ public sealed class ContaDoContatoAnonimizadoTests(ApiFixture api)
             .GetRawText().Should().Contain(NaConta);
     }
 
+    /// <summary>
+    /// A mesma conta, contato desta empresa e de outro cliente (desta ou de outra empresa), com uma mensagem em cada um. Na mesma
+    /// empresa ela só tem um acesso por vez: o primeiro é revogado antes do segundo.
+    /// </summary>
+    private async Task<(Uso Primeiro, Uso Segundo, Guid Conta)> DoisContatosAsync(bool mesmaEmpresa)
+    {
+        var email = $"contato-{Guid.NewGuid():N}@bomgrao.com.br";
+        var primeira = await Equipe.CriarAsync(api);
+        var primeiro = await UsarAsync(primeira, "Oficina do Zé", "Marina da Oficina");
+        var conta = await ContaAsync(primeira, primeiro.Contato.Token);
+        if (mesmaEmpresa)
+        {
+            await RevogarAsync(primeira, primeiro.Cliente, primeiro.Contato.Id);
+            api.Relogio.Agora = api.Relogio.Agora.AddMinutes(1);
+        }
+
+        var segundo = await UsarAsync(mesmaEmpresa ? primeira : await Equipe.CriarAsync(api), "Padaria Bom Grão", Nome);
+        (await ContaAsync(segundo.Equipe, segundo.Contato.Token)).Should().Be(conta);
+        return (primeiro, segundo, conta);
+
+        async Task<Uso> UsarAsync(Equipe equipe, string nomeDoCliente, string nome)
+        {
+            var cliente = await ClienteAsync(equipe, nomeDoCliente);
+            var contato = await ContatosDoPortal.CriarAsync(api, equipe, cliente, nome: nome, email: email);
+            var pedido = Id(await equipe.EsperarAsync(
+                HttpStatusCode.Created, HttpMethod.Post, $"{Portal}/solicitacoes", new { titulo = "Pedido" }, contato.Token));
+            await equipe.EsperarAsync(
+                HttpStatusCode.Created, HttpMethod.Post, $"{Portal}/solicitacoes/{pedido}/interacoes", new { texto = "Olá" }, contato.Token);
+            return new Uso(equipe, cliente, contato, pedido);
+        }
+    }
+
+    private static async Task<string?> AutorAsync(Uso uso) =>
+        (await uso.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, $"/api/v1/solicitacoes/{uso.Pedido}/interacoes"))
+            .EnumerateArray().Single().GetProperty("autor").GetProperty("nome").GetString();
+
+    [Theory] // F22-83
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Anonimizar_OOutroContatoDaContaJaAnonimizado_ContaApagadaECadaUmComOSeuRotulo(bool mesmaEmpresa)
+    {
+        var (primeiro, segundo, conta) = await DoisContatosAsync(mesmaEmpresa);
+        if (!mesmaEmpresa)
+        {
+            // O que sobra na outra empresa: sessão e refresh recentes e o login na trilha de lá.
+            // Na segunda vez o login já cai nela, a última em que a conta esteve.
+            await EntrarNaAsync(primeiro.Contato.Email, primeiro.Equipe.TenantId);
+            await EntrarNaAsync(primeiro.Contato.Email, primeiro.Equipe.TenantId);
+            await using var db = api.DaEquipe(primeiro.Equipe.TenantId);
+            (await db.Set<RegistroAuditoria>().AnyAsync(r => r.UsuarioId == conta)).Should().BeTrue();
+        }
+
+        // Para a empresa ter mais de um anonimizado, e o rótulo de cada contato ser o dele.
+        await AnonimizarAsync(primeiro.Equipe, primeiro.Cliente, await ContatoAsync(primeiro.Equipe, primeiro.Cliente));
+        await AnonimizarAsync(primeiro.Equipe, primeiro.Cliente, primeiro.Contato.Id);
+        (await UsuarioAsync(conta)).Should().Contain(primeiro.Contato.Email, "o outro contato ainda está vivo");
+        if (!mesmaEmpresa)
+            (await FotoDaContaAsync(api, conta)).Should().Contain(primeiro.Equipe.TenantId.ToString(), "a sessão de lá ainda não expurgou");
+        var daPrimeira = await FotoAsync(api, primeiro.Equipe.TenantId);
+
+        var resposta = await AnonimizarAsync(segundo.Equipe, segundo.Cliente, segundo.Contato.Id);
+
+        (await FotoDaContaAsync(api, conta)).Should().BeEmpty();
+        (await EntrarAsync(primeiro.Contato.Email)).Status.Should().Be(HttpStatusCode.Unauthorized);
+        (await AutorAsync(primeiro)).Should().Be("Contato removido 2");
+        (await AutorAsync(segundo)).Should().Be("Contato removido 1");
+        if (mesmaEmpresa)
+            return;
+        (await FotoAsync(api, primeiro.Equipe.TenantId)).Should().Be(daPrimeira);
+        var trilha = await segundo.Equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/auditoria?tamanhoPagina=100");
+        (resposta.GetRawText() + trilha.GetRawText()).Should().NotContain(primeiro.Equipe.TenantId.ToString())
+            .And.NotContain(primeiro.Cliente.ToString()).And.NotContain(primeiro.Contato.Id.ToString());
+    }
+
+    /// <summary>O outro contato só está inativo, ou já foi anonimizado e a conta tem ainda outro papel naquela empresa.</summary>
+    [Theory] // F22-83, F22-25, F22-26
+    [InlineData("só inativo", true)]
+    [InlineData("só inativo", false)]
+    [InlineData("já foi da equipe de lá", false)]
+    [InlineData("é da equipe de lá", false)]
+    [InlineData("já foi de mais um contato de lá", false)]
+    [InlineData("agiu em uma terceira empresa", false)]
+    public async Task Anonimizar_OOutroContatoInativoOuComMaisUmUso_AContaFica(string uso, bool mesmaEmpresa)
+    {
+        var (primeiro, segundo, conta) = await DoisContatosAsync(mesmaEmpresa);
+        var (la, cliente) = (primeiro.Equipe, primeiro.Cliente);
+        if (uso == "só inativo")
+            await la.EsperarAsync(HttpStatusCode.NoContent, HttpMethod.Delete, $"/api/v1/clientes/{cliente}/contatos/{primeiro.Contato.Id}");
+        else
+            await AnonimizarAsync(la, cliente, primeiro.Contato.Id);
+        switch (uso)
+        {
+            case "já foi da equipe de lá":
+                await ConviteDeEquipeAceitoAsync(la.TenantId, conta);
+                break;
+            case "é da equipe de lá":
+                await ComoEquipeAsync(la.TenantId, conta);
+                break;
+            case "já foi de mais um contato de lá":
+                await ConviteAceitoAsync(la.TenantId, cliente, await ContatoAsync(la, cliente), conta);
+                break;
+            case "agiu em uma terceira empresa":
+                var terceira = (await Equipe.CriarAsync(api)).TenantId;
+                await GravarAsync(terceira, _ => Task.FromResult(
+                    RegistroAuditoria.Criar(terceira, conta, "cliente.importacao", null, null, null, null, api.Relogio.Agora)));
+                break;
+        }
+
+        var antes = await UsuarioAsync(conta);
+
+        await AnonimizarAsync(segundo.Equipe, segundo.Cliente, segundo.Contato.Id);
+
+        (await UsuarioAsync(conta)).Should().Be(antes).And.Contain(segundo.Contato.Email);
+    }
+
+    [Fact] // F22-83, F22-26: indicação retirada só deixa a trilha da demonstração, e ela segura mesmo com um anonimizado lá
+    public async Task Anonimizar_FoiIndicadaNaDemonstracaoOndeTambemFoiContatoAnonimizado_AContaFica()
+    {
+        var demonstracao = await Demonstracoes.GarantirAsync(api, await OperadorDaOperacao.TokenAsync(api));
+        var (equipe, cliente, contato, conta) = await CenarioAsync();
+        await GravarAsync(demonstracao, _ => Task.FromResult(
+            RegistroAuditoria.Criar(demonstracao, conta, "cliente.importacao", null, null, null, null, api.Relogio.Agora)));
+        await using (var db = api.DaEquipe(demonstracao))
+        {
+            var deLa = await db.Clientes.AsNoTracking().Include(c => c.Contatos).FirstAsync(c => c.Contatos.Any());
+            var removido = deLa.Contatos[0].Id;
+            await ConviteAceitoAsync(demonstracao, deLa.Id, removido, conta);
+            await db.Database.ExecuteSqlAsync(
+                $"UPDATE contatos SET anonimizado_em = {api.Relogio.Agora}, numero_anonimizacao = 1 WHERE id = {removido}");
+        }
+
+        await AnonimizarAsync(equipe, cliente, contato.Id);
+
+        var depois = await UsuarioAsync(conta);
+        // A demonstração é uma só para a suíte: sai com o contato mexido, e o próximo teste cria a dele.
+        await Demonstracoes.ApagarAsync(api);
+        depois.Should().Contain(contato.Email);
+    }
+
+    private sealed record Uso(Equipe Equipe, Guid Cliente, ContatoComAcesso Contato, Guid Pedido);
+
     [Fact] // F22-27
     public async Task Anonimizar_SemAcessoComOEmailDeUmaConta_AContaNaoETocada()
     {
