@@ -132,6 +132,37 @@ export async function editarContato(cliente: Cliente, contato: Contato, dados: D
     return data!
 }
 
+export type PreviaAnonimizacao = components['schemas']['PreviaAnonimizacaoDto']
+
+/**
+ * O que a confirmação da anonimização mostra (contrato §4.2). Fora da chave `clientes` e sem cache: cada abertura confere de
+ * novo, e só a janela decide quando reler. Sem rede, falha na hora em vez de esperar em silêncio.
+ */
+export function consultaPreviaAnonimizacao(clienteId: string, contatoId: string) {
+    return queryOptions({
+        queryKey: ['previa-anonimizacao', clienteId, contatoId],
+        queryFn: async () =>
+            (
+                await api.GET('/api/v1/clientes/{id}/contatos/{contatoId}/anonimizacao', {
+                    params: { path: { id: clienteId, contatoId } },
+                })
+            ).data!,
+        staleTime: 0,
+        gcTime: 0,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        networkMode: 'always',
+    })
+}
+
+/** Apaga os dados de identificação do contato, sem volta (F22). Repetir é seguro: o já anonimizado volta como está. */
+export async function anonimizarContato(cliente: Cliente, contato: Contato): Promise<void> {
+    await api.POST('/api/v1/clientes/{id}/contatos/{contatoId}/anonimizacao', {
+        params: { path: { id: cliente.id, contatoId: contato.id } },
+        ...seVersao(cliente.versao),
+    })
+}
+
 export async function inativarContato(cliente: Cliente, contato: Contato): Promise<void> {
     await api.DELETE('/api/v1/clientes/{id}/contatos/{contatoId}', {
         params: { path: { id: cliente.id, contatoId: contato.id } },

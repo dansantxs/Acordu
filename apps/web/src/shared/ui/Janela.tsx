@@ -11,6 +11,7 @@ export function Janela({
     aoMudar,
     ocupada = false,
     larga = false,
+    descritaPor,
     children,
 }: {
     titulo: string
@@ -20,6 +21,8 @@ export function Janela({
     ocupada?: boolean
     /** Formulário com várias seções (cadastro de cliente). */
     larga?: boolean
+    /** Id do texto que o leitor de tela lê junto do título ao abrir (o que precisa ser ouvido antes de agir). */
+    descritaPor?: string
     children: ReactNode
 }) {
     return (
@@ -33,8 +36,8 @@ export function Janela({
             <Modal
                 className={`w-full ${larga ? 'max-w-3xl' : 'max-w-lg'} rounded-couro border border-linha bg-superficie text-tinta shadow-2xl`}
             >
-                <Dialog className="flex flex-col gap-5 p-6 outline-none">
-                    <Heading slot="title" className="font-titulo text-2xl font-semibold tracking-tight">
+                <Dialog aria-describedby={descritaPor} className="flex flex-col gap-5 p-6 outline-none">
+                    <Heading slot="title" className="font-titulo text-2xl font-semibold tracking-tight wrap-anywhere">
                         {titulo}
                     </Heading>
                     {children}

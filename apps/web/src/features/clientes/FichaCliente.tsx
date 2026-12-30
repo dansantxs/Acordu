@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
 import { pode } from '@/features/casca/navegacao'
 import { avisar } from '@/shared/avisos/avisos'
 import { formatarCep, formatarDocumento, formatarTelefone } from '@/shared/format/mascaras'
+import { dataNoFuso } from '@/shared/sessao/gravacao'
 import type { Perfil } from '@/shared/sessao/perfil'
 import { Alerta } from '@/shared/ui/Alerta'
 import { Botao, BotaoTexto } from '@/shared/ui/Botao'
@@ -28,6 +29,7 @@ import { ArquivosCliente, MovimentosCliente } from './ArquivosMovimentos'
 import { AcoesPortal, SituacaoPortal } from './PortalContato'
 import { ContratosCliente, EmAbertoCliente, ResumoCliente } from './SecoesFicha'
 import { Etiquetas } from './Etiquetas'
+import { JanelaAnonimizarContato } from './JanelaAnonimizarContato'
 import { JanelaCliente } from './JanelaCliente'
 import { JanelaContato } from './JanelaContato'
 import { LinkWhatsApp } from './LinkWhatsApp'
@@ -50,6 +52,20 @@ function EnderecoPostal({ endereco: e }: { endereco: Endereco }) {
             <br />
             {segunda}
         </address>
+    )
+}
+
+/** Sem volta, a pedido do titular (F22): aparece também no inativo e no cliente inativo (F22-53). */
+function BotaoAnonimizar({ contato, aoPressionar }: { contato: Contato; aoPressionar: () => void }) {
+    return (
+        <BotaoTexto
+            grava
+            onPress={aoPressionar}
+            aria-label={`Anonimizar ${contato.nome}`}
+            className="text-suave hover:underline"
+        >
+            Anonimizar
+        </BotaoTexto>
     )
 }
 
@@ -109,6 +125,10 @@ function Ficha({
     const [inativando, setInativando] = useState(false)
     const [contatoEmEdicao, setContatoEmEdicao] = useState<Contato | 'novo' | null>(null)
     const [contatoInativando, setContatoInativando] = useState<Contato | null>(null)
+    // Só o Id: a janela segue o cadastro relido, para nunca confirmar por um nome que já mudou (F22).
+    const [anonimizando, setAnonimizando] = useState<string | null>(null)
+    const contatoAnonimizando = cliente.contatos.find((c) => c.id === anonimizando)
+    const tituloContatos = useRef<HTMLHeadingElement>(null)
 
     const relerNoConflito = useReleituraNoConflito(cliente.id)
     const avisarERelerNoConflito = async (erro: unknown) => {
@@ -154,6 +174,13 @@ function Ficha({
         onError: avisarERelerNoConflito,
     })
     const [verInativos, setVerInativos] = useState(false)
+
+    // O botão que abriu a janela saiu da lista: o foco vai para o título (convenções §4).
+    const fecharAnonimizado = () => {
+        setAnonimizando(null)
+        setVerInativos(true)
+        setTimeout(() => tituloContatos.current?.focus(), 0)
+    }
 
     const ativos = cliente.contatos.filter((c) => c.ativo)
     const inativos = cliente.contatos.filter((c) => !c.ativo)
@@ -289,7 +316,12 @@ function Ficha({
                 >
                     <section aria-labelledby="contatos" className="flex flex-col gap-3">
                         <div className="flex items-center justify-between gap-3">
-                            <h2 id="contatos" className="font-titulo text-xl font-semibold">
+                            <h2
+                                id="contatos"
+                                ref={tituloContatos}
+                                tabIndex={-1}
+                                className="rounded-couro font-titulo text-xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-acento"
+                            >
                                 Contatos
                             </h2>
                             {editavel && (
@@ -330,7 +362,7 @@ function Ficha({
                                         <span className="text-xs">
                                             <SituacaoPortal contato={contato} fuso={fuso} />
                                         </span>
-                                        {(editavel || portal) && (
+                                        {(podeGerenciar || portal) && (
                                             <span className="flex flex-wrap gap-3 text-sm">
                                                 {portal && (
                                                     <AcoesPortal
@@ -359,6 +391,12 @@ function Ficha({
                                                         </BotaoTexto>
                                                     </>
                                                 )}
+                                                {podeGerenciar && (
+                                                    <BotaoAnonimizar
+                                                        contato={contato}
+                                                        aoPressionar={() => setAnonimizando(contato.id)}
+                                                    />
+                                                )}
                                             </span>
                                         )}
                                     </li>
@@ -381,10 +419,13 @@ function Ficha({
                                                 key={contato.id}
                                                 className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2.5 text-sm text-suave"
                                             >
-                                                <span className="mr-auto">
-                                                    {contato.nome} · {contato.email}
+                                                <span className="mr-auto min-w-0 wrap-anywhere">
+                                                    {contato.nome}
+                                                    {contato.anonimizadoEm
+                                                        ? ` · Anonimizado em ${dataNoFuso(contato.anonimizadoEm, fuso)}`
+                                                        : ` · ${contato.email}`}
                                                 </span>
-                                                {editavel && (
+                                                {editavel && !contato.anonimizadoEm && (
                                                     <BotaoTexto
                                                         grava
                                                         onPress={() => reativacaoContato.mutate(contato)}
@@ -394,6 +435,12 @@ function Ficha({
                                                     >
                                                         Reativar
                                                     </BotaoTexto>
+                                                )}
+                                                {podeGerenciar && !contato.anonimizadoEm && (
+                                                    <BotaoAnonimizar
+                                                        contato={contato}
+                                                        aoPressionar={() => setAnonimizando(contato.id)}
+                                                    />
                                                 )}
                                             </li>
                                         ))}
@@ -424,6 +471,15 @@ function Ficha({
                     contato={contatoEmEdicao === 'novo' ? undefined : contatoEmEdicao}
                     aberta
                     aoMudar={(aberta) => !aberta && setContatoEmEdicao(null)}
+                />
+            )}
+            {contatoAnonimizando && (
+                <JanelaAnonimizarContato
+                    cliente={cliente}
+                    contato={contatoAnonimizando}
+                    perfil={perfil}
+                    aoFechar={() => setAnonimizando(null)}
+                    aoAnonimizado={fecharAnonimizado}
                 />
             )}
             <Confirmacao

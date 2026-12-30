@@ -15,6 +15,17 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
+        data: '2026-12-30',
+        publico: 'equipe',
+        titulo: 'Anonimize um contato quando ele pedir',
+        itens: [
+            'Um contato pediu a exclusão dos dados dele (LGPD)? Na ficha do cliente, em "Contatos e portal", "Anonimizar" apaga o nome, o e-mail, o telefone e o cargo e corta o acesso ao portal. Não tem volta.',
+            'É diferente de "Inativar", que tira o acesso e os avisos, mas guarda os dados e dá para desfazer.',
+            'O histórico do trabalho continua, com "Contato removido" e um número no lugar do nome. O que está escrito nas mensagens e os anexos não mudam.',
+            'Antes de confirmar, a janela mostra as solicitações em aberto do contato, os e-mails dele na triagem e os outros clientes da sua empresa com o mesmo e-mail.',
+        ],
+    },
+    {
         data: '2026-12-29',
         publico: 'equipe',
         titulo: 'Importe clientes e contatos de uma planilha',

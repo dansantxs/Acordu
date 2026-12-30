@@ -249,7 +249,7 @@ describe('links de texto da ficha do cliente na empresa só leitura (#191)', () 
     it('BotaoTexto_FichaContatoEmpresaVencida_ConvidarEditarEInativarIndisponiveisComAExplicacao', async () => {
         app(PERMISSOES, VENCIDA, { [`GET /api/v1/clientes/${C}`]: () => json(cliente) })
         await abrir(`/clientes/${C}?secao=contatos`)
-        for (const nome of ['Convidar Marta Souza para o portal', 'Editar Marta Souza', 'Inativar Marta Souza']) {
+        for (const nome of ['Convidar para o portal: Marta Souza', 'Editar Marta Souza', 'Inativar Marta Souza']) {
             const botao = await screen.findByRole('button', { name: nome })
             expect(botao).toBeDisabled()
             expect(botao).toHaveAccessibleDescription(MOTIVO)
@@ -273,7 +273,7 @@ describe('links de texto da ficha do cliente na empresa só leitura (#191)', () 
     it('BotaoTexto_FichaContatoEmpresaEmTeste_ConvidarAbreAJanela', async () => {
         app(PERMISSOES, EM_TESTE, { [`GET /api/v1/clientes/${C}`]: () => json(cliente) })
         await abrir(`/clientes/${C}?secao=contatos`)
-        const convidar = await screen.findByRole('button', { name: 'Convidar Marta Souza para o portal' })
+        const convidar = await screen.findByRole('button', { name: 'Convidar para o portal: Marta Souza' })
         expect(convidar).toBeEnabled()
         expect(convidar).not.toHaveAccessibleDescription()
         await userEvent.setup().click(convidar)

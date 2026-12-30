@@ -1048,3 +1048,97 @@ test('Importacao_ClientesEContatosSoPeloTecladoNosDoisTemasEEm375px_SemViolacaoD
     await expect(page.getByRole('grid', { name: 'Clientes' }).getByRole('link', { name: nome(1) })).toBeVisible()
     await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
+
+test('AnonimizarContato_SoPeloTecladoNosDoisTemasEEm375px_SemViolacaoDeCspNemDeAxe', async ({ page, request }) => {
+    // F22d (F22-55 a F22-59, F22-62, F22-63), com a API de verdade: a prévia, a confirmação e a ficha depois.
+    test.setTimeout(120_000)
+    const nome = 'José Antônio da Conceição'
+    const email = `jose.${sufixo}@exemplo.com`
+    const entrada = await request.post('/api/v1/auth/login', { data: { email: conta.email, senha: conta.senha } })
+    expect(entrada.ok(), await entrada.text()).toBe(true)
+    const { accessToken } = (await entrada.json()) as { accessToken: string }
+    const criar = async (rota: string, data: unknown) => {
+        const resposta = await request.post(`/api/v1${rota}`, {
+            data,
+            headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        expect(resposta.ok(), await resposta.text()).toBe(true)
+        return ((await resposta.json()) as { id: string }).id
+    }
+    const clienteId = await criar('/clientes', { nome: `Anonimizar ${sufixo}` })
+    const outroCliente = await criar('/clientes', { nome: `Oficina e Funilaria Conceição e Filhos ${sufixo}` })
+    const dados = { nome, email, telefone: '(14) 99999-0000', cargo: 'Gerente de compras' }
+    const contatoId = await criar(`/clientes/${clienteId}/contatos`, dados)
+    await criar(`/clientes/${clienteId}/contatos`, { nome: 'Rita Alves', email: `rita.alves.${sufixo}@exemplo.com` })
+    await criar(`/clientes/${outroCliente}/contatos`, dados)
+    await criar('/solicitacoes', { clienteId, contatoId, titulo: 'Forno não liga', prioridade: 'ALTA' })
+
+    const mudarTema = async (tema: 'claro' | 'escuro') => {
+        await page.getByRole('button', { name: new RegExp(conta.nome) }).click()
+        await page.getByRole('menuitem', { name: /^Tema escuro/ }).click()
+        await expect(page.locator('html')).toHaveAttribute('data-tema', tema)
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('menu')).toHaveCount(0)
+    }
+    /** Larga e em 375 px: axe, e nem a página nem a janela rolam de lado. */
+    const conferirNasDuasLarguras = async () => {
+        await conferirTela(page)
+        await page.setViewportSize({ width: 375, height: 800 })
+        const sobra = () =>
+            page.evaluate(() =>
+                [document.documentElement, ...Array.from(document.querySelectorAll('[role="dialog"]'))].map((e) => {
+                    const caixa = e.getBoundingClientRect()
+                    return Math.max(e.scrollWidth - e.clientWidth, caixa.right - innerWidth, -caixa.left)
+                }),
+            )
+        for (const s of await sobra()) expect(s).toBeLessThanOrEqual(0)
+        await conferirTela(page)
+        await page.setViewportSize({ width: 1280, height: 720 })
+    }
+    const janela = page.getByRole('dialog', { name: `Anonimizar ${nome}?` })
+    const abrir = async () => {
+        await tabAte(page, page.getByRole('button', { name: `Anonimizar ${nome}` }), 60)
+        await page.keyboard.press('Enter')
+        await expect(janela.getByText(/contato de 1 solicitação em aberto/)).toBeVisible()
+        await expect(janela.getByText(/2 e-mails na triagem/)).toBeVisible()
+        await expect(janela.getByRole('link', { name: /^Oficina e Funilaria/ })).toBeVisible()
+    }
+    // A resposta é a de verdade, só com itens na triagem, que chegariam pelo Worker de e-mail.
+    await page.route('**/anonimizacao', async (rota) => {
+        if (rota.request().method() !== 'GET') return rota.fallback()
+        const resposta = await rota.fetch()
+        return rota.fulfill({ response: resposta, json: { ...(await resposta.json()), itensNaTriagem: 2 } })
+    })
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await entrar(page, `/clientes/${clienteId}?secao=contatos`)
+    for (const tema of ['claro', 'escuro'] as const) {
+        if (tema === 'escuro') await mudarTema(tema)
+        await conferirNasDuasLarguras()
+        await abrir()
+        // Com o botão ainda bloqueado, e depois liberado.
+        await expect(janela.getByRole('button', { name: 'Anonimizar contato' })).toBeDisabled()
+        await conferirNasDuasLarguras()
+        await tabAte(page, janela.getByLabel('Nome do contato'))
+        await page.keyboard.type('jose antonio da conceicao')
+        await expect(janela.getByRole('button', { name: 'Anonimizar contato' })).toBeEnabled()
+        await conferirNasDuasLarguras()
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('button', { name: `Anonimizar ${nome}` })).toBeFocused()
+    }
+
+    await page.keyboard.press('Enter')
+    await tabAte(page, janela.getByLabel('Nome do contato'))
+    await page.keyboard.type(nome)
+    await tabAte(page, janela.getByRole('button', { name: 'Anonimizar contato' }))
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 2, name: 'Contatos' })).toBeFocused()
+    await expect(page.getByText('Contato anonimizado.')).toBeVisible()
+    await expect(page.getByText(/^Contato removido 1 · Anonimizado em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible()
+    await expect(page.getByText(nome)).toHaveCount(0)
+    await expect(page.getByText(email)).toHaveCount(0)
+    await conferirNasDuasLarguras()
+    await mudarTema('claro')
+    await conferirNasDuasLarguras()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
