@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Acordu.Application.Abstractions;
 using Acordu.Application.Auditoria;
@@ -10,6 +11,9 @@ namespace Acordu.Infrastructure.Persistence.Consultas;
 /// <summary>Trilha do tenant pelos filtros globais, mais recentes primeiro. Datas do filtro no fuso do tenant.</summary>
 public sealed class ConsultasAuditoria : IConsultasAuditoria
 {
+    private const string AlvoUsuario = "usuario";
+    private const string AlvoContato = "contato";
+
     private readonly AcorduDbContext _db;
     private readonly ICalendarios _calendarios;
 
@@ -51,42 +55,91 @@ public sealed class ConsultasAuditoria : IConsultasAuditoria
         }
 
         if (filtro.UsuarioId is { } usuarioId)
-            consulta = consulta.Where(r => r.UsuarioId == usuarioId);
+            consulta = consulta.Where(await PorQuemAgiuAsync(usuarioId, cancellationToken));
         if (filtro.AlvoId is { } alvoId)
-            consulta = consulta.Where(r => r.AlvoId == alvoId);
+            consulta = consulta.Where(await PorAlvoAsync(alvoId, cancellationToken));
 
         var total = paginacao.SemTotal ? -1 : await consulta.CountAsync(cancellationToken);
         // Padrão: mais recente primeiro, Id desc. Do mais antigo: o espelho (Id asc). Os dois pelo índice (tenant_id, ocorrido_em).
-        var comNome = from r in consulta
-                      join u in _db.Users on r.UsuarioId equals u.Id into usuarios
-                      from u in usuarios.DefaultIfEmpty()
-                      select new { r, Nome = u != null ? u.Nome : null };
         var ordenada = ordem is { Decrescente: false }
-            ? comNome.OrderBy(x => x.r.OcorridoEm).ThenBy(x => x.r.Id)
-            : comNome.OrderByDescending(x => x.r.OcorridoEm).ThenByDescending(x => x.r.Id);
+            ? consulta.OrderBy(r => r.OcorridoEm).ThenBy(r => r.Id)
+            : consulta.OrderByDescending(r => r.OcorridoEm).ThenByDescending(r => r.Id);
         var linhas = await ordenada
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToListAsync(cancellationToken);
 
-        var registros = linhas.Select(x => (x.r, x.Nome, Dados: x.r.Dados is null ? (JsonElement?)null : JsonDocument.Parse(x.r.Dados).RootElement.Clone())).ToList();
+        // Quem agiu e, no alvo que é uma conta, ela também: no período de um contato anonimizado, os dois saem como o contato
+        // (F22-51, F22-81; convenções §1, "Nome de autor"). A trilha gravada não muda (ADR 0008).
+        var autores = await Nomes.DeAutoresAsync(
+            _db, linhas.SelectMany(r => new[] { QuemAgiu(r), ContaAlvo(r) }).OfType<Autoria>(), cancellationToken);
+        var registros = linhas.Select(r =>
+        {
+            var anonimizado = ContaAlvo(r) is { } conta ? autores.Anonimizado(conta) : null;
+            return new
+            {
+                Registro = r,
+                AlvoTipo = anonimizado is null ? r.AlvoTipo : AlvoContato,
+                AlvoId = anonimizado?.Id ?? r.AlvoId,
+                Dados = r.Dados is null ? (JsonElement?)null : JsonDocument.Parse(r.Dados).RootElement.Clone(),
+            };
+        }).ToList();
         var nomes = await NomesDaEquipeAsync(
-            registros.SelectMany(x => FraseAuditoria.PessoasCitadas(x.r.Acao, x.r.AlvoId, x.Dados)).Distinct().ToList(),
+            registros.SelectMany(x => FraseAuditoria.PessoasCitadas(x.Registro.Acao, x.AlvoId, x.Dados)).Distinct().ToList(),
             cancellationToken);
 
         return new ResultadoPaginado<RegistroAuditoriaDto>(
             [.. registros.Select(x => new RegistroAuditoriaDto(
-                x.r.Id,
-                x.r.OcorridoEm,
-                x.r.Acao,
-                FraseAuditoria.Montar(x.r.Acao, x.r.AlvoId, x.Dados, nomes),
-                x.r.UsuarioId is { } id ? new Referencia(id, x.Nome ?? "Usuário removido") : null,
-                x.r.AlvoTipo,
-                x.r.AlvoId,
+                x.Registro.Id,
+                x.Registro.OcorridoEm,
+                x.Registro.Acao,
+                FraseAuditoria.Montar(x.Registro.Acao, x.AlvoId, x.Dados, nomes),
+                QuemAgiu(x.Registro) is { } quem ? autores.Achar(quem) ?? new Referencia(quem.Id, "Usuário removido") : null,
+                x.AlvoTipo,
+                x.AlvoId,
                 x.Dados,
-                x.r.Ip))],
+                x.Registro.Ip))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
             paginacao.SemTotal ? linhas.Count : total);
+    }
+
+    private static Autoria? QuemAgiu(RegistroAuditoria registro) =>
+        registro.UsuarioId is { } id ? new Autoria(id, registro.OcorridoEm, PapelDoAutor.Desconhecido) : null;
+
+    private static Autoria? ContaAlvo(RegistroAuditoria registro) =>
+        registro.AlvoTipo == AlvoUsuario && registro.AlvoId is { } id
+            ? new Autoria(id, registro.OcorridoEm, PapelDoAutor.Desconhecido)
+            : null;
+
+    /// <summary>
+    /// O filtro compara com o Id mostrado (F22-82): o da conta não traz o período do contato anonimizado, o que ligaria os
+    /// dois; o do contato traz.
+    /// </summary>
+    private async Task<Expression<Func<RegistroAuditoria, bool>>> PorQuemAgiuAsync(Guid id, CancellationToken cancellationToken)
+    {
+        Expression<Func<RegistroAuditoria, bool>> filtro = r => r.UsuarioId == id;
+        foreach (var (conta, _, de, ate) in await Nomes.PeriodosDoFiltroAsync(_db, id, cancellationToken))
+        {
+            filtro = conta == id
+                ? filtro.E(r => r.OcorridoEm < de || r.OcorridoEm >= ate)
+                : filtro.Ou(r => r.UsuarioId == conta && r.OcorridoEm >= de && r.OcorridoEm < ate);
+        }
+
+        return filtro;
+    }
+
+    /// <summary>Como o <see cref="PorQuemAgiuAsync"/>, só nos registros em que o alvo é uma conta.</summary>
+    private async Task<Expression<Func<RegistroAuditoria, bool>>> PorAlvoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        Expression<Func<RegistroAuditoria, bool>> filtro = r => r.AlvoId == id;
+        foreach (var (conta, _, de, ate) in await Nomes.PeriodosDoFiltroAsync(_db, id, cancellationToken))
+        {
+            filtro = conta == id
+                ? filtro.E(r => r.AlvoTipo != AlvoUsuario || r.OcorridoEm < de || r.OcorridoEm >= ate)
+                : filtro.Ou(r => r.AlvoTipo == AlvoUsuario && r.AlvoId == conta && r.OcorridoEm >= de && r.OcorridoEm < ate);
+        }
+
+        return filtro;
     }
 
     /// <summary>Pelos filtros globais: só as solicitações do tenant do contexto (RNF-SEG-01).</summary>

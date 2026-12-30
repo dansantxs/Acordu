@@ -77,7 +77,7 @@ public sealed class AvisosDeEntregaTests
         _sino.Registradas.Should().OnlyContain(n =>
             n.Categoria == CategoriaAviso.Entregas
             && n.Chave == $"entrega-lida:{_entrega.Id}"
-            && n.Titulo == "Entrega lida em #7: proposta.pdf, por Carlos Prado"
+            && n.Titulo == "Entrega lida em #7: proposta.pdf" // F22-17: o nome de quem leu entra na leitura do sino
             && n.Link == new Uri($"https://app.exemplo.test/solicitacoes/{_solicitacao.Id}"));
         _email.Enviados.Select(m => m.Para).Should().Equal(Marcou.Email, Responsavel.Email);
         var email = _email.Enviados[0];

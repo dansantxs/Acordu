@@ -57,7 +57,7 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
             .ToListAsync(cancellationToken);
 
         var clientes = await NomesDeClientesAsync(pagina.Select(s => s.ClienteId), cancellationToken);
-        var pessoas = await NomesDeUsuariosAsync(pagina.Where(s => s.ResponsavelId is not null).Select(s => s.ResponsavelId!.Value), cancellationToken);
+        var pessoas = await Nomes.DeUsuariosAsync(_db, pagina.Where(s => s.ResponsavelId is not null).Select(s => s.ResponsavelId!.Value), cancellationToken);
         return new ResultadoPaginado<SolicitacaoResumoDto>(
             [.. pagina.Select(s => new SolicitacaoResumoDto(
                 s.Id,
@@ -91,7 +91,7 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
         var calendario = await _calendarios.DoTenantAsync(cancellationToken);
         var cliente = await _db.Clientes.AsNoTracking().SingleAsync(c => c.Id == s.ClienteId, cancellationToken);
         var contato = s.ContatoId is { } contatoId ? cliente.Contatos.FirstOrDefault(c => c.Id == contatoId) : null;
-        var pessoas = await NomesDeUsuariosAsync(s.ResponsavelId is { } r ? [r] : [], cancellationToken);
+        var pessoas = await Nomes.DeUsuariosAsync(_db, s.ResponsavelId is { } r ? [r] : [], cancellationToken);
         var tarefas = await _db.Tarefas.AsNoTracking()
             .Where(t => t.SolicitacaoId == id)
             .OrderBy(t => t.Id)
@@ -146,11 +146,7 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
     /// </summary>
     public async Task<IReadOnlyList<InteracaoDto>?> InteracoesAsync(Guid solicitacaoId, CancellationToken cancellationToken = default)
     {
-        var clienteId = await _db.Solicitacoes
-            .Where(s => s.Id == solicitacaoId)
-            .Select(s => (Guid?)s.ClienteId)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (clienteId is null)
+        if (!await _db.Solicitacoes.AnyAsync(s => s.Id == solicitacaoId, cancellationToken))
             return null;
 
         var interacoes = await _db.Interacoes.AsNoTracking()
@@ -170,24 +166,23 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
                 .ToDictionary(g => g.Key, g => g.OrderBy(l => l.PrimeiraEm).ThenBy(l => l.Id).First());
         var pessoas = await Nomes.DeAutoresAsync(
             _db,
-            clienteId.Value,
-            interacoes.Where(i => !AutoresDoSistema.Eh(i.AutorId)).Select(i => i.AutorId)
-                .Concat(entregas.Select(e => e.MarcadaPorId))
-                .Concat(primeiras.Values.Select(l => l.ContatoId)),
+            interacoes.Where(i => !AutoresDoSistema.Eh(i.AutorId)).Select(Autor)
+                .Concat(entregas.Select(e => new Autoria(e.MarcadaPorId, e.MarcadaEm, PapelDoAutor.Equipe))),
             cancellationToken);
+        var leitores = await Nomes.DeContatosAsync(_db, primeiras.Values.Select(l => l.ContatoId), cancellationToken);
         var entregaDoAnexo = entregas.ToDictionary(
             e => e.AnexoId,
             e => new EntregaNaConversaDto(
                 e.EnviadaEm,
                 e.MarcadaEm,
-                Nomes.Pessoa(e.MarcadaPorId, pessoas)!,
+                pessoas.De(new Autoria(e.MarcadaPorId, e.MarcadaEm, PapelDoAutor.Equipe)),
                 primeiras.TryGetValue(e.Id, out var primeira)
-                    ? new PrimeiraLeituraDto(primeira.PrimeiraEm, Nomes.Pessoa(primeira.ContatoId, pessoas)!, primeira.Via)
+                    ? new PrimeiraLeituraDto(primeira.PrimeiraEm, Nomes.Pessoa(primeira.ContatoId, leitores)!, primeira.Via)
                     : null));
         // A nota do sistema (design do F15, D15) leva o nome fixo do autor do sistema, que não é pessoa.
         return [.. interacoes.Select(i => new InteracaoDto(
             i.Id,
-            new Referencia(i.AutorId, AutoresDoSistema.Nome(i.AutorId) ?? pessoas.GetValueOrDefault(i.AutorId, string.Empty)),
+            AutoresDoSistema.Nome(i.AutorId) is { } sistema ? new Referencia(i.AutorId, sistema) : pessoas.De(Autor(i)),
             i.AutorEhCliente,
             AutoresDoSistema.Eh(i.AutorId),
             i.Texto,
@@ -335,16 +330,8 @@ public sealed class ConsultasSolicitacao : IConsultasSolicitacao
             .ToDictionaryAsync(c => c.Id, c => c.Nome, cancellationToken);
     }
 
-    /// <summary>Nomes de pessoas (tabela global do Identity): só nomes, para quem já aparece num registro visível.</summary>
-    private async Task<Dictionary<Guid, string>> NomesDeUsuariosAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
-    {
-        var lista = ids.Distinct().ToList();
-        if (lista.Count == 0)
-            return [];
-        return await _db.Users.AsNoTracking()
-            .Where(u => lista.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.Nome, cancellationToken);
-    }
+    private static Autoria Autor(Interacao interacao) => new(
+        interacao.AutorId, interacao.RegistradaEm, interacao.AutorEhCliente ? PapelDoAutor.Cliente : PapelDoAutor.Equipe);
 
     private sealed class Soma
     {

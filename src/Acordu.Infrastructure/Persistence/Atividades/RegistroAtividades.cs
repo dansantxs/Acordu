@@ -54,7 +54,14 @@ public sealed class RegistroAtividades : IAtividades
         if (filtro.ClienteId is { } clienteId)
             consulta = consulta.Where(a => a.ClienteId == clienteId);
         if (filtro.PessoaId is { } pessoaId)
+        {
+            // Só autor da equipe. A mudança de status feita pelo contato é gravada como da equipe: a do período de um contato
+            // anonimizado fica de fora, para o Id da conta não o ligar ao rótulo (F22-82).
             consulta = consulta.Where(a => a.AutorId == pessoaId && !a.AutorEhCliente);
+            foreach (var (_, _, de, ate) in (await Nomes.PeriodosDoFiltroAsync(_db, pessoaId, cancellationToken)).Where(p => p.ContaId == pessoaId))
+                consulta = consulta.Where(a => a.OcorridaEm < de || a.OcorridaEm >= ate);
+        }
+
         if (filtro.SolicitacaoId is { } solicitacaoId)
             consulta = consulta.Where(a => a.Alvo == AlvoColaboracao.Solicitacao && a.AlvoId == solicitacaoId);
         if (filtro.Antes is { } antes)
@@ -85,17 +92,8 @@ public sealed class RegistroAtividades : IAtividades
             : await _db.Projetos.AsNoTracking().Where(p => idsProjetos.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id, p => p.Nome, cancellationToken);
 
-        var pessoas = await Nomes.DeUsuariosAsync(
-            _db,
-            linhas.SelectMany(l => new[] { l.AutorId, l.ResponsavelId }).OfType<Guid>(),
-            cancellationToken);
-        var faltando = linhas.Where(l => l.AutorEhCliente && l.AutorId is { } id && !pessoas.ContainsKey(id)).Select(l => l.AutorId!.Value).Distinct().ToList();
-        if (faltando.Count > 0)
-        {
-            foreach (var contato in await _db.Clientes.AsNoTracking().SelectMany(c => c.Contatos)
-                .Where(c => faltando.Contains(c.Id)).Select(c => new { c.Id, c.Nome }).ToListAsync(cancellationToken))
-                pessoas[contato.Id] = contato.Nome;
-        }
+        var responsaveis = await Nomes.DeUsuariosAsync(_db, linhas.Select(l => l.ResponsavelId).OfType<Guid>(), cancellationToken);
+        var autores = await Nomes.DeAutoresAsync(_db, linhas.Select(Autor).OfType<Autoria>(), cancellationToken);
 
         var itens = new List<AtividadeDto>(linhas.Count);
         foreach (var l in linhas)
@@ -111,12 +109,12 @@ public sealed class RegistroAtividades : IAtividades
                 : l.Tipo == tipoProjeto
                     ? new DetalheAtividadeDto(
                         null, null, null, Projeto(l.StatusDe, nomesProjetos), Projeto(l.StatusPara, nomesProjetos))
-                    : new DetalheAtividadeDto(l.StatusDe, l.StatusPara, Nomes.Pessoa(l.ResponsavelId, pessoas), null, null);
+                    : new DetalheAtividadeDto(l.StatusDe, l.StatusPara, Nomes.Pessoa(l.ResponsavelId, responsaveis), null, null);
             itens.Add(new AtividadeDto(
                 l.Id,
                 Enum.GetValues<TipoAtividade>().First(x => Texto(x) == l.Tipo),
                 l.OcorridaEm,
-                Nomes.Pessoa(l.AutorId, pessoas),
+                Autor(l) is { } autor ? autores.De(autor) : null,
                 l.AutorEhCliente,
                 alvo,
                 l.ClienteId is { } c && nomesClientes.TryGetValue(c, out var nome) ? new Referencia(c, nome) : null,
@@ -125,6 +123,13 @@ public sealed class RegistroAtividades : IAtividades
 
         return new PaginaAtividadesDto(itens, temMais ? linhas[^1].Sequencia : null);
     }
+
+    /// <summary>
+    /// O papel é desconhecido nos dois sentidos: a mudança de status feita pelo contato é gravada como da equipe, e a conversão
+    /// de um e-mail pela equipe, como do cliente.
+    /// </summary>
+    private static Autoria? Autor(Atividade linha) =>
+        linha.AutorId is { } id ? new Autoria(id, linha.OcorridaEm, PapelDoAutor.Desconhecido) : null;
 
     private static Referencia? Projeto(string? valor, Dictionary<Guid, string> nomes) =>
         Guid.TryParse(valor, out var id) ? new Referencia(id, nomes.GetValueOrDefault(id, string.Empty)) : null;

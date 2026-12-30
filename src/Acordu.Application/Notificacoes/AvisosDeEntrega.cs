@@ -55,8 +55,23 @@ public sealed class AvisosDeEntrega : IManipuladorPosCommit<EntregaLida>
         _enderecos = enderecos;
     }
 
-    /// <summary>Título do sino e assunto do e-mail (design D7).</summary>
-    public static string Titulo(int numero, string arquivo, string contato) => $"Entrega lida em #{numero}: {arquivo}, por {contato}";
+    /// <summary>Começo da chave do sino; o resto é o Id da entrega.</summary>
+    public const string PrefixoDaChave = "entrega-lida:";
+
+    public const string ArquivoSemNome = "arquivo";
+    public const string ContatoSemNome = "um contato do cliente";
+
+    /// <summary>O que o sino mostra quando a entrega do aviso não existe mais (F22; design do F22, D6).</summary>
+    public const string TituloSemEntrega = "Entrega lida";
+
+    /// <summary>
+    /// O título como a pessoa o vê: no sino, montado na leitura com o nome atual do contato (F22; design do F22, D6), e no
+    /// assunto do e-mail (design do F17, D7).
+    /// </summary>
+    public static string Titulo(int numero, string arquivo, string contato) => $"{TituloGravado(numero, arquivo)}, por {contato}";
+
+    /// <summary>O título que fica na tabela: sem o nome do contato, que mudaria com a anonimização (F22-17).</summary>
+    public static string TituloGravado(int numero, string arquivo) => $"Entrega lida em #{numero}: {arquivo}";
 
     public async Task TratarAsync(EntregaLida evento, CancellationToken cancellationToken)
     {
@@ -77,9 +92,9 @@ public sealed class AvisosDeEntrega : IManipuladorPosCommit<EntregaLida>
             return;
 
         var interacao = await _interacoes.ObterPorIdAsync(entrega.InteracaoId, cancellationToken);
-        var arquivo = interacao?.Anexos.FirstOrDefault(a => a.Id == entrega.AnexoId)?.NomeArquivo ?? "arquivo";
+        var arquivo = interacao?.Anexos.FirstOrDefault(a => a.Id == entrega.AnexoId)?.NomeArquivo ?? ArquivoSemNome;
         var cliente = await _clientes.ObterPorIdAsync(entrega.ClienteId, cancellationToken);
-        var contato = cliente?.Contatos.FirstOrDefault(c => c.Id == evento.ContatoId)?.Nome ?? "um contato do cliente";
+        var contato = cliente?.Contatos.FirstOrDefault(c => c.Id == evento.ContatoId)?.Nome ?? ContatoSemNome;
         var calendario = await _calendarios.DoTenantAsync(cancellationToken);
         var quando = TimeZoneInfo.ConvertTime(evento.Em, calendario.Fuso).ToString("dd/MM/yyyy 'às' HH:mm", CultureInfo.InvariantCulture);
         var titulo = Titulo(solicitacao.Numero, arquivo, contato);
@@ -89,8 +104,8 @@ public sealed class AvisosDeEntrega : IManipuladorPosCommit<EntregaLida>
             await _aviso.AvisarAsync(
                 pessoa,
                 CategoriaAviso.Entregas,
-                $"entrega-lida:{entrega.Id}",
-                titulo,
+                PrefixoDaChave + entrega.Id,
+                TituloGravado(solicitacao.Numero, arquivo),
                 link,
                 new MensagemEmail(
                     pessoa.Email,

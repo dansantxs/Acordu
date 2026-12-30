@@ -51,11 +51,11 @@ public sealed class ConsultasArquivosCliente : IConsultasArquivosCliente
             .OrderByDescending(l => l.EnviadoEm).ThenBy(l => l.NomeArquivo, StringComparer.Ordinal).ThenBy(l => l.Id)
             .Skip(paginacao.Pular).Take(paginacao.TamanhoPagina)
             .ToList();
-        var pessoas = await Nomes.DeAutoresAsync(_db, clienteId, pagina.Select(l => l.AutorId), cancellationToken);
+        var pessoas = await Nomes.DeAutoresAsync(_db, pagina.Select(l => l.Autor), cancellationToken);
         return new ResultadoPaginado<ArquivoClienteDto>(
             [.. pagina.Select(l => new ArquivoClienteDto(
                 l.Id, l.NomeArquivo, l.TipoConteudo, l.TamanhoBytes, l.EnviadoEm,
-                pessoas.TryGetValue(l.AutorId, out var nome) ? new Referencia(l.AutorId, nome) : null,
+                pessoas.Achar(l.Autor),
                 l.AutorEhCliente, l.Interno, new OrigemArquivoDto(l.Origem, l.OrigemId, l.Titulo, l.Numero)))],
             paginacao.Pagina,
             paginacao.TamanhoPagina,
@@ -74,5 +74,8 @@ public sealed class ConsultasArquivosCliente : IConsultasArquivosCliente
         AlvoColaboracao Origem,
         Guid OrigemId,
         string Titulo,
-        int? Numero);
+        int? Numero)
+    {
+        public Autoria Autor => new(AutorId, EnviadoEm, AutorEhCliente ? PapelDoAutor.Cliente : PapelDoAutor.Equipe);
+    }
 }

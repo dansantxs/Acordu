@@ -13,13 +13,21 @@ internal static class ContatoEmDisputa
 {
     public static async Task<(HttpStatusCode Status, JsonElement? Corpo)> ComOutraTransacaoAsync(
         ApiFixture api, Equipe equipe, Guid cliente, string email, bool gravou, Func<Task<HttpResponseMessage>> pedido,
-        Func<AcorduDbContext, Task>? tambem = null)
+        Func<AcorduDbContext, Task>? tambem = null) =>
+        await ComOutraGravacaoAsync(api, equipe, gravou, pedido, async outra =>
+        {
+            (await outra.Clientes.SingleAsync(c => c.Id == cliente)).AdicionarContato("Da outra pessoa", email, null, null);
+            if (tambem is not null)
+                await tambem(outra);
+        });
+
+    /// <summary>A mesma corrida com outra gravação qualquer, que o pedido à API também espera (F22, D5: a versão do contato).</summary>
+    public static async Task<(HttpStatusCode Status, JsonElement? Corpo)> ComOutraGravacaoAsync(
+        ApiFixture api, Equipe equipe, bool gravou, Func<Task<HttpResponseMessage>> pedido, Func<AcorduDbContext, Task> gravacao)
     {
         await using var outra = api.DaEquipe(equipe.TenantId);
         await outra.Database.BeginTransactionAsync();
-        (await outra.Clientes.SingleAsync(c => c.Id == cliente)).AdicionarContato("Da outra pessoa", email, null, null);
-        if (tambem is not null)
-            await tambem(outra);
+        await gravacao(outra);
         await outra.SaveChangesAsync();
         var pid = await outra.Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"").SingleAsync();
 
@@ -29,13 +37,13 @@ internal static class ContatoEmDisputa
             var esperando = false;
             for (var i = 0; i < 200 && !esperando; i++)
             {
-                emAndamento.IsCompleted.Should().BeFalse("o índice faz o pedido esperar a outra transação");
+                emAndamento.IsCompleted.Should().BeFalse("o banco faz o pedido esperar a outra transação");
                 esperando = await olheiro.Database.SqlQuery<bool>(
                     $"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE {pid} = ANY(pg_blocking_pids(pid))) AS \"Value\"").SingleAsync();
                 await Task.Delay(50);
             }
 
-            esperando.Should().BeTrue("o pedido chegou ao índice");
+            esperando.Should().BeTrue("o pedido chegou à gravação");
         }
 
         if (gravou)

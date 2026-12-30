@@ -90,6 +90,13 @@ public sealed class AvisosDeEntregaTests(ApiFixture api)
             .Where(n => n.UsuarioId == usuario && n.Categoria == "ENTREGAS").ToListAsync();
     }
 
+    /// <summary>Os títulos ENTREGAS como a pessoa os vê: o nome de quem leu entra na leitura do sino (F22, D6).</summary>
+    private static async Task<List<string>> TitulosAsync(Equipe equipe, Pessoa pessoa) =>
+        [.. (await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Get, "/api/v1/notificacoes", token: pessoa.Token))
+            .GetProperty("itens").EnumerateArray()
+            .Where(n => n.GetProperty("categoria").GetString() == "ENTREGAS")
+            .Select(n => n.GetProperty("titulo").GetString()!)];
+
     private IReadOnlyList<Application.Abstractions.MensagemEmail> Emails(string para) =>
         [.. api.Emails.Para(para).Where(m => m.Categoria == Categoria)];
 
@@ -145,7 +152,7 @@ public sealed class AvisosDeEntregaTests(ApiFixture api)
 
         foreach (var pessoa in new[] { c.Dono, c.Membro })
         {
-            (await SinoAsync(c.Equipe.TenantId, pessoa.Id)).Should().ContainSingle().Which.Titulo.Should().EndWith("por Marina Souza");
+            (await TitulosAsync(c.Equipe, pessoa)).Should().ContainSingle().Which.Should().EndWith("por Marina Souza");
             Emails(pessoa.Email).Should().ContainSingle();
         }
     }
@@ -164,7 +171,7 @@ public sealed class AvisosDeEntregaTests(ApiFixture api)
         var titulos = new List<string>();
         foreach (var pessoa in new[] { c.Dono, c.Membro })
         {
-            titulos.Add((await SinoAsync(c.Equipe.TenantId, pessoa.Id)).Should().ContainSingle().Subject.Titulo);
+            titulos.Add((await TitulosAsync(c.Equipe, pessoa)).Should().ContainSingle().Subject);
             Emails(pessoa.Email).Should().ContainSingle();
         }
 
