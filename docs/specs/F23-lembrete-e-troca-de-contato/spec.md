@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Aprovada |
+| **Status** | Em implementação |
 | **Data** | 31/12/2026 |
 | **Requisitos** | RF-NOT-07, RF-SOL-16 (novos, 31/12); RF-NOT-01, RF-NOT-02, RF-CLI-02, RNF-AUD-01 (ajustados, 31/12); RF-SOL-03, RF-SOL-05, RF-SOL-09, RF-SOL-11, RF-SOL-13, RF-CTR-04, RF-CLI-04, RF-CLI-12, RF-POR-02, RF-POR-05, RF-POR-06, RF-POR-08, RF-POR-10, RF-NOT-04, RF-NOT-06, RF-AUT-06, RF-EMP-02, RF-EMP-05, RF-NEB-02, RF-COL-05, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-SEG-05, RNF-SEG-06, RNF-PRIV-04, RNF-OPS-01, RNF-LOC-01 (já existentes, tocados) |
 | **ADRs** | 0002, 0003, 0008, 0010, 0015, 0016, 0017 |
@@ -80,7 +80,7 @@ Termos usados nos cenários:
 
 ### Link sem senha e avisos automáticos
 
-**Dependem da decisão D1 do [design](design.md)** e seguem a recomendação dela; se o G2 escolher outra opção, mudam junto com o F23-28. Valem para todo aviso automático ao contato que leva link, não só o lembrete.
+**Dependem da decisão D1 do [design](design.md)** e seguem a recomendação dela, aceita em 31/12/2026. Valem para todo aviso automático ao contato que leva link, não só o lembrete.
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
@@ -261,6 +261,8 @@ Termos usados nos cenários:
 
 ## 4. Perguntas ao Daniel (G2)
 
+**Decididas pelo Daniel no chat em 31/12/2026 ("Aceitar as 8", com a D1 e a D2 do design): vale a recomendação de cada uma, como está escrita abaixo.** As opções ficam como registro.
+
 1. **O que lembrar.** Recomendo **só a solicitação em "Aguardando cliente"** (F23-12). A resolvida que espera aprovação já fecha sozinha no prazo da empresa, e o e-mail de resolvida diz isso. Opção: (a) mandar também um lembrete antes de a resolvida fechar.
 2. **Ligado ou desligado, e com que números.** Recomendo **nascer desligado, com 3 dias úteis e 2 lembretes sugeridos**, e a empresa ajusta de 1 a 30 dias e de 1 a 5 lembretes (F23-19, F23-44). São e-mails em nome do prestador aos clientes dele, então ele escolhe. A consequência é que só usa quem ligar; a Novidade explica como. Opções: (a) nascer ligado para todas, contando do dia em que entrar no ar; (b) ligado só nas empresas novas.
 3. **Quando os lembretes acabam sem resposta.** Recomendo **avisar a equipe e deixar a solicitação como está** (F23-39, F23-40): quem decide encerrar é uma pessoa. Também vale quando não há quem lembrar (F23-33). Opções: (a) cancelar sozinha depois de um prazo; (b) não avisar, só mostrar na solicitação.
@@ -270,7 +272,7 @@ Termos usados nos cenários:
 
 ## 5. Premissas
 
-Assumidas sem pergunta; o G2 pode mudar qualquer uma.
+Assumidas sem pergunta e aprovadas com o G2 (PR #417).
 
 - **Quem troca:** `solicitacao.editar`, sem permissão nova (hoje Dono e Membro), como a troca de contrato. Trocar dá ao novo acesso àquela conversa, embora convidar ao portal e gerar link à mão peçam `portal.gerenciar_acessos`: os avisos de hoje já levam o link ao contato da solicitação.
 - **RESOLVIDA pode ser trocada**, para o novo aprovar; o prazo do fechamento não estica.
