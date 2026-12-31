@@ -1,16 +1,20 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F23a-troca-de-contato",
+  "etapa": "IMPLEMENTANDO",
+  "branch": "feat/F23b-link-substituido",
   "pr": {
-    "id": "F23a",
-    "numero": 418
+    "id": "F23b",
+    "numero": null
   },
   "feitos": [
     {
       "id": "spec",
       "numero": 417
+    },
+    {
+      "id": "F23a",
+      "numero": 418
     }
   ],
   "contadores": {
@@ -32,5 +36,5 @@
     "Sem teste: aviso em andamento contra anonimização ou inativação; contato novo fora do cliente já lido pelo aviso"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T20:21:38Z"
+  "atualizadoEm": "2026-12-31T22:42:02Z"
 }
