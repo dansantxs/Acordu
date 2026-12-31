@@ -120,7 +120,9 @@ export function JanelaAnonimizarContato({
     const conferida = previa.isSuccess && !previa.isFetching
     const liberado = conferida && mesmoNome(digitado, contato.nome)
 
-    const identificacao = [contato.email, contato.cargo].filter(Boolean).join(' · ')
+    const identificacao = [contato.email, contato.cargo, !contato.ativo && 'contato inativo']
+        .filter(Boolean)
+        .join(' · ')
 
     if (anonimizado)
         return (
@@ -145,7 +147,7 @@ export function JanelaAnonimizarContato({
             descritaPor={descricao}
         >
             <div id={descricao} className="flex flex-col gap-3 text-sm text-suave">
-                {/* Quem é, para não confundir duas pessoas com o mesmo nome. */}
+                {/* Quem é, para não confundir dois cadastros com o mesmo nome. */}
                 {identificacao && <p className="font-semibold wrap-anywhere text-tinta">{identificacao}</p>}
                 <p>
                     <strong className="font-semibold text-tinta">Não tem volta.</strong> O nome, o e-mail, o telefone e

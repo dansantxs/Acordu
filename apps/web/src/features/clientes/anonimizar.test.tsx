@@ -640,10 +640,14 @@ it.each([
     ['SemCargo', { cargo: null }, 'k1@bomgrao.com'],
     ['SemEmail', { email: '' }, 'Gerente'],
     ['SemNenhum', { email: '', cargo: null }, null],
+    ['Inativo', { ativo: false }, 'k1@bomgrao.com · Gerente · contato inativo'],
+    ['InativoSemNenhum', { ativo: false, email: '', cargo: null }, 'contato inativo'],
 ])('Janela_Contato%s_MostraQuemEAntesDoTexto (F22-55)', async (_, dados, quem) => {
-    app({ contatos: [{ ...contato('k1', 'José Antônio'), ...dados }, contato('k2', 'José Antônio', false)] })
+    app({ contatos: [{ ...contato('k1', 'José Antônio'), ...dados }, contato('k2', 'Pedro Lima', false)] })
     await abrir('/clientes/c1?secao=contatos')
-    const janela = await abrirJanela(userEvent.setup())
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByRole('button', { name: /^Ver contatos inativos/ }))
+    const janela = await abrirJanela(usuario)
     const paragrafos = [...janela.querySelectorAll('p')].map((p) => p.textContent)
     expect(paragrafos).not.toContain('')
     if (quem) {
@@ -651,6 +655,33 @@ it.each([
         // Dito pelo leitor de tela logo depois do título.
         expect(janela).toHaveAccessibleDescription(new RegExp(`^${quem} Não tem volta`))
     } else expect(paragrafos[0]).toMatch(/^Não tem volta/)
+})
+
+// A `key` da rota refaz a ficha a cada cliente: a janela não fica no estado à espera do contato voltar.
+it('Janela_LinkParaOutroClienteEVoltar_NaoReabre (F22-58)', async () => {
+    const outro = { ...padaria, id: 'c2', nome: 'Academia Vigor', contatos: [contato('k9', 'Lia Prado')] }
+    const { gravacoes } = app(
+        {},
+        {
+            'GET /api/v1/clientes/c2': () => json(outro),
+            [`GET ${ROTA}`]: () =>
+                json({ ...NADA, outrosCadastros: [{ cliente: { id: 'c2', nome: 'Academia Vigor' }, ativo: true }] }),
+        },
+    )
+    // Os dois clientes já vistos: a ficha troca de um para o outro sem passar pelo "Carregando…".
+    const roteador = await abrir('/clientes/c2?secao=contatos')
+    const usuario = userEvent.setup()
+    await screen.findByRole('button', { name: 'Anonimizar Lia Prado' })
+    await act(() => roteador.navigate({ to: '/clientes/$id', params: { id: 'c1' }, search: { secao: 'contatos' } }))
+    const janela = await pronta(usuario)
+    await usuario.click(within(janela).getByRole('link', { name: 'Academia Vigor' }))
+    expect(await screen.findByRole('button', { name: 'Anonimizar Lia Prado' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    act(() => roteador.history.back())
+    expect(await screen.findByRole('button', { name: 'Anonimizar José Antônio' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(gravacoes()).toHaveLength(0)
 })
 
 it('Janela_OutraAbaTrocaDeEmpresa_FechaENadaVai (#403)', async () => {

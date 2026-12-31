@@ -15,7 +15,7 @@ export interface NotaVersao {
 
 export const NOTAS: NotaVersao[] = [
     {
-        data: '2026-12-30',
+        data: '2026-12-31',
         publico: 'equipe',
         titulo: 'Anonimize um contato quando ele pedir',
         itens: [

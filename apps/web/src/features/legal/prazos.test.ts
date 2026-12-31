@@ -34,6 +34,10 @@ describe('textos legais: prazos e canal que o produto sustenta', () => {
         expect(texto).toMatch(/Contato inativado pelo prestador:.*os dados dele continuam guardados/)
         expect(texto).toMatch(/A anonimização não tem volta/)
         expect(texto).toMatch(/O que é apagado na hora: o nome, o e-mail, o telefone e o cargo/)
+        // A conta pode seguir no mesmo prestador, pela equipe ou por outro cadastro (F22-26).
+        expect(texto).toMatch(/o acesso ao portal por esse cadastro, os convites e os links dele deixam de funcionar/)
+        expect(texto).toMatch(/Se tiver, ela continua, sem o acesso ao portal por esse cadastro\./)
+        expect(texto).not.toMatch(/acesso a esse prestador|portal desse prestador/)
         expect(texto).toMatch(/A conta que você usava para entrar também é apagada.*se não tiver outro uso no Acordu/)
         expect(texto).toMatch(/O que permanece.*títulos, descrições, mensagens.*os anexos/)
         expect(texto).toMatch(/triagem ficam até a equipe do prestador tratá-los ou por até 30 dias/)
@@ -41,7 +45,6 @@ describe('textos legais: prazos e canal que o produto sustenta', () => {
         expect(texto).toMatch(/cópias de segurança, por até 14 dias/)
         expect(texto).toMatch(/registro de entrada de cada e-mail recebido, por 7 dias/)
         expect(texto).toMatch(/trilha de auditoria guarda, por 12 meses, quem a fez e quando/)
-        expect(texto).toMatch(/Se tiver, ela continua, sem o acesso a esse prestador/)
         expect(texto).toMatch(/por 30 dias, um registro só com identificadores internos/)
         expect(texto).not.toMatch(/Contato excluído/)
     })
