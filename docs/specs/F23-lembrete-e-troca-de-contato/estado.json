@@ -1,7 +1,7 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "PROJETANDO",
+  "etapa": "AGUARDANDO_G2",
   "branch": "docs/F23-spec",
   "pr": {
     "id": "spec",
@@ -9,7 +9,7 @@
   },
   "feitos": [],
   "contadores": {
-    "devolucoesNaEtapa": 1,
+    "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
   },
   "verificacao": [
@@ -18,7 +18,10 @@
   "portoes": {
     "G1": "Portão G1: \"Lembrete ao cliente\" e \"Incluir a troca\" (chat, 31/12/2026)"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "Resend: chave de idempotência e limites do plano não conferidos",
+    "Prazos do Scheduler e do Cloud Run a conferir no F23f"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T18:24:46Z"
+  "atualizadoEm": "2026-12-31T18:37:03Z"
 }

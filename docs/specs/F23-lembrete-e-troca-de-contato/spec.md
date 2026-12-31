@@ -4,7 +4,7 @@ O **quê** o marco entrega. O **como** fica em [design.md](design.md). Processo:
 
 | | |
 |---|---|
-| **Status** | Rascunho |
+| **Status** | Aprovada |
 | **Data** | 31/12/2026 |
 | **Requisitos** | RF-NOT-07, RF-SOL-16 (novos, 31/12); RF-NOT-01, RF-NOT-02, RF-CLI-02, RNF-AUD-01 (ajustados, 31/12); RF-SOL-03, RF-SOL-05, RF-SOL-09, RF-SOL-11, RF-SOL-13, RF-CTR-04, RF-CLI-04, RF-CLI-12, RF-POR-02, RF-POR-05, RF-POR-06, RF-POR-08, RF-POR-10, RF-NOT-04, RF-NOT-06, RF-AUT-06, RF-EMP-02, RF-EMP-05, RF-NEB-02, RF-COL-05, RNF-SEG-01, RNF-SEG-02, RNF-SEG-03, RNF-SEG-05, RNF-SEG-06, RNF-PRIV-04, RNF-OPS-01, RNF-LOC-01 (já existentes, tocados) |
 | **ADRs** | 0002, 0003, 0008, 0010, 0015, 0016, 0017 |

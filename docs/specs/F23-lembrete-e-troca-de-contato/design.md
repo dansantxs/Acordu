@@ -4,7 +4,7 @@ Spec: [spec.md](spec.md). Processo: skill `fabrica:processo` §3.3 (plugin `fabr
 
 | | |
 |---|---|
-| **Status** | Rascunho |
+| **Status** | Aprovado |
 | **Data** | 31/12/2026 |
 | **Issues** | #319, #411 |
 
