@@ -28,7 +28,7 @@ Além das 6 perguntas da spec §4.
    - (c) Reaproveitar o link anterior: impossível sem guardar o token em claro, porque o banco só tem o hash.
    - (d) Deixar como está: nenhum código. Sai o F23b: o F23-114 e o F23-118 deixam de valer, o F23-116 perde o sentido, o F23-115 já vale hoje, e o F23-117 vai para o F23a. Um envio que falha também continua matando o link que o contato tinha. Perde-se uma resposta só quando o lembrete sai com o contato escrevendo: raro por solicitação, mas é um e-mail que ninguém pediu apagando o que ele mesmo pede. **É a escolha certa se o objetivo for o marco mais curto.**
 2. **D2 — Muitos lembretes no mesmo dia e o limite do provedor de e-mail** (F23-20, F23-21). Ligar a função faz todas as esperas da empresa vencerem no mesmo dia. O repositório não registra o limite do plano do Resend, e este ambiente não alcança o site dele.
-   - (a) **Recomendado.** Um ritmo configurável: até 60 e-mails por execução, 25 por empresa, com meio segundo entre um e outro, dentro do tempo da D10. O que sobra sai nas execuções seguintes. Contam também os e-mails à equipe.
+   - (a) **Recomendado.** Um ritmo configurável: até 60 e-mails por execução, 25 por empresa, com meio segundo entre um e outro, dentro do tempo da D10. O que sobra sai nas execuções seguintes e, passado o limite do dia, no dia útil seguinte (F23-21). Contam também os e-mails à equipe.
      - **Quanto cabe por dia:** a rotina só envia da hora em que a empresa abre até a última execução, às 19h45, de 15 em 15 minutos. São tetos; o tempo pode reduzir:
 
        | A empresa abre às | Execuções no dia | Por empresa | No Acordu todo |
@@ -38,9 +38,9 @@ Além das 6 perguntas da spec §4.
        | 14h | 24 | 600 | 1.440 |
      - **Limite por segundo:** a rotina espera o que o provedor pedir (até 2 segundos) e tenta aquele e-mail mais uma vez; se recusar de novo, ele fica para a próxima execução, e ela segue.
      - **Cota do dia ou do mês:** a rotina para na hora, nada se perde, e #alertas avisa. As execuções seguintes tentam um e-mail só, até voltar a passar.
-   - (b) Também um teto diário só para lembretes: protege os outros e-mails, mas adia lembretes para o dia seguinte, contra o F23-21.
+   - (b) Também um teto diário só para lembretes: protege os outros e-mails, e o F23-21 aceita que o excedente saia no dia útil seguinte. Contra: adia lembretes mesmo quando sobra cota, e o número certo depende de um plano que ainda não conhecemos.
    - (c) Sem ritmo: mais simples, mas uma empresa grande pode esbarrar no limite por segundo.
-   - **O que o Daniel precisa conferir no painel do Resend antes do deploy do F23i:** o limite por **dia**, por **mês** e por **segundo** do plano em uso. A cota é uma só para todo o Acordu: se os lembretes a gastarem, param junto a confirmação de e-mail, a redefinição de senha e os convites. Se a cota diária for baixa (na casa de 100 por dia, como costuma ser em plano gratuito), o caminho é subir o plano antes de liberar a tela, ou adotar a (b) e mudar o F23-21.
+   - **O que o Daniel precisa conferir no painel do Resend antes do deploy do F23i:** o limite por **dia**, por **mês** e por **segundo** do plano em uso. A cota é uma só para todo o Acordu: se os lembretes a gastarem, param junto a confirmação de e-mail, a redefinição de senha e os convites. Se a cota diária for baixa (na casa de 100 por dia, como costuma ser em plano gratuito), o caminho é subir o plano antes de liberar a tela, ou adotar a (b), com um teto que deixe folga para os outros e-mails. A spec não muda em nenhum dos dois casos.
 
 ### 1.2 Se a resposta de uma pergunta da spec for outra
 
@@ -68,7 +68,7 @@ Aqui a (a) é sempre a recomendada.
      - na solicitação, `aguardando_desde` (preenchida só em AGUARDANDO_CLIENTE) e `contato_trocado_em`;
      - na empresa, `lembretes_ligados_em` (nulo é desligado), `lembretes_intervalo` e `lembretes_quantidade`;
      - no contato, `lembretes_desligados`;
-     - uma tabela `lembretes_cliente`: solicitação, contato, tipo, base da contagem, número, motivo, reserva, última tentativa e envio.
+     - uma tabela `lembretes_cliente`: solicitação, contato, tipo, base da contagem, número, motivo, reserva, primeira e última tentativa e envio. Para o aviso à equipe, também quantas tentativas e quem já recebeu o e-mail (§1.4).
 
      A **base** é o maior entre `aguardando_desde`, `contato_trocado_em`, a última mensagem EXTERNA da equipe na espera, `lembretes_ligados_em`, `GravavelDesde` e, quando existe, `EnvioLiberadoEm`. A **quantidade enviada** é a contagem de linhas com aquela base. Mensagem nova, troca, liberação ou religar mudam a base, e a contagem volta a zero sem ninguém zerar nada. Porque: o lembrete nunca grava a solicitação, então não derruba com `409` a resposta do cliente nem a tela da equipe.
    - (b) Contador e base gravados na solicitação: leitura direta, mas cada mensagem da equipe e cada lembrete passariam a disputar a versão dela com a resposta do cliente.
@@ -82,7 +82,7 @@ Aqui a (a) é sempre a recomendada.
 5. **D5 — Dias úteis** (F23-01 a F23-05).
    - (a) **Recomendado.** No Domain, em `CalendarioUtil`, sem relógio: `SomarDiasUteis(dia, n)`, para a previsão, e `LimiteDoIntervalo(hoje, n)`, que devolve o último dia cuja contagem de `n` dias úteis já se completou em `hoje`. A Application converte esse dia num instante, no fuso da empresa, e venceu o que for anterior a ele. Porque: a consulta compara só um instante, o mesmo para todas as solicitações da empresa, e a regra fica testável sem banco.
    - (b) Contar os dias em SQL: repetiria expediente, feriado e fuso fora do domínio.
-   - **Hora de sair:** em dia útil, da hora de abertura em diante, também depois da de fechamento. **Exceção do F23-05:** se o último dia útil não teve nenhuma execução depois da abertura, o que já estava vencido nele sai na primeira execução de hoje, sem esperar abrir. Para saber isso, a janela do Scheduler vira uma constante da Application (`JanelaDoTick`: segunda a sábado, 7h00 a 19h45, São Paulo), com teste e nota no deploy-ci §5.
+   - **Hora de sair:** em dia útil, da hora de abertura em diante, também depois da de fechamento. **Exceção do F23-05:** se o último dia útil não teve nenhuma execução depois da abertura, o que já estava vencido nele sai na primeira execução de hoje, sendo hoje dia útil, sem esperar abrir. Para saber isso, a janela do Scheduler vira uma constante da Application (`JanelaDoTick`: segunda a sábado, 7h00 a 19h45, São Paulo), com teste e nota no deploy-ci §5.
 6. **D6 — Não repetir e não perder** (F23-16 a F23-23).
    - (a) **Recomendado.** Reserva antes, confirmação depois. Para cada solicitação vencida:
      1. numa transação curta, sob a trava da D7, relê status, contato e base, grava a linha com `reservado_ate` daqui a 10 minutos e emite o link. O índice único (empresa, solicitação, base, tipo, número) deixa uma execução só reservar;
@@ -94,12 +94,15 @@ Aqui a (a) é sempre a recomendada.
      | aceitou | `enviado_em` | o novo substitui os anteriores (D1) |
      | recusou | fica, só com a reserva solta; a próxima execução tenta com a mesma chave | o novo é revogado; o anterior continua abrindo |
      | não se sabe (tempo esgotado, conexão caída, erro 5xx, processo morto) | igual, ou a reserva vence sozinha | **nenhum muda**: o e-mail pode ter chegado, e o link dele precisa abrir |
-     | "chave já usada com outro conteúdo" | `enviado_em`: uma tentativa anterior já tinha saído | o novo é revogado; os emitidos antes da primeira tentativa são substituídos, e os das tentativas continuam |
+     | "chave já usada com outro conteúdo" | `enviado_em`: uma tentativa anterior já tinha saído | o novo é revogado; os emitidos antes de `primeira_tentativa_em` são substituídos, e os das tentativas continuam |
 
-     A última linha é o caso comum depois de um tempo esgotado, porque cada tentativa leva um link diferente. A linha nunca é apagada enquanto a base valer, então a chave não muda. Porque: nada se perde, e só se repete se a chave vencer. Provado: 20 reservas ao mesmo tempo, uma só vence, também depois da reserva vencida.
+     A última linha é o caso comum depois de um tempo esgotado, porque cada tentativa leva um link diferente. A linha nunca é apagada enquanto a base valer, então a chave não muda. `primeira_tentativa_em` é gravada na primeira reserva, com o `EmitidoEm` do link daquela tentativa, e não muda mais. Porque: nada se perde, e só se repete se a chave vencer. Provado: 20 reservas ao mesmo tempo, uma só vence, também depois da reserva vencida.
      - **Premissa, a conferir na documentação do Resend como primeira tarefa do F23f:** o cabeçalho `Idempotency-Key`; mesma chave com corpo diferente dá `409 invalid_idempotent_request`; envio com a mesma chave ainda em andamento dá outro `409`, que conta como "não se sabe"; a chave vale 24 horas; e o `429` diz se é o limite por segundo ou a cota (D2).
+     - **Outra premissa, conferida junto:** o provedor **não guarda a chave de um pedido que recusou ou que falhou nele**. Se guardar, a tentativa seguinte receberia "chave já usada com outro conteúdo" sem nada ter saído, e a tabela a contaria como enviada. Se esta premissa cair, mudam duas coisas no F23f:
+       - a chave deixa de ser o Id da linha e passa a uma coluna, trocada a cada recusa certa; no "não se sabe", ela continua a mesma;
+       - na última linha da tabela, nenhum link anterior é substituído, só o novo é revogado: na dúvida, o link que o contato já tem continua abrindo, até o aviso seguinte.
      - **O que sobra:** se não se soube o resultado e a tentativa seguinte só ocorrer mais de 24 horas depois (fim de semana, parada longa), o contato pode receber dois.
-     - **Plano B, se a premissa cair:** "não se sabe" depois de o pedido ter saído conta como enviado, com o link novo e os anteriores abrindo; só o que certamente não saiu é tentado de novo. Troca um possível repetido por um possível perdido, e o lembrete seguinte cobre.
+     - **Plano B, se não houver chave de idempotência, ou ela não funcionar assim:** "não se sabe" depois de o pedido ter saído conta como enviado, com o link novo e os anteriores abrindo; só o que certamente não saiu é tentado de novo. Troca um possível repetido por um possível perdido, e o lembrete seguinte cobre.
    - (b) Token do link calculado a partir do Id do lembrete, para o corpo se repetir: enfraquece a regra do token aleatório (segurança §5.3), e o corpo ainda mudaria com o título ou o nome.
    - (c) Marcar antes e desmarcar na falha, como o `AlertasSla`: na queda no meio, o lembrete se perde.
    - (d) Marcar depois: duas execuções ao mesmo tempo mandam dois.
@@ -119,7 +122,7 @@ Aqui a (a) é sempre a recomendada.
      - **Gerar link à mão entra** para ter ordem com os avisos, mas continua valendo para qualquer contato ativo do cliente, como hoje: não confere se é o da solicitação.
      - **`ConversaAsync` vem antes da trava.** Ela salva, e salvar faz o commit da transação aberta, o que soltaria a trava no meio. A ordem em `AvisosAoContato` passa a ser: conferências e conversa; trava, releitura e link; envio; substituição.
      - Se o contato mudou entre a leitura e a trava, o aviso recomeça com o novo. Para contato com conta, que não recebe link, a releitura é a mesma.
-   - **Dois avisos ao mesmo tempo (F23-117):** cada um substitui só os links emitidos **antes** do próprio, por (`EmitidoEm`, Id). Debaixo da trava, `EmitidoEm` é sempre maior que o do último link do par, mesmo que o relógio da outra instância esteja adiantado. Provado nas duas ordens, com um relógio 5 segundos atrasado e com seis ao mesmo tempo: sobra um link, o do aviso mais recente.
+   - **Dois avisos ao mesmo tempo (F23-117):** cada um substitui só os links emitidos **antes** do próprio, por (`EmitidoEm`, Id). Debaixo da trava, `EmitidoEm` é sempre maior que o do último link do par (o mecanismo está em §1.4). Provado nas duas ordens, com um relógio 5 segundos atrasado e com seis ao mesmo tempo: sobra um link, o do aviso mais recente.
    - **O `404` do F23-78:** o filtro do portal confere o acesso antes do caso de uso e guarda o resultado na requisição. Aprovar e reprovar passam a **reler** o acesso depois da trava (`IPortalAtual.RelerAsync`). Se ele sumiu nesse meio-tempo, ou se a solicitação não é mais dele, a resposta é `404`; hoje a primeira viraria `403`. Quem chega com a troca já gravada nem passa do filtro: com link, `401` (F23-83); com conta, `404` (F23-81).
    - A **resposta** do antigo não trava, porque há envio de arquivo no meio. Em AGUARDANDO_CLIENTE ela pode receber `409`, com os anexos descartados; nos outros status, entra. É o que o F23-77 aceita.
    - **Contato inativado no mesmo instante** (F23-79): a troca não grava o cliente, então nunca o reativa. Se passar, a solicitação fica com contato inativo, e nenhum link funciona.
@@ -171,6 +174,10 @@ Aqui a (a) é sempre a recomendada.
 - `AcessoPortal.Substituir(agora)` faz duas coisas, sem coluna nova:
   - troca o hash por um texto que não é hash de token nenhum (`substituido:` e o Id, com 64 caracteres): o link não é mais encontrado e recebe a recusa de sempre;
   - encurta `expira_em` para daqui a 61 minutos, se for depois disso. A sessão de link vale 60 minutos e 30 segundos de tolerância, então nenhuma cai antes da hora.
+- **Ordem dos links do par (solicitação, contato):** o `EmitidoEm` de um link novo é o maior entre o relógio e o `EmitidoEm` do último link do par mais 1 microssegundo.
+  - O último é lido **depois** da trava, contando também os revogados, os vencidos e os substituídos.
+  - Assim, a ordem dos links é a ordem em que as emissões pegaram a trava, mesmo com o relógio de uma instância adiantado.
+  - A conta fica num ponto só, usado pelos avisos, pelo lembrete e pelo **link gerado à mão**.
 - **Vale em qualquer versão:** a anterior também não acha o hash, então um rollback não reabre link substituído. Uma coluna `substituido_em` não daria isso.
 - **Revogar à mão** (F23-116) corta **todos** os não revogados do par (solicitação, contato), e não só o do Id recebido, que pode já ter sido substituído. Se o do Id já estava revogado, nada muda, como hoje. A trilha guarda os Ids cortados.
 - Gerar à mão, trocar, inativar e anonimizar já pegam todos os não revogados, e um substituído não é revogado.
@@ -195,7 +202,13 @@ Aqui a (a) é sempre a recomendada.
   - **sem motivo**, os lembretes acabaram, e a contagem está encerrada, mesmo que a empresa aumente a quantidade (F23-51);
   - **com motivo**, não havia quem lembrar, e a contagem não encerra: se o contato voltar a receber, saem só os lembretes que faltam (F23-35).
 - Se eles também acabarem, a mesma linha perde o motivo e encerra a contagem, **sem segundo aviso** ("uma vez por contagem"); a tela passa a dizer que acabaram sem resposta.
-- Categoria nova `SEM_RESPOSTA` ("Cliente sem resposta"), com e-mail ligado por padrão. A chave de idempotência é por pessoa, para a nova tentativa não repetir a quem já recebeu.
+- Categoria nova `SEM_RESPOSTA` ("Cliente sem resposta"), com e-mail ligado por padrão.
+- **Um destinatário que sempre falha não prende o aviso nem o repete aos outros:**
+  - primeiro o sino de todos, que já é idempotente; depois os e-mails, um a um. O `AvisoInterno` ganha essa separação;
+  - cada e-mail aceito grava o Id da pessoa na linha, e a nova tentativa manda só a quem falta, sem depender das 24 horas da chave;
+  - depois de 3 tentativas com falha, o aviso é concluído assim mesmo: todos o têm no sino, e a falha vai ao log e à contagem do passo. Parar pela cota não conta como tentativa;
+  - a chave de idempotência, por linha e pessoa, cobre só o "não se sabe", com a mesma sobra da D6.
+- O limite de 3 é só do aviso à equipe. O lembrete ao contato continua tentando a cada execução (F23-17), porque não tem outro caminho.
 
 **Configuração**
 - `lembretes_ligados_em` só muda ao passar de desligado para ligado. Mudar intervalo ou quantidade não recomeça a contagem. Auditoria `configuracao.lembretes`, com antes e depois. `RestaurarDemonstracao` volta tudo ao padrão.
@@ -205,6 +218,11 @@ Aqui a (a) é sempre a recomendada.
 **Tela**
 - `JanelaContatoDaSolicitacao`, ao lado da `JanelaContrato`. No `409`, relê a solicitação, mantém a escolha se ela ainda valer e deixa tentar de novo.
 - A situação dos lembretes fica no painel da solicitação, com consulta própria, pedida só em espera ou ao abrir o histórico.
+- **A situação sai do estado dos lembretes**, pelo mesmo `ProximoPassoDoLembrete` da rotina, e não de o aviso à equipe ter saído (F23-56 a F23-58). Vale a primeira que servir:
+  1. **acabaram sem resposta:** a contagem está encerrada, ou todos saíram e passou mais um intervalo. Vale mesmo que o contato tenha deixado de receber depois, ou que o aviso anterior tenha sido por falta de quem lembrar;
+  2. **todos saíram**, e o último intervalo ainda corre: mostra os enviados, sem próximo;
+  3. **não há quem lembrar**, com o motivo de agora (os do F23-57);
+  4. **o dia previsto** do próximo.
 - O aviso do intervalo menor (F23-120) compara com o valor gravado, só com os lembretes ligados, e aparece ao digitar, sem consultar quantas são.
 
 **Migrations**
@@ -279,3 +297,4 @@ Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na imple
 
 - 31/12 — rascunho.
 - 31/12 — revisado depois da conferência antes do G2: resultado do envio e links (D6), link substituído sem coluna (D1), trava única (D7), preferência em coluna própria (D9), tempo da execução (D10), configuração no último PR.
+- 31/12 — ajustes da segunda conferência: chave guardada numa recusa (D6), ordem dos links, tentativas do aviso à equipe, situação na tela pelo estado dos lembretes.

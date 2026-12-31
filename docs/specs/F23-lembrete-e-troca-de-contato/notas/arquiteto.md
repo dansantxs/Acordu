@@ -34,7 +34,7 @@ Os números são da máquina da nuvem e de tabelas reduzidas: servem para a orde
 
 ## Não conferido
 
-- Do Resend (o ambiente bloqueia o site): limites do plano; `Idempotency-Key`, a validade dela e as respostas `409` e `429`. Tudo na D6 e na D2 está escrito como premissa.
+- Do Resend (o ambiente bloqueia o site): limites do plano; `Idempotency-Key`, a validade dela, se ela fica guardada num pedido recusado ou que falhou, e as respostas `409` e `429`. Tudo na D6 e na D2 está escrito como premissa.
 - Prazos padrão do Cloud Scheduler e do Cloud Run: não estão nos documentos nem no `deploy.yml`.
 
 ## Leituras da spec
@@ -43,7 +43,7 @@ Os números são da máquina da nuvem e de tabelas reduzidas: servem para a orde
 - **F23-33, F23-35, F23-41 e RF-NOT-07:** "uma vez por contagem" vale para o aviso à equipe como um todo. Se ele já saiu por não haver quem lembrar, e depois os lembretes que faltavam acabam, não sai outro; a tela mostra. (A primeira versão destas notas lia dois avisos.)
 - **F23-36:** o motivo é a falta de liberação, mesmo que o contato também não possa receber.
 - **F23-78 e F23-83:** o `404` é de quem já tinha passado pela conferência de acesso quando a troca foi gravada. Quem chega depois, com link, recebe o `401` de todo link revogado (segurança §9).
-- **F23-21:** "no mesmo dia" vale até o ritmo da D2, o tempo da D10 e a cota do provedor.
+- **F23-21:** o "limite de envios do dia" é o que couber no ritmo da D2, no tempo da D10 e na cota do provedor.
 - **F23-93:** o aviso de anexos recusados ao antigo que respondeu por e-mail não é aviso da solicitação ao contato dela; continua saindo (F23-95, "com os efeitos de sempre").
 - **F23-05:** empresa com expediente só aos domingos nunca tem execução em dia útil (R3).
 - **F23-115:** no caso raro da D6 em que não se sabe qual tentativa foi entregue, os links das tentativas do mesmo lembrete continuam abrindo; os de avisos anteriores, não.
