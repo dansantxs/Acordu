@@ -45,6 +45,34 @@ public sealed class AcessosDoPortalTests(BancoFixture banco)
         gravados.Single(a => a.Id == deOutro.Id).Revogado.Should().BeTrue("o que não é do acerto continua pendente e é gravado");
     }
 
+    [Theory] // o acerto "nunca lança": a conexão morre sem o Npgsql saber, e só o rollback do descarte descobre
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Desfazer_ConexaoDerrubadaAntesDoRollback_NaoLancaEContextoSegue(bool abortada)
+    {
+        await using var db = banco.DaEquipe(Guid.NewGuid());
+        await db.Database.BeginTransactionAsync();
+        var processo = await db.Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"").SingleAsync();
+        if (abortada)
+        {
+            var falha = () => db.Database.ExecuteSqlAsync($"SELECT 1 / 0");
+            await falha.Should().ThrowAsync<PostgresException>();
+        }
+
+        await using (var outra = banco.DaEquipe(Guid.NewGuid()))
+        {
+            (await outra.Database.SqlQuery<bool>($"SELECT pg_terminate_backend({processo}, 5000) AS \"Value\"").SingleAsync())
+                .Should().BeTrue();
+        }
+
+        var desfazer = () => new AcessosDoPortal(db).DesfazerAsync(Guid.NewGuid(), Guid.NewGuid());
+
+        await desfazer.Should().NotThrowAsync();
+        db.Database.CurrentTransaction.Should().BeNull();
+        var depois = () => db.Solicitacoes.CountAsync();
+        await depois.Should().NotThrowAsync("a segunda tentativa abre outra conexão");
+    }
+
     [Fact]
     public async Task Desfazer_SemTransacao_NaoFalha()
     {

@@ -20,3 +20,11 @@
 ## Efeito nos outros e-mails
 
 Os `catch` que excluíam `OperationCanceledException` (link à mão, convite da operação, `ServicoAutenticacao`) passam a tratar o tempo esgotado do Resend como falha de envio, em vez de cancelamento.
+
+## Reteste depois da devolução 1
+
+**Parecer: aprovado com ressalvas** (as de cima continuam valendo).
+
+- `LinkSubstituidoFalhaNoBancoTests` confere o que promete: um e-mail só, mensagem concluída, feed gravado, link anterior abrindo quando o acerto falha duas vezes. A variante de gravação é a que pega mudança pendente indo num save alheio.
+- Acrescentado em `AcessosDoPortalTests`: conexão derrubada por fora, sem o Npgsql saber, com a transação sã e abortada. `DesfazerAsync` não lança e o contexto continua.
+- O "nunca lança" depende de o descarte da transação do Npgsql engolir a falha do rollback: `AcertarAsync` chama `DesfazerAsync` sem proteção própria. O teste acima avisa se isso mudar numa atualização.
