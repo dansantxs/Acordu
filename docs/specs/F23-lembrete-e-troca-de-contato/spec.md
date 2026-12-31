@@ -60,7 +60,7 @@ Termos usados nos cenários:
 | F23-18 | a rotina ficou dias parada, com mais de um intervalo vencido | volta a rodar | sai um lembrete só por solicitação; o seguinte espera um intervalo inteiro | — |
 | F23-19 | empresas com solicitações esperando há semanas | a função entra no ar | nenhum lembrete sai, porque ela nasce desligada (pergunta 2) | — |
 | F23-20 | empresa com solicitações esperando há semanas | alguém liga os lembretes | nenhum sai na hora: a contagem de todas parte de quando ligou | — |
-| F23-21 | muitos lembretes vencidos no mesmo dia | a rotina roda | todos saem, nesta execução ou nas seguintes do mesmo dia, sem pular nem repetir solicitação e sem uma empresa impedir a outra | — |
+| F23-21 | muitos lembretes vencidos no mesmo dia | a rotina roda | saem nesta execução ou nas seguintes do mesmo dia, até o limite de envios do dia (decisão D2 do [design](design.md)); o que passar do limite sai no dia útil seguinte. Nenhuma solicitação é pulada nem recebe em dobro, e uma empresa não impede a outra | — |
 | F23-22 | falha numa empresa | a rotina roda | as outras empresas recebem os seus, e a falha é avisada à operação como a dos outros jobs | — |
 | F23-23 | o contato responde, a equipe muda o status ou o contato é trocado pouco antes do envio | a rotina chega a essa solicitação | vale o estado gravado naquele instante: quem já respondeu não é lembrado, e o antigo não recebe | — |
 
@@ -94,9 +94,9 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F23-33 | espera de solicitação sem contato, ou com contato inativo, anonimizado ou de cliente inativo | um lembrete vence, o primeiro ou outro | nenhum e-mail sai a ninguém do cliente, e a equipe recebe o aviso de sem resposta, com o motivo, uma vez por contagem | — |
+| F23-33 | espera de solicitação sem contato, ou com contato inativo, anonimizado ou de cliente inativo | um lembrete vence, o primeiro ou outro | nenhum e-mail sai a ninguém do cliente, e a equipe recebe o aviso de sem resposta, com o motivo, se ainda não recebeu nenhum nessa contagem (F23-39) | — |
 | F23-34 | contato com os lembretes desligados (pergunta 4) | um lembrete vence | igual ao F23-33; os outros avisos da solicitação continuam saindo para ele | — |
-| F23-35 | contato que deixou de receber, com ou sem lembretes já enviados nessa contagem, e voltou (reativado, ou com os lembretes ligados de novo) depois do vencimento | a rotina roda num dia útil | sai um só e, a cada intervalo, só os que ainda faltam da quantidade: com 2 configurados e 1 já enviado, sai mais 1 e acabou; com os 2 já enviados, nenhum | — |
+| F23-35 | contato que deixou de receber, com ou sem lembretes já enviados nessa contagem, e voltou (reativado, ou com os lembretes ligados de novo) depois do vencimento | a rotina roda num dia útil | sai um só e, a cada intervalo, só os que ainda faltam da quantidade: com 2 configurados e 1 já enviado, sai mais 1 e acabou; com os 2 já enviados, nenhum. Se a equipe já foi avisada de que não havia quem lembrar, o fim deles não gera outro aviso (F23-39) | — |
 | F23-36 | empresa sem o envio liberado (RF-AUT-06) | um lembrete vence, contado sem a liberação | nenhum e-mail sai ao contato. A equipe recebe o aviso de sem resposta com esse motivo, uma vez por contagem: no sino, todos os destinatários; por e-mail, só quem criou a empresa, se for um deles. Liberado o envio, a contagem recomeça da liberação, sem nada retroativo | — |
 | F23-37 | empresa só leitura | completa o intervalo | nada sai nem é gravado; voltando a gravar, a contagem parte da volta, sem nada retroativo | — |
 | F23-38 | empresa de demonstração, ou cliente dos dados de exemplo | completa o intervalo | nada sai, nem ao contato nem à equipe | — |
@@ -105,7 +105,7 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F23-39 | todos os lembretes enviados, sem resposta | passa mais um intervalo | a equipe recebe o aviso de sem resposta, no sino e por e-mail, com o número, o título, o cliente e desde quando espera (pergunta 3) | — |
+| F23-39 | todos os lembretes enviados, sem resposta | passa mais um intervalo | a equipe recebe o aviso de sem resposta, no sino e por e-mail, com o número, o título, o cliente e desde quando espera (pergunta 3). É um aviso só por contagem: se já recebeu o de não haver quem lembrar (F23-33, F23-34 ou F23-36), não recebe outro | — |
 | F23-40 | o mesmo | o aviso sai | a solicitação continua em AGUARDANDO_CLIENTE, com o SLA pausado: nada é fechado, cancelado nem retomado sozinho | — |
 | F23-41 | aviso de sem resposta já enviado | a rotina roda de novo | o aviso não se repete nessa espera; recomeçada a contagem (F23-07 ou troca), pode sair outra vez | — |
 | F23-42 | pessoa que desligou o e-mail desse tipo de aviso em Minha conta | o aviso sai | recebe só no sino (RF-NOT-04) | — |
@@ -141,7 +141,7 @@ Termos usados nos cenários:
 |---|---|---|---|---|
 | F23-56 | solicitação em espera, lembretes ligados | alguém com `solicitacao.ver` a abre | vê desde quando espera, quantos lembretes saíram e quando, e o dia previsto do próximo | — |
 | F23-57 | espera em que o lembrete não pode sair | alguém a abre | vê o motivo no lugar da previsão: sem contato, contato inativo ou anonimizado, cliente inativo, lembretes desligados para o contato, envio não liberado, demonstração ou dados de exemplo | — |
-| F23-58 | espera com o aviso de sem resposta já enviado | alguém a abre | vê que os lembretes acabaram sem resposta | — |
+| F23-58 | espera com o aviso de sem resposta já enviado, sem outro lembrete por sair | alguém a abre | vê qual foi o caso: os lembretes acabaram sem resposta, ou não havia quem lembrar, com o motivo (os do F23-57). Se depois desse segundo caso os lembretes voltaram a sair e acabaram (F23-35), vê que acabaram sem resposta | — |
 | F23-59 | lembretes desligados na empresa, ou solicitação fora da espera | alguém a abre | nada sobre próximos lembretes aparece; os já enviados continuam consultáveis | — |
 | F23-60 | lembretes enviados ao antigo e depois ao novo | alguém a abre | cada um mostra para quem foi; contato anonimizado aparece com o rótulo (RNF-PRIV-04) | — |
 | F23-61 | solicitação não encerrada, sem contato, com contato inativo ou anonimizado, ou de cliente inativo | alguém a abre, com ou sem lembretes ligados | vê que ninguém do cliente recebe os avisos, e por quê; quem pode trocar o contato tem a ação ali, menos com o cliente inativo, em que ela não aparece (F23-69) | — |
