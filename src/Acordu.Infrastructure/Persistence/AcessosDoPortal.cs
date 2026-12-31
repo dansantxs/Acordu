@@ -26,8 +26,24 @@ public sealed class AcessosDoPortal : IAcessosDoPortal
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<AcessoPortal>> LinksNaoRevogadosAsync(
-        Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) =>
-        await _db.AcessosPortal
+        Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default)
+    {
+        // O EF devolveria a instância já rastreada com os valores de antes da trava.
+        foreach (var lido in _db.ChangeTracker.Entries<AcessoPortal>()
+            .Where(e => e.State != EntityState.Added && e.Entity.SolicitacaoId == solicitacaoId && e.Entity.ContatoId == contatoId)
+            .ToList())
+        {
+            lido.State = EntityState.Detached;
+        }
+
+        return await _db.AcessosPortal
             .Where(a => a.SolicitacaoId == solicitacaoId && a.ContatoId == contatoId && a.RevogadoEm == null)
             .ToListAsync(cancellationToken);
+    }
+
+    public Task<DateTimeOffset?> UltimaEmissaoAsync(
+        Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) =>
+        _db.AcessosPortal
+            .Where(a => a.SolicitacaoId == solicitacaoId && a.ContatoId == contatoId)
+            .MaxAsync(a => (DateTimeOffset?)a.EmitidoEm, cancellationToken);
 }

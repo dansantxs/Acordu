@@ -4,11 +4,23 @@ namespace Acordu.Domain.Entities;
 
 /// <summary>
 /// Link sem senha para um contato acessar uma única solicitação (RF-POR-08, segurança §5.3). O token em claro existe só
-/// no retorno de <see cref="Emitir"/> (vai no e-mail); no banco fica o SHA-256. "Reemitir revoga o anterior" e a
-/// revogação ao remover o contato são orquestradas pela Application.
+/// no retorno de <see cref="Emitir"/> (vai no e-mail); no banco fica o SHA-256. O que o link novo faz com os
+/// anteriores (o do aviso os substitui, o emitido à mão os revoga) e a revogação ao remover o contato são orquestrados pela
+/// Application.
 /// </summary>
 public sealed class AcessoPortal : RaizComCliente
 {
+    /// <summary>
+    /// Quanto o acesso substituído ainda vale para a sessão que ele já abriu: os 60 minutos da sessão de link, a tolerância
+    /// de relógio dela e uma folga (segurança §5.3).
+    /// </summary>
+    public static readonly TimeSpan SobrevidaDaSessao = TimeSpan.FromMinutes(61);
+
+    /// <summary>Marca do <see cref="TokenHash"/> de um acesso substituído: tem caracteres que nenhum hash de token tem.</summary>
+    private const string MarcaSubstituido = "substituido:";
+
+    private const int TamanhoHash = 64;
+
     private AcessoPortal(Guid id, Guid tenantId, Guid clienteId)
         : base(id, tenantId, clienteId)
     {
@@ -25,7 +37,10 @@ public sealed class AcessoPortal : RaizComCliente
 
     public Guid ContatoId { get; private set; }
 
-    /// <summary>SHA-256 do token, em hexadecimal minúsculo (64 caracteres). Chave de busca na troca do link por sessão.</summary>
+    /// <summary>
+    /// SHA-256 do token, em hexadecimal minúsculo (64 caracteres). Chave de busca na troca do link por sessão. No acesso
+    /// substituído, um texto do mesmo tamanho que não é hash de token nenhum.
+    /// </summary>
     public string TokenHash { get; private set; }
 
     public DateTimeOffset EmitidoEm { get; private set; }
@@ -36,7 +51,14 @@ public sealed class AcessoPortal : RaizComCliente
 
     public bool Revogado => RevogadoEm is not null;
 
+    /// <summary>Um aviso mais novo levou outro link: este não abre mais, e só a sessão que ele já abriu continua.</summary>
+    public bool Substituido => TokenHash.StartsWith(MarcaSubstituido, StringComparison.Ordinal);
+
     /// <summary>Emite o acesso com um token aleatório de 32 bytes (CSPRNG, base64url) válido por <paramref name="validade"/>.</summary>
+    /// <param name="ultimaEmissao">
+    /// O <see cref="EmitidoEm"/> do último link da mesma solicitação e contato, em qualquer situação. O novo fica sempre
+    /// depois dele, mesmo com o relógio desta instância atrasado: a ordem dos links é a ordem das emissões.
+    /// </param>
     public static AcessoPortalEmitido Emitir(
         Guid id,
         Guid tenantId,
@@ -44,11 +66,14 @@ public sealed class AcessoPortal : RaizComCliente
         Guid solicitacaoId,
         Guid contatoId,
         DateTimeOffset agora,
-        TimeSpan validade)
+        TimeSpan validade,
+        DateTimeOffset? ultimaEmissao = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(validade, TimeSpan.Zero);
         var token = TokenSeguro.Gerar();
-        var emitidoEm = agora.ToUniversalTime();
+        var emitidoEm = EmMicrossegundos(agora);
+        if (ultimaEmissao is { } ultima && emitidoEm <= ultima)
+            emitidoEm = EmMicrossegundos(ultima).AddMicroseconds(1);
         var acesso = new AcessoPortal(id, tenantId, clienteId)
         {
             SolicitacaoId = Ids.Obrigatorio(solicitacaoId, nameof(solicitacaoId)),
@@ -72,4 +97,32 @@ public sealed class AcessoPortal : RaizComCliente
 
     /// <summary>Revoga o acesso; revogar de novo mantém o instante original.</summary>
     public void Revogar(DateTimeOffset agora) => RevogadoEm ??= agora.ToUniversalTime();
+
+    /// <summary>
+    /// Fecha o link sem derrubar a sessão que ele já abriu (F23, D1): o token deixa de achar o acesso, e a validade encurta
+    /// para <see cref="SobrevidaDaSessao"/>. Não mexe num revogado nem num já substituído.
+    /// </summary>
+    public void Substituir(DateTimeOffset agora)
+    {
+        if (Revogado || Substituido)
+            return;
+        TokenHash = $"{MarcaSubstituido}{Id:N}".PadRight(TamanhoHash, '-');
+        var limite = agora.ToUniversalTime() + SobrevidaDaSessao;
+        if (limite < ExpiraEm)
+            ExpiraEm = limite;
+    }
+
+    /// <summary>Emitido antes do outro, da mesma solicitação e contato; no mesmo instante, decide o Id.</summary>
+    public bool EmitidoAntesDe(AcessoPortal outro)
+    {
+        ArgumentNullException.ThrowIfNull(outro);
+        return (EmitidoEm, Id).CompareTo((outro.EmitidoEm, outro.Id)) < 0;
+    }
+
+    /// <summary>A precisão do banco: abaixo dela, a ordem se perderia na gravação.</summary>
+    private static DateTimeOffset EmMicrossegundos(DateTimeOffset instante)
+    {
+        var utc = instante.ToUniversalTime();
+        return utc.AddTicks(-(utc.Ticks % TimeSpan.TicksPerMicrosecond));
+    }
 }

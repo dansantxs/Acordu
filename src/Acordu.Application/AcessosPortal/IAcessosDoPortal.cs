@@ -14,7 +14,16 @@ public interface IAcessosDoPortal
     /// <summary>Links de acesso do contato ainda não revogados, em todas as solicitações.</summary>
     Task<IReadOnlyList<AcessoPortal>> LinksNaoRevogadosAsync(Guid contatoId, CancellationToken cancellationToken = default);
 
-    /// <summary>Links de acesso do contato a uma solicitação ainda não revogados. Quem decide por eles trava a solicitação antes.</summary>
+    /// <summary>
+    /// Links de acesso do contato a uma solicitação ainda não revogados, com os já substituídos (a sessão deles pode estar
+    /// aberta). Quem decide por eles trava a solicitação antes; a leitura é sempre a do banco: a instância lida antes no
+    /// mesmo escopo deixa de valer, com a mudança que ainda não foi gravada.
+    /// </summary>
     Task<IReadOnlyList<AcessoPortal>> LinksNaoRevogadosAsync(
         Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// O instante do último link do contato para a solicitação, também revogado, vencido ou substituído; nulo sem nenhum.
+    /// </summary>
+    Task<DateTimeOffset?> UltimaEmissaoAsync(Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default);
 }

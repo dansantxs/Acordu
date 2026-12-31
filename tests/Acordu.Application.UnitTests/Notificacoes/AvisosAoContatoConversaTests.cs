@@ -56,11 +56,13 @@ public sealed class AvisosAoContatoConversaTests
     {
         var calendarios = new CalendariosFixos(_tenant.Id);
         var tenantAtual = new TenantFixo(_tenant);
+        var relogio = new RelogioDoTenant(calendarios, new RelogioFixo(Agora));
         return new AvisosAoContato(
-            _solicitacoes, _clientes, new Repositorio<Interacao>(), _acessos, new AcessosFalsos(), new VinculosFalsos(),
+            _solicitacoes, _clientes, new Repositorio<Interacao>(),
+            new LinksDoContato(_acessos, new AcessosFalsos(), _trava, relogio, _unidade, new FalhasFalsas()), new VinculosFalsos(),
             _novasConversas, _conversas, _registros, tenantAtual, new SeletorDeCanal([_canal]), OpcoesEmailEntrada.DaConfiguracao(dominio),
             new EnderecosPublicos(new Uri("https://app.acordu.app.br")),
-            new RelogioDoTenant(calendarios, new RelogioFixo(Agora)), _unidade,
+            relogio, _unidade,
             new EnvioATerceiros(tenantAtual, new BloqueadosFalsos(), new OrigemFalsa()),
             _trava);
     }
@@ -139,14 +141,16 @@ public sealed class AvisosAoContatoConversaTests
         _trava.AoTravar = () =>
         {
             _novasConversas.Itens.Should().ContainSingle();
-            _unidade.Salvamentos.Should().Be(1);
-            _acessos.Itens.Should().BeEmpty();
+            // A segunda trava é a da substituição dos links anteriores (F23b), depois do envio.
+            _unidade.Salvamentos.Should().Be(_trava.Travas);
+            _acessos.Itens.Should().HaveCount(_trava.Travas - 1);
+            _canal.Avisos.Should().HaveCount(_trava.Travas - 1);
         };
         _canal.AoEnviar = () => _unidade.Salvamentos.Should().Be(2, "o save que solta a trava vem antes do envio");
 
         await Montar("entrada.acordu.app.br").TratarAsync(Evento(), CancellationToken.None);
 
-        _trava.Travas.Should().Be(1);
+        _trava.Travas.Should().Be(2);
         _acessos.Itens.Should().ContainSingle();
         _canal.Avisos.Should().ContainSingle();
     }
@@ -470,11 +474,19 @@ public sealed class AvisosAoContatoConversaTests
             Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<AcessoPortal>>([]);
 
+        public Task<DateTimeOffset?> UltimaEmissaoAsync(
+            Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) => Task.FromResult<DateTimeOffset?>(null);
+
         public Task<IReadOnlyList<ConvitePortal>> ConvitesPendentesAsync(Guid contatoId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ConvitePortal>>([]);
 
         public Task<IReadOnlyList<AcessoPortal>> LinksNaoRevogadosAsync(Guid contatoId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<AcessoPortal>>([]);
+    }
+
+    private sealed class FalhasFalsas : IFalhasNosLinks
+    {
+        public void Registrar(Guid solicitacaoId, Exception erro) => throw new InvalidOperationException("Falha inesperada.", erro);
     }
 
     private sealed class VinculosFalsos : IVinculos

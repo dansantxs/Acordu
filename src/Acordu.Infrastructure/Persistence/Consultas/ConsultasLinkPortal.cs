@@ -3,7 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.Persistence.Consultas;
 
-/// <summary>Links válidos de uma solicitação, com o nome do contato (sem o token, que só existe na emissão).</summary>
+/// <summary>
+/// Links de uma solicitação que ainda abrem, com o nome do contato (sem o token, que só existe na emissão). O substituído
+/// por um aviso mais novo fica de fora.
+/// </summary>
 public sealed class ConsultasLinkPortal : IConsultasLinkPortal
 {
     private readonly AcorduDbContext _db;
@@ -32,7 +35,7 @@ public sealed class ConsultasLinkPortal : IConsultasLinkPortal
             .Where(c => c.Id == clienteId)
             .SelectMany(c => c.Contatos)
             .ToDictionaryAsync(c => c.Id, c => c.Nome, cancellationToken);
-        return [.. acessos.Select(a => new LinkPortalDto(
+        return [.. acessos.Where(a => !a.Substituido).Select(a => new LinkPortalDto(
             a.Id, a.ContatoId, contatos.GetValueOrDefault(a.ContatoId, string.Empty), a.EmitidoEm, a.ExpiraEm))];
     }
 }

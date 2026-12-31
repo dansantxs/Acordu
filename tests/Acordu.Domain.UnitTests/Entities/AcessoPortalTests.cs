@@ -88,4 +88,80 @@ public sealed class AcessoPortalTests
         acesso.Revogar(Brasilia(7, 9));
         acesso.EstaValido(Brasilia(7, 10)).Should().BeFalse();
     }
+
+    [Fact] // F23-114 e F23-115
+    public void Substituir_TokenNaoAbreEASessaoSegueAteOFimDela()
+    {
+        var (acesso, token) = Emitir();
+        var agora = Brasilia(7, 9);
+
+        acesso.Substituir(agora);
+
+        acesso.Substituido.Should().BeTrue();
+        acesso.Revogado.Should().BeFalse();
+        acesso.Validar(token, agora).Should().BeFalse();
+        acesso.TokenHash.Should().HaveLength(64).And.NotMatchRegex("^[0-9a-f]{64}$");
+        acesso.EstaValido(agora.AddMinutes(60).AddSeconds(59)).Should().BeTrue();
+        acesso.EstaValido(agora.AddMinutes(61)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Substituir_DeNovoOuVencendoAntes_NaoEstendeAValidade()
+    {
+        var (acesso, _) = Emitir();
+        acesso.Substituir(Brasilia(7, 9));
+        var expira = acesso.ExpiraEm;
+
+        acesso.Substituir(Brasilia(7, 10));
+
+        acesso.ExpiraEm.Should().Be(expira);
+        var (quaseVencido, _) = Emitir();
+        var original = quaseVencido.ExpiraEm;
+        quaseVencido.Substituir(original.AddMinutes(-10));
+        quaseVencido.ExpiraEm.Should().Be(original);
+    }
+
+    [Fact] // F23-116
+    public void Revogar_Substituido_CortaASessao()
+    {
+        var (acesso, _) = Emitir();
+        acesso.Substituir(Brasilia(7, 9));
+
+        acesso.Revogar(Brasilia(7, 9));
+
+        acesso.EstaValido(Brasilia(7, 9)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Substituir_Revogado_NaoMuda()
+    {
+        var (acesso, token) = Emitir();
+        acesso.Revogar(Brasilia(7, 9));
+
+        acesso.Substituir(Brasilia(7, 10));
+
+        acesso.Substituido.Should().BeFalse();
+        acesso.TokenHash.Should().Be(AcessoPortal.HashDoToken(token));
+        acesso.ExpiraEm.Should().Be(Brasilia(6, 10) + TrintaDias);
+    }
+
+    [Theory] // F23-117: relógio parado, atrasado, com fração abaixo do microssegundo e adiantado
+    [InlineData(0)]
+    [InlineData(-50_000_000)]
+    [InlineData(5)]
+    [InlineData(50_000_000)]
+    public void Emitir_DepoisDeOutro_FicaSempreDepoisNaPrecisaoDoBanco(long ticksDoRelogio)
+    {
+        var primeiro = Emitir().Acesso;
+
+        var segundo = AcessoPortal.Emitir(
+            Guid.NewGuid(), Calendarios.Tenant, Contratos.Cliente, primeiro.SolicitacaoId, primeiro.ContatoId,
+            Brasilia(6, 10).AddTicks(ticksDoRelogio), TrintaDias, primeiro.EmitidoEm).Acesso;
+
+        segundo.EmitidoEm.Should().BeOnOrAfter(primeiro.EmitidoEm.AddMicroseconds(1));
+        (segundo.EmitidoEm.Ticks % TimeSpan.TicksPerMicrosecond).Should().Be(0);
+        primeiro.EmitidoAntesDe(segundo).Should().BeTrue();
+        segundo.EmitidoAntesDe(primeiro).Should().BeFalse();
+        primeiro.EmitidoAntesDe(primeiro).Should().BeFalse();
+    }
 }

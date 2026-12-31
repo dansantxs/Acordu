@@ -104,6 +104,48 @@ public sealed class EnviadorEmailResendTests
         erro.Message.Should().Contain("convite-portal").And.NotContain("marina").And.NotContain("Texto secreto");
     }
 
+    [Theory] // F23b (design do F23, D6): só na recusa certa o link novo do aviso é descartado
+    [InlineData(HttpStatusCode.UnprocessableEntity, true)]
+    [InlineData(HttpStatusCode.Forbidden, true)]
+    [InlineData(HttpStatusCode.TooManyRequests, true)]
+    [InlineData(HttpStatusCode.RequestTimeout, false)]
+    [InlineData(HttpStatusCode.Conflict, false)]
+    [InlineData(HttpStatusCode.InternalServerError, false)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false)]
+    public async Task Enviar_RespostaDeErro_DizSeOEmailCertamenteNaoSaiu(HttpStatusCode status, bool recusado)
+    {
+        using var http = new HttpClient(new HandlerFalso(status));
+
+        var acao = () => new EnviadorEmailResend(http, Opcoes).EnviarAsync(new MensagemEmail("a@b.com", "Oi", "Oi", "aviso-mensagem"));
+
+        var erro = (await acao.Should().ThrowAsync<HttpRequestException>()).Which;
+        (erro is EmailRecusadoException).Should().Be(recusado);
+        erro.StatusCode.Should().Be(status);
+    }
+
+    [Fact] // F23b: o prazo vencido é falha que a outbox conta e repete, e não um cancelamento
+    public async Task Enviar_SemRespostaNoPrazo_LancaTimeoutENaoCancelamento()
+    {
+        using var http = new HttpClient(new HandlerMudo()) { Timeout = TimeSpan.FromMilliseconds(50) };
+        var enviador = new EnviadorEmailResend(http, Opcoes);
+        var mensagem = new MensagemEmail("a@b.com", "Oi", "Oi", "aviso-mensagem");
+
+        var semResposta = () => enviador.EnviarAsync(mensagem);
+        await semResposta.Should().ThrowAsync<TimeoutException>();
+
+        var cancelado = () => enviador.EnviarAsync(mensagem, new CancellationToken(canceled: true));
+        await cancelado.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    private sealed class HandlerMudo : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException("Nunca responde.");
+        }
+    }
+
     [Fact]
     public void Criar_SemChave_LancaExcecao()
     {
