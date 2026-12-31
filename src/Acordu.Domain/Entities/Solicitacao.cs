@@ -56,6 +56,9 @@ public sealed class Solicitacao : RaizComCliente
 
     public Guid? ContatoId { get; private set; }
 
+    /// <summary>Última troca do contato (RF-SOL-16); nulo se ele é o da abertura.</summary>
+    public DateTimeOffset? ContatoTrocadoEm { get; private set; }
+
     public Guid? ContratoId { get; private set; }
 
     public Guid? CategoriaId { get; private set; }
@@ -228,6 +231,24 @@ public sealed class Solicitacao : RaizComCliente
 
         ContratoId = contratoId;
         Registrar(new SolicitacaoContratoAlterado(Id, TenantId, ClienteId, anterior, contratoId));
+    }
+
+    /// <summary>
+    /// Troca o contato, ou define o de uma solicitação que não tinha (RF-SOL-16). O mesmo contato não muda nada, em
+    /// qualquer status (F23-71); fora isso, não é permitido em estado final. RESOLVIDA pode: o novo aprova a entrega, e o
+    /// prazo do fechamento não muda. A Application garante contato ativo do mesmo cliente e revoga os links do anterior.
+    /// </summary>
+    public void TrocarContato(Guid contatoId, DateTimeOffset agora)
+    {
+        var novo = Ids.Obrigatorio(contatoId, nameof(contatoId));
+        if (novo == ContatoId)
+            return;
+        GarantirNaoFinalizada(nameof(TrocarContato));
+
+        var anterior = ContatoId;
+        ContatoId = novo;
+        ContatoTrocadoEm = agora.ToUniversalTime();
+        Registrar(new SolicitacaoContatoAlterado(Id, TenantId, ClienteId, anterior, novo, ContatoTrocadoEm.Value));
     }
 
     public void Iniciar(DateTimeOffset agora)

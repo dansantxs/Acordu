@@ -58,3 +58,10 @@ public sealed record PrimeiraRespostaRegistrada(
 /// <summary>Contrato da solicitação trocado ou removido (auditoria). O SLA já foi recalculado na própria solicitação.</summary>
 public sealed record SolicitacaoContratoAlterado(
     Guid SolicitacaoId, Guid TenantId, Guid ClienteId, Guid? Anterior, Guid? ContratoId) : IEventoDominio;
+
+/// <summary>
+/// Contato da solicitação trocado, ou definido em quem não tinha (<see cref="Anterior"/> nulo). Só identificadores: vai à
+/// auditoria sem o nome de nenhum dos dois (RNF-PRIV-04).
+/// </summary>
+public sealed record SolicitacaoContatoAlterado(
+    Guid SolicitacaoId, Guid TenantId, Guid ClienteId, Guid? Anterior, Guid ContatoId, DateTimeOffset Em) : IEventoDominio;
