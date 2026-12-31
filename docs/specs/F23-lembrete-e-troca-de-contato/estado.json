@@ -1,7 +1,7 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "IMPLEMENTANDO",
+  "etapa": "TESTANDO",
   "branch": "feat/F23b-link-substituido",
   "pr": {
     "id": "F23b",
@@ -33,9 +33,10 @@
     "Prazos do Scheduler e do Cloud Run a conferir no F23f",
     "Preferências regravam a lista sem a categoria desconhecida até o F23g (D9)",
     "F23b: falhas sem resposta repetidas deixam até seis links abrindo, até um aviso sair (D6)",
-    "F23b: inativar ou anonimizar no meio da substituição pode deixar um link sem revogar; não abre com o contato inativo, mas volta a abrir se ele for reativado",
-    "F23b: o adaptador SMTP não distingue a recusa; toda falha dele conta como não se sabe"
+    "F23b: inativar ou anonimizar no instante em que o aviso emite o link pode deixá-lo sem revogar; não abre com o contato inativo, mas volta a abrir se ele for reativado",
+    "F23b: o adaptador SMTP não distingue a recusa; toda falha dele conta como não se sabe",
+    "F23b, rollback: a versão anterior lista o link substituído por até 61 minutos, e revogar por ele não corta a sessão dos substituídos"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T23:16:52Z"
+  "atualizadoEm": "2026-12-31T23:35:09Z"
 }

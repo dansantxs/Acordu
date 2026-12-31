@@ -7,11 +7,15 @@
 - **Várias falhas sem resposta** deixam mais de um link abrindo, até um aviso sair e substituir todos. É a D6.
 - **Revogar pelo Id de um link já revogado** não muda os outros, como o design manda. A trilha registra a ação, como antes, com `revogados` vazio.
 - **Leitura dos links do par** (`LinksNaoRevogadosAsync(solicitacaoId, contatoId)`) agora é sempre a do banco: descarta a instância já rastreada, senão o EF devolveria a de antes da trava.
-- **Inativar e anonimizar não pegam a trava**, como no F23a. Se gravam no meio da substituição, ela relê e tenta de novo; se for a substituição que grava antes, a inativação recebe `409`, como já podia acontecer. O link que um aviso emite nesse instante fica sem revogar, mas não abre com o contato inativo; se o contato for reativado, volta a abrir até vencer.
+- **Inativar e anonimizar não pegam a trava**, como no F23a, e isso tem dois efeitos:
+  - na **emissão**: se a inativação leu os links antes de o aviso gravar o novo, esse fica sem revogar. Não abre com o contato inativo, mas volta a abrir se ele for reativado, até vencer;
+  - na **substituição**: se a inativação grava no meio, a substituição relê e tenta de novo; se é a substituição que grava antes, a inativação recebe `409`, como já podia acontecer. Nenhum link fica sem revogar por isso.
+- **Falha do acerto no banco** (devolução 1): um erro de SQL na trava ou na leitura deixava a transação abortada no escopo da mensagem. A segunda tentativa e os manipuladores seguintes falhavam, e o e-mail saía de novo. Agora cada falha é desfeita por `IAcessosDoPortal.DesfazerAsync`. Preferi isso a um escopo próprio porque não abre outra conexão por aviso nem repete na Application a montagem do tenant, e só esquece os links do par: o que mais estiver pendente no contexto fica.
 
 ## Para o testador
 
 - `Apoio/EnvioControlado`: outra Api em que cada envio para até o teste soltar (`parar: true`) ou lança `Erro`. O que sai vai para a `CaixaDeEmails`.
+- `LinkSubstituidoFalhaNoBancoTests`: o comando do acerto falha no próprio Postgres (erro na trava, na leitura ou na gravação, ou conexão derrubada), uma ou duas vezes.
 - O relógio dos testes é parado: dois links emitidos nele diferem em 1 microssegundo.
 - Para reenviar um aviso que falhou, sem esperar o horário: `ProcessadorOutbox.ProcessarAsync([id])`.
 - Falta o lembrete do F23-114: a rotina só existe no F23f. Ela usa o mesmo caminho.
