@@ -1,7 +1,7 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "REVISANDO",
+  "etapa": "IMPLEMENTANDO",
   "branch": "feat/F23b-link-substituido",
   "pr": {
     "id": "F23b",
@@ -18,8 +18,8 @@
     }
   ],
   "contadores": {
-    "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "devolucoesNaEtapa": 1,
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -37,5 +37,5 @@
     "F23b: o adaptador SMTP não distingue a recusa; toda falha dele conta como não se sabe"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T23:13:53Z"
+  "atualizadoEm": "2026-12-31T23:16:52Z"
 }
