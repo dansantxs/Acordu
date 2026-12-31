@@ -9,7 +9,7 @@
   },
   "feitos": [],
   "contadores": {
-    "devolucoesNaEtapa": 0,
+    "devolucoesNaEtapa": 1,
     "rodadasNoPr": 0
   },
   "verificacao": [
@@ -20,5 +20,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T18:11:32Z"
+  "atualizadoEm": "2026-12-31T18:24:46Z"
 }
