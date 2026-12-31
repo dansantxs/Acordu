@@ -1,6 +1,6 @@
 # Acordu — Estado
 
-Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 31/12/2026 (deploy do F22).
+Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O histórico está no git, nos PRs e no registro dos designs. Atualizado em 31/12/2026 (spec do F23).
 
 ## Em revisão
 
@@ -8,7 +8,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Marco em andamento
 
-Nenhum. O próximo sai do `/fabrica:roadmap`.
+**F23 — lembrete ao cliente e troca do contato da solicitação** (#319 e #411; [spec](specs/F23-lembrete-e-troca-de-contato/spec.md), [design](specs/F23-lembrete-e-troca-de-contato/design.md)): G1 no chat em 31/12 ("Lembrete ao cliente", "Incluir a troca"). 125 cenários em 9 PRs (F23a a F23i). Spec e design em revisão (PR #417, branch `docs/F23-spec`): o merge é o G2, com as 6 perguntas da spec §4 e a D1 e a D2 do design. Cuidados de deploy: um com o F23a antes do que leva o F23c (e o F23g), e os limites do plano do Resend conferidos antes do deploy do F23i.
 
 ## Marco concluído
 
