@@ -9,7 +9,8 @@
 - **Nome digitado:** ignora maiúsculas, acentos, espaços repetidos ou nas pontas, caracteres invisíveis e a diferença entre apóstrofo reto e curvo. Vazio nunca confere.
 - **Sem resposta do servidor (rede ou 5xx):** a janela diz que não dá para saber se foi anonimizado, e a ficha é relida. Repetir é seguro.
 - **Outra pessoa anonimizou antes:** a janela diz que já está anonimizado, sem aviso de sucesso.
-- **Quem é o contato:** a janela mostra o e-mail e o cargo logo abaixo do título, no começo da descrição que o leitor de tela diz ao abrir. Sem os dois, não há linha. Na lista, os botões de dois contatos com o mesmo nome continuam com o mesmo nome acessível: "Editar" e "Inativar" também só usam o nome, e não há padrão para diferenciar.
+- **Quem é o contato:** a janela mostra o e-mail, o cargo e, se for o caso, "contato inativo" logo abaixo do título, no começo da descrição que o leitor de tela diz ao abrir. Ativo sem e-mail nem cargo não tem linha. Na lista, os botões de dois contatos com o mesmo nome continuam com o mesmo nome acessível: "Editar" e "Inativar" também só usam o nome, e não há padrão para diferenciar.
+- **Janela e "Voltar" do navegador:** seguir o link para outro cliente e voltar não a reabre, porque a rota (`routes/_app/clientes/$id.tsx`) já dá `key={id}` à ficha. Há teste, que falha sem a `key`.
 - **Cache do navegador:** ao anonimizar, ou ao descobrir que o contato já estava anonimizado, o que está na tela é lido de novo e o que ficou guardado de telas fechadas é removido (menos a sessão e o que está sendo lido naquele momento, que é só marcado para reler).
 - **Prévia e e-mail:** o e-mail faz parte da chave da prévia. Se ele mudar com a janela aberta, ela é conferida de novo e o botão fica bloqueado até chegar. Outras mudanças do contato não mexem no que a prévia busca.
 - **Sem foco automático no campo:** o foco entra na janela, para o leitor de tela dizer o texto antes.

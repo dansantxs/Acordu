@@ -1,11 +1,11 @@
 {
   "marco": "F22",
   "issue": 316,
-  "etapa": "REVISANDO",
+  "etapa": "AGUARDANDO_MERGE",
   "branch": "feat/F22d-previa-tela-politica",
   "pr": {
     "id": "F22d",
-    "numero": null
+    "numero": 415
   },
   "feitos": [
     {
@@ -27,7 +27,7 @@
   ],
   "contadores": {
     "devolucoesNaEtapa": 0,
-    "rodadasNoPr": 0
+    "rodadasNoPr": 1
   },
   "verificacao": [
     "node scripts/conferir-specs.mjs"
@@ -36,7 +36,10 @@
     "G1": "Portão G1: \"Anonimizar contato\" (chat, 29/12/2026)",
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
-  "ressalvas": [],
+  "ressalvas": [
+    "Leitor de tela, Firefox e Safari à mão",
+    "Busca de outros cadastros pelo e-mail não medida em empresa grande"
+  ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T11:46:23Z"
+  "atualizadoEm": "2026-12-31T12:00:12Z"
 }
