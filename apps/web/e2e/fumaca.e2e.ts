@@ -1053,7 +1053,8 @@ test('AnonimizarContato_SoPeloTecladoNosDoisTemasEEm375px_SemViolacaoDeCspNemDeA
     // F22d (F22-55 a F22-59, F22-62, F22-63), com a API de verdade: a prévia, a confirmação e a ficha depois.
     test.setTimeout(120_000)
     const nome = 'José Antônio da Conceição'
-    const email = `jose.${sufixo}@exemplo.com`
+    // Longo de propósito: a janela mostra o e-mail e não pode estourar em 375 px.
+    const email = `jose.${sufixo}@departamento-de-compras-e-manutencao.oficina-conceicao.exemplo.com`
     const entrada = await request.post('/api/v1/auth/login', { data: { email: conta.email, senha: conta.senha } })
     expect(entrada.ok(), await entrada.text()).toBe(true)
     const { accessToken } = (await entrada.json()) as { accessToken: string }
@@ -1099,6 +1100,7 @@ test('AnonimizarContato_SoPeloTecladoNosDoisTemasEEm375px_SemViolacaoDeCspNemDeA
     const abrir = async () => {
         await tabAte(page, page.getByRole('button', { name: `Anonimizar ${nome}` }), 60)
         await page.keyboard.press('Enter')
+        await expect(janela.getByText(`${email} · Gerente de compras`)).toBeVisible()
         await expect(janela.getByText(/contato de 1 solicitação em aberto/)).toBeVisible()
         await expect(janela.getByText(/2 e-mails na triagem/)).toBeVisible()
         await expect(janela.getByRole('link', { name: /^Oficina e Funilaria/ })).toBeVisible()

@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { pode } from '@/features/casca/navegacao'
 import { ehFalhaDeRede, mensagemDeErro } from '@/shared/api/mensagens'
@@ -44,6 +44,19 @@ const mensagemDaFalha = (erro: unknown) =>
         : (mensagemNaFicha(erro) ?? 'Algo deu errado. Tente de novo.')
 
 /**
+ * O nome também está fora da ficha: conversas, atividade, sino, busca. O que está na tela é lido de novo, sem piscar; o que
+ * ficou guardado de telas já fechadas sai do navegador, para não reaparecer nem por um instante. Ficam a sessão, que não
+ * tem contato, e o que está sendo lido agora.
+ */
+function esquecerONome(consultas: QueryClient) {
+    consultas.removeQueries({
+        type: 'inactive',
+        predicate: (c) => c.queryKey[0] !== 'sessao' && c.state.fetchStatus === 'idle',
+    })
+    void consultas.invalidateQueries({ predicate: (c) => c.queryKey[0] !== 'previa-anonimizacao' })
+}
+
+/**
  * Confirmação de anonimizar um contato (RF-CLI-12, F22d; design do F22, D8): diz o que some e o que fica, mostra a prévia e só
  * libera o botão com o nome digitado **e** a prévia na tela, para ninguém confirmar sem ver os avisos. O que acontece com a
  * conta do portal sai sempre como condição ("se não tiver outro uso"): a tela não sabe, nem pode dizer (F22-28).
@@ -78,15 +91,15 @@ export function JanelaAnonimizarContato({
             aoAnonimizado()
             // Sem o nome: o aviso fica na tela e no leitor depois de os dados serem apagados (F22-59).
             avisar('Contato anonimizado.')
-            // Conversas, atividade e sino guardados no navegador ainda têm o nome.
-            void consultas.invalidateQueries({ predicate: (c) => c.queryKey[0] !== 'clientes' })
+            esquecerONome(consultas)
         },
-        onError: async (erro) => {
+        onError: async (erro, enviado) => {
             if (ehConflito(erro)) {
                 await relerNoConflito(erro)
-                const agora = consultas.getQueryData(consultaCliente(cliente.id).queryKey)
-                // Outra pessoa pode tê-lo anonimizado: aí não há prévia.
-                if (!agora?.contatos.some((c) => c.id === doCadastro.id && c.anonimizadoEm)) await previa.refetch()
+                const ficha = consultas.getQueryData(consultaCliente(cliente.id).queryKey)
+                const agora = ficha?.contatos.find((c) => c.id === enviado.id)
+                // Anonimizado por outra pessoa não tem prévia; com outro e-mail, a chave muda e ela é lida sozinha.
+                if (!agora || (!agora.anonimizadoEm && agora.email === enviado.email)) await previa.refetch()
             } else if (semResposta(erro))
                 void consultas.invalidateQueries({ queryKey: consultaCliente(cliente.id).queryKey })
         },
@@ -97,11 +110,17 @@ export function JanelaAnonimizarContato({
     const contato = envio.isPending ? envio.variables : doCadastro
     const anonimizado = Boolean(contato.anonimizadoEm)
     const previa = useQuery({
-        ...consultaPreviaAnonimizacao(cliente.id, contato.id),
+        ...consultaPreviaAnonimizacao(cliente.id, contato),
         enabled: !anonimizado,
     })
+    // Já anonimizado por outra pessoa, ou por um envio cuja resposta se perdeu.
+    useEffect(() => {
+        if (anonimizado) esquecerONome(consultas)
+    }, [anonimizado, consultas])
     const conferida = previa.isSuccess && !previa.isFetching
     const liberado = conferida && mesmoNome(digitado, contato.nome)
+
+    const identificacao = [contato.email, contato.cargo].filter(Boolean).join(' · ')
 
     if (anonimizado)
         return (
@@ -126,6 +145,8 @@ export function JanelaAnonimizarContato({
             descritaPor={descricao}
         >
             <div id={descricao} className="flex flex-col gap-3 text-sm text-suave">
+                {/* Quem é, para não confundir duas pessoas com o mesmo nome. */}
+                {identificacao && <p className="font-semibold wrap-anywhere text-tinta">{identificacao}</p>}
                 <p>
                     <strong className="font-semibold text-tinta">Não tem volta.</strong> O nome, o e-mail, o telefone e
                     o cargo são apagados, e o histórico passa a mostrar “Contato removido” e um número.

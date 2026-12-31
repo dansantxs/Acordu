@@ -513,19 +513,25 @@ describe('confirmação: envio (F22-59, F22-60, F22-62)', () => {
         )
         await abrir('/clientes/c1?secao=contatos')
         const usuario = userEvent.setup()
-        await usuario.click(confirmar(await pronta(usuario)))
+        const janela = await pronta(usuario)
+        const sino = () => estado.de('GET', '/api/v1/notificacoes').length
+        await waitFor(() => expect(sino()).toBeGreaterThan(0))
+        const antes = sino()
+        await usuario.click(confirmar(janela))
         expect(await screen.findByText(/Este contato já está anonimizado/)).toBeInTheDocument()
         expect(textosDosAvisos()).toEqual([])
+        await waitFor(() => expect(sino()).toBeGreaterThan(antes))
     })
 })
 
 /** A janela aberta enquanto outra pessoa mexe na ficha: o sinal do tempo real relê o cliente (ADR 0009). */
 describe('confirmação aberta e a ficha relida pelo tempo real (F22-55, F22-59)', () => {
-    async function comSinal() {
+    async function comSinal(previa: () => Response = () => json(NADA)) {
         let sinais: ReadableStreamDefaultController<Uint8Array> | undefined
         const estado = app(
             {},
             {
+                [`GET ${ROTA}`]: () => previa(),
                 'GET /api/v1/eventos': () =>
                     new Response(
                         new ReadableStream<Uint8Array>({
@@ -537,7 +543,7 @@ describe('confirmação aberta e a ficha relida pelo tempo real (F22-55, F22-59)
                     ),
             },
         )
-        await abrir('/clientes/c1?secao=contatos')
+        const roteador = await abrir('/clientes/c1?secao=contatos')
         const usuario = userEvent.setup()
         const janela = await pronta(usuario)
         await vi.waitFor(() => expect(sinais).toBeDefined())
@@ -545,7 +551,7 @@ describe('confirmação aberta e a ficha relida pelo tempo real (F22-55, F22-59)
             estado.servidor.atual = { ...estado.servidor.atual, versao: '2', contatos }
             sinais!.enqueue(new TextEncoder().encode('event: mudanca\ndata: {"tipo":"cliente","id":"c1"}\n\n'))
         }
-        return { ...estado, usuario, janela, mudar }
+        return { ...estado, usuario, janela, mudar, consultas: roteador.options.context.consultas }
     }
 
     it('Janela_OContatoMudaDeNome_BloqueiaONomeJaDigitadoENadaVai', async () => {
@@ -557,6 +563,30 @@ describe('confirmação aberta e a ficha relida pelo tempo real (F22-55, F22-59)
         expect(confirmar(janela)).toBeDisabled()
         await usuario.type(campo(janela), '{Enter}')
         expect(gravacoes()).toHaveLength(0)
+    })
+
+    it('Janela_OContatoMudaDeEmail_ConfereDeNovoAntesDeLiberar', async () => {
+        let itensNaTriagem = 0
+        const { previas, janela, mudar } = await comSinal(() => json({ ...NADA, itensNaTriagem }))
+        expect(previas()).toHaveLength(1)
+        itensNaTriagem = 4
+        mudar([{ ...contato('k1', 'José Antônio'), email: 'novo@bomgrao.com' }, padaria.contatos[1]!])
+        expect(await within(janela).findByText(/Há 4 e-mails na triagem/, undefined, { timeout: 3000 })).toBeVisible()
+        expect(janela).toHaveAccessibleDescription(/novo@bomgrao\.com/)
+        expect(previas()).toHaveLength(2)
+        expect(confirmar(janela)).toBeEnabled()
+    })
+
+    it('Janela_OutraPessoaAnonimiza_ReleOSinoEEsqueceOQueFicouGuardado', async () => {
+        const { de, mudar, consultas } = await comSinal()
+        consultas.setQueryData(['solicitacoes', 's1'], { contato: 'José Antônio' })
+        const sino = () => de('GET', '/api/v1/notificacoes').length
+        await waitFor(() => expect(sino()).toBeGreaterThan(0))
+        const antes = sino()
+        mudar([comRotulo('k1'), padaria.contatos[1]!])
+        await screen.findByText(/já está anonimizado/, undefined, { timeout: 3000 })
+        await waitFor(() => expect(sino()).toBeGreaterThan(antes))
+        expect(consultas.getQueryData(['solicitacoes', 's1'])).toBeUndefined()
     })
 
     it('Janela_OutraPessoaAnonimiza_DizQueJaFoiSemPedido', async () => {
@@ -592,7 +622,9 @@ it('Confirmar_DoisContatosComOMesmoNome_VaiParaOEscolhido (F22-55)', async () =>
 // F22-59: o nome também está fora da ficha (sino, conversas, busca): o que o navegador guardou é lido de novo.
 it('Confirmar_Sucesso_ReleTambemOQueEstaForaDaFicha', async () => {
     const { de } = app()
-    await abrir('/clientes/c1?secao=contatos')
+    const { consultas } = (await abrir('/clientes/c1?secao=contatos')).options.context
+    // Uma conversa vista antes e já fechada.
+    consultas.setQueryData(['solicitacoes', 's1'], { contato: 'José Antônio' })
     const usuario = userEvent.setup()
     const janela = await pronta(usuario)
     const sino = () => de('GET', '/api/v1/notificacoes').length
@@ -600,6 +632,25 @@ it('Confirmar_Sucesso_ReleTambemOQueEstaForaDaFicha', async () => {
     const antes = sino()
     await usuario.click(confirmar(janela))
     await waitFor(() => expect(sino()).toBeGreaterThan(antes))
+    expect(consultas.getQueryData(['solicitacoes', 's1'])).toBeUndefined()
+})
+
+it.each([
+    ['ComEmailECargo', {}, 'k1@bomgrao.com · Gerente'],
+    ['SemCargo', { cargo: null }, 'k1@bomgrao.com'],
+    ['SemEmail', { email: '' }, 'Gerente'],
+    ['SemNenhum', { email: '', cargo: null }, null],
+])('Janela_Contato%s_MostraQuemEAntesDoTexto (F22-55)', async (_, dados, quem) => {
+    app({ contatos: [{ ...contato('k1', 'José Antônio'), ...dados }, contato('k2', 'José Antônio', false)] })
+    await abrir('/clientes/c1?secao=contatos')
+    const janela = await abrirJanela(userEvent.setup())
+    const paragrafos = [...janela.querySelectorAll('p')].map((p) => p.textContent)
+    expect(paragrafos).not.toContain('')
+    if (quem) {
+        expect(paragrafos[0]).toBe(quem)
+        // Dito pelo leitor de tela logo depois do título.
+        expect(janela).toHaveAccessibleDescription(new RegExp(`^${quem} Não tem volta`))
+    } else expect(paragrafos[0]).toMatch(/^Não tem volta/)
 })
 
 it('Janela_OutraAbaTrocaDeEmpresa_FechaENadaVai (#403)', async () => {

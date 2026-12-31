@@ -136,11 +136,12 @@ export type PreviaAnonimizacao = components['schemas']['PreviaAnonimizacaoDto']
 
 /**
  * O que a confirmação da anonimização mostra (contrato §4.2). Fora da chave `clientes` e sem cache: cada abertura confere de
- * novo, e só a janela decide quando reler. Sem rede, falha na hora em vez de esperar em silêncio.
+ * novo, e só a janela decide quando reler. Sem rede, falha na hora em vez de esperar em silêncio. O e-mail entra na chave porque a
+ * triagem e os outros cadastros são achados por ele: se mudar com a janela aberta, a prévia antiga não vale.
  */
-export function consultaPreviaAnonimizacao(clienteId: string, contatoId: string) {
+export function consultaPreviaAnonimizacao(clienteId: string, { id: contatoId, email }: Pick<Contato, 'id' | 'email'>) {
     return queryOptions({
-        queryKey: ['previa-anonimizacao', clienteId, contatoId],
+        queryKey: ['previa-anonimizacao', clienteId, contatoId, email],
         queryFn: async () =>
             (
                 await api.GET('/api/v1/clientes/{id}/contatos/{contatoId}/anonimizacao', {
