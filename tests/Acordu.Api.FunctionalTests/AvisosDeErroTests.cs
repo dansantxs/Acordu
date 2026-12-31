@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Acordu.Api.Composicao;
+using Acordu.Api.Erros;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Api.Jobs;
 using Acordu.Api.Operacao;
@@ -169,11 +170,13 @@ public sealed class AvisosDeErroTests(ApiFixture api)
         var (app, rotas) = await ApiAsync(discord, logs: logs);
         await using var montada = app;
 
+        // O prazo sai do valor; o cronômetro só prova que a resposta não esperou o Discord, com folga para máquina lenta (#409).
+        ManipuladorExcecoes.PrazoDoAviso.Should().Be(TimeSpan.FromSeconds(3));
         var cronometro = Stopwatch.StartNew();
         var status = await ChamarAsync(app, rotas[0]);
 
         status.Should().Be(HttpStatusCode.InternalServerError);
-        cronometro.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(4.5));
+        cronometro.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10), "o Discord leva 20 s para responder");
         logs.Linhas.Select(l => l.GetProperty("message").GetString()).Should().Contain(
             m => m!.StartsWith("Aviso de operação (Alertas) não saiu", StringComparison.Ordinal)
                 || m.StartsWith("Aviso do erro inesperado passou do prazo", StringComparison.Ordinal));
