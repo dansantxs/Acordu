@@ -4,7 +4,7 @@ export const AREAS_PERMISSAO: { area: string; permissoes: [codigo: string, rotul
         area: 'Clientes',
         permissoes: [
             ['cliente.ver', 'Ver clientes'],
-            ['cliente.gerenciar', 'Cadastrar, editar e inativar clientes e contatos'],
+            ['cliente.gerenciar', 'Cadastrar, editar e inativar clientes e contatos, e anonimizar contatos'],
         ],
     },
     {

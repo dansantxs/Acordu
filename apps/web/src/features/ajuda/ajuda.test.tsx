@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { textoDoFornecedor } from '@/shared/config/fornecedor'
+import { FORNECEDOR, textoDoFornecedor } from '@/shared/config/fornecedor'
 import { reiniciarParaTestes } from '@/shared/sessao/sessao'
 import { abrir, comPerfil, json } from '@/testes/app'
 import { SECOES_AJUDA } from './conteudo'
@@ -110,6 +110,25 @@ describe('ajuda', () => {
         expect(texto).toContain('1.000 linhas e 2 MB')
         expect(texto).toContain('formate a coluna Documento como texto')
         expect(secao.imagens?.map((i) => i.captura)).toContain('importar-clientes')
+    })
+
+    // F22-65
+    it('Ajuda_Clientes_ExplicaInativarEAnonimizarOQuePermaneceEQueNaoTemVolta', async () => {
+        comPerfil(['cliente.ver'])
+        await abrir('/ajuda')
+        const secao = await screen.findByRole('region', { name: 'Clientes' })
+        for (const trecho of [
+            /Inativar tira o acesso ao portal e os avisos, mas guarda os dados dele, e dá para reativar/,
+            /Anonimizar .* apaga o nome, o e-mail, o telefone e o cargo, e não tem volta/,
+            /o histórico continua, com "Contato removido" e um número no lugar do nome/,
+            /O que está escrito nas solicitações e nas mensagens, os anexos e os dados do cliente ficam como estão/,
+        ])
+            expect(secao).toHaveTextContent(trecho)
+        // Só as dicas deste assunto: as outras da seção já citam o produto.
+        const novas = SECOES_AJUDA.find((x) => x.id === 'clientes')!.dicas!.filter((d) => /anonimiz/i.test(d))
+        expect(novas).toHaveLength(3)
+        expect(novas.join(' ')).not.toContain(FORNECEDOR.nome)
+        expect(novas.join(' ')).not.toMatch(/\{\{/)
     })
 
     // F20-73

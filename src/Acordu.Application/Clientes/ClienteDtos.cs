@@ -53,6 +53,16 @@ public sealed record ContatoDto(
     DateTimeOffset? AnonimizadoEm);
 
 /// <summary>
+/// O que a pessoa precisa saber antes de anonimizar um contato (contrato §4.2; F22-56 a F22-58): as solicitações em aberto em
+/// que ele é o contato, os itens da triagem mandados pelo e-mail dele e os outros cadastros da empresa com o mesmo e-mail.
+/// </summary>
+public sealed record PreviaAnonimizacaoDto(
+    int SolicitacoesEmAberto, int ItensNaTriagem, IReadOnlyList<OutroCadastroDto> OutrosCadastros);
+
+/// <summary>Outro contato com o mesmo e-mail, no mesmo cliente ou em outro; <see cref="Ativo"/> é o do contato.</summary>
+public sealed record OutroCadastroDto(Referencia Cliente, bool Ativo);
+
+/// <summary>
 /// Acesso do contato ao portal: <see cref="SituacaoAcessoPortal.Convidado"/> (convite pendente, com a expiração do link
 /// enviado; nula enquanto o e-mail não saiu) ou <see cref="SituacaoAcessoPortal.Ativo"/>.
 /// </summary>

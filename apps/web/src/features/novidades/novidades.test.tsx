@@ -111,6 +111,29 @@ describe('novidades', () => {
         expect(await screen.findByRole('heading', { name: 'Listas em tabela e gráficos' })).toBeInTheDocument()
     })
 
+    // F22-65
+    it('Novidades_DepoisDoF22_ExplicamInativarEAnonimizarOQuePermaneceEQueNaoTemVolta', async () => {
+        const nota = NOTAS.find((n) => n.titulo === 'Anonimize um contato quando ele pedir')!
+        expect(nota.publico).toBe('equipe')
+        const texto = nota.itens.join(' ')
+        for (const trecho of [
+            'Não tem volta',
+            '"Inativar"',
+            'guarda os dados',
+            '"Contato removido"',
+            'anexos não mudam',
+        ])
+            expect(texto).toContain(trecho)
+        expect(texto).not.toContain(FORNECEDOR.nome)
+        expect(texto).not.toContain(NOME_PADRAO_FORNECEDOR)
+        expect(texto).not.toMatch(/\{\{.*fornecedor\}\}/)
+        expect(notasDo('cliente').some((n) => n.data === nota.data)).toBe(false)
+
+        comPerfil([])
+        await abrir('/novidades')
+        expect(await screen.findByRole('heading', { name: nota.titulo })).toBeInTheDocument()
+    })
+
     // F20-74
     it('Novidades_DepoisDoF20_AnunciamSenhaEmailSessoesESegundoFator', async () => {
         const nota = notasDo('equipe').find((n) => n.titulo === 'Sua conta mais segura')!

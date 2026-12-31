@@ -27,6 +27,28 @@ describe('textos legais: prazos e canal que o produto sustenta', () => {
         expect(texto).toMatch(/Troca de e-mail:.*apagado cerca de 30 dias depois/)
     })
 
+    // F22-64: o que a anonimização de um contato apaga, a conta do portal, o que permanece e por quanto tempo, sem confundir
+    // com inativar.
+    it('Privacidade_Versao3_InformaOQueAAnonimizacaoApagaEOQuePermanece', () => {
+        const texto = corpo('privacidade')
+        expect(texto).toMatch(/Contato inativado pelo prestador:.*os dados dele continuam guardados/)
+        expect(texto).toMatch(/A anonimização não tem volta/)
+        expect(texto).toMatch(/O que é apagado na hora: o nome, o e-mail, o telefone e o cargo/)
+        // A conta pode seguir no mesmo prestador, pela equipe ou por outro cadastro (F22-26).
+        expect(texto).toMatch(/o acesso ao portal por esse cadastro, os convites e os links dele deixam de funcionar/)
+        expect(texto).toMatch(/Se tiver, ela continua, sem o acesso ao portal por esse cadastro\./)
+        expect(texto).not.toMatch(/acesso a esse prestador|portal desse prestador/)
+        expect(texto).toMatch(/A conta que você usava para entrar também é apagada.*se não tiver outro uso no Acordu/)
+        expect(texto).toMatch(/O que permanece.*títulos, descrições, mensagens.*os anexos/)
+        expect(texto).toMatch(/triagem ficam até a equipe do prestador tratá-los ou por até 30 dias/)
+        expect(texto).toMatch(/trilha de auditoria, com o IP.*por até 12 meses, sem mostrar o seu nome/)
+        expect(texto).toMatch(/cópias de segurança, por até 14 dias/)
+        expect(texto).toMatch(/registro de entrada de cada e-mail recebido, por 7 dias/)
+        expect(texto).toMatch(/trilha de auditoria guarda, por 12 meses, quem a fez e quando/)
+        expect(texto).toMatch(/por 30 dias, um registro só com identificadores internos/)
+        expect(texto).not.toMatch(/Contato excluído/)
+    })
+
     it('Termos_Prazos_InformaTesteExpurgoEBackup', () => {
         const texto = corpo('termos')
         expect(texto).toMatch(/período de teste de 30 dias/)

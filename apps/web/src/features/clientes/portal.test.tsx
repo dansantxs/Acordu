@@ -54,7 +54,7 @@ describe('ficha: portal, arquivos e movimentos', () => {
         // Sem cliente.gerenciar: só as ações do portal.
         expect(screen.queryByRole('button', { name: 'Editar Marta Souza' })).not.toBeInTheDocument()
 
-        await usuario.click(screen.getByRole('button', { name: 'Convidar Marta Souza para o portal' }))
+        await usuario.click(screen.getByRole('button', { name: 'Convidar para o portal: Marta Souza' }))
         const janela = await screen.findByRole('dialog', { name: 'Convidar para o portal' })
         expect(within(janela).getByRole('radio', { name: /Só as próprias/ })).toBeChecked()
         await usuario.click(within(janela).getByRole('button', { name: 'Enviar convite' }))
@@ -221,7 +221,7 @@ describe('ficha: portal, arquivos e movimentos', () => {
             [`GET /api/v1/clientes/${C}`]: () => json(cliente(null)),
         })
         await abrir(`/clientes/${C}?secao=contatos`)
-        expect(await screen.findByRole('button', { name: 'Convidar Marta Souza para o portal' })).toBeDisabled()
+        expect(await screen.findByRole('button', { name: 'Convidar para o portal: Marta Souza' })).toBeDisabled()
         expect(screen.getByText('Disponível depois que você confirmar seu e-mail.')).toBeInTheDocument()
     })
 

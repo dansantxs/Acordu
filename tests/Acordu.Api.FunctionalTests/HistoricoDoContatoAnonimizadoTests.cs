@@ -486,7 +486,9 @@ public sealed class HistoricoDoContatoAnonimizadoTests(ApiFixture api)
                 _ when rota.Contains("/tarefas/{", StringComparison.Ordinal) => tarefa,
                 _ => Guid.Empty,
             };
-            var caminho = rota.Replace("{id:guid}", id.ToString(), StringComparison.Ordinal);
+            // A prévia da anonimização (F22d) só responde para quem ainda não foi anonimizado: a do colega.
+            var caminho = rota.Replace("{id:guid}", id.ToString(), StringComparison.Ordinal)
+                .Replace("{contatoId:guid}", c.Colega.Id.ToString(), StringComparison.Ordinal);
             (caminho.Contains('{', StringComparison.Ordinal) || (caminho != rota && id == Guid.Empty))
                 .Should().BeFalse("a rota {0} é nova: diga aqui que Id pôr nela", rota);
             if (rota == "/api/v1/recorrencias/alvo")

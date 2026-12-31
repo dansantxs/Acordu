@@ -9,7 +9,8 @@ const MUDOU =
 const MUDOU_NO_FORMULARIO =
     'Este cadastro mudou desde que você abriu a janela. O formulário continua como você deixou: se salvar de novo, todos os campos dele substituem o que foi gravado.'
 
-const ehConflito = (erro: unknown) => erro instanceof ErroApi && erro.status === 409 && erro.tipo === 'conflito-versao'
+export const ehConflito = (erro: unknown) =>
+    erro instanceof ErroApi && erro.status === 409 && erro.tipo === 'conflito-versao'
 
 /**
  * Relê a ficha quando a versão do cliente divergiu, para tentar de novo com a de agora. No `onError`, a mutação espera a

@@ -35,7 +35,7 @@ describe('telas de conta', () => {
             nome: 'Bia',
             senha: 'umasenhaboa',
             versaoTermos: '1',
-            versaoPrivacidade: '2',
+            versaoPrivacidade: '3',
         })
         expect(sessionStorage.getItem('acordu.link.convite')).toBeNull()
     })

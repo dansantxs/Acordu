@@ -6,7 +6,7 @@ Gestão de **atendimento, tarefas e contratos** para prestadores de serviço, co
 
 Construído desde o início como **multi-tenant**.
 
-**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17), a recorrência aplicada aos clientes de uma etiqueta (F18), as listagens com ordenação, filtro, colunas e exportação, com o Panorama e o contrato em gráficos (F19), a segurança da conta, com troca de senha e de e-mail, sessões e segundo fator (F20), e a importação de clientes e contatos por CSV (F21); a anonimização de contato a pedido do titular (F22) está em andamento — ver [Status](#status).
+**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17), a recorrência aplicada aos clientes de uma etiqueta (F18), as listagens com ordenação, filtro, colunas e exportação, com o Panorama e o contrato em gráficos (F19), a segurança da conta, com troca de senha e de e-mail, sessões e segundo fator (F20) e a importação de clientes e contatos por CSV (F21); a anonimização de contato a pedido do titular (F22) está concluída e falta o deploy — ver [Status](#status).
 
 ---
 
@@ -45,7 +45,7 @@ Construído desde o início como **multi-tenant**.
 | Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos (ADR 0019) | ✅ F19 concluído (#185) |
 | Segurança da conta: senha, e-mail, sessões e segundo fator | ✅ F20 concluído (#317) |
 | Importação de clientes e contatos por CSV | ✅ F21 concluído (#318) |
-| Anonimização de contato a pedido do titular (LGPD) | ⏳ F22 em andamento (#316) |
+| Anonimização de contato a pedido do titular (LGPD) | ✅ F22 concluído (#316) |
 
 O que está em revisão e os próximos passos ficam em [`docs/estado.md`](docs/estado.md), atualizado a cada PR.
 
@@ -253,7 +253,7 @@ Imagem **amd64** no GitHub Actions → **Artifact Registry** → nova revisão n
 
 ## Roadmap
 
-**v1:** clientes e contatos, contratos com SLA, solicitações, tarefas, projetos, apontamentos, tarefas recorrentes, portal do cliente, solução e sugestão de semelhantes, notificações por e-mail, dashboard, multi-tenant com RBAC, lançamento controlado (cadastro por convite, lista de espera, área de operação), solicitação por e-mail e avisos pelo canal de origem (F15), relatório de horas por pessoa, cliente e contrato, com exportação CSV (F16), entrega formal de documento com confirmação de leitura (F17), recorrência aplicada a todos os clientes com uma etiqueta (F18), listagens com ordenação, filtro, colunas e exportação e o Panorama e o contrato em gráficos (F19), segurança da conta com troca de senha e de e-mail, sessões e segundo fator (F20), importação de clientes e contatos por CSV, com prévia e linhas recusadas para corrigir (F21).
+**v1:** clientes e contatos, contratos com SLA, solicitações, tarefas, projetos, apontamentos, tarefas recorrentes, portal do cliente, solução e sugestão de semelhantes, notificações por e-mail, dashboard, multi-tenant com RBAC, lançamento controlado (cadastro por convite, lista de espera, área de operação), solicitação por e-mail e avisos pelo canal de origem (F15), relatório de horas por pessoa, cliente e contrato, com exportação CSV (F16), entrega formal de documento com confirmação de leitura (F17), recorrência aplicada a todos os clientes com uma etiqueta (F18), listagens com ordenação, filtro, colunas e exportação e o Panorama e o contrato em gráficos (F19), segurança da conta com troca de senha e de e-mail, sessões e segundo fator (F20), importação de clientes e contatos por CSV, com prévia e linhas recusadas para corrigir (F21), anonimização de contato a pedido do titular (F22).
 
 **Depois:** solicitações por WhatsApp, base de conhecimento publicada no portal, projeção do consumo do contrato, relatório mensal em PDF, faturamento, IA assistiva (sempre com revisão humana), app mobile.
 

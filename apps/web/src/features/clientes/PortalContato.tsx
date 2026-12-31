@@ -79,7 +79,7 @@ export function AcoesPortal({
                     <BotaoTexto
                         grava
                         onPress={() => setAberta('convite')}
-                        aria-label={`Convidar ${contato.nome} para o portal`}
+                        aria-label={`Convidar para o portal: ${contato.nome}`}
                         className={`${botao} disabled:text-suave disabled:no-underline`}
                         isDisabled={!envioLiberado}
                         aria-describedby={envioLiberado ? undefined : motivo}

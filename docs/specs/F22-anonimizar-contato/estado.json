@@ -2,10 +2,10 @@
   "marco": "F22",
   "issue": 316,
   "etapa": "AGUARDANDO_MERGE",
-  "branch": "feat/F22c-conta-e-refazer",
+  "branch": "feat/F22d-previa-tela-politica",
   "pr": {
-    "id": "F22c",
-    "numero": 414
+    "id": "F22d",
+    "numero": 415
   },
   "feitos": [
     {
@@ -19,6 +19,10 @@
     {
       "id": "F22b",
       "numero": 413
+    },
+    {
+      "id": "F22c",
+      "numero": 414
     }
   ],
   "contadores": {
@@ -33,10 +37,9 @@
     "G2": "PR #410 mesclado; \"Aceitar as 13\" (chat, 29/12/2026)"
   },
   "ressalvas": [
-    "Exceção da demonstração no F22-83: o merge aprova",
-    "Sem teste de corrida: logout e exclusão da empresa inteira no instante da anonimização",
-    "Guia de restauração: Neon, R2 e a leitura do log real não provados daqui"
+    "Leitor de tela, Firefox e Safari à mão",
+    "Busca de outros cadastros pelo e-mail não medida em empresa grande"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-30T18:14:25Z"
+  "atualizadoEm": "2026-12-31T12:00:12Z"
 }

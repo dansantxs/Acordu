@@ -161,19 +161,21 @@ public sealed class TextosLegaisTests(ApiFixture api)
         (await AceitesAsync(usuario)).Should().HaveCount(3);
     }
 
-    [Fact] // F20-34: a versão nova da política (dados da sessão e do segundo fator) pede o "ciente" a quem aceitou a anterior
-    public async Task Eu_ContaQueAceitouAPoliticaAnteriorAoF20_AvisaAVersaoNovaDaPrivacidade()
+    [Theory] // F20-34 (versão 2) e F22-64 (versão 3): a versão nova da política pede o "ciente" a quem aceitou uma anterior
+    [InlineData("1")]
+    [InlineData("2")]
+    public async Task Eu_ContaQueAceitouAPoliticaAnteriorAoF20_AvisaAVersaoNovaDaPrivacidade(string aceita)
     {
-        TextosLegais.VersaoPrivacidade.Should().Be("2", "o F20a publica a versão nova da política (convenções §4)");
+        TextosLegais.VersaoPrivacidade.Should().Be("3", "o F22d publica a versão nova da política (convenções §4)");
         var (token, _) = await RegistrarAsync(api.NovoHttp());
         var usuario = await UsuarioAsync(api.NovoHttp(), token);
-        await TrocarVersaoAceitaAsync(usuario, TipoTextoLegal.Privacidade, "1");
+        await TrocarVersaoAceitaAsync(usuario, TipoTextoLegal.Privacidade, aceita);
 
         var pendentes = (await EuAsync(api.NovoHttp(), token)).GetProperty("textosPendentes");
 
         pendentes.GetArrayLength().Should().Be(1);
         pendentes[0].GetProperty("texto").GetString().Should().Be("PRIVACIDADE");
-        pendentes[0].GetProperty("versao").GetString().Should().Be("2");
+        pendentes[0].GetProperty("versao").GetString().Should().Be("3");
         using (var ciente = await EnviarAsync(api.NovoHttp(), HttpMethod.Post, "/api/v1/auth/textos/ciente", token))
             ciente.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await EuAsync(api.NovoHttp(), token)).GetProperty("textosPendentes").GetArrayLength().Should().Be(0);
