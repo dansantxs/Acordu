@@ -5,6 +5,7 @@ using Acordu.Application.Anexos;
 using Acordu.Application.Common;
 using Acordu.Application.EntradaEmail;
 using Acordu.Application.Notificacoes.Canais;
+using Acordu.Application.Solicitacoes;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Acordu.Domain.Events;
@@ -36,6 +37,11 @@ namespace Acordu.Application.Notificacoes;
 /// Link do e-mail (decidido em 13/10): contato com conta recebe o link da solicitação no portal; sem conta, um link de
 /// acesso sem senha novo a cada e-mail (30 dias). Um link por (solicitação, contato): o novo revoga o anterior, então
 /// o do e-mail mais recente sempre funciona. Solicitação já fechada ou cancelada não ganha link novo.
+/// <para>
+/// O link nasce com a solicitação travada (convenções §1, "Trava da solicitação"; design do F23, D7), para quem é o contato
+/// dela naquele instante: um aviso em andamento durante a troca não deixa um link novo com o contato anterior. O envio fica
+/// fora da trava.
+/// </para>
 /// </remarks>
 public sealed class AvisosAoContato :
     IManipuladorPosCommit<SolicitacaoAberta>,
@@ -60,6 +66,7 @@ public sealed class AvisosAoContato :
     private readonly RelogioDoTenant _relogio;
     private readonly IUnitOfWork _unidade;
     private readonly EnvioATerceiros _envio;
+    private readonly ITravaDaSolicitacao _trava;
 
     public AvisosAoContato(
         IRepositorio<Solicitacao> solicitacoes,
@@ -77,8 +84,11 @@ public sealed class AvisosAoContato :
         EnderecosPublicos enderecos,
         RelogioDoTenant relogio,
         IUnitOfWork unidade,
-        EnvioATerceiros envio)
+        EnvioATerceiros envio,
+        ITravaDaSolicitacao trava)
     {
+        ArgumentNullException.ThrowIfNull(trava);
+        _trava = trava;
         ArgumentNullException.ThrowIfNull(solicitacoes);
         ArgumentNullException.ThrowIfNull(clientes);
         ArgumentNullException.ThrowIfNull(interacoes);
@@ -257,8 +267,26 @@ public sealed class AvisosAoContato :
 
         var tenant = await _tenant.ObterAsync(cancellationToken);
         var prestador = tenant.NomePortal ?? tenant.Nome;
-        var link = comLink ? await LinkAsync(solicitacao, cliente, contato, cancellationToken) : null;
+        // Antes da trava: criar a conversa salva, e salvar soltaria a trava.
         var conversa = await ConversaAsync(tenant, solicitacao, cancellationToken);
+        Uri? link = null;
+        if (comLink)
+        {
+            if (await _trava.TravarAsync(solicitacaoId, cancellationToken) is not { } travada)
+                return;
+            solicitacao = travada;
+            if (solicitacao.ContatoId != contato.Id)
+            {
+                // Trocado depois da leitura: o aviso vai ao novo. Se o cliente lido antes ainda não o tinha ativo, a outbox
+                // repete o aviso com a leitura de agora.
+                contato = cliente.Contatos.FirstOrDefault(c => c.Id == solicitacao.ContatoId && c.Ativo)
+                    ?? throw new InvalidOperationException("O contato da solicitação mudou durante o aviso.");
+            }
+
+            link = await LinkAsync(solicitacao, cliente, contato, cancellationToken);
+            await _unidade.SalvarAsync(cancellationToken);
+        }
+
         var endereco = conversa is not null && _entrada.AvisosPelaConversa(tenant)
             ? _entrada.EnderecoDaConversa(tenant, conversa)
             : null;
@@ -295,6 +323,7 @@ public sealed class AvisosAoContato :
         return conversa;
     }
 
+    /// <summary>O endereço que vai no aviso. Não grava: quem chama trava a solicitação antes e salva depois.</summary>
     private async Task<Uri?> LinkAsync(Solicitacao solicitacao, Cliente cliente, Contato contato, CancellationToken cancellationToken)
     {
         if (contato.UsuarioId is { } usuarioId
@@ -308,17 +337,13 @@ public sealed class AvisosAoContato :
             return null;
 
         var agora = _relogio.Agora;
-        foreach (var anterior in await _acessosDoPortal.LinksNaoRevogadosAsync(contato.Id, cancellationToken))
-        {
-            if (anterior.SolicitacaoId == solicitacao.Id)
-                anterior.Revogar(agora);
-        }
+        foreach (var anterior in await _acessosDoPortal.LinksNaoRevogadosAsync(solicitacao.Id, contato.Id, cancellationToken))
+            anterior.Revogar(agora);
 
         var (acesso, token) = AcessoPortal.Emitir(
             Guid.CreateVersion7(), solicitacao.TenantId, cliente.Id, solicitacao.Id, contato.Id, agora,
             TimeSpan.FromDays(ComandosLinkPortal.ValidadePadraoDias));
         _acessos.Adicionar(acesso);
-        await _unidade.SalvarAsync(cancellationToken);
         return _enderecos.LinkPortal(token);
     }
 

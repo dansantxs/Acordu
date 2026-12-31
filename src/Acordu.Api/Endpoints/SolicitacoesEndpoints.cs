@@ -86,6 +86,17 @@ internal static class SolicitacoesEndpoints
             .RequirePermissao(Permissoes.SolicitacaoEditar)
             .Produces<SolicitacaoDto>();
 
+        // Troca ou define o contato (RF-SOL-16; design do F23, D8). Fora do PATCH: a tela que não conhece a troca não a desfaz.
+        solicitacoes.MapPut("/{id:guid}/contato", async (
+            Guid id, TrocaContatoRequest corpo, HttpRequest requisicao, ComandosSolicitacao comandos,
+            IConsultasSolicitacao consultas, CancellationToken cancellationToken) =>
+        {
+            await comandos.TrocarContatoAsync(id, corpo, Versoes.IfMatch(requisicao), cancellationToken);
+            return Results.Ok(await DetalheAsync(consultas, id, cancellationToken));
+        })
+            .RequirePermissao(Permissoes.SolicitacaoEditar)
+            .Produces<SolicitacaoDto>();
+
         MapTransicao(solicitacoes, "/inicio", (c, id, versao, ct) => c.IniciarAsync(id, versao, ct));
         MapTransicao(solicitacoes, "/aguardando-cliente", (c, id, versao, ct) => c.AguardarClienteAsync(id, versao, ct));
         MapTransicao(solicitacoes, "/aguardando-terceiro", (c, id, versao, ct) => c.AguardarTerceiroAsync(id, versao, ct));

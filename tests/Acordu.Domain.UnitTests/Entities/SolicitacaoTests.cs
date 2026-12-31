@@ -430,6 +430,76 @@ public sealed class SolicitacaoTests
         }
     }
 
+    public sealed class TrocarContato
+    {
+        private static readonly Guid Novo = Guid.Parse("66666666-6666-6666-6666-666666666666");
+        private static readonly DateTimeOffset Quando = Brasilia(7, 9);
+
+        [Theory] // F23-64
+        [InlineData(StatusSolicitacao.Aberta)]
+        [InlineData(StatusSolicitacao.EmAndamento)]
+        [InlineData(StatusSolicitacao.AguardandoCliente)]
+        [InlineData(StatusSolicitacao.AguardandoTerceiro)]
+        [InlineData(StatusSolicitacao.Resolvida)]
+        public void EmStatusNaoFinal_MudaSoOContatoERegistraQuando(StatusSolicitacao status)
+        {
+            var solicitacao = Em(status);
+            var (sla, contrato, resolvida) = (solicitacao.Sla, solicitacao.ContratoId, solicitacao.ResolvidaEm);
+            solicitacao.ContatoTrocadoEm.Should().BeNull();
+            var anterior = solicitacao.ContatoId;
+
+            solicitacao.TrocarContato(Novo, Quando);
+
+            solicitacao.ContatoId.Should().Be(Novo);
+            solicitacao.ContatoTrocadoEm.Should().Be(Quando);
+            solicitacao.ContatoTrocadoEm!.Value.Offset.Should().Be(TimeSpan.Zero);
+            solicitacao.Status.Should().Be(status);
+            solicitacao.Sla.Should().Be(sla);
+            solicitacao.ContratoId.Should().Be(contrato);
+            solicitacao.ResolvidaEm.Should().Be(resolvida);
+            solicitacao.Eventos.Should().ContainSingle().Which.Should().Be(new SolicitacaoContatoAlterado(
+                solicitacao.Id, Calendarios.Tenant, Contratos.Cliente, anterior, Novo, Quando.ToUniversalTime()));
+        }
+
+        [Theory] // F23-67
+        [InlineData(StatusSolicitacao.Fechada)]
+        [InlineData(StatusSolicitacao.Cancelada)]
+        public void EmStatusFinal_LancaSemMudar(StatusSolicitacao status)
+        {
+            var solicitacao = Em(status);
+            var anterior = solicitacao.ContatoId;
+
+            var acao = () => solicitacao.TrocarContato(Novo, Quando);
+
+            acao.Should().Throw<TransicaoInvalidaException>();
+            solicitacao.ContatoId.Should().Be(anterior);
+            solicitacao.ContatoTrocadoEm.Should().BeNull();
+            solicitacao.Eventos.Should().BeEmpty();
+        }
+
+        [Fact] // F23-71: também depois de encerrada
+        public void MesmoContato_NaoMudaNadaMesmoEncerrada()
+        {
+            var solicitacao = Em(StatusSolicitacao.EmAndamento);
+            solicitacao.TrocarContato(Novo, Quando);
+            solicitacao.Cancelar("Desistiu", Quando);
+            solicitacao.LimparEventos();
+
+            solicitacao.TrocarContato(Novo, Quando.AddDays(1));
+
+            solicitacao.ContatoTrocadoEm.Should().Be(Quando);
+            solicitacao.Eventos.Should().BeEmpty();
+        }
+
+        [Fact] // F23-70
+        public void ContatoVazio_Lanca()
+        {
+            var acao = () => Em(StatusSolicitacao.EmAndamento).TrocarContato(Guid.Empty, Quando);
+
+            acao.Should().Throw<ArgumentException>();
+        }
+    }
+
     public sealed class TrocarContrato
     {
         private static readonly Guid Outro = Guid.Parse("55555555-5555-5555-5555-555555555555");

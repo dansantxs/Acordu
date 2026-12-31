@@ -1,13 +1,18 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "AGUARDANDO_G2",
-  "branch": "docs/F23-spec",
+  "etapa": "AGUARDANDO_MERGE",
+  "branch": "feat/F23a-troca-de-contato",
   "pr": {
-    "id": "spec",
-    "numero": 417
+    "id": "F23a",
+    "numero": 418
   },
-  "feitos": [],
+  "feitos": [
+    {
+      "id": "spec",
+      "numero": 417
+    }
+  ],
   "contadores": {
     "devolucoesNaEtapa": 0,
     "rodadasNoPr": 0
@@ -16,12 +21,16 @@
     "node scripts/conferir-specs.mjs"
   ],
   "portoes": {
-    "G1": "Portão G1: \"Lembrete ao cliente\" e \"Incluir a troca\" (chat, 31/12/2026)"
+    "G1": "Portão G1: \"Lembrete ao cliente\" e \"Incluir a troca\" (chat, 31/12/2026)",
+    "G2": "PR #417 mesclado; \"Aceitar as 8\" (chat, 31/12/2026)"
   },
   "ressalvas": [
-    "Resend: chave de idempotência e limites do plano não conferidos",
-    "Prazos do Scheduler e do Cloud Run a conferir no F23f"
+    "Resend: chave de idempotência e limites do plano não conferidos (F23f, F23i)",
+    "Prazos do Scheduler e do Cloud Run a conferir no F23f",
+    "Troca cruzada com inativação ou anonimização do antigo pode dar 409 ao segundo pedido; repetir funciona",
+    "Preferências regravam a lista sem a categoria desconhecida até o F23g (D9)",
+    "Sem teste: aviso em andamento contra anonimização ou inativação; contato novo fora do cliente já lido pelo aviso"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T18:37:12Z"
+  "atualizadoEm": "2026-12-31T20:21:38Z"
 }

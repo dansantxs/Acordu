@@ -5,6 +5,7 @@ using Acordu.Application.Common;
 using Acordu.Application.EntradaEmail;
 using Acordu.Application.Notificacoes;
 using Acordu.Application.Notificacoes.Canais;
+using Acordu.Application.Solicitacoes;
 using Acordu.Domain.Common;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
@@ -35,6 +36,7 @@ public sealed class AvisosAoContatoConversaTests
     private readonly RegistrosFalsos _registros = new();
     private readonly UnidadeFalsa _unidade = new();
     private readonly CanalFalso _canal = new();
+    private readonly TravaFalsa _trava;
 
     public AvisosAoContatoConversaTests()
     {
@@ -47,6 +49,7 @@ public sealed class AvisosAoContatoConversaTests
         _solicitacoes.Itens.Add(_solicitacao);
         _clientes.Itens.Add(_cliente);
         _conversas.Gravadas = _novasConversas.Itens;
+        _trava = new TravaFalsa(_solicitacoes);
     }
 
     private AvisosAoContato Montar(string? dominio)
@@ -58,7 +61,8 @@ public sealed class AvisosAoContatoConversaTests
             _novasConversas, _conversas, _registros, tenantAtual, new SeletorDeCanal([_canal]), OpcoesEmailEntrada.DaConfiguracao(dominio),
             new EnderecosPublicos(new Uri("https://app.acordu.app.br")),
             new RelogioDoTenant(calendarios, new RelogioFixo(Agora)), _unidade,
-            new EnvioATerceiros(tenantAtual, new BloqueadosFalsos(), new OrigemFalsa()));
+            new EnvioATerceiros(tenantAtual, new BloqueadosFalsos(), new OrigemFalsa()),
+            _trava);
     }
 
     private SolicitacaoAberta Evento() => new(_solicitacao.Id, _tenant.Id, _cliente.Id, 7, OrigemSolicitacao.Interna, Agora);
@@ -67,7 +71,7 @@ public sealed class AvisosAoContatoConversaTests
     public async Task Aviso_RecebimentoLigadoComDominio_CriaAConversaAntesDeEnviarEUsaOEnderecoDela()
     {
         _tenant.LigarRecebimentoEmail();
-        _canal.AoEnviar = () => _unidade.Salvamentos.Should().Be(2, "o link e a conversa são gravados antes de enviar");
+        _canal.AoEnviar = () => _unidade.Salvamentos.Should().Be(2, "a conversa e o link são gravados antes de enviar");
 
         await Montar("entrada.acordu.app.br").TratarAsync(Evento(), CancellationToken.None);
 
@@ -119,12 +123,58 @@ public sealed class AvisosAoContatoConversaTests
     public async Task Aviso_GravacaoDaConversaEsbarraNoIndiceUnico_FalhaSemEnviar() // corrida de dois avisos (D9)
     {
         _tenant.LigarRecebimentoEmail();
-        _unidade.FalharNoSalvamento = 2;
+        _unidade.FalharNoSalvamento = 1;
 
         var acao = () => Montar("entrada.acordu.app.br").TratarAsync(Evento(), CancellationToken.None);
 
         await acao.Should().ThrowAsync<InvalidOperationException>();
         _canal.Avisos.Should().BeEmpty("a outbox repete o aviso, já com a conversa gravada pelo outro");
+        _acessos.Itens.Should().BeEmpty("a conversa vem antes da trava, e o link depois dela (design do F23, D7)");
+    }
+
+    [Fact] // design do F23, D7: a conversa salva, e salvar soltaria a trava; o link nasce depois da trava, e o envio, fora dela
+    public async Task Aviso_ComConversaNova_ConversaDepoisTravaDepoisLinkEEnvioForaDaTrava()
+    {
+        _tenant.LigarRecebimentoEmail();
+        _trava.AoTravar = () =>
+        {
+            _novasConversas.Itens.Should().ContainSingle();
+            _unidade.Salvamentos.Should().Be(1);
+            _acessos.Itens.Should().BeEmpty();
+        };
+        _canal.AoEnviar = () => _unidade.Salvamentos.Should().Be(2, "o save que solta a trava vem antes do envio");
+
+        await Montar("entrada.acordu.app.br").TratarAsync(Evento(), CancellationToken.None);
+
+        _trava.Travas.Should().Be(1);
+        _acessos.Itens.Should().ContainSingle();
+        _canal.Avisos.Should().ContainSingle();
+    }
+
+    [Fact] // design do F23, D7: o contato trocado entre a leitura e a trava; o aviso e o link são só do novo
+    public async Task Aviso_ContatoTrocadoAntesDaTrava_LinkEEnvioSoParaONovo()
+    {
+        var novo = _cliente.AdicionarContato("Bia Lima", "bia@bomgrao.com.br", null, null);
+        _trava.AoTravar = () => _solicitacao.TrocarContato(novo.Id, Agora);
+
+        await Montar(null).TratarAsync(Evento(), CancellationToken.None);
+
+        var aviso = _canal.Avisos.Should().ContainSingle().Subject;
+        aviso.EmailContato.Should().Be("bia@bomgrao.com.br");
+        aviso.Texto.Should().Contain("Olá, Bia Lima!").And.NotContain("Carlos");
+        _acessos.Itens.Should().ContainSingle().Which.ContatoId.Should().Be(novo.Id);
+    }
+
+    [Fact] // o cliente lido antes não tem o novo: falha sem enviar, e a outbox repete com a leitura de agora
+    public async Task Aviso_ContatoNovoForaDaLeitura_FalhaSemEnviarNemEmitirLink()
+    {
+        _trava.AoTravar = () => _solicitacao.TrocarContato(Guid.NewGuid(), Agora);
+
+        var acao = () => Montar(null).TratarAsync(Evento(), CancellationToken.None);
+
+        await acao.Should().ThrowAsync<InvalidOperationException>();
+        _canal.Avisos.Should().BeEmpty();
+        _acessos.Itens.Should().BeEmpty();
     }
 
     /// <summary>Solicitação aberta por e-mail (F15f) do mesmo contato, com a conversa que nasceu na abertura, no fio do e-mail.</summary>
@@ -399,8 +449,27 @@ public sealed class AvisosAoContatoConversaTests
         public Task<Tenant> ObterAsync(CancellationToken cancellationToken = default) => Task.FromResult(tenant);
     }
 
+    /// <summary>A trava devolve o que está gravado; <see cref="AoTravar"/> é o que outra transação gravou antes de ela valer.</summary>
+    private sealed class TravaFalsa(Repositorio<Solicitacao> solicitacoes) : ITravaDaSolicitacao
+    {
+        public Action? AoTravar { get; set; }
+
+        public int Travas { get; private set; }
+
+        public Task<Solicitacao?> TravarAsync(Guid solicitacaoId, CancellationToken cancellationToken = default)
+        {
+            Travas++;
+            AoTravar?.Invoke();
+            return solicitacoes.ObterPorIdAsync(solicitacaoId, cancellationToken);
+        }
+    }
+
     private sealed class AcessosFalsos : IAcessosDoPortal
     {
+        public Task<IReadOnlyList<AcessoPortal>> LinksNaoRevogadosAsync(
+            Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AcessoPortal>>([]);
+
         public Task<IReadOnlyList<ConvitePortal>> ConvitesPendentesAsync(Guid contatoId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ConvitePortal>>([]);
 

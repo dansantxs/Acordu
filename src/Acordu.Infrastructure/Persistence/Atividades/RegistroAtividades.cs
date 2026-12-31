@@ -11,6 +11,12 @@ namespace Acordu.Infrastructure.Persistence.Atividades;
 /// <summary>Feed de atividade no tenant do contexto: inclusão idempotente por SQL e leitura com os títulos atuais.</summary>
 public sealed class RegistroAtividades : IAtividades
 {
+    /// <summary>
+    /// Os tipos que esta versão sabe ler. O feed pode ter outros, gravados por uma versão mais nova antes de um rollback:
+    /// ficam de fora até ela voltar (convenções §1, "Valor novo lido por versão anterior"; F23-124).
+    /// </summary>
+    private static readonly IReadOnlyList<string> Conhecidos = [.. Enum.GetValues<TipoAtividade>().Select(Texto)];
+
     private readonly AcorduDbContext _db;
     private readonly ITenantContext _contexto;
 
@@ -46,7 +52,7 @@ public sealed class RegistroAtividades : IAtividades
     public async Task<PaginaAtividadesDto> ListarAsync(FiltroAtividades filtro, int tamanho, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);
-        var consulta = _db.Set<Atividade>().AsNoTracking();
+        var consulta = _db.Set<Atividade>().AsNoTracking().Where(a => Conhecidos.Contains(a.Tipo));
         if (!filtro.VerSolicitacoes)
             consulta = consulta.Where(a => a.Alvo != AlvoColaboracao.Solicitacao);
         if (!filtro.VerTarefas)

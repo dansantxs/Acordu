@@ -1420,6 +1420,10 @@ namespace Acordu.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("contato_id");
 
+                    b.Property<DateTimeOffset?>("ContatoTrocadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("contato_trocado_em");
+
                     b.Property<Guid?>("ContratoId")
                         .HasColumnType("uuid")
                         .HasColumnName("contrato_id");

@@ -270,6 +270,8 @@ public sealed class LeituraPeloPortalTests(BancoFixture banco)
     private sealed class PortalFixo(ContatoDoPortal contato) : IPortalAtual
     {
         public Task<ContatoDoPortal?> ObterAsync(CancellationToken cancellationToken = default) => Task.FromResult<ContatoDoPortal?>(contato);
+
+        public Task<ContatoDoPortal?> RelerAsync(CancellationToken cancellationToken = default) => ObterAsync(cancellationToken);
     }
 
     private sealed class ArmazenamentoDeUrl : IArmazenamentoArquivos

@@ -171,6 +171,9 @@ public static class AcoesAuditoria
     public const string SolicitacaoResponsavel = "solicitacao.responsavel";
     public const string SolicitacaoContrato = "solicitacao.contrato";
 
+    /// <summary>Contato trocado ou definido (RF-SOL-16): <c>de</c> e <c>para</c> só por identificador, sem o nome (RNF-PRIV-04).</summary>
+    public const string SolicitacaoContato = "solicitacao.contato";
+
     /// <summary>
     /// Anexo marcado ou desmarcado como entrega formal (F17-13; design do F17, §1.2 "Trilha"; contrato §11a): a solicitação
     /// no alvo e, em <c>dados</c>, o <c>anexoId</c> e a <c>interacaoId</c>, sem o nome do arquivo. Só a mudança de estado vai

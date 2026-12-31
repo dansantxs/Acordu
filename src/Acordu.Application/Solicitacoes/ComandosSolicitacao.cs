@@ -1,4 +1,5 @@
 using Acordu.Application.Abstractions;
+using Acordu.Application.AcessosPortal;
 using Acordu.Application.Anexos;
 using Acordu.Application.Auditoria;
 using Acordu.Application.Colaboracao;
@@ -41,6 +42,8 @@ public sealed class ComandosSolicitacao
     private readonly TarefasAbertas _tarefasAbertas;
     private readonly IEntregasFormais _entregas;
     private readonly IAuditoria _auditoria;
+    private readonly ITravaDaSolicitacao _trava;
+    private readonly IAcessosDoPortal _acessosDoPortal;
 
     public ComandosSolicitacao(
         ITenantContext contexto,
@@ -60,8 +63,14 @@ public sealed class ComandosSolicitacao
         ValidacaoMencoes mencoes,
         TarefasAbertas tarefasAbertas,
         IEntregasFormais entregas,
-        IAuditoria auditoria)
+        IAuditoria auditoria,
+        ITravaDaSolicitacao trava,
+        IAcessosDoPortal acessosDoPortal)
     {
+        ArgumentNullException.ThrowIfNull(trava);
+        ArgumentNullException.ThrowIfNull(acessosDoPortal);
+        _trava = trava;
+        _acessosDoPortal = acessosDoPortal;
         ArgumentNullException.ThrowIfNull(entregas);
         ArgumentNullException.ThrowIfNull(auditoria);
         _entregas = entregas;
@@ -160,6 +169,45 @@ public sealed class ComandosSolicitacao
         }
 
         solicitacao.TrocarContrato(contrato?.Id, contrato?.Sla, _relogio.Agora, await _calendarios.DoTenantAsync(cancellationToken));
+        await _unidade.SalvarAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Troca o contato (RF-SOL-16; design do F23, D7 e D8), da trava até o commit: um link que um aviso estivesse emitindo
+    /// para o anterior já existe quando os dele são revogados, ou nem chega a existir. A ordem das recusas está no contrato §7.
+    /// </summary>
+    public async Task TrocarContatoAsync(Guid id, TrocaContatoRequest dados, string? versao, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+        _contexto.Exigir(Permissoes.SolicitacaoEditar);
+        var solicitacao = await _trava.TravarAsync(id, cancellationToken)
+            ?? throw new NaoEncontradoException("Solicitação não encontrada.");
+        if (dados.ContatoId is not { } contatoId)
+            throw ErroDeCampo.Criar("contatoId", "Escolha o contato da solicitação.");
+        if (contatoId == solicitacao.ContatoId)
+        {
+            // Antes do If-Match, que regravaria a linha (F23-71). O save, sem nada a gravar, só solta a trava.
+            await _unidade.SalvarAsync(cancellationToken);
+            return;
+        }
+
+        if (solicitacao.EstaFinalizada)
+            throw new TransicaoInvalidaException("O contato de uma solicitação fechada ou cancelada não pode ser trocado.");
+        var cliente = await _clientes.ObterPorIdAsync(solicitacao.ClienteId, cancellationToken);
+        if (cliente is null || !cliente.Ativo)
+            throw new TransicaoInvalidaException("O contato de uma solicitação de cliente inativo não pode ser trocado.");
+        if (!cliente.Contatos.Any(c => c.Id == contatoId && c.Ativo))
+            throw ErroDeCampo.Criar("contatoId", "Contato não encontrado entre os ativos do cliente.");
+
+        _versoes.Esperar(solicitacao, versao);
+        var agora = _relogio.Agora;
+        if (solicitacao.ContatoId is { } anterior)
+        {
+            foreach (var link in await _acessosDoPortal.LinksNaoRevogadosAsync(solicitacao.Id, anterior, cancellationToken))
+                link.Revogar(agora);
+        }
+
+        solicitacao.TrocarContato(contatoId, agora);
         await _unidade.SalvarAsync(cancellationToken);
     }
 

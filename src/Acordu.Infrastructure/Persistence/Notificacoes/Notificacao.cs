@@ -41,6 +41,13 @@ public sealed class Notificacao
 
     internal static string Texto(CategoriaAviso categoria) => JsonNamingPolicy.SnakeCaseUpper.ConvertName(categoria.ToString());
 
+    /// <summary>
+    /// As categorias que esta versão sabe ler. O banco pode ter outras, gravadas por uma versão mais nova antes de um
+    /// rollback: toda leitura filtra por esta lista (convenções §1, "Valor novo lido por versão anterior").
+    /// </summary>
+    internal static readonly IReadOnlyList<string> Conhecidas = [.. Enum.GetValues<CategoriaAviso>().Select(Texto)];
+
+    /// <summary>Só para texto já filtrado por <see cref="Conhecidas"/>.</summary>
     internal static CategoriaAviso DeTexto(string texto) =>
         Enum.GetValues<CategoriaAviso>().First(c => Texto(c) == texto);
 }

@@ -125,6 +125,9 @@ public sealed record InteracaoRequest(string? Texto, Visibilidade? Visibilidade,
 /// <summary>Corpo do <c>PUT /solicitacoes/{id}/contrato</c>; nulo remove o contrato (e o SLA).</summary>
 public sealed record TrocaContratoRequest(Guid? ContratoId);
 
+/// <summary>Novo contato da solicitação (RF-SOL-16), ativo e do mesmo cliente. Obrigatório: não dá para deixar sem contato.</summary>
+public sealed record TrocaContatoRequest(Guid? ContatoId);
+
 /// <summary>
 /// Filtros do <c>GET /solicitacoes</c> (contrato §7). <see cref="EntregaNaoLida"/> (F17-40; design do F17, D8): só as
 /// solicitações com ao menos uma entrega formal sem nenhuma leitura; <c>false</c> não filtra.

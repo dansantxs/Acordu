@@ -69,7 +69,9 @@ public sealed class PreferenciasNotificacao : IPreferenciasNotificacao
             .Where(p => p.UsuarioId == usuarioId)
             .Select(p => p.EmailDesligado)
             .SingleOrDefaultAsync(cancellationToken);
-        HashSet<CategoriaAviso> foraDoPadrao = linha is null ? [] : linha.Select(Notificacao.DeTexto).ToHashSet();
+        HashSet<CategoriaAviso> foraDoPadrao = linha is null
+            ? []
+            : linha.Where(Notificacao.Conhecidas.Contains).Select(Notificacao.DeTexto).ToHashSet();
         return Enum.GetValues<CategoriaAviso>()
             .Where(c => PadroesDeAviso.EmailDesligadoPorPadrao.Contains(c) != foraDoPadrao.Contains(c))
             .ToHashSet();

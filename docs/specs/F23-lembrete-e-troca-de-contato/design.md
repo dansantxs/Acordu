@@ -18,6 +18,8 @@ Conferência contra os ADRs aceitos: nenhuma contradição. 0002: o link continu
 
 ### 1.1 Pedem a escolha do Daniel
 
+**Decididas no chat em 31/12/2026 ("Aceitar as 8"): D1 (a) e D2 (a).**
+
 Além das 6 perguntas da spec §4.
 
 1. **D1 — O lembrete e o link sem senha** (F23-28, F23-114 a F23-118). Hoje cada aviso a quem não tem conta revoga o link anterior e derruba a sessão aberta por ele. Com um e-mail automático, isso pode acontecer enquanto o contato escreve a resposta, e ele perde o texto.
@@ -298,3 +300,5 @@ Uma linha por PR: o que entrou e as decisões não óbvias que surgiram na imple
 - 31/12 — rascunho.
 - 31/12 — revisado depois da conferência antes do G2: resultado do envio e links (D6), link substituído sem coluna (D1), trava única (D7), preferência em coluna própria (D9), tempo da execução (D10), configuração no último PR.
 - 31/12 — ajustes da segunda conferência: chave guardada numa recusa (D6), ordem dos links, tentativas do aviso à equipe, situação na tela pelo estado dos lembretes.
+- 31/12 — G2: PR #417 mesclado; as 6 perguntas da spec, a D1 e a D2 aceitas no chat ("Aceitar as 8").
+- 31/12 — F23a: troca na API. A trava devolve a solicitação já relida, porque o EF repetiria a leitura de antes dela. O aviso que cruza com a troca relê o contato depois da trava e vai ao novo. Marcar o sino como lido também ignora a categoria desconhecida, para ela voltar como não lida.
