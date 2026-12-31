@@ -1,0 +1,24 @@
+{
+  "marco": "F23",
+  "issue": 319,
+  "etapa": "ESPECIFICANDO",
+  "branch": "docs/F23-spec",
+  "pr": {
+    "id": "spec",
+    "numero": null
+  },
+  "feitos": [],
+  "contadores": {
+    "devolucoesNaEtapa": 0,
+    "rodadasNoPr": 0
+  },
+  "verificacao": [
+    "node scripts/conferir-specs.mjs"
+  ],
+  "portoes": {
+    "G1": "Portão G1: \"Lembrete ao cliente\" e \"Incluir a troca\" (chat, 31/12/2026)"
+  },
+  "ressalvas": [],
+  "bloqueios": [],
+  "atualizadoEm": "2026-12-31T18:05:32Z"
+}
