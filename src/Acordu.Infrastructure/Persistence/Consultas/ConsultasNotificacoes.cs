@@ -5,7 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Acordu.Infrastructure.Persistence.Consultas;
 
-/// <summary>Sino do usuário pelos filtros globais (tenant), sempre restrito ao próprio usuário.</summary>
+/// <summary>
+/// Sino do usuário pelos filtros globais (tenant), sempre restrito ao próprio usuário e às categorias que esta versão
+/// conhece: a desconhecida não aparece, não conta e não é marcada como lida, e volta com a versão que a conhece (F23-124).
+/// </summary>
 public sealed class ConsultasNotificacoes : IConsultasNotificacoes
 {
     private readonly AcorduDbContext _db;
@@ -19,7 +22,7 @@ public sealed class ConsultasNotificacoes : IConsultasNotificacoes
     public async Task<NotificacoesDto> ListarAsync(
         Guid usuarioId, bool apenasNaoLidas, Paginacao paginacao, CancellationToken cancellationToken = default)
     {
-        var doUsuario = _db.Set<Notificacao>().AsNoTracking().Where(n => n.UsuarioId == usuarioId);
+        var doUsuario = DoUsuario(usuarioId).AsNoTracking();
         var naoLidas = await doUsuario.CountAsync(n => n.LidaEm == null, cancellationToken);
         var consulta = apenasNaoLidas ? doUsuario.Where(n => n.LidaEm == null) : doUsuario;
         var total = apenasNaoLidas ? naoLidas : await consulta.CountAsync(cancellationToken);
@@ -78,7 +81,7 @@ public sealed class ConsultasNotificacoes : IConsultasNotificacoes
 
     public async Task<bool> MarcarLidaAsync(Guid usuarioId, Guid notificacaoId, DateTimeOffset agora, CancellationToken cancellationToken = default)
     {
-        var doUsuario = _db.Set<Notificacao>().Where(n => n.UsuarioId == usuarioId && n.Id == notificacaoId);
+        var doUsuario = DoUsuario(usuarioId).Where(n => n.Id == notificacaoId);
         if (!await doUsuario.AnyAsync(cancellationToken))
             return false;
         // Idempotente: marcar de novo mantém o primeiro instante.
@@ -87,7 +90,10 @@ public sealed class ConsultasNotificacoes : IConsultasNotificacoes
     }
 
     public Task<int> MarcarTodasAsync(Guid usuarioId, DateTimeOffset agora, CancellationToken cancellationToken = default) =>
-        _db.Set<Notificacao>()
-            .Where(n => n.UsuarioId == usuarioId && n.LidaEm == null)
+        DoUsuario(usuarioId)
+            .Where(n => n.LidaEm == null)
             .ExecuteUpdateAsync(n => n.SetProperty(x => x.LidaEm, (DateTimeOffset?)agora), cancellationToken);
+
+    private IQueryable<Notificacao> DoUsuario(Guid usuarioId) =>
+        _db.Set<Notificacao>().Where(n => n.UsuarioId == usuarioId && Notificacao.Conhecidas.Contains(n.Categoria));
 }

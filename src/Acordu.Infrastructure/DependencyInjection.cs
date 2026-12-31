@@ -34,6 +34,7 @@ using Acordu.Infrastructure.Persistence.Eventos;
 using Acordu.Infrastructure.Persistence.Notificacoes;
 using Acordu.Infrastructure.Persistence.Outbox;
 using Acordu.Infrastructure.Persistence.Protocolo;
+using Acordu.Infrastructure.Persistence.Solicitacoes;
 using Acordu.Infrastructure.Seguranca;
 using Acordu.Infrastructure.TempoReal;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Clientes.Importacao.IImportacaoClientes, Persistence.Importacao.ImportacaoClientes>();
         services.AddScoped<ITenantAtual, TenantAtual>();
         services.AddScoped<IAcessosDoPortal, AcessosDoPortal>();
+        services.AddScoped<ITravaDaSolicitacao, TravaDaSolicitacao>();
         services.AddScoped<Application.EntradaEmail.IConversasPorEmail, Persistence.EntradaEmail.ConversasPorEmail>();
         // Entrada por e-mail (F15d): destino → empresa (consulta global revisada) e o registro de entrada no tenant.
         services.AddScoped<Application.EntradaEmail.IEmpresasDeEntrada, Persistence.EntradaEmail.EmpresasDeEntrada>();

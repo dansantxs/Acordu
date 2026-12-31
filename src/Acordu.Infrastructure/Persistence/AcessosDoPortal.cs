@@ -24,4 +24,10 @@ public sealed class AcessosDoPortal : IAcessosDoPortal
         await _db.AcessosPortal
             .Where(a => a.ContatoId == contatoId && a.RevogadoEm == null)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AcessoPortal>> LinksNaoRevogadosAsync(
+        Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) =>
+        await _db.AcessosPortal
+            .Where(a => a.SolicitacaoId == solicitacaoId && a.ContatoId == contatoId && a.RevogadoEm == null)
+            .ToListAsync(cancellationToken);
 }

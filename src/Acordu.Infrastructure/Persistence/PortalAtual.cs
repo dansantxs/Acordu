@@ -7,7 +7,7 @@ namespace Acordu.Infrastructure.Persistence;
 
 /// <summary>
 /// Contato do usuário no cliente do contexto (ativo, de cliente ativo) e o escopo do vínculo, lidos uma vez por
-/// requisição. Revogar remove o vínculo e desvincula o contato: a próxima requisição já volta nula. Na sessão de link,
+/// requisição (e de novo depois da trava da solicitação, em quem aprova ou reprova). Revogar remove o vínculo e desvincula o contato: a próxima requisição já volta nula. Na sessão de link,
 /// o acesso precisa continuar válido (não revogado nem expirado) e o contato dele, ativo.
 /// </summary>
 public sealed class PortalAtual : IPortalAtual
@@ -29,6 +29,9 @@ public sealed class PortalAtual : IPortalAtual
 
     public Task<ContatoDoPortal?> ObterAsync(CancellationToken cancellationToken = default) =>
         _contato ??= CarregarAsync(cancellationToken);
+
+    public Task<ContatoDoPortal?> RelerAsync(CancellationToken cancellationToken = default) =>
+        _contato = CarregarAsync(cancellationToken);
 
     private async Task<ContatoDoPortal?> CarregarAsync(CancellationToken cancellationToken)
     {
