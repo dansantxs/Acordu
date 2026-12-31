@@ -37,6 +37,11 @@ testes="$(grep -F "    $prefixo" <<< "$saida" | sed -E 's/^ +//')" || {
     echo "::error::Nenhum teste funcional listado."
     exit 1
 }
+# Nome livre (DisplayName) ou outro namespace não cabe na divisão por classe: falha, em vez de ficar de fora.
+if fora="$(grep -E '^    ' <<< "$saida" | grep -vF "    $prefixo")"; then
+    echo "::error::Teste fora de $prefixo* na lista: $(head -1 <<< "$fora" | sed -E 's/^ +//')"
+    exit 1
+fi
 divisao="$(dividir "$total" <<< "$testes")"
 esperados="$(awk -v l="$lote" '$1 == l { s += $2 } END { print s + 0 }' <<< "$divisao")"
 filtro="$(awk -v l="$lote" '$1 == l { printf "%sFullyQualifiedName~%s.", (n++ ? "|" : ""), $3 }' <<< "$divisao")"

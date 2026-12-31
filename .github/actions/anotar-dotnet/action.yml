@@ -19,6 +19,7 @@ runs:
                     print("::error title=" + arquivo + "::" + linha.strip().replace("%", "%25")[:1800])
 
     - name: Anotar testes que falharam
+      if: always()
       shell: python
       run: |
         # Cada teste que falhou vira uma annotation do check run (legível pela API, sem baixar artefatos).
