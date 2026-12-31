@@ -24,3 +24,4 @@
 
 - O e-mail ao contato novo (F23c), se passar pelo `AvisarAsync` do `AvisosAoContato`, já emite e substitui.
 - O lembrete (F23f) usa `LinksDoContato`: `EmitirAsync` com a trava presa, sem gravar; depois do envio, `SubstituirAnterioresAsync` ou `DescartarAsync`, que travam, gravam e nunca lançam. O caso "chave já usada com outro conteúdo" pede um corte por `primeira_tentativa_em`, que ainda não existe ali.
+- Chame `SubstituirAnterioresAsync` e `DescartarAsync` sem transação aberta: numa falha, `DesfazerAsync` encerra a transação atual, com o que o chamador tivesse gravado nela.
