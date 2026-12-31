@@ -1,7 +1,7 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "IMPLEMENTANDO",
+  "etapa": "REVISANDO",
   "branch": "feat/F23a-troca-de-contato",
   "pr": {
     "id": "F23a",
@@ -25,9 +25,12 @@
     "G2": "PR #417 mesclado; \"Aceitar as 8\" (chat, 31/12/2026)"
   },
   "ressalvas": [
-    "Resend: chave de idempotência e limites do plano não conferidos",
-    "Prazos do Scheduler e do Cloud Run a conferir no F23f"
+    "Resend: chave de idempotência e limites do plano não conferidos (F23f, F23i)",
+    "Prazos do Scheduler e do Cloud Run a conferir no F23f",
+    "Troca cruzada com inativação ou anonimização do antigo pode dar 409 ao segundo pedido; repetir funciona",
+    "Preferências regravam a lista sem a categoria desconhecida até o F23g (D9)",
+    "Sem teste: aviso em andamento contra anonimização ou inativação; contato novo fora do cliente já lido pelo aviso"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T18:58:38Z"
+  "atualizadoEm": "2026-12-31T20:10:21Z"
 }

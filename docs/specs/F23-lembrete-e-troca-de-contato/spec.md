@@ -153,41 +153,41 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F23-64 | solicitação ABERTA, EM_ANDAMENTO, AGUARDANDO_CLIENTE, AGUARDANDO_TERCEIRO ou RESOLVIDA | quem tem `solicitacao.editar` escolhe outro contato ativo do mesmo cliente | o novo passa a ser o contato; número, status, origem, SLA, contrato, responsável e prazo de fechamento não mudam | — |
-| F23-65 | solicitação sem contato | a mesma pessoa escolhe um | ele passa a ser o contato, com os mesmos efeitos | — |
-| F23-66 | antigo ativo, inativo ou anonimizado | troca | funciona igual nos três casos | — |
-| F23-67 | solicitação FECHADA ou CANCELADA | troca | recusado, e nada muda | — |
-| F23-68 | contato que não é o atual e está inativo, anonimizado, é de outro cliente, de outra empresa ou não existe | é escolhido | `400` com `errors` no campo, igual em todos os casos, sem revelar que ele existe em outro lugar; nada muda | — |
-| F23-69 | cliente inativo | troca | recusado, e nada muda | — |
-| F23-70 | troca sem dizer o contato | envia | `400` com `errors`: dá para trocar, não para deixar a solicitação sem contato | — |
-| F23-71 | o contato escolhido já é o da solicitação, mesmo inativo ou anonimizado | confirma | não é erro, e nada muda: nem links, nem contagem, nem aviso, nem auditoria. Vale antes das recusas do F23-67 a F23-69 | — |
-| F23-72 | Leitor (sem `solicitacao.editar`), ou contato do portal (conta ou link) | tenta trocar | `403`, e nada muda | — |
-| F23-73 | solicitação de outra empresa | tenta trocar | `404`, igual à inexistente | — |
-| F23-74 | empresa só leitura | tenta trocar | `422 empresa-somente-leitura`; nem o contato nem os links mudam | — |
+| F23-64 | solicitação ABERTA, EM_ANDAMENTO, AGUARDANDO_CLIENTE, AGUARDANDO_TERCEIRO ou RESOLVIDA | quem tem `solicitacao.editar` escolhe outro contato ativo do mesmo cliente | o novo passa a ser o contato; número, status, origem, SLA, contrato, responsável e prazo de fechamento não mudam | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_SolicitacaoNaoEncerrada_SoOContatoMuda; Acordu.Domain.UnitTests/SolicitacaoTests.TrocarContato › EmStatusNaoFinal_MudaSoOContatoERegistraQuando; Acordu.Api.FunctionalTests/TrocaDeContatoAceiteTests › Trocar_ComResponsavelEContrato_NenhumaOutraColunaDaSolicitacaoMuda |
+| F23-65 | solicitação sem contato | a mesma pessoa escolhe um | ele passa a ser o contato, com os mesmos efeitos | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_SolicitacaoSemContato_DefineOContatoComOsMesmosEfeitos |
+| F23-66 | antigo ativo, inativo ou anonimizado | troca | funciona igual nos três casos | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_AntigoEmQualquerSituacao_Funciona |
+| F23-67 | solicitação FECHADA ou CANCELADA | troca | recusado, e nada muda | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_FechadaOuCancelada_422ENadaMuda; Acordu.Domain.UnitTests/SolicitacaoTests.TrocarContato › EmStatusFinal_LancaSemMudar |
+| F23-68 | contato que não é o atual e está inativo, anonimizado, é de outro cliente, de outra empresa ou não existe | é escolhido | `400` com `errors` no campo, igual em todos os casos, sem revelar que ele existe em outro lugar; nada muda | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_ContatoQueNaoPodeSer_400IgualEmTodosOsCasosENadaMuda; Acordu.Api.FunctionalTests/TrocaDeContatoAceiteTests › Trocar_ContatoDeFora_CorpoDaRespostaIgualAoDoInexistente |
+| F23-69 | cliente inativo | troca | recusado, e nada muda | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_ClienteInativo_422ENadaMuda |
+| F23-70 | troca sem dizer o contato | envia | `400` com `errors`: dá para trocar, não para deixar a solicitação sem contato | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_SemDizerOContato_400NoCampoENadaMuda |
+| F23-71 | o contato escolhido já é o da solicitação, mesmo inativo ou anonimizado | confirma | não é erro, e nada muda: nem links, nem contagem, nem aviso, nem auditoria. Vale antes das recusas do F23-67 a F23-69 | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_MesmoContato_200SemGravarNada; Acordu.Domain.UnitTests/SolicitacaoTests.TrocarContato › MesmoContato_NaoMudaNadaMesmoEncerrada |
+| F23-72 | Leitor (sem `solicitacao.editar`), ou contato do portal (conta ou link) | tenta trocar | `403`, e nada muda | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_LeitorOuContatoDoPortal_403ENadaMuda |
+| F23-73 | solicitação de outra empresa | tenta trocar | `404`, igual à inexistente | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_SolicitacaoDeOutraEmpresa_404IgualAInexistente; Acordu.Infrastructure.IntegrationTests/TravaDaSolicitacaoTests › TravarAsync_DeOutraEmpresaOuOutroCliente_Nula; Acordu.Api.FunctionalTests/TrocaDeContatoAceiteTests › Trocar_SolicitacaoDeOutraEmpresa_CorpoIgualAoDaInexistente |
+| F23-74 | empresa só leitura | tenta trocar | `422 empresa-somente-leitura`; nem o contato nem os links mudam | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Trocar_EmpresaSoLeitura_422ENemContatoNemLinksMudam |
 
 ### Troca ao mesmo tempo que outra coisa
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F23-75 | solicitação aberta na tela antes de outra pessoa mudá-la | troca com a versão velha (`If-Match`) | `409`, e nada muda | — |
-| F23-76 | duas pessoas trocam para contatos diferentes a partir da mesma versão | as duas terminam | uma vale e a outra recebe `409`; links, aviso e registro são só da que valeu | — |
-| F23-77 | o antigo manda uma resposta, com anexo ou não, no mesmo instante da troca | os dois terminam | a resposta entra uma vez e inteira, ou é recusada sem gravar nada; a troca vale ou recebe `409`. Nunca há mensagem perdida depois de confirmada ao contato | — |
-| F23-78 | o antigo aprova ou reprova no mesmo instante da troca | os dois terminam | vale uma ordem: aprovada antes, a troca é recusada, porque fechou; trocada antes, o antigo que perdeu o acesso recebe `404` | — |
-| F23-79 | o novo é inativado ou anonimizado no mesmo instante da troca | os dois terminam | ou a troca é recusada, ou a solicitação fica com um contato inativo, como em qualquer inativação (F23-61); o contato nunca volta a ficar ativo nem recebe link que funcione | — |
+| F23-75 | solicitação aberta na tela antes de outra pessoa mudá-la | troca com a versão velha (`If-Match`) | `409`, e nada muda | Acordu.Api.FunctionalTests/TrocaDeContatoSimultaneaTests › Trocar_VersaoVelha_409ENadaMuda |
+| F23-76 | duas pessoas trocam para contatos diferentes a partir da mesma versão | as duas terminam | uma vale e a outra recebe `409`; links, aviso e registro são só da que valeu | Acordu.Api.FunctionalTests/TrocaDeContatoSimultaneaTests › Trocar_DuasPessoasDaMesmaVersao_UmaValeEAOutraRecebe409; Acordu.Infrastructure.IntegrationTests/TravaDaSolicitacaoTests › TravarAsync_OutraTrocaComATrava_EsperaELeOContatoNovo |
+| F23-77 | o antigo manda uma resposta, com anexo ou não, no mesmo instante da troca | os dois terminam | a resposta entra uma vez e inteira, ou é recusada sem gravar nada; a troca vale ou recebe `409`. Nunca há mensagem perdida depois de confirmada ao contato | Acordu.Api.FunctionalTests/TrocaDeContatoSimultaneaTests › ResponderETrocar_RespostaGravaAntes_MensagemInteiraETrocaValeOuRecebe409, ResponderETrocar_TrocaGravaAntesEmEspera_RespostaRecusadaSemGravarNada, ResponderETrocar_TrocaEmAndamentoForaDaEspera_RespostaEntraEATrocaVale |
+| F23-78 | o antigo aprova ou reprova no mesmo instante da troca | os dois terminam | vale uma ordem: aprovada antes, a troca é recusada, porque fechou; trocada antes, o antigo que perdeu o acesso recebe `404` | Acordu.Api.FunctionalTests/TrocaDeContatoSimultaneaTests › DecidirETrocar_DecisaoGravaAntes_TrocaSegueOStatusNovo, DecidirETrocar_TrocaGravaAntes_QuemPerdeuOAcessoRecebe404 |
+| F23-79 | o novo é inativado ou anonimizado no mesmo instante da troca | os dois terminam | ou a troca é recusada, ou a solicitação fica com um contato inativo, como em qualquer inativação (F23-61); o contato nunca volta a ficar ativo nem recebe link que funcione | Acordu.Api.FunctionalTests/TrocaDeContatoSimultaneaTests › TrocarEInativarOuAnonimizarONovo_ContatoSegueInativoESemLinkQueFuncione, Trocar_NovoInativadoAntes_400ENadaMuda; Acordu.Api.FunctionalTests/TrocaDeContatoAceiteTests › TrocarECortarOAntigo_AoMesmoTempo_SemImpasseESemLinkQueFuncione |
 
 ### O que cada contato vê depois da troca (pergunta 5)
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F23-80 | novo com conta e escopo "só as próprias" | abre o portal | a solicitação está na lista, com toda a conversa EXTERNA e os anexos, inclusive os de antes da troca, e ele pode responder | — |
-| F23-81 | antigo com conta e escopo "só as próprias" | abre o portal, o endereço direto ou um anexo dela | ela não está na lista nem nas contagens, e o resto dá `404`, também com a tela já aberta | — |
-| F23-82 | antigo ou novo com escopo "todas do cliente" | abre o portal | continua vendo e podendo responder e aprovar, como antes | — |
-| F23-83 | antigo com link sem senha dessa solicitação, aberto ou não | a troca é gravada | o link não abre mais, e a sessão aberta por ele cai na requisição seguinte | — |
-| F23-84 | links do antigo em outras solicitações, e links de um terceiro contato nesta | a troca é gravada | continuam valendo | — |
-| F23-85 | solicitação com notas internas, tarefas não visíveis e horas não visíveis | o novo a abre | nenhum item interno aparece, nem que houve troca, nem quem a fez | — |
-| F23-86 | contato de outro cliente da mesma empresa, ou de outra empresa | tenta abrir a solicitação antes ou depois da troca | `404` | — |
-| F23-87 | RESOLVIDA esperando aprovação | a troca é gravada | o novo aprova ou reprova; o antigo só se tiver escopo "todas do cliente"; o prazo do fechamento automático continua o mesmo | — |
-| F23-88 | entrega formal lida pelo antigo | a troca é gravada | continua lida, com o nome dele e a data; a leitura do novo se soma, e uma entrega não lida continua não lida até alguém abrir | — |
+| F23-80 | novo com conta e escopo "só as próprias" | abre o portal | a solicitação está na lista, com toda a conversa EXTERNA e os anexos, inclusive os de antes da troca, e ele pode responder | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Portal_SoAsProprias_NovoVeTudoEAntigoNaoVeMais |
+| F23-81 | antigo com conta e escopo "só as próprias" | abre o portal, o endereço direto ou um anexo dela | ela não está na lista nem nas contagens, e o resto dá `404`, também com a tela já aberta | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Portal_SoAsProprias_NovoVeTudoEAntigoNaoVeMais; Acordu.Api.FunctionalTests/TrocaDeContatoAceiteTests › Trocar_LinkDoAntigoAbertoOuNao_NadaMaisELidoNemFicaLeitura, Trocar_EntregaNaoLida_ContaDoAntigoRecebe404ENadaEMarcado |
+| F23-82 | antigo ou novo com escopo "todas do cliente" | abre o portal | continua vendo e podendo responder e aprovar, como antes | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Portal_TodasDoCliente_AntigoENovoContinuamVendoRespondendoEAprovando |
+| F23-83 | antigo com link sem senha dessa solicitação, aberto ou não | a troca é gravada | o link não abre mais, e a sessão aberta por ele cai na requisição seguinte | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Links_DepoisDaTroca_CaemSoOsDoAntigoNestaSolicitacao; Acordu.Api.FunctionalTests/TrocaDeContatoSimultaneaTests › EmitirLinkETrocar_LinkGravaAntes_TrocaEsperaERevogaOLinkNovo; Acordu.Api.FunctionalTests/TrocaDeContatoAceiteTests › Trocar_LinkDoAntigoAbertoOuNao_NadaMaisELidoNemFicaLeitura, GerarLinkETrocar_TrocaGravaAntes_LinkEsperaEVale |
+| F23-84 | links do antigo em outras solicitações, e links de um terceiro contato nesta | a troca é gravada | continuam valendo | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Links_DepoisDaTroca_CaemSoOsDoAntigoNestaSolicitacao |
+| F23-85 | solicitação com notas internas, tarefas não visíveis e horas não visíveis | o novo a abre | nenhum item interno aparece, nem que houve troca, nem quem a fez | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Portal_NovoAbre_NadaInternoNemATroca; Acordu.Api.FunctionalTests/TrocaDeContatoAceiteTests › Trocar_NotaInternaComAnexo_NovoNaoBaixaNemVeNaLista |
+| F23-86 | contato de outro cliente da mesma empresa, ou de outra empresa | tenta abrir a solicitação antes ou depois da troca | `404` | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Portal_ContatoDeOutroClienteOuEmpresa_404AntesEDepois |
+| F23-87 | RESOLVIDA esperando aprovação | a troca é gravada | o novo aprova ou reprova; o antigo só se tiver escopo "todas do cliente"; o prazo do fechamento automático continua o mesmo | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Resolvida_DepoisDaTroca_ONovoDecide, Resolvida_TrocadaNoMeioDoPrazo_FechaSozinhaNoDiaDeAntes |
+| F23-88 | entrega formal lida pelo antigo | a troca é gravada | continua lida, com o nome dele e a data; a leitura do novo se soma, e uma entrega não lida continua não lida até alguém abrir | Acordu.Api.FunctionalTests/TrocaDeContatoTests › EntregaFormal_DepoisDaTroca_LeituraDoAntigoFicaEADoNovoSeSoma |
 
 ### Avisos e e-mail depois da troca (pergunta 6)
 
@@ -214,10 +214,10 @@ Termos usados nos cenários:
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F23-100 | mensagens, anexos e leituras do antigo | a equipe ou o novo abre a conversa | continuam com o nome de quem escreveu, com data e canal de antes | — |
+| F23-100 | mensagens, anexos e leituras do antigo | a equipe ou o novo abre a conversa | continuam com o nome de quem escreveu, com data e canal de antes | Acordu.Api.FunctionalTests/TrocaDeContatoTests › Conversa_DepoisDaTroca_IgualParaAEquipeEComONomeDeQuemEscreveuParaONovo |
 | F23-101 | troca feita | alguém abre a auditoria e o feed de atividade | há um registro com quem trocou, quando e a solicitação; a auditoria guarda o contato antes e depois só por identificador | — |
 | F23-102 | antigo ou novo anonimizado depois da troca | alguém abre a conversa, a auditoria ou o feed, ou exporta a auditoria | nenhum mostra o nome dele: onde aparece, é o rótulo (RNF-PRIV-04) | — |
-| F23-103 | antigo a ser anonimizado depois da troca | a equipe abre a prévia da anonimização (F22-56) | a solicitação trocada não conta mais como dele | — |
+| F23-103 | antigo a ser anonimizado depois da troca | a equipe abre a prévia da anonimização (F22-56) | a solicitação trocada não conta mais como dele | Acordu.Api.FunctionalTests/TrocaDeContatoTests › PreviaDaAnonimizacao_SolicitacaoTrocada_ContaParaONovoENaoParaOAntigo |
 | F23-104 | lembretes enviados, com falha ou não enviados, e trocas | olha o log da API | há contagens e identificadores, sem nome, e-mail, título nem texto (RNF-OPS-01) | — |
 
 ### Duas versões no ar (atualização e volta à versão anterior)
@@ -228,7 +228,7 @@ Termos usados nos cenários:
 |---|---|---|---|---|
 | F23-122 | solicitação que já esperava quando o marco entrou no ar, ou posta em espera pela versão anterior | a equipe a abre na versão nova, e os dias passam | a espera começa no dia em que entrou no status; sem registro desse dia, no da atualização. Nenhum lembrete sai antes de um intervalo inteiro desde a base | — |
 | F23-123 | solicitação cuja espera acabou e recomeçou pela versão anterior | a versão nova volta ao ar | vale o começo da espera atual, nunca o da antiga; nenhum lembrete sai por conta da antiga, nem de uma espera que já acabou | — |
-| F23-124 | aviso de sem resposta ou registro de troca já gravado, e a API volta para uma versão deste marco que não conhece esse tipo | alguém abre o sino, as preferências de aviso ou o feed | as três telas abrem com o que conhecem, sem erro; o tipo desconhecido fica de fora e reaparece quando a versão nova volta | — |
+| F23-124 | aviso de sem resposta ou registro de troca já gravado, e a API volta para uma versão deste marco que não conhece esse tipo | alguém abre o sino, as preferências de aviso ou o feed | as três telas abrem com o que conhecem, sem erro; o tipo desconhecido fica de fora e reaparece quando a versão nova volta | Acordu.Api.FunctionalTests/ValorDeVersaoMaisNovaTests › Sino_CategoriaDesconhecida_AbreSemElaNaoAMarcaComoLidaEEstaVoltaDepois, Preferencias_CategoriaDesconhecidaGravada_AbremComAsOutrasEAvisosSaem, Feed_TipoDesconhecido_AbreSemEleEEsteVoltaDepois |
 | F23-125 | pessoa que desligou o e-mail do aviso de sem resposta | salva as preferências por uma tela ou versão que não conhece esse aviso | a escolha dela não muda | — |
 
 ### Tela, acessibilidade e textos
