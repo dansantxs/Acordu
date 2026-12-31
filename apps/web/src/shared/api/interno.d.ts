@@ -3584,6 +3584,47 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/solicitacoes/{id}/contato': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put: {
+            parameters: {
+                query?: never
+                header?: never
+                path: {
+                    id: string
+                }
+                cookie?: never
+            }
+            requestBody: {
+                content: {
+                    'application/json': components['schemas']['TrocaContatoRequest']
+                }
+            }
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown
+                    }
+                    content: {
+                        'application/json': components['schemas']['SolicitacaoDto']
+                    }
+                }
+            }
+        }
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/solicitacoes/{id}/inicio': {
         parameters: {
             query?: never
@@ -8844,6 +8885,10 @@ export interface components {
             faturavelMinutos: number | string
             /** Format: int32 */
             naoFaturavelMinutos: number | string
+        }
+        TrocaContatoRequest: {
+            /** Format: uuid */
+            contatoId: null | string
         }
         TrocaContratoRequest: {
             /** Format: uuid */

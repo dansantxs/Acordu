@@ -100,6 +100,7 @@ export const AREAS_ACAO: { area: string; acoes: [codigo: string, rotulo: string]
             ['solicitacao.status', 'Status da solicitação'],
             ['solicitacao.responsavel', 'Responsável da solicitação'],
             ['solicitacao.contrato', 'Contrato da solicitação'],
+            ['solicitacao.contato', 'Contato da solicitação'],
             ['entrega.marcacao', 'Arquivo marcado como entrega formal'],
             ['entrega.desmarcacao', 'Entrega formal desmarcada'],
             ['triagem.conversao', 'E-mail da triagem convertido em solicitação'],
