@@ -5,7 +5,7 @@
   "branch": "docs/F23-spec",
   "pr": {
     "id": "spec",
-    "numero": null
+    "numero": 417
   },
   "feitos": [],
   "contadores": {
@@ -23,5 +23,5 @@
     "Prazos do Scheduler e do Cloud Run a conferir no F23f"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T18:37:03Z"
+  "atualizadoEm": "2026-12-31T18:37:12Z"
 }
