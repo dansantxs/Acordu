@@ -1,7 +1,7 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "ESPECIFICANDO",
+  "etapa": "PROJETANDO",
   "branch": "docs/F23-spec",
   "pr": {
     "id": "spec",
@@ -20,5 +20,5 @@
   },
   "ressalvas": [],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T18:05:32Z"
+  "atualizadoEm": "2026-12-31T18:11:32Z"
 }
