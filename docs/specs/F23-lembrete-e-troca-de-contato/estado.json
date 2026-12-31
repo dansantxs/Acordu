@@ -1,7 +1,7 @@
 {
   "marco": "F23",
   "issue": 319,
-  "etapa": "IMPLEMENTANDO",
+  "etapa": "TESTANDO",
   "branch": "feat/F23b-link-substituido",
   "pr": {
     "id": "F23b",
@@ -36,5 +36,5 @@
     "Sem teste: aviso em andamento contra anonimização ou inativação; contato novo fora do cliente já lido pelo aviso"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T22:42:02Z"
+  "atualizadoEm": "2026-12-31T23:07:11Z"
 }
