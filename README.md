@@ -45,7 +45,7 @@ Construído desde o início como **multi-tenant**.
 | Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos (ADR 0019) | ✅ F19 concluído (#185) |
 | Segurança da conta: senha, e-mail, sessões e segundo fator | ✅ F20 concluído (#317) |
 | Importação de clientes e contatos por CSV | ✅ F21 concluído (#318) |
-| Anonimização de contato a pedido do titular (LGPD) | ⏳ F22 em andamento (#316) |
+| Anonimização de contato a pedido do titular (LGPD) | ✅ F22 concluído (#316) |
 
 O que está em revisão e os próximos passos ficam em [`docs/estado.md`](docs/estado.md), atualizado a cada PR.
 

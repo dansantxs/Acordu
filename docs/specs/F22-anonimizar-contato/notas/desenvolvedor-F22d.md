@@ -9,6 +9,9 @@
 - **Nome digitado:** ignora maiúsculas, acentos, espaços repetidos ou nas pontas, caracteres invisíveis e a diferença entre apóstrofo reto e curvo. Vazio nunca confere.
 - **Sem resposta do servidor (rede ou 5xx):** a janela diz que não dá para saber se foi anonimizado, e a ficha é relida. Repetir é seguro.
 - **Outra pessoa anonimizou antes:** a janela diz que já está anonimizado, sem aviso de sucesso.
+- **Quem é o contato:** a janela mostra o e-mail e o cargo logo abaixo do título, no começo da descrição que o leitor de tela diz ao abrir. Sem os dois, não há linha. Na lista, os botões de dois contatos com o mesmo nome continuam com o mesmo nome acessível: "Editar" e "Inativar" também só usam o nome, e não há padrão para diferenciar.
+- **Cache do navegador:** ao anonimizar, ou ao descobrir que o contato já estava anonimizado, o que está na tela é lido de novo e o que ficou guardado de telas fechadas é removido (menos a sessão e o que está sendo lido naquele momento, que é só marcado para reler).
+- **Prévia e e-mail:** o e-mail faz parte da chave da prévia. Se ele mudar com a janela aberta, ela é conferida de novo e o botão fica bloqueado até chegar. Outras mudanças do contato não mexem no que a prévia busca.
 - **Sem foco automático no campo:** o foco entra na janela, para o leitor de tela dizer o texto antes.
 - **Rótulo de "Convidar para o portal"** passou a "Convidar para o portal: {nome}": o nome acessível não continha o texto visível e o axe acusava na lista (F22-63). Ajustados `portal.test.tsx` e `controlesSomenteLeitura.test.tsx`, só no nome procurado.
 - **Versão 3 da política:** pelo repositório (`docs/estado.md` e `deploy.yml`), `TEXTOS_LEGAIS_PUBLICADOS` não está ligada em produção e só deve ser depois da #194. Então a versão nova não pede "ciente" a ninguém agora. Quando publicar, quem não tem aceite recebe o "ciente" de qualquer forma. O contato do portal nunca recebe. O valor em produção não foi conferido no GitHub.

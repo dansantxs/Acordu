@@ -19,4 +19,4 @@ Uma pasta por marco: `docs/specs/<marco>-<nome-curto>/`, com `spec.md` (o quê) 
 | F19 | [Listagens com ordenação, filtro, colunas e exportação; Panorama e contrato em gráficos](F19-primereact/spec.md) | [design](F19-primereact/design.md) | Concluída |
 | F20 | [Segurança da conta: senha, e-mail, sessões e segundo fator](F20-seguranca-conta/spec.md) | [design](F20-seguranca-conta/design.md) | Concluída |
 | F21 | [Importar clientes e contatos por CSV](F21-importar-clientes/spec.md) | [design](F21-importar-clientes/design.md) | Concluída |
-| F22 | [Anonimizar contato a pedido do titular (LGPD)](F22-anonimizar-contato/spec.md) | [design](F22-anonimizar-contato/design.md) | Em implementação |
+| F22 | [Anonimizar contato a pedido do titular (LGPD)](F22-anonimizar-contato/spec.md) | [design](F22-anonimizar-contato/design.md) | Concluída |
