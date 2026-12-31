@@ -26,6 +26,7 @@ public sealed class ComandosPortal
     private readonly RelogioDoTenant _relogio;
     private readonly IUnitOfWork _unidade;
     private readonly RecebimentoAnexos _anexos;
+    private readonly ITravaDaSolicitacao _trava;
 
     public ComandosPortal(
         ITenantContext contexto,
@@ -37,8 +38,11 @@ public sealed class ComandosPortal
         ICalendarios calendarios,
         RelogioDoTenant relogio,
         IUnitOfWork unidade,
-        RecebimentoAnexos anexos)
+        RecebimentoAnexos anexos,
+        ITravaDaSolicitacao trava)
     {
+        ArgumentNullException.ThrowIfNull(trava);
+        _trava = trava;
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(portal);
         ArgumentNullException.ThrowIfNull(solicitacoes);
@@ -159,7 +163,7 @@ public sealed class ComandosPortal
     /// <summary>Aprova a entrega: RESOLVIDA → FECHADA.</summary>
     public async Task AprovarAsync(Guid solicitacaoId, CancellationToken cancellationToken = default)
     {
-        var solicitacao = await CarregarAsync(solicitacaoId, Permissoes.PortalSolicitacaoAprovar, cancellationToken);
+        var solicitacao = await TravarParaDecidirAsync(solicitacaoId, cancellationToken);
         ExigirAguardandoAprovacao(solicitacao);
         solicitacao.Fechar(_relogio.Agora);
         await _unidade.SalvarAsync(cancellationToken);
@@ -169,7 +173,7 @@ public sealed class ComandosPortal
     public async Task ReprovarAsync(Guid solicitacaoId, ReprovacaoPortalRequest dados, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(dados);
-        var solicitacao = await CarregarAsync(solicitacaoId, Permissoes.PortalSolicitacaoAprovar, cancellationToken);
+        var solicitacao = await TravarParaDecidirAsync(solicitacaoId, cancellationToken);
         ExigirAguardandoAprovacao(solicitacao);
         if (string.IsNullOrWhiteSpace(dados.Motivo))
             throw ErroDeCampo.Criar("motivo", "Conte o que ficou faltando na entrega.");
@@ -181,6 +185,20 @@ public sealed class ComandosPortal
     {
         if (solicitacao.Status != StatusSolicitacao.Resolvida)
             throw new TransicaoInvalidaException("A solicitação não está aguardando a sua aprovação.");
+    }
+
+    /// <summary>
+    /// Aprovar e reprovar travam a solicitação e só depois leem o acesso do contato (design do F23, D7): se a troca do
+    /// contato ficou pronta antes, quem perdeu o acesso no meio do caminho recebe 404 (F23-78).
+    /// </summary>
+    private async Task<Solicitacao> TravarParaDecidirAsync(Guid id, CancellationToken cancellationToken)
+    {
+        _contexto.Exigir(Permissoes.PortalSolicitacaoAprovar);
+        var solicitacao = await _trava.TravarAsync(id, cancellationToken);
+        var contato = await _portal.RelerAsync(cancellationToken);
+        if (solicitacao is null || contato is null || !contato.Ve(solicitacao.Id, solicitacao.ContatoId))
+            throw new NaoEncontradoException("Solicitação não encontrada.");
+        return solicitacao;
     }
 
     /// <summary>Pelos filtros do contato e pela regra de visibilidade (escopo ou link); fora disso, 404.</summary>

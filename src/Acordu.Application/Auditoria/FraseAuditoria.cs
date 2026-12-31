@@ -172,6 +172,8 @@ public static class FraseAuditoria
                 return Verdadeiro(C("para")) ? $"passou a solicitação para {Pessoa(C("para"))}" : "tirou o responsável da solicitação";
             case AcoesAuditoria.SolicitacaoContrato:
                 return Verdadeiro(C("para")) ? "trocou o contrato da solicitação" : "tirou a solicitação do contrato";
+            case AcoesAuditoria.SolicitacaoContato:
+                return "trocou o contato da solicitação";
             case AcoesAuditoria.EntregaMarcacao:
                 return "marcou um arquivo da conversa como entrega formal";
             case AcoesAuditoria.EntregaDesmarcacao:

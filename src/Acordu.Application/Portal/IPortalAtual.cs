@@ -9,6 +9,12 @@ namespace Acordu.Application.Portal;
 public interface IPortalAtual
 {
     Task<ContatoDoPortal?> ObterAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lê de novo, no lugar do que a requisição já tinha lido: para quem decide pelo acesso depois de travar a solicitação
+    /// (design do F23, D7).
+    /// </summary>
+    Task<ContatoDoPortal?> RelerAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>

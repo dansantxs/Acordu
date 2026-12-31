@@ -1,6 +1,7 @@
 using Acordu.Application.Abstractions;
 using Acordu.Application.Auditoria;
 using Acordu.Application.Common;
+using Acordu.Application.Solicitacoes;
 using Acordu.Domain.Acesso;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Exceptions;
@@ -22,7 +23,7 @@ public sealed class ComandosLinkPortal
     public const int ValidadeMaximaDias = 90;
 
     private readonly ITenantContext _contexto;
-    private readonly IRepositorio<Solicitacao> _solicitacoes;
+    private readonly ITravaDaSolicitacao _trava;
     private readonly IRepositorio<Cliente> _clientes;
     private readonly IRepositorio<AcessoPortal> _acessos;
     private readonly IAcessosDoPortal _acessosDoPortal;
@@ -36,7 +37,7 @@ public sealed class ComandosLinkPortal
 
     public ComandosLinkPortal(
         ITenantContext contexto,
-        IRepositorio<Solicitacao> solicitacoes,
+        ITravaDaSolicitacao trava,
         IRepositorio<Cliente> clientes,
         IRepositorio<AcessoPortal> acessos,
         IAcessosDoPortal acessosDoPortal,
@@ -53,7 +54,7 @@ public sealed class ComandosLinkPortal
         ArgumentNullException.ThrowIfNull(auditoria);
         _auditoria = auditoria;
         ArgumentNullException.ThrowIfNull(contexto);
-        ArgumentNullException.ThrowIfNull(solicitacoes);
+        ArgumentNullException.ThrowIfNull(trava);
         ArgumentNullException.ThrowIfNull(clientes);
         ArgumentNullException.ThrowIfNull(acessos);
         ArgumentNullException.ThrowIfNull(acessosDoPortal);
@@ -63,7 +64,7 @@ public sealed class ComandosLinkPortal
         ArgumentNullException.ThrowIfNull(relogio);
         ArgumentNullException.ThrowIfNull(unidade);
         _contexto = contexto;
-        _solicitacoes = solicitacoes;
+        _trava = trava;
         _clientes = clientes;
         _acessos = acessos;
         _acessosDoPortal = acessosDoPortal;
@@ -96,11 +97,8 @@ public sealed class ComandosLinkPortal
             ?? throw ErroDeCampo.Criar("contatoId", "Contato não encontrado entre os ativos do cliente da solicitação.");
 
         var agora = _relogio.Agora;
-        foreach (var anterior in await _acessosDoPortal.LinksNaoRevogadosAsync(contato.Id, cancellationToken))
-        {
-            if (anterior.SolicitacaoId == solicitacao.Id)
-                anterior.Revogar(agora);
-        }
+        foreach (var anterior in await _acessosDoPortal.LinksNaoRevogadosAsync(solicitacao.Id, contato.Id, cancellationToken))
+            anterior.Revogar(agora);
 
         var (acesso, token) = AcessoPortal.Emitir(
             Guid.CreateVersion7(), solicitacao.TenantId, cliente.Id, solicitacao.Id, contato.Id, agora, TimeSpan.FromDays(dias));
@@ -129,10 +127,14 @@ public sealed class ComandosLinkPortal
         await _unidade.SalvarAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Emitir e revogar travam a solicitação até o commit (convenções §1, "Trava da solicitação"), para ter ordem com os
+    /// avisos e com a troca do contato. O e-mail do link sai depois, sem a trava.
+    /// </summary>
     private async Task<Solicitacao> CarregarAsync(Guid solicitacaoId, CancellationToken cancellationToken)
     {
         _contexto.Exigir(Permissoes.PortalGerenciarAcessos);
-        return await _solicitacoes.ObterPorIdAsync(solicitacaoId, cancellationToken)
+        return await _trava.TravarAsync(solicitacaoId, cancellationToken)
             ?? throw new NaoEncontradoException("Solicitação não encontrada.");
     }
 

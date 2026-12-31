@@ -145,6 +145,8 @@ public sealed class DownloadPortalTests
     private sealed class PortalFixo(ContatoDoPortal contato) : IPortalAtual
     {
         public Task<ContatoDoPortal?> ObterAsync(CancellationToken cancellationToken = default) => Task.FromResult<ContatoDoPortal?>(contato);
+
+        public Task<ContatoDoPortal?> RelerAsync(CancellationToken cancellationToken = default) => ObterAsync(cancellationToken);
     }
 
     private sealed class UnidadeQueAnota(List<string> ordem) : IUnitOfWork
