@@ -22,7 +22,7 @@ Termos usados nos cenários:
 - **Espera**: o período em AGUARDANDO_CLIENTE, da entrada no status até a saída dele. Voltar a aguardar depois começa outra espera.
 - **Lembrete**: e-mail automático ao contato de uma solicitação em espera, dizendo que a equipe aguarda a resposta dele.
 - **Intervalo** e **quantidade**: a configuração da empresa. Padrão: 3 dias úteis e 2 lembretes (pergunta 2).
-- **Base da contagem**: o mais recente entre o começo da espera, a última mensagem EXTERNA da equipe nela, a última troca de contato, o momento em que a empresa ligou os lembretes, a volta do só leitura e a liberação do envio (RF-AUT-06).
+- **Base da contagem**: o mais recente entre o começo da espera, a última mensagem EXTERNA da equipe nela, a última troca de contato, o momento em que a empresa ligou os lembretes, a volta do só leitura e a liberação do envio (RF-AUT-06). Enquanto o envio não é liberado, conta pelos outros marcos (F23-36).
 - **Dia útil**: dia com expediente no calendário da empresa e que não é feriado, no fuso dela. O dia da base não conta.
 - **Vencer**: o primeiro lembrete vence quando se completa um intervalo desde a base; cada um dos seguintes, um intervalo depois do dia em que saiu o anterior.
 - **Aviso de sem resposta**: aviso à equipe de que o cliente não respondeu (pergunta 3). Vai ao responsável ou, sem ele, a quem tem `solicitacao.editar`, como o alerta de SLA.
@@ -39,7 +39,7 @@ Termos usados nos cenários:
 | F23-02 | espera começada na sexta, com feriado na terça seguinte | os dias passam | sábado, domingo e o feriado não contam: o lembrete sai na quinta | — |
 | F23-03 | espera começada num dia sem expediente | os dias passam | a contagem começa no dia útil seguinte, que é o primeiro | — |
 | F23-04 | empresa em outro fuso, espera começada perto da meia-noite | os dias passam | o dia da base e os dias úteis são os do fuso da empresa | — |
-| F23-05 | lembrete que vence hoje | a rotina roda antes de abrir o expediente, ou num dia não útil | nada sai; sai na primeira execução de um dia útil com o expediente já aberto. Empresa cujo expediente abre depois da última execução do dia recebe na primeira execução do dia útil seguinte | — |
+| F23-05 | lembrete que vence hoje | a rotina roda num dia não útil, ou num dia útil antes da hora de abertura do expediente | nada sai; sai na primeira execução de um dia útil a partir da hora de abertura, também depois da de fechamento. Empresa que abre depois da última execução do dia recebe na primeira execução do dia útil seguinte | — |
 | F23-06 | primeiro lembrete enviado, sem resposta | passa mais um intervalo | sai o segundo e, com a quantidade 2, nenhum outro nessa espera | — |
 | F23-07 | espera com um lembrete já enviado | a equipe manda uma mensagem ao cliente e a solicitação segue aguardando | a contagem recomeça do zero: novo intervalo inteiro e a quantidade cheia | — |
 | F23-08 | espera em curso | a equipe escreve nota interna, muda título, prioridade, categoria, contrato ou responsável, ou o contato só abre o portal | a contagem não muda | — |
@@ -72,20 +72,32 @@ Termos usados nos cenários:
 | F23-25 | há mensagem EXTERNA da equipe nessa espera | o lembrete sai | traz o texto da última, para o contato saber o que responder; se ela só tem anexos, diz isso | — |
 | F23-26 | há notas internas, tarefas não visíveis, horas e responsável na solicitação | o lembrete sai | nada disso aparece, nem quantos lembretes faltam, nem que a equipe será avisada | — |
 | F23-27 | contato com conta no portal | abre o caminho do e-mail | chega à solicitação no portal | — |
-| F23-28 | contato sem conta | abre o caminho do e-mail | entra pelo link sem senha só naquela solicitação; vale o link do e-mail mais recente, como nos outros avisos | — |
+| F23-28 | contato sem conta | abre o caminho do e-mail | entra pelo link sem senha só naquela solicitação; vale o link do aviso mais recente, lembrete ou não (F23-114 a F23-118) | — |
 | F23-29 | recebimento por e-mail ligado | o contato responde ao lembrete | a resposta entra na conversa certa e encerra a espera (RF-SOL-11) | — |
 | F23-30 | recebimento por e-mail desligado | o lembrete sai | o texto manda responder pelo caminho do portal; quem responder o e-mail escreve ao "Responder para" da empresa, se houver, como nos outros avisos | — |
 | F23-31 | solicitação aberta por e-mail | o lembrete sai | segue o canal e o fio da origem (RF-NOT-06), marcado como mensagem automática | — |
 | F23-32 | lembrete enviado | o contato ou um colega abre a conversa no portal | o lembrete não aparece como mensagem, nem conta como resposta da equipe | — |
 
+### Link sem senha e avisos automáticos
+
+**Dependem da decisão D1 do [design](design.md)** e seguem a recomendação dela; se o G2 escolher outra opção, mudam junto com o F23-28. Valem para todo aviso automático ao contato que leva link, não só o lembrete.
+
+| Id | Dado | Quando | Então | Teste |
+|---|---|---|---|---|
+| F23-114 | contato com a sessão do link aberta, escrevendo uma resposta | sai um aviso novo ou um lembrete para ele, da mesma solicitação | a sessão segue até o fim dela (no máximo 60 minutos desde que abriu), e a resposta é aceita, com os anexos | — |
+| F23-115 | link de um aviso anterior | é aberto depois que o aviso novo saiu | não abre: a mesma recusa do link revogado; o do aviso novo abre | — |
+| F23-116 | sessão ainda aberta por um link já substituído por um aviso novo | a equipe revoga o acesso ou gera outro link à mão para ele, troca o contato, ou inativa ou anonimiza o contato | a sessão cai na requisição seguinte, como a do link atual, e nada mais é lido nem gravado por ela | — |
+| F23-117 | dois avisos da mesma solicitação ao mesmo contato, ao mesmo tempo | os dois terminam | exatamente um link abre, o do aviso mais recente | — |
+| F23-118 | contato com um link que abre | o envio do aviso novo falha | o link anterior continua abrindo até um aviso sair | — |
+
 ### Quem não recebe
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| F23-33 | espera de solicitação sem contato, ou com contato inativo, anonimizado ou de cliente inativo | o primeiro lembrete vence | nenhum e-mail sai a ninguém do cliente, e a equipe recebe o aviso de sem resposta, com o motivo, uma vez por contagem | — |
-| F23-34 | contato com os lembretes desligados (pergunta 4) | o primeiro lembrete vence | igual ao F23-33; os outros avisos da solicitação continuam saindo para ele | — |
-| F23-35 | contato reativado, ou com os lembretes ligados de novo, depois do vencimento | a rotina roda num dia útil | sai um lembrete só, e a quantidade conta dali | — |
-| F23-36 | empresa sem o envio liberado (RF-AUT-06) | completa o intervalo | nada sai, nem à equipe; liberado o envio, a contagem parte da liberação | — |
+| F23-33 | espera de solicitação sem contato, ou com contato inativo, anonimizado ou de cliente inativo | um lembrete vence, o primeiro ou outro | nenhum e-mail sai a ninguém do cliente, e a equipe recebe o aviso de sem resposta, com o motivo, uma vez por contagem | — |
+| F23-34 | contato com os lembretes desligados (pergunta 4) | um lembrete vence | igual ao F23-33; os outros avisos da solicitação continuam saindo para ele | — |
+| F23-35 | contato que deixou de receber, com ou sem lembretes já enviados nessa contagem, e voltou (reativado, ou com os lembretes ligados de novo) depois do vencimento | a rotina roda num dia útil | sai um só e, a cada intervalo, só os que ainda faltam da quantidade: com 2 configurados e 1 já enviado, sai mais 1 e acabou; com os 2 já enviados, nenhum | — |
+| F23-36 | empresa sem o envio liberado (RF-AUT-06) | um lembrete vence, contado sem a liberação | nenhum e-mail sai ao contato. A equipe recebe o aviso de sem resposta com esse motivo, uma vez por contagem: no sino, todos os destinatários; por e-mail, só quem criou a empresa, se for um deles. Liberado o envio, a contagem recomeça da liberação, sem nada retroativo | — |
 | F23-37 | empresa só leitura | completa o intervalo | nada sai nem é gravado; voltando a gravar, a contagem parte da volta, sem nada retroativo | — |
 | F23-38 | empresa de demonstração, ou cliente dos dados de exemplo | completa o intervalo | nada sai, nem ao contato nem à equipe | — |
 
@@ -111,6 +123,8 @@ Termos usados nos cenários:
 | F23-49 | empresa só leitura | tenta mudar | `422 empresa-somente-leitura`, e nada muda | — |
 | F23-50 | espera em curso com lembrete já enviado | a empresa desliga os lembretes | nenhum outro sai, nem o aviso de sem resposta | — |
 | F23-51 | espera que já teve o aviso de sem resposta | a empresa aumenta a quantidade | essa espera não recomeça; as outras usam o valor novo | — |
+| F23-119 | várias esperas em curso | a empresa diminui o intervalo, e ele já se completou em várias delas | na próxima hora de sair, cada solicitação recebe um lembrete só, mesmo com mais de um intervalo novo completo; o seguinte espera um intervalo novo inteiro. A que já recebeu todos gera só o aviso de sem resposta | — |
+| F23-120 | lembretes ligados na empresa | a pessoa digita um intervalo menor que o gravado | antes de salvar, a tela diz que as solicitações que já esperam há mais tempo que o novo intervalo podem receber um lembrete na próxima vez; dá para salvar ou desistir | — |
 | F23-52 | versão anterior da tela aberta durante o deploy, que não conhece os lembretes | salva a configuração que ela conhece | os lembretes configurados não mudam | — |
 
 ### Lembretes por contato (pergunta 4)
@@ -130,9 +144,10 @@ Termos usados nos cenários:
 | F23-58 | espera com o aviso de sem resposta já enviado | alguém a abre | vê que os lembretes acabaram sem resposta | — |
 | F23-59 | lembretes desligados na empresa, ou solicitação fora da espera | alguém a abre | nada sobre próximos lembretes aparece; os já enviados continuam consultáveis | — |
 | F23-60 | lembretes enviados ao antigo e depois ao novo | alguém a abre | cada um mostra para quem foi; contato anonimizado aparece com o rótulo (RNF-PRIV-04) | — |
-| F23-61 | solicitação não encerrada, sem contato ou com contato que não recebe avisos (inativo ou anonimizado) | alguém a abre, com ou sem lembretes ligados | vê que ninguém do cliente recebe os avisos; quem pode trocar o contato tem a ação ali | — |
+| F23-61 | solicitação não encerrada, sem contato, com contato inativo ou anonimizado, ou de cliente inativo | alguém a abre, com ou sem lembretes ligados | vê que ninguém do cliente recebe os avisos, e por quê; quem pode trocar o contato tem a ação ali, menos com o cliente inativo, em que ela não aparece (F23-69) | — |
 | F23-62 | solicitação de outra empresa | alguém pede os dados dos lembretes dela | `404`, igual à inexistente | — |
 | F23-63 | contato do portal, com conta ou link | abre a solicitação | nada diz que há lembretes, quantos saíram nem o que a equipe vê deles | — |
+| F23-121 | contato do portal, com conta ou link | pede os dados de lembretes que a equipe vê, da própria solicitação ou de outra | `403`, como em toda rota interna, sem nenhum desses dados | — |
 
 ### Trocar o contato
 
@@ -142,10 +157,10 @@ Termos usados nos cenários:
 | F23-65 | solicitação sem contato | a mesma pessoa escolhe um | ele passa a ser o contato, com os mesmos efeitos | — |
 | F23-66 | antigo ativo, inativo ou anonimizado | troca | funciona igual nos três casos | — |
 | F23-67 | solicitação FECHADA ou CANCELADA | troca | recusado, e nada muda | — |
-| F23-68 | contato inativo, anonimizado, de outro cliente, de outra empresa ou inexistente | é escolhido | `400` com `errors` no campo, igual em todos os casos, sem revelar que ele existe em outro lugar; nada muda | — |
+| F23-68 | contato que não é o atual e está inativo, anonimizado, é de outro cliente, de outra empresa ou não existe | é escolhido | `400` com `errors` no campo, igual em todos os casos, sem revelar que ele existe em outro lugar; nada muda | — |
 | F23-69 | cliente inativo | troca | recusado, e nada muda | — |
 | F23-70 | troca sem dizer o contato | envia | `400` com `errors`: dá para trocar, não para deixar a solicitação sem contato | — |
-| F23-71 | o contato escolhido já é o da solicitação | confirma | nada muda: nem links, nem contagem, nem aviso, nem auditoria | — |
+| F23-71 | o contato escolhido já é o da solicitação, mesmo inativo ou anonimizado | confirma | não é erro, e nada muda: nem links, nem contagem, nem aviso, nem auditoria. Vale antes das recusas do F23-67 a F23-69 | — |
 | F23-72 | Leitor (sem `solicitacao.editar`), ou contato do portal (conta ou link) | tenta trocar | `403`, e nada muda | — |
 | F23-73 | solicitação de outra empresa | tenta trocar | `404`, igual à inexistente | — |
 | F23-74 | empresa só leitura | tenta trocar | `422 empresa-somente-leitura`; nem o contato nem os links mudam | — |
@@ -205,13 +220,24 @@ Termos usados nos cenários:
 | F23-103 | antigo a ser anonimizado depois da troca | a equipe abre a prévia da anonimização (F22-56) | a solicitação trocada não conta mais como dele | — |
 | F23-104 | lembretes enviados, com falha ou não enviados, e trocas | olha o log da API | há contagens e identificadores, sem nome, e-mail, título nem texto (RNF-OPS-01) | — |
 
+### Duas versões no ar (atualização e volta à versão anterior)
+
+"Versão anterior" é a que ainda não conhece o que este marco grava, no ar durante a atualização ou depois de voltar a ela. O F23-52 é o caso da tela velha.
+
+| Id | Dado | Quando | Então | Teste |
+|---|---|---|---|---|
+| F23-122 | solicitação que já esperava quando o marco entrou no ar, ou posta em espera pela versão anterior | a equipe a abre na versão nova, e os dias passam | a espera começa no dia em que entrou no status; sem registro desse dia, no da atualização. Nenhum lembrete sai antes de um intervalo inteiro desde a base | — |
+| F23-123 | solicitação cuja espera acabou e recomeçou pela versão anterior | a versão nova volta ao ar | vale o começo da espera atual, nunca o da antiga; nenhum lembrete sai por conta da antiga, nem de uma espera que já acabou | — |
+| F23-124 | aviso de sem resposta ou registro de troca já gravado, e a API volta para uma versão deste marco que não conhece esse tipo | alguém abre o sino, as preferências de aviso ou o feed | as três telas abrem com o que conhecem, sem erro; o tipo desconhecido fica de fora e reaparece quando a versão nova volta | — |
+| F23-125 | pessoa que desligou o e-mail do aviso de sem resposta | salva as preferências por uma tela ou versão que não conhece esse aviso | a escolha dela não muda | — |
+
 ### Tela, acessibilidade e textos
 
 | Id | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
 | F23-105 | pessoa com `solicitacao.editar` e `cliente.ver`, solicitação não encerrada | abre "Trocar contato" | vê os contatos ativos do cliente, com cargo para distinguir homônimos, e o atual; sem nenhum outro ativo, a janela diz isso e leva à ficha do cliente | — |
 | F23-106 | janela aberta, contato escolhido | antes de confirmar | diz que o novo verá toda a conversa com o cliente, que recebe um e-mail (ou por que não), e o que o antigo perde | — |
-| F23-107 | sem `solicitacao.editar` ou sem `cliente.ver`, ou solicitação encerrada; empresa só leitura | abre a solicitação | a ação não aparece; na só leitura, aparece desabilitada como as outras gravações | — |
+| F23-107 | sem `solicitacao.editar` ou sem `cliente.ver`, solicitação encerrada ou cliente inativo; empresa só leitura | abre a solicitação | a ação não aparece; na só leitura, aparece desabilitada como as outras gravações | — |
 | F23-108 | `409` ou falha de rede | confirma a troca | a janela mostra o erro, atualiza o que mudou e dá para tentar de novo; nada diz que trocou | — |
 | F23-109 | configuração, opção do contato, situação dos lembretes e janela da troca | a pessoa usa só o teclado ou leitor de tela | faz tudo sem mouse, com foco visível, erros ligados ao campo e resultado anunciado; a situação está em texto, não só em cor | — |
 | F23-110 | as mesmas telas, nos temas claro e escuro e em 375 px | a verificação automática de acessibilidade roda | nenhuma violação séria ou crítica, e a página não rola de lado | — |

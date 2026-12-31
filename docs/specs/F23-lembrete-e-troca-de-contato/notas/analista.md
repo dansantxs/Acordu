@@ -30,6 +30,7 @@ Fatos do código, base `9b8c248`. Sem proposta de solução. Caminhos a partir d
 16. `PodeAvisarAsync` fora da outbox usa o estado atual da empresa (`Common/EnvioATerceiros.cs:64-83`) e registra o bloqueio a cada chamada.
 17. **Não existe opção de o contato desligar avisos.** `RF-NOT-04` e `CategoriaAviso` são só da equipe. O e-mail do contato é obrigatório: "sem e-mail" só ocorre no anonimizado (`Contato.cs:29-30`). `ContatoRequest` (`Clientes/ClienteDtos.cs:94`) é o formulário inteiro: campo novo ausente, vindo da tela velha, não pode mudar o valor.
 18. O mesmo vale para `ConfiguracaoPortalRequest` (`Configuracoes/ConfiguracaoDtos.cs:28`) e os outros `PUT` de configuração (F23-52). A mudança da configuração do portal não é auditada hoje (`ComandosConfiguracao.AtualizarPortalAsync`); a do recebimento por e-mail é. `RestaurarDemonstracao` (`Tenant.cs:203`) volta cada configuração ao padrão, campo a campo.
+30. **Preferências de aviso:** salvar regrava a lista inteira com as categorias que aquela versão conhece (`Acordu.Infrastructure/Persistence/Notificacoes/RegistroNotificacoes.cs`, `PreferenciasNotificacao.SalvarAsync`), e a ausente no corpo volta ao padrão (`Notificacoes/ComandosNotificacoes.cs`, `SalvarPreferenciasAsync`). Uma versão ou tela que não conhece a categoria apagaria a escolha (F23-125); só pular o desconhecido na leitura não basta.
 
 ## Troca
 
