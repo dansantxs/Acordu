@@ -26,4 +26,10 @@ public interface IAcessosDoPortal
     /// O instante do último link do contato para a solicitação, também revogado, vencido ou substituído; nulo sem nenhum.
     /// </summary>
     Task<DateTimeOffset?> UltimaEmissaoAsync(Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Desfaz uma mudança nos links do par que falhou no meio, para o mesmo escopo poder continuar: encerra a transação
+    /// aberta pela trava, sem gravar, e esquece as mudanças nesses links. O que mais estiver pendente no contexto fica.
+    /// </summary>
+    Task DesfazerAsync(Guid solicitacaoId, Guid contatoId);
 }

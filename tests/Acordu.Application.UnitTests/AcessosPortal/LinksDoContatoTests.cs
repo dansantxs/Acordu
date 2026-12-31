@@ -67,6 +67,7 @@ public sealed class LinksDoContatoTests
 
         _banco.Salvamentos.Should().Be(salvamentos);
         _banco.Travas.Should().Be(salvamentos, "a segunda tentativa trava e relê de novo");
+        _banco.Desfeitas.Should().Be(falhas, "cada falha é desfeita, também a última");
         _banco.Registradas.Should().Be(registradas);
     }
 
@@ -100,6 +101,8 @@ public sealed class LinksDoContatoTests
 
         public int Registradas { get; private set; }
 
+        public int Desfeitas { get; private set; }
+
         public Task<AcessoPortal?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(_acessos.FirstOrDefault(a => a.Id == id));
 
@@ -119,6 +122,12 @@ public sealed class LinksDoContatoTests
         public Task<DateTimeOffset?> UltimaEmissaoAsync(
             Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) =>
             Task.FromResult(_acessos.Max(a => (DateTimeOffset?)a.EmitidoEm));
+
+        public Task DesfazerAsync(Guid solicitacaoId, Guid contatoId)
+        {
+            Desfeitas++;
+            return Task.CompletedTask;
+        }
 
         public Task<Solicitacao?> TravarAsync(Guid solicitacaoId, CancellationToken cancellationToken = default)
         {

@@ -30,11 +30,18 @@ internal sealed class EnvioControlado : IEnviadorEmail, IAsyncDisposable
 
     public IServiceProvider Servicos => _app!.Services;
 
-    public static async Task<EnvioControlado> CriarAsync(ApiFixture api, bool parar = false)
+    /// <param name="servicos">O que mais esta Api troca (um interceptador do banco, por exemplo).</param>
+    public static async Task<EnvioControlado> CriarAsync(
+        ApiFixture api, bool parar = false, Action<IServiceCollection>? servicos = null)
     {
         var envio = new EnvioControlado(api.Emails, parar);
         envio._app = await api.NovaApiAsync(
-            new Dictionary<string, string?>(), servicos: s => s.AddSingleton<IEnviadorEmail>(envio));
+            new Dictionary<string, string?>(),
+            servicos: s =>
+            {
+                s.AddSingleton<IEnviadorEmail>(envio);
+                servicos?.Invoke(s);
+            });
         return envio;
     }
 

@@ -82,8 +82,9 @@ public sealed class LinksDoContato
 
     /// <summary>
     /// Relê os links com a solicitação travada e grava. Quem revoga sem a trava (inativar ou anonimizar o contato) pode gravar
-    /// no meio: tenta mais uma vez e, falhando de novo, só registra. Não lança nem se cancela, porque o envio já terminou e a
-    /// outbox mandaria o e-mail outra vez.
+    /// no meio, e o banco pode falhar: tenta mais uma vez e, falhando de novo, só registra. Não lança nem se cancela, porque o
+    /// envio já terminou e a outbox mandaria o e-mail outra vez. Cada falha é desfeita antes de seguir: a segunda tentativa, e
+    /// quem trata a mensagem depois neste escopo, não herdam a transação abortada nem a mudança que não foi gravada.
     /// </summary>
     private async Task AcertarAsync(AcessoPortal doAviso, Action<AcessoPortal, DateTimeOffset> acertar)
     {
@@ -106,6 +107,7 @@ public sealed class LinksDoContato
             }
             catch (Exception ex)
             {
+                await _acessosDoPortal.DesfazerAsync(doAviso.SolicitacaoId, doAviso.ContatoId);
                 if (tentativa < 2)
                     continue;
                 _falhas.Registrar(doAviso.SolicitacaoId, ex);

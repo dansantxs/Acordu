@@ -477,6 +477,8 @@ public sealed class AvisosAoContatoConversaTests
         public Task<DateTimeOffset?> UltimaEmissaoAsync(
             Guid solicitacaoId, Guid contatoId, CancellationToken cancellationToken = default) => Task.FromResult<DateTimeOffset?>(null);
 
+        public Task DesfazerAsync(Guid solicitacaoId, Guid contatoId) => Task.CompletedTask;
+
         public Task<IReadOnlyList<ConvitePortal>> ConvitesPendentesAsync(Guid contatoId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ConvitePortal>>([]);
 
