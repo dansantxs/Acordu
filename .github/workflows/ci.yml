@@ -45,6 +45,7 @@ jobs:
               # Só a ação que sobe o Acordu: o aviso do Discord tem o job próprio ("Ações").
               - .github/actions/subir-acordu/**
               - .github/actions/cache-nuget/**
+              - .github/actions/anotar-dotnet/**
               - .editorconfig
               - .gitattributes
             backend:
@@ -58,6 +59,7 @@ jobs:
               # O ContratoOpenApiTests confere a API contra openapi/*.json.
               - openapi/**
               - scripts/bundle-migrations.sh
+              - scripts/testes-funcionais.sh
             web:
               - *pipeline
               - apps/web/**
@@ -84,6 +86,7 @@ jobs:
               - scripts/conferir-*
               - scripts/rotulos*
               - scripts/ci-local*
+              - scripts/testes-funcionais*
               - docs/processo.md
               # Fluxo BPMN em sincronia com o gerador (processo §1).
               - docs/fluxo-acordu.bpmn
@@ -142,6 +145,8 @@ jobs:
         run: bash scripts/rotulos.test.sh
       - name: Testes das áreas do ci-local.sh
         run: bash scripts/ci-local.test.sh
+      - name: Testes da divisão da suíte funcional
+        run: bash scripts/testes-funcionais.test.sh
       - name: Estrutura das specs
         run: node scripts/conferir-specs.mjs
       - name: Fluxo BPMN em sincronia com o gerador
@@ -152,8 +157,7 @@ jobs:
     needs: mudancas
     if: needs.mudancas.outputs.backend == 'true'
     runs-on: ubuntu-24.04
-    # A suíte funcional sobe a API em cada teste e passou de 17 min no F20h; com 20 min, o job era cancelado sem falha.
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -179,48 +183,65 @@ jobs:
           set -o pipefail
           dotnet build Acordu.sln --configuration Release --no-restore 2>&1 | tee build.log
 
+      # Todos os projetos de teste menos o funcional, que tem o job próprio, em lotes. Projeto novo entra sozinho.
       - name: Test
-        run: >
-          dotnet test Acordu.sln --configuration Release --no-build
-          --logger "trx" --results-directory TestResults
-
-      - name: Anotar erros de restore e build
-        if: failure()
-        shell: python
         run: |
-          # Erros de NuGet não casam com o problem matcher do setup-dotnet; os logs não são baixáveis pela sessão.
-          import glob
-          vistos = set()
-          for arquivo in glob.glob("*.log"):
-              for linha in open(arquivo, encoding="utf-8", errors="replace"):
-                  if ": error " in linha and linha not in vistos and len(vistos) < 40:
-                      vistos.add(linha)
-                      print("::error title=" + arquivo + "::" + linha.strip().replace("%", "%25")[:1800])
+          falhou=0
+          for projeto in tests/*/; do
+            projeto="${projeto%/}"
+            if [[ "$projeto" == tests/Acordu.Api.FunctionalTests || ! -f "$projeto/${projeto##*/}.csproj" ]]; then continue; fi
+            dotnet test "$projeto" --configuration Release --no-build --logger trx --results-directory TestResults || falhou=1
+          done
+          exit $falhou
 
-      - name: Anotar testes que falharam
+      - uses: ./.github/actions/anotar-dotnet
         if: failure()
-        shell: python
-        run: |
-          # Cada teste que falhou vira uma annotation do check run (legível pela API, sem baixar artefatos).
-          import glob, xml.etree.ElementTree as ET
-          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
-          falhas = 0
-          for arquivo in glob.glob("TestResults/**/*.trx", recursive=True):
-              for r in ET.parse(arquivo).getroot().iterfind(".//t:UnitTestResult", ns):
-                  if r.get("outcome") != "Failed" or falhas >= 40:
-                      continue
-                  falhas += 1
-                  msg = r.findtext(".//t:ErrorInfo/t:Message", default="", namespaces=ns)
-                  pilha = r.findtext(".//t:ErrorInfo/t:StackTrace", default="", namespaces=ns)
-                  texto = (msg.strip() + " | " + " ".join(pilha.split())[:600]).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-                  print(f"::error title={r.get('testName')}::{texto[:1800]}")
-          print(f"{falhas} teste(s) com falha anotado(s).")
 
       - name: Publicar resultados dos testes
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: resultados-testes
+          path: TestResults
+          if-no-files-found: ignore
+
+  # A suíte funcional sobe a API em cada teste e chegou a 28 min num job só, que era cancelado no limite sem apontar falha
+  # (#409). Para mudar o número de lotes, basta a lista da matriz: o total vem dela.
+  funcionais:
+    name: Testes da API (${{ matrix.lote }})
+    needs: mudancas
+    if: needs.mudancas.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lote: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: ./.github/actions/cache-nuget
+
+      - name: Build
+        run: |
+          set -o pipefail
+          dotnet build tests/Acordu.Api.FunctionalTests --configuration Release 2>&1 | tee build.log
+
+      - name: Test
+        run: bash scripts/testes-funcionais.sh ${{ matrix.lote }} ${{ strategy.job-total }}
+
+      - uses: ./.github/actions/anotar-dotnet
+        if: failure()
+
+      - name: Publicar resultados dos testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-funcionais-${{ matrix.lote }}
           path: TestResults
           if-no-files-found: ignore
 
@@ -432,7 +453,7 @@ jobs:
   # tudo pulado e o PR aparentemente aprovado.
   ci-ok:
     name: CI ok
-    needs: [mudancas, acoes, specs, backend, web, e2e, imagem, borda]
+    needs: [mudancas, acoes, specs, backend, funcionais, web, e2e, imagem, borda]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
