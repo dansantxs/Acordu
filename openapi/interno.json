@@ -3558,6 +3558,46 @@
         }
       }
     },
+    "/api/v1/solicitacoes/{id}/contato": {
+      "put": {
+        "tags": [
+          "Solicitações"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocaContatoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolicitacaoDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/solicitacoes/{id}/inicio": {
       "post": {
         "tags": [
@@ -14380,6 +14420,21 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "TrocaContatoRequest": {
+        "required": [
+          "contatoId"
+        ],
+        "type": "object",
+        "properties": {
+          "contatoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
