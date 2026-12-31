@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Acordu.Api.FunctionalTests.Apoio;
 using Acordu.Api.Seguranca;
 using Acordu.Application.Abstractions;
@@ -434,5 +435,210 @@ public sealed class LinkSubstituidoTests(ApiFixture api)
         var pendente = (await AvisosPendentesAsync(c)).Should().ContainSingle("a falha volta o aviso à outbox").Subject;
         (await envio.Servicos.GetRequiredService<ProcessadorOutbox>().ProcessarAsync([pendente])).Should().Be(1);
         await SoAbreAsync(c, UltimoSegredo(c.Email), falhada);
+    }
+
+    // ---- o que mais deixaria de valer sem ninguém ver -----------------------------------------------------------------
+
+    [Fact] // F23-114: o aviso no fim da sessão não a estica, e o link não dá como renová-la
+    public async Task AvisoNovo_NoFimDaSessao_NaoGanhaMaisTempo()
+    {
+        var c = await CenarioAsync();
+        using (var http = api.NovoHttp())
+        {
+            var (segredo, _) = await LinkAsync(api, c.Equipe, c.Solicitacao, (await ContatoAsync(c.Equipe, c.Cliente, "Davi Rocha")).Id);
+            using var troca = await http.PostAsJsonAsync(new Uri("/api/v1/auth/portal/link", UriKind.Relative), new { token = segredo });
+            troca.StatusCode.Should().Be(HttpStatusCode.OK);
+            troca.Headers.Contains("Set-Cookie").Should().BeFalse("sem cookie de renovação, a sessão acaba nos 60 minutos");
+        }
+
+        var inicio = api.Relogio.Agora;
+        try
+        {
+            api.Relogio.Agora = inicio.AddMinutes(59);
+            await ComentarAsync(c.Equipe, c.Solicitacao, "Pode mandar a logo?");
+            api.Relogio.Agora = inicio.AddMinutes(60);
+            (await VerAsync(c, c.Sessao)).Should().Be(HttpStatusCode.OK);
+
+            api.Relogio.Agora = inicio.AddMinutes(62);
+            (await VerAsync(c, c.Sessao)).Should().Be(HttpStatusCode.Unauthorized);
+            (await ResponderAsync(c, c.Sessao, "Tarde demais")).Status.Should().Be(HttpStatusCode.Unauthorized);
+            (await MensagensAsync(c)).Should().NotContain(m => m.Texto == "Tarde demais");
+        }
+        finally
+        {
+            api.Relogio.Agora = inicio;
+        }
+    }
+
+    [Fact] // F23-115: nada no corpo separa o substituído do revogado nem do que nunca existiu
+    public async Task AvisoNovo_LinkAnterior_CorpoDaRecusaIgualAoDoRevogadoEAoDoInexistente()
+    {
+        var c = await CenarioAsync();
+        var outro = await ContatoAsync(c.Equipe, c.Cliente, "Davi Rocha");
+        var (revogado, _) = await LinkAsync(api, c.Equipe, c.Solicitacao, outro.Id);
+        await LinkAsync(api, c.Equipe, c.Solicitacao, outro.Id);
+        await ComentarAsync(c.Equipe, c.Solicitacao, "Pode mandar a logo?");
+
+        static string SemRastro((HttpStatusCode Status, System.Text.Json.JsonElement Corpo) r) =>
+            $"{(int)r.Status} " + string.Join("|", r.Corpo.EnumerateObject()
+                .Where(p => p.Name != "traceId").Select(p => $"{p.Name}={p.Value.GetRawText()}"));
+
+        var substituido = SemRastro(await AbrirLinkAsync(api, c.Segredo));
+
+        substituido.Should().StartWith("401 ")
+            .And.Be(SemRastro(await AbrirLinkAsync(api, revogado)))
+            .And.Be(SemRastro(await AbrirLinkAsync(api, "token-que-nao-existe")));
+    }
+
+    [Fact] // F23b, isolamento: o aviso só substitui os links do próprio par (solicitação, contato)
+    public async Task AvisoNovo_NaoSubstituiOutroContatoOutraSolicitacaoNemOutraEmpresa()
+    {
+        var c = await CenarioAsync();
+        var deOutraEmpresa = await CenarioAsync();
+        var outro = await ContatoAsync(c.Equipe, c.Cliente, "Davi Rocha");
+        var doOutro = await LinkAsync(api, c.Equipe, c.Solicitacao, outro.Id);
+        var outraSolicitacao = await SolicitacaoDeAsync(c.Equipe, c.Cliente, c.Contato);
+        var daOutra = UltimoSegredo(c.Email);
+
+        var antes = await LinksAsync(api, deOutraEmpresa.Equipe, deOutraEmpresa.Solicitacao);
+
+        await ComentarAsync(c.Equipe, c.Solicitacao, "Pode mandar a logo?");
+
+        (await AbreAsync(c.Segredo)).Should().Be(HttpStatusCode.Unauthorized);
+        (await AbreAsync(doOutro.Segredo)).Should().Be(HttpStatusCode.OK);
+        (await AbreAsync(daOutra)).Should().Be(HttpStatusCode.OK);
+        (await AbreAsync(deOutraEmpresa.Segredo)).Should().Be(HttpStatusCode.OK);
+        (await LinksAsync(api, c.Equipe, outraSolicitacao)).Should().OnlyContain(l => !l.Substituido && !l.Revogado);
+        (await LinksAsync(api, deOutraEmpresa.Equipe, deOutraEmpresa.Solicitacao))
+            .Should().BeEquivalentTo(antes, "os links da outra empresa ficam como estavam");
+    }
+
+    [Fact] // F23-116: quem não pode revogar (403) ou é de outra empresa (404) não corta nada
+    public async Task Revogar_SemPermissaoOuDeOutraEmpresa_SessaoDoSubstituidoSegue()
+    {
+        var c = await CenarioAsync();
+        var deOutraEmpresa = await CenarioAsync();
+        await ComentarAsync(c.Equipe, c.Solicitacao, "Pode mandar a logo?");
+        var atual = UltimoSegredo(c.Email);
+        var rota = $"/api/v1/solicitacoes/{c.Solicitacao}/acessos-portal/{(await LinksAsync(api, c.Equipe, c.Solicitacao))[^1].Id}";
+        var leitor = await c.Equipe.ComPapelAsync(Papel.NomeLeitor);
+
+        await c.Equipe.EsperarAsync(HttpStatusCode.Forbidden, HttpMethod.Delete, rota, token: leitor);
+        await deOutraEmpresa.Equipe.EsperarAsync(HttpStatusCode.NotFound, HttpMethod.Delete, rota);
+
+        (await VerAsync(c, c.Sessao)).Should().Be(HttpStatusCode.OK);
+        (await AbreAsync(atual)).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory] // F23-117 com F23-118: um dos dois recusado, nas duas ordens de término; em nenhum instante fica sem link
+    [InlineData("nenhum", true)]
+    [InlineData("nenhum", false)]
+    [InlineData("primeiro", true)]
+    [InlineData("primeiro", false)]
+    [InlineData("segundo", true)]
+    [InlineData("segundo", false)]
+    [InlineData("os dois", true)]
+    [InlineData("os dois", false)]
+    public async Task DoisAvisos_ComRecusa_SoAbreOMaisRecenteQueSaiu(string recusado, bool primeiroTerminaAntes)
+    {
+        var c = await CenarioAsync();
+        await using var envio = await EnvioControlado.CriarAsync(api, parar: true);
+        using var http = envio.NovoHttp();
+        var primeiro = AvisarAsync(http, c, "Primeira");
+        var emailPrimeiro = await envio.ProximaAsync();
+        var segundo = AvisarAsync(http, c, "Segunda");
+        var emailSegundo = await envio.ProximaAsync();
+        string[] segredos = [c.Segredo, SegredoDe(emailPrimeiro.Mensagem), SegredoDe(emailSegundo.Mensagem)];
+        async Task<List<string>> AbremAsync()
+        {
+            var abrem = new List<string>();
+            foreach (var segredo in segredos)
+            {
+                if (await AbreAsync(segredo) == HttpStatusCode.OK)
+                    abrem.Add(segredo);
+            }
+
+            return abrem;
+        }
+
+        foreach (var (nome, email, pedido) in primeiroTerminaAntes
+            ? new[] { ("primeiro", emailPrimeiro, primeiro), ("segundo", emailSegundo, segundo) }
+            : [("segundo", emailSegundo, segundo), ("primeiro", emailPrimeiro, primeiro)])
+        {
+            envio.Erro = recusado == nome || recusado == "os dois"
+                ? new EmailRecusadoException("Recusado.", HttpStatusCode.UnprocessableEntity)
+                : null;
+            email.Soltar();
+            (await pedido).Status.Should().Be(HttpStatusCode.Created);
+            (await AbremAsync()).Should().NotBeEmpty("o contato nunca fica sem link");
+        }
+
+        var esperado = recusado switch
+        {
+            "nenhum" or "primeiro" => segredos[2],
+            "segundo" => segredos[1],
+            _ => segredos[0],
+        };
+        (await AbremAsync()).Should().Equal(esperado);
+        (await VerAsync(c, c.Sessao)).Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory] // F23-118: a outbox conta cada falha e desiste no limite; o link anterior abre o tempo todo
+    [InlineData("recusa")]
+    [InlineData("tempo esgotado")]
+    public async Task EnvioFalhaSempre_OutboxContaAteOLimiteEOLinkAnteriorAbre(string falha)
+    {
+        var c = await CenarioAsync();
+        await using var envio = await EnvioControlado.CriarAsync(api);
+        envio.Erro = falha == "recusa"
+            ? new EmailRecusadoException("Recusado.", HttpStatusCode.UnprocessableEntity)
+            : new TimeoutException("Sem resposta.");
+        using var http = envio.NovoHttp();
+        (await AvisarAsync(http, c, "Pode mandar a logo?")).Status.Should().Be(HttpStatusCode.Created);
+        var pendente = (await AvisosPendentesAsync(c)).Should().ContainSingle().Subject;
+        var processador = envio.Servicos.GetRequiredService<ProcessadorOutbox>();
+
+        for (var tentativa = 2; tentativa <= MensagemOutbox.MaximoTentativas; tentativa++)
+            (await processador.ProcessarAsync([pendente])).Should().Be(1);
+
+        (await processador.ProcessarAsync([pendente])).Should().Be(0, "no limite, a mensagem sai da fila");
+        envio.Falhadas.Should().HaveCount(MensagemOutbox.MaximoTentativas);
+        await using (var db = api.DaEquipe(c.Equipe.TenantId))
+        {
+            var mensagem = await db.Set<MensagemOutbox>().AsNoTracking().SingleAsync(m => m.Id == pendente);
+            mensagem.Tentativas.Should().Be(MensagemOutbox.MaximoTentativas);
+            mensagem.FalhouEm.Should().NotBeNull();
+        }
+
+        var falhadas = envio.Falhadas.Select(SegredoDe).ToArray();
+        (await AbreAsync(c.Segredo)).Should().Be(HttpStatusCode.OK);
+        (await VerAsync(c, c.Sessao)).Should().Be(HttpStatusCode.OK);
+        foreach (var segredo in falhadas)
+            (await AbreAsync(segredo)).Should().Be(falha == "recusa" ? HttpStatusCode.Unauthorized : HttpStatusCode.OK);
+
+        // O aviso seguinte sai: sobra só o link dele.
+        await ComentarAsync(c.Equipe, c.Solicitacao, "Conseguiu?");
+        await SoAbreAsync(c, UltimoSegredo(c.Email), falhadas);
+    }
+
+    [Theory] // o link à mão sai na resposta mesmo sem o e-mail, também no tempo esgotado (que antes era cancelamento)
+    [InlineData("recusa")]
+    [InlineData("tempo esgotado")]
+    public async Task GerarLink_EnvioFalha_DevolveOLinkSemEmail(string falha)
+    {
+        var c = await CenarioAsync();
+        await using var envio = await EnvioControlado.CriarAsync(api);
+        envio.Erro = falha == "recusa"
+            ? new EmailRecusadoException("Recusado.", HttpStatusCode.UnprocessableEntity)
+            : new TimeoutException("Sem resposta.");
+        using var http = envio.NovoHttp();
+
+        var emitido = await PedirAsync(
+            http, HttpMethod.Post, $"/api/v1/solicitacoes/{c.Solicitacao}/acessos-portal", c.Equipe.Dono, new { contatoId = c.Contato });
+
+        emitido.Status.Should().Be(HttpStatusCode.Created);
+        emitido.Corpo.GetProperty("emailEnviado").GetBoolean().Should().BeFalse();
+        var segredo = emitido.Corpo.GetProperty("link").GetString()!.Split("/portal/l/")[1];
+        (await AbreAsync(segredo)).Should().Be(HttpStatusCode.OK);
     }
 }
