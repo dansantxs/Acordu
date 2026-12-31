@@ -20,6 +20,8 @@ confere "solução na raiz" "backend" Acordu.sln
 confere "props e global.json" "backend" Directory.Packages.props global.json
 confere "ferramentas locais" "backend" .config/dotnet-tools.json
 confere "bundle das migrations" "backend" scripts/bundle-migrations.sh
+confere "lotes da suíte funcional" "backend specs" scripts/testes-funcionais.sh
+confere "testes dos lotes" "specs" scripts/testes-funcionais.test.sh
 confere "front" "web" apps/web/src/main.tsx
 confere "contrato roda backend e front" "backend web" openapi/acordu.json
 confere "aviso do Discord" "acoes" .github/actions/avisar-discord/avisar.sh
@@ -31,6 +33,7 @@ confere "workers" "borda" infra/cloudflare/vigia/src/index.ts
 confere "ci.yml roda tudo" "backend web acoes specs borda" .github/workflows/ci.yml
 confere "ação que sobe o Acordu" "backend web borda" .github/actions/subir-acordu/action.yml
 confere "ação do cache do NuGet" "backend web borda" .github/actions/cache-nuget/action.yml
+confere "ação que anota as falhas do .NET" "backend web borda" .github/actions/anotar-dotnet/action.yml
 confere "editorconfig" "backend web borda" .editorconfig
 confere "workflow de deploy roda as specs (F14-121)" "specs" .github/workflows/deploy.yml
 confere "outro workflow não roda nada" "" .github/workflows/backup.yml

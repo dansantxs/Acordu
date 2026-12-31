@@ -1,0 +1,38 @@
+name: Anotar falhas do .NET
+description: >
+  Põe os erros de restore e build (dos *.log) e os testes que falharam (dos TestResults/**/*.trx) em annotations do
+  check run. Chame com if: failure(); o que não existir é ignorado.
+
+runs:
+  using: composite
+  steps:
+    - name: Anotar erros de restore e build
+      shell: python
+      run: |
+        # Erros de NuGet não casam com o problem matcher do setup-dotnet; os logs não são baixáveis pela sessão.
+        import glob
+        vistos = set()
+        for arquivo in glob.glob("*.log"):
+            for linha in open(arquivo, encoding="utf-8", errors="replace"):
+                if ": error " in linha and linha not in vistos and len(vistos) < 40:
+                    vistos.add(linha)
+                    print("::error title=" + arquivo + "::" + linha.strip().replace("%", "%25")[:1800])
+
+    - name: Anotar testes que falharam
+      if: always()
+      shell: python
+      run: |
+        # Cada teste que falhou vira uma annotation do check run (legível pela API, sem baixar artefatos).
+        import glob, xml.etree.ElementTree as ET
+        ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+        falhas = 0
+        for arquivo in glob.glob("TestResults/**/*.trx", recursive=True):
+            for r in ET.parse(arquivo).getroot().iterfind(".//t:UnitTestResult", ns):
+                if r.get("outcome") != "Failed" or falhas >= 40:
+                    continue
+                falhas += 1
+                msg = r.findtext(".//t:ErrorInfo/t:Message", default="", namespaces=ns)
+                pilha = r.findtext(".//t:ErrorInfo/t:StackTrace", default="", namespaces=ns)
+                texto = (msg.strip() + " | " + " ".join(pilha.split())[:600]).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                print(f"::error title={r.get('testName')}::{texto[:1800]}")
+        print(f"{falhas} teste(s) com falha anotado(s).")

@@ -29,11 +29,11 @@ areas_de() {
     while IFS= read -r arquivo; do
         [[ -z "$arquivo" ]] && continue
         case "$arquivo" in
-            .github/workflows/ci.yml | .github/actions/subir-acordu/* | .github/actions/cache-nuget/* | .editorconfig | .gitattributes)
+            .github/workflows/ci.yml | .github/actions/subir-acordu/* | .github/actions/cache-nuget/* | .github/actions/anotar-dotnet/* | .editorconfig | .gitattributes)
                 backend=true; web=true; borda=true ;;
         esac
         case "$arquivo" in
-            src/* | tests/* | global.json | .config/* | openapi/* | scripts/bundle-migrations.sh) backend=true ;;
+            src/* | tests/* | global.json | .config/* | openapi/* | scripts/bundle-migrations.sh | scripts/testes-funcionais.sh) backend=true ;;
             Directory.*.props) backend=true ;;
             *.sln) [[ "$arquivo" != */* ]] && backend=true ;;
         esac
@@ -44,7 +44,7 @@ areas_de() {
             .github/actions/avisar-discord/* | .github/workflows/ci.yml) acoes=true ;;
         esac
         case "$arquivo" in
-            docs/specs/* | scripts/conferir-* | scripts/rotulos* | scripts/ci-local* | docs/processo.md | docs/fluxo-acordu.bpmn | docs/fluxo-acordu.svg | scripts/gerar-fluxo-bpmn.py | .claude/* | .github/workflows/ci.yml | .github/workflows/deploy.yml)
+            docs/specs/* | scripts/conferir-* | scripts/rotulos* | scripts/ci-local* | scripts/testes-funcionais* | docs/processo.md | docs/fluxo-acordu.bpmn | docs/fluxo-acordu.svg | scripts/gerar-fluxo-bpmn.py | .claude/* | .github/workflows/ci.yml | .github/workflows/deploy.yml)
                 specs=true ;;
         esac
         case "$arquivo" in
@@ -110,6 +110,7 @@ backend() {
                 dotnet test "$projeto" --configuration Release --no-build || return 1
             done
         else
+            # Tudo junto: a CI separa a suíte funcional em lotes só para rodar em paralelo (testes-funcionais.sh).
             dotnet test Acordu.sln --configuration Release --no-build
         fi
 }
@@ -135,6 +136,7 @@ specs() {
     node --test scripts/conferir-specs.test.mjs scripts/conferir-fabrica.test.mjs &&
         bash scripts/rotulos.test.sh &&
         bash scripts/ci-local.test.sh &&
+        bash scripts/testes-funcionais.test.sh &&
         node scripts/conferir-specs.mjs &&
         python3 scripts/gerar-fluxo-bpmn.py --conferir
 }

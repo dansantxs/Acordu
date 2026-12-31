@@ -202,6 +202,7 @@ acordu/
 │  ├─ conferir-fabrica.test.mjs        # regras do .claude/settings.json, plugin preso numa tag e caminhos do .claude/fabrica.json
 │  ├─ gerar-fluxo-bpmn.py              # gera docs/fluxo-acordu.bpmn e .svg; --conferir na CI (processo.md §1)
 │  ├─ rotulos.sh                       # rótulos do backlog (processo.md §7), com rotulos.test.sh
+│  ├─ testes-funcionais.sh             # um lote da suíte funcional, como a CI roda (deploy-ci §3), com testes-funcionais.test.sh
 │  └─ ci-local.sh                      # o que a CI rodaria na branch (deploy-ci §3.1), com ci-local.test.sh
 ├─ docker-compose.dev.yml              # dev local: Postgres 17 na porta 5434 (object storage local entra no marco de anexos)
 ├─ Acordu.sln
