@@ -6,7 +6,7 @@ Gestão de **atendimento, tarefas e contratos** para prestadores de serviço, co
 
 Construído desde o início como **multi-tenant**.
 
-**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17), a recorrência aplicada aos clientes de uma etiqueta (F18), as listagens com ordenação, filtro, colunas e exportação, com o Panorama e o contrato em gráficos (F19), a segurança da conta, com troca de senha e de e-mail, sessões e segundo fator (F20) e a importação de clientes e contatos por CSV (F21); a anonimização de contato a pedido do titular (F22) está concluída e falta o deploy — ver [Status](#status).
+**Status:** v1 em produção em [acordu.app.br](https://acordu.app.br) desde 12/11/2026, com a solicitação por e-mail (F15), o relatório de horas (F16), a entrega formal com confirmação de leitura (F17), a recorrência aplicada aos clientes de uma etiqueta (F18), as listagens com ordenação, filtro, colunas e exportação, com o Panorama e o contrato em gráficos (F19), a segurança da conta, com troca de senha e de e-mail, sessões e segundo fator (F20), a importação de clientes e contatos por CSV (F21) e a anonimização de contato a pedido do titular (F22) — ver [Status](#status).
 
 ---
 
