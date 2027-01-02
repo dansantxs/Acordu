@@ -101,6 +101,7 @@ public static class DependencyInjection
         services.AddScoped<INotificacoes, RegistroNotificacoes>();
         services.AddScoped<IPreferenciasNotificacao, PreferenciasNotificacao>();
         services.AddScoped<IEnviosBloqueados, EnviosBloqueados>();
+        services.AddScoped<IFalhasNosLinks, FalhasNosLinks>();
         services.AddScoped<ISeguidores, RegistroSeguidores>();
         services.AddScoped<IAssinaturasAgenda, AssinaturasAgenda>();
         services.AddScoped<IAtividades, RegistroAtividades>();

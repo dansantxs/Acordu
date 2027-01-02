@@ -93,6 +93,7 @@ internal static class CasosDeUso
         services.AddScoped<ComandosAcessoPortal>();
         services.AddScoped<RevogacaoAcessoPortal>();
         services.AddScoped<EnvioATerceiros>();
+        services.AddScoped<LinksDoContato>();
         services.AddScoped<ComandosLinkPortal>();
         services.AddScoped<ComandosEquipe>();
         services.AddScoped<ComandosComentarioTarefa>();

@@ -8,7 +8,7 @@ Visão geral curta, atualizada por cada PR (`docs/processo.md` §1). O históric
 
 ## Marco em andamento
 
-**F23 — lembrete ao cliente e troca do contato da solicitação** (#319 e #411; [spec](specs/F23-lembrete-e-troca-de-contato/spec.md), [design](specs/F23-lembrete-e-troca-de-contato/design.md)): G1 no chat em 31/12 ("Lembrete ao cliente", "Incluir a troca"). 125 cenários em 9 PRs (F23a a F23i). G2 com o PR #417; as 6 perguntas da spec §4, a D1 e a D2 do design decididas no chat em 31/12 ("Aceitar as 8"). F23a (troca de contato na API, com a trava da solicitação e o sino e o feed tolerantes) em revisão (PR #418). Próximo: F23b (o aviso novo substitui o link anterior sem derrubar a sessão). Cuidados de deploy: um com o F23a antes do que leva o F23c (e o F23g), e os limites do plano do Resend conferidos antes do deploy do F23i.
+**F23 — lembrete ao cliente e troca do contato da solicitação** (#319 e #411; [spec](specs/F23-lembrete-e-troca-de-contato/spec.md), [design](specs/F23-lembrete-e-troca-de-contato/design.md)): G1 no chat em 31/12 ("Lembrete ao cliente", "Incluir a troca"). 125 cenários em 9 PRs (F23a a F23i). G2 com o PR #417; as 6 perguntas da spec §4, a D1 e a D2 do design decididas no chat em 31/12 ("Aceitar as 8"). F23a (troca de contato na API, com a trava da solicitação e o sino e o feed tolerantes) mesclado (PR #418). F23b (o aviso novo substitui o link anterior sem derrubar a sessão) em revisão (PR #420). Próximo: F23c (e-mail ao contato novo e feed), que só mescla depois do deploy do F23a. Cuidados de deploy: um com o F23a antes do que leva o F23c (e o F23g), e os limites do plano do Resend conferidos antes do deploy do F23i.
 
 ## Marco concluído
 

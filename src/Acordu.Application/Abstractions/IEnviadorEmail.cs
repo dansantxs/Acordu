@@ -1,13 +1,39 @@
+using System.Net;
+
 namespace Acordu.Application.Abstractions;
 
 /// <summary>
 /// Envio de e-mail transacional. Chamado só de manipuladores pós-commit (outbox), nunca dentro da transação do caso de
 /// uso (exceção: o link por solicitação, que volta na resposta). Produção: Resend por HTTP; sem chave configurada, só log.
-/// Falha no envio lança exceção: a outbox tenta de novo.
+/// Falha no envio lança exceção: a outbox tenta de novo. <see cref="EmailRecusadoException"/> diz que o e-mail com certeza
+/// não saiu; em qualquer outra, não se sabe.
 /// </summary>
 public interface IEnviadorEmail
 {
     Task EnviarAsync(MensagemEmail mensagem, CancellationToken cancellationToken = default);
+}
+
+/// <summary>O provedor recusou o e-mail: ele não saiu nem vai sair deste pedido.</summary>
+public sealed class EmailRecusadoException : HttpRequestException
+{
+    public EmailRecusadoException()
+    {
+    }
+
+    public EmailRecusadoException(string message)
+        : base(message)
+    {
+    }
+
+    public EmailRecusadoException(string message, Exception? innerException)
+        : base(message, innerException)
+    {
+    }
+
+    public EmailRecusadoException(string message, HttpStatusCode status)
+        : base(message, null, status)
+    {
+    }
 }
 
 /// <summary>

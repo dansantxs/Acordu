@@ -31,7 +31,7 @@ public sealed class AvisosAoContatoTests(ApiFixture api)
         api.Emails.Para(email).Should().NotContain(m => m.Categoria == "aviso-mensagem");
         await Comentar(equipe, solicitacao, "Pode mandar a logo em alta resolução?", "EXTERNA");
         Ultimo(email, "aviso-mensagem").Texto.Should().Contain("Pode mandar a logo em alta resolução?");
-        (await TrocarAsync(primeiroLink)).Should().Be(HttpStatusCode.Unauthorized, "cada e-mail leva um link novo e revoga o anterior");
+        (await TrocarAsync(primeiroLink)).Should().Be(HttpStatusCode.Unauthorized, "cada e-mail leva um link novo, que substitui o anterior");
         (await TrocarAsync(api.Emails.TokenDe(email, "aviso-mensagem"))).Should().Be(HttpStatusCode.OK);
 
         await equipe.EsperarAsync(HttpStatusCode.OK, HttpMethod.Post, $"/api/v1/solicitacoes/{solicitacao}/aguardando-cliente");

@@ -200,7 +200,9 @@ Um usuário Cliente em um tenant e Membro em outro troca de tenant e recebe toke
 
 ### 5.3 Sessão de link (RF-POR-08)
 - Token do link: 32 bytes aleatórios (CSPRNG), base64url; no banco, **só o SHA-256**.
-- Validade padrão 30 dias; revogável; um link por (solicitação, contato), reemitir revoga o anterior.
+- Validade padrão 30 dias; revogável; um link por (solicitação, contato): emitir outro à mão revoga os anteriores, e o de um aviso automático os **substitui**.
+- **Link substituído (F23b; design do F23, D1):** o aviso novo ao contato sem conta fecha o link anterior (a mesma recusa do revogado), mas não derruba a sessão que ele já abriu, que segue até o fim dela, no máximo 60 minutos. Assim o aviso não apaga a resposta que o contato está escrevendo. *Risco aceito:* quem abriu um link velho continua por até 60 minutos depois do aviso novo. No banco, o hash dá lugar a um texto que não é hash de token nenhum, então nem uma versão anterior da API o reabre num rollback.
+- **Corte na hora (F23-116):** revogar, emitir outro à mão, trocar o contato, inativar e anonimizar derrubam também a sessão de link substituído, na requisição seguinte. Revogar vale pelo par (solicitação, contato), e não só pelo link indicado: a trilha guarda os Ids de todos os cortados.
 - `POST /auth/portal/link` troca o token por um **access token de 60 min, sem refresh**. Claims: `tenant_id`, `cliente_id`, `acesso_portal_id`, `solicitacao_id`, `tipo = LINK_SOLICITACAO`, permissões fixas (`portal.solicitacao.ver`, `.comentar`, `.aprovar`).
 - A cada requisição, o middleware confere se o `AcessoPortal` continua válido (não revogado nem expirado) — revogação vale imediatamente, sem esperar o token expirar.
 - Se o contato ganhar conta depois, o link continua funcionando até expirar.

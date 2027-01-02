@@ -10,7 +10,7 @@ namespace Acordu.Application.AcessosPortal;
 
 /// <summary>
 /// Link de acesso a uma solicitação, sem senha (RF-POR-08, segurança §5.3). Um link por (solicitação, contato): emitir
-/// de novo revoga o anterior.
+/// de novo à mão revoga os anteriores e derruba a sessão deles, também a de um link que um aviso já substituiu (F23-116).
 /// </summary>
 /// <remarks>
 /// Exceção à regra "e-mail só pela outbox": o link precisa voltar na resposta e o token não pode ficar em claro na
@@ -27,6 +27,7 @@ public sealed class ComandosLinkPortal
     private readonly IRepositorio<Cliente> _clientes;
     private readonly IRepositorio<AcessoPortal> _acessos;
     private readonly IAcessosDoPortal _acessosDoPortal;
+    private readonly LinksDoContato _links;
     private readonly ITenantAtual _tenant;
     private readonly IEnviadorEmail _email;
     private readonly EnderecosPublicos _enderecos;
@@ -41,6 +42,7 @@ public sealed class ComandosLinkPortal
         IRepositorio<Cliente> clientes,
         IRepositorio<AcessoPortal> acessos,
         IAcessosDoPortal acessosDoPortal,
+        LinksDoContato links,
         ITenantAtual tenant,
         IEnviadorEmail email,
         EnderecosPublicos enderecos,
@@ -58,6 +60,7 @@ public sealed class ComandosLinkPortal
         ArgumentNullException.ThrowIfNull(clientes);
         ArgumentNullException.ThrowIfNull(acessos);
         ArgumentNullException.ThrowIfNull(acessosDoPortal);
+        ArgumentNullException.ThrowIfNull(links);
         ArgumentNullException.ThrowIfNull(tenant);
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(enderecos);
@@ -68,6 +71,7 @@ public sealed class ComandosLinkPortal
         _clientes = clientes;
         _acessos = acessos;
         _acessosDoPortal = acessosDoPortal;
+        _links = links;
         _tenant = tenant;
         _email = email;
         _enderecos = enderecos;
@@ -100,9 +104,7 @@ public sealed class ComandosLinkPortal
         foreach (var anterior in await _acessosDoPortal.LinksNaoRevogadosAsync(solicitacao.Id, contato.Id, cancellationToken))
             anterior.Revogar(agora);
 
-        var (acesso, token) = AcessoPortal.Emitir(
-            Guid.CreateVersion7(), solicitacao.TenantId, cliente.Id, solicitacao.Id, contato.Id, agora, TimeSpan.FromDays(dias));
-        _acessos.Adicionar(acesso);
+        var (acesso, token) = await _links.EmitirAsync(solicitacao, contato.Id, TimeSpan.FromDays(dias), cancellationToken);
         _auditoria.Registrar(
             AcoesAuditoria.PortalLinkEmissao, "solicitacao", solicitacao.Id,
             new { acessoPortalId = acesso.Id, contatoId = contato.Id, validadeDias = dias });
@@ -114,16 +116,27 @@ public sealed class ComandosLinkPortal
         return new LinkEmitidoDto(acesso.Id, acesso.ExpiraEm, link, enviado);
     }
 
-    /// <summary>Revoga o link (idempotente); de outra solicitação ou invisível → 404.</summary>
+    /// <summary>
+    /// Revoga o acesso do contato do link à solicitação: todos os não revogados dele, porque o do Id pode já ter sido
+    /// substituído por um aviso (F23-116). Se o do Id já estava revogado, os outros ficam como estão. De outra solicitação ou
+    /// invisível → 404.
+    /// </summary>
     public async Task RevogarAsync(Guid solicitacaoId, Guid acessoId, CancellationToken cancellationToken = default)
     {
         var solicitacao = await CarregarAsync(solicitacaoId, cancellationToken);
         var acesso = await _acessos.ObterPorIdAsync(acessoId, cancellationToken);
         if (acesso is null || acesso.SolicitacaoId != solicitacao.Id)
             throw new NaoEncontradoException("Link não encontrado.");
-        acesso.Revogar(_relogio.Agora);
+
+        var agora = _relogio.Agora;
+        IReadOnlyList<AcessoPortal> cortados = acesso.Revogado
+            ? []
+            : await _acessosDoPortal.LinksNaoRevogadosAsync(solicitacao.Id, acesso.ContatoId, cancellationToken);
+        foreach (var link in cortados)
+            link.Revogar(agora);
         _auditoria.Registrar(
-            AcoesAuditoria.PortalLinkRevogacao, "solicitacao", solicitacao.Id, new { acessoPortalId = acesso.Id, acesso.ContatoId });
+            AcoesAuditoria.PortalLinkRevogacao, "solicitacao", solicitacao.Id,
+            new { acessoPortalId = acesso.Id, acesso.ContatoId, revogados = cortados.Select(l => l.Id).ToArray() });
         await _unidade.SalvarAsync(cancellationToken);
     }
 

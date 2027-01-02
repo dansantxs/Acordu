@@ -35,8 +35,9 @@ namespace Acordu.Application.Notificacoes;
 /// </summary>
 /// <remarks>
 /// Link do e-mail (decidido em 13/10): contato com conta recebe o link da solicitação no portal; sem conta, um link de
-/// acesso sem senha novo a cada e-mail (30 dias). Um link por (solicitação, contato): o novo revoga o anterior, então
-/// o do e-mail mais recente sempre funciona. Solicitação já fechada ou cancelada não ganha link novo.
+/// acesso sem senha novo a cada e-mail (30 dias). Depois que o e-mail sai, o link dele substitui os anteriores da mesma
+/// (solicitação, contato), sem derrubar a sessão que já abriram (F23, D1): o do e-mail mais recente é o que funciona. Se o
+/// e-mail não sai, o anterior continua abrindo. Solicitação já fechada ou cancelada não ganha link novo.
 /// <para>
 /// O link nasce com a solicitação travada (convenções §1, "Trava da solicitação"; design do F23, D7), para quem é o contato
 /// dela naquele instante: um aviso em andamento durante a troca não deixa um link novo com o contato anterior. O envio fica
@@ -53,8 +54,7 @@ public sealed class AvisosAoContato :
     private readonly IRepositorio<Solicitacao> _solicitacoes;
     private readonly IRepositorio<Cliente> _clientes;
     private readonly IRepositorio<Interacao> _interacoes;
-    private readonly IRepositorio<AcessoPortal> _acessos;
-    private readonly IAcessosDoPortal _acessosDoPortal;
+    private readonly LinksDoContato _links;
     private readonly IVinculos _vinculos;
     private readonly IRepositorio<ConversaPorEmail> _novasConversas;
     private readonly IConversasPorEmail _conversas;
@@ -72,8 +72,7 @@ public sealed class AvisosAoContato :
         IRepositorio<Solicitacao> solicitacoes,
         IRepositorio<Cliente> clientes,
         IRepositorio<Interacao> interacoes,
-        IRepositorio<AcessoPortal> acessos,
-        IAcessosDoPortal acessosDoPortal,
+        LinksDoContato links,
         IVinculos vinculos,
         IRepositorio<ConversaPorEmail> novasConversas,
         IConversasPorEmail conversas,
@@ -92,8 +91,7 @@ public sealed class AvisosAoContato :
         ArgumentNullException.ThrowIfNull(solicitacoes);
         ArgumentNullException.ThrowIfNull(clientes);
         ArgumentNullException.ThrowIfNull(interacoes);
-        ArgumentNullException.ThrowIfNull(acessos);
-        ArgumentNullException.ThrowIfNull(acessosDoPortal);
+        ArgumentNullException.ThrowIfNull(links);
         ArgumentNullException.ThrowIfNull(vinculos);
         ArgumentNullException.ThrowIfNull(novasConversas);
         ArgumentNullException.ThrowIfNull(conversas);
@@ -108,8 +106,7 @@ public sealed class AvisosAoContato :
         _solicitacoes = solicitacoes;
         _clientes = clientes;
         _interacoes = interacoes;
-        _acessos = acessos;
-        _acessosDoPortal = acessosDoPortal;
+        _links = links;
         _vinculos = vinculos;
         _novasConversas = novasConversas;
         _conversas = conversas;
@@ -270,6 +267,7 @@ public sealed class AvisosAoContato :
         // Antes da trava: criar a conversa salva, e salvar soltaria a trava.
         var conversa = await ConversaAsync(tenant, solicitacao, cancellationToken);
         Uri? link = null;
+        AcessoPortal? acesso = null;
         if (comLink)
         {
             if (await _trava.TravarAsync(solicitacaoId, cancellationToken) is not { } travada)
@@ -283,7 +281,7 @@ public sealed class AvisosAoContato :
                     ?? throw new InvalidOperationException("O contato da solicitação mudou durante o aviso.");
             }
 
-            link = await LinkAsync(solicitacao, cliente, contato, cancellationToken);
+            (link, acesso) = await LinkAsync(solicitacao, cliente, contato, cancellationToken);
             await _unidade.SalvarAsync(cancellationToken);
         }
 
@@ -292,11 +290,33 @@ public sealed class AvisosAoContato :
             : null;
         var fio = solicitacao.Origem == OrigemSolicitacao.Email ? conversa : null;
         var (assunto, texto) = montar(new Aviso(solicitacao, contato, prestador, link, tenant.DiasFechamentoAutomatico));
-        await _canais.EnviarAsync(
+        await EnviarAsync(
             new AvisoAoContato(
                 categoria, contato.Nome, contato.Email, prestador, assunto, texto, solicitacao.Id, solicitacao.Numero,
                 solicitacao.Origem, tenant.ResponderPara, endereco, fio?.MessageIdOrigem, fio?.AssuntoOrigem),
+            acesso,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// O resultado do envio decide os links (design do F23, D6): saiu, o novo substitui os anteriores; recusado, o novo é
+    /// revogado; sem saber (tempo esgotado, conexão caída, erro do provedor), nenhum muda, porque o e-mail pode ter chegado.
+    /// Nos dois últimos, a outbox repete o aviso, com outro link.
+    /// </summary>
+    private async Task EnviarAsync(AvisoAoContato aviso, AcessoPortal? acesso, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _canais.EnviarAsync(aviso, cancellationToken);
+        }
+        catch (EmailRecusadoException) when (acesso is not null)
+        {
+            await _links.DescartarAsync(acesso);
+            throw;
+        }
+
+        if (acesso is not null)
+            await _links.SubstituirAnterioresAsync(acesso);
     }
 
     /// <summary>
@@ -323,28 +343,25 @@ public sealed class AvisosAoContato :
         return conversa;
     }
 
-    /// <summary>O endereço que vai no aviso. Não grava: quem chama trava a solicitação antes e salva depois.</summary>
-    private async Task<Uri?> LinkAsync(Solicitacao solicitacao, Cliente cliente, Contato contato, CancellationToken cancellationToken)
+    /// <summary>
+    /// O endereço que vai no aviso e, no link sem senha, o acesso novo. Não grava: quem chama trava a solicitação antes e
+    /// salva depois.
+    /// </summary>
+    private async Task<(Uri? Link, AcessoPortal? Acesso)> LinkAsync(Solicitacao solicitacao, Cliente cliente, Contato contato, CancellationToken cancellationToken)
     {
         if (contato.UsuarioId is { } usuarioId
             && await _vinculos.DoUsuarioAsync(usuarioId, cancellationToken) is { } vinculo
             && vinculo.ClienteId == cliente.Id)
         {
-            return _enderecos.SolicitacaoNoPortal(solicitacao.Id);
+            return (_enderecos.SolicitacaoNoPortal(solicitacao.Id), null);
         }
 
         if (solicitacao.EstaFinalizada)
-            return null;
+            return (null, null);
 
-        var agora = _relogio.Agora;
-        foreach (var anterior in await _acessosDoPortal.LinksNaoRevogadosAsync(solicitacao.Id, contato.Id, cancellationToken))
-            anterior.Revogar(agora);
-
-        var (acesso, token) = AcessoPortal.Emitir(
-            Guid.CreateVersion7(), solicitacao.TenantId, cliente.Id, solicitacao.Id, contato.Id, agora,
-            TimeSpan.FromDays(ComandosLinkPortal.ValidadePadraoDias));
-        _acessos.Adicionar(acesso);
-        return _enderecos.LinkPortal(token);
+        var (acesso, token) = await _links.EmitirAsync(
+            solicitacao, contato.Id, TimeSpan.FromDays(ComandosLinkPortal.ValidadePadraoDias), cancellationToken);
+        return (_enderecos.LinkPortal(token), acesso);
     }
 
     private sealed record Aviso(Solicitacao Solicitacao, Contato Contato, string Prestador, Uri? Link, int DiasFechamento);

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Acordu.Application.Abstractions;
 using Acordu.Domain.Entities;
 using Acordu.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +91,9 @@ internal static partial class TrocaDeContato
         status.Should().Be(HttpStatusCode.OK);
         return (segredo, corpo.GetProperty("accessToken").GetString()!);
     }
+
+    /// <summary>O segredo do link sem senha que vai no texto de um aviso.</summary>
+    public static string SegredoDe(MensagemEmail aviso) => SegredoDoLink().Match(aviso.Texto).Groups[1].Value;
 
     public static async Task<(HttpStatusCode Status, JsonElement Corpo)> AbrirLinkAsync(ApiFixture api, string segredo)
     {
