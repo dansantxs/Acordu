@@ -15,6 +15,10 @@
     {
       "id": "F23a",
       "numero": 418
+    },
+    {
+      "id": "F23b",
+      "numero": 420
     }
   ],
   "contadores": {
@@ -38,5 +42,5 @@
     "F23b, rollback: a versão anterior lista o link substituído por até 61 minutos, e revogar por ele não corta a sessão dos substituídos"
   ],
   "bloqueios": [],
-  "atualizadoEm": "2026-12-31T23:41:35Z"
+  "atualizadoEm": "2027-01-02T16:14:45Z"
 }
